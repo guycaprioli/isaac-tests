@@ -362,6 +362,24 @@ class SimArm(FakeArm):
 
     # ----- vacuum gripper (Isaac surface gripper) ----------------------------
     GRIPPER_CLOSED = 2        # isaacsim.robot.surface_gripper GripperStatus: Open 0, Closing 1, Closed 2
+    DRIVE_DAMPING_OVER_STIFFNESS = 0.1   # the asset ships damping/stiffness around 0.0004: the arm rings
+
+    def tune_drives(self, max_effort: float = 1000.0):
+        """Lift the effort caps so the 180 deg/s velocity limit binds (see RESULTS.md, cell-v3) and
+        give the drives real damping: as shipped they are underdamped by a factor of hundreds and ring
+        after every target change, which shakes anything on the cup loose. Needs physics running."""
+        n = self.arm.num_dofs
+        self.arm.set_dof_max_efforts(np.full((1, n), float(max_effort)))
+        k, d = (a.numpy()[0].astype(float) for a in self.arm.get_dof_gains())
+        self.arm.set_dof_gains(stiffnesses=k[None], dampings=(k * self.DRIVE_DAMPING_OVER_STIFFNESS)[None])
+        return k, k * self.DRIVE_DAMPING_OVER_STIFFNESS
+
+    def connect(self, port=None, **kwargs) -> None:
+        super().connect(port, **kwargs)
+        try:
+            self.tune_drives()
+        except Exception:
+            pass                      # physics not running yet (FakeArm's constructor connects early)
     SDK_ZERO_FLANGE_M = (0.150, 0.0, 0.238)   # UFACTORY 850 controller v2.4.0, get_position at all joints zero
 
     def _gripper_closed(self) -> bool:

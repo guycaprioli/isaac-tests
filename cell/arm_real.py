@@ -142,3 +142,19 @@ class RealArm(Arm):
 
     def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
         return self._send("get_gripper_position", **kwargs)
+
+    def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
+                                    wait=True, timeout=None) -> int:
+        """Joint-space transit through the controller's inverse kinematics (see cell.arm.Arm)."""
+        from cell.arm import tool_down_rpy, CODE_OK
+        if self.dry_run or self._api is None:
+            return self.move_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
+        roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else self._api.get_position()[1][3:6]
+        code, angles = self._api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+        if code != CODE_OK:
+            return code
+        from cell.arm_mirror import nearest_branch
+        c, cur = self._api.get_servo_angle()
+        target = nearest_branch(angles[:6], cur[:6] if c == 0 else None)
+        return self.set_servo_angle(angle=list(target), speed=speed_deg_s or 90.0, mvacc=mvacc_deg_s2 or 900.0,
+                                    wait=wait, timeout=timeout)

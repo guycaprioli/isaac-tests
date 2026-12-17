@@ -252,6 +252,23 @@ class Arm(ABC):
                                      speed=speed, mvacc=mvacc, wait=wait, timeout=timeout, **kwargs)
         return self.set_position(x=x, y=y, z=z, speed=speed, mvacc=mvacc, wait=wait, timeout=timeout, **kwargs)
 
+    def move_joint_space_to_pose_mm(self, x: float, y: float, z: float, tool_down: bool = True, yaw_deg: float = 0.0,
+                                    speed_deg_s: Optional[float] = None, mvacc_deg_s2: Optional[float] = None,
+                                    wait: bool = True, timeout: Optional[float] = None) -> int:
+        """Reach the pose by a joint-space move (the controller's inverse kinematics plus
+        ``set_servo_angle``), which arcs around the base instead of drawing a straight line
+        through it. Use it for transits; ``move_to_pose_mm`` stays the straight-line move for
+        approaches. Backends without their own IK fall back to the straight-line move."""
+        return self.move_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
+
+    def recover(self) -> int:
+        """After a controller error: clear it, re-enable motion, back to the motion state.
+        Returns the state code; programs call this once and then retry or skip."""
+        self.clean_error()
+        self.motion_enable(True)
+        self.set_mode(0)
+        return self.set_state(0)
+
     # ----- shared checks for backends ---------------------------------------
     @staticmethod
     def check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian) -> int:

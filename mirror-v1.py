@@ -46,7 +46,8 @@ arm.set_dof_max_efforts(np.full((1, arm.num_dofs), 1000.0))
 for _ in range(60):
     app.update()
 mirror.connect()
-mirror.motion_enable(True); mirror.set_mode(0); mirror.set_state(0)
+mirror.recover()          # the controller keeps an error across connections; start clean
+print(f"RESULT controller errors cleared: err/warn {mirror.get_err_warn_code()}", flush=True)
 print(f"RESULT connected: {mirror.connected}, controller state {mirror.get_state()}, joints {np.round(mirror.get_servo_angle()[1][:6], 1).tolist()}", flush=True)
 B.build_cell(stage)
 zones = G.drop_zones()
@@ -62,15 +63,24 @@ for name, (cam, op) in cams.items():
     rgb = rep.AnnotatorRegistry.get_annotator("rgb"); rgb.attach([rp])
     views[name] = rgb
 
-# Does the model follow the controller? Three poses, controller TCP against Isaac TCP.
-for (x, y, z, yaw) in ((500, 100, 150, 0), (300, 400, 80, 60), (-400, -550, 150, 144)):
-    code = mirror.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=250, mvacc=2500)
+# Does the model follow the controller? Straight-line moves, then a joint-space transit
+# across the base (a straight line there raises controller error 23, shown once).
+t_w0, t_s0 = time.time(), mirror.sim_time
+for (x, y, z, yaw, joint) in ((500, 100, 150, 0, False), (300, 400, 80, 60, False), (-400, -550, 150, 144, False),
+                              (-400, -550, 150, 144, True), (500, 100, 150, 0, True)):
+    if joint:
+        code = mirror.move_joint_space_to_pose_mm(x, y, z, yaw_deg=yaw)
+    else:
+        code = mirror.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=250, mvacc=2500)
+    if code > 0 and code not in (41, 100):
+        print(f"RESULT controller error {code} on the straight line to ({x}, {y}, {z}): cleared with recover() -> {mirror.recover()}", flush=True)
     mv = mirror.moves[-1]
     c, pos = mirror.get_position()
     isaac = mirror.isaac_tcp_mm()
-    print(f"RESULT mirror check ({x}, {y}, {z}) yaw {yaw}: code {code}, {mv['sim_s']:.1f} s wall; controller TCP "
-          f"({pos[0]:.1f}, {pos[1]:.1f}, {pos[2]:.1f}), Isaac TCP ({isaac[0]:.1f}, {isaac[1]:.1f}, {isaac[2]:.1f}), "
-          f"{mv['mirror_mm']:.1f} mm apart, joints {mirror.mirror_error_deg():.2f} deg apart", flush=True)
+    print(f"RESULT mirror check ({x}, {y}, {z}) yaw {yaw} {'joint-space' if joint else 'straight'}: code {code}, {mv['sim_s']:.1f} s wall; "
+          f"controller TCP ({pos[0]:.1f}, {pos[1]:.1f}, {pos[2]:.1f}), Isaac TCP ({isaac[0]:.1f}, {isaac[1]:.1f}, {isaac[2]:.1f}), "
+          f"{math.dist(isaac, pos[:3]):.1f} mm apart, joints {mirror.mirror_error_deg():.2f} deg apart", flush=True)
+print(f"RESULT real-time factor of the sim during the checks: {(mirror.sim_time - t_s0) / (time.time() - t_w0):.2f}", flush=True)
 
 rng = np.random.default_rng(int(os.environ.get("SEED", "5")))
 prims = P.random_pile(stage, N_PHONES, G.PILE_SIZE, rng, centre=G.PILE_CENTRE)
@@ -88,11 +98,12 @@ snapshot("before")
 print(f"RESULT start: {N_PHONES} phones, {len(zones)} zones; the controller moves, Isaac mirrors", flush=True)
 stacks = {name: 0 for name in zones}
 t_wall = time.time()
-results = sort_pile(mirror, perception, zones, SortSettings(max_picks=24), log=lambda m: print(m, flush=True), stacks=stacks)
+results = sort_pile(mirror, perception, zones, SortSettings(max_picks=int(os.environ.get("MAX_PICKS", "24"))), log=lambda m: print(m, flush=True), stacks=stacks)
 snapshot("after")
 left = [d for d in perception.find_phones() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE]
 print(f"RESULT summary: {summarize(results)} (wall clock, controller in real time); {len(left)} phones still in the pile; "
-      f"stacks {stacks}; worst mirror lag {mirror.max_mirror_error_deg:.1f} deg; {(time.time() - t_wall) / 60:.1f} min", flush=True)
+      f"stacks {stacks}; worst mirror lag {mirror.max_mirror_error_deg:.1f} deg, worst replay backlog {mirror.max_backlog_s:.1f} s; "
+      f"{(time.time() - t_wall) / 60:.1f} min", flush=True)
 for r in results:
     if not r.ok:
         print(f"RESULT failure detail: {r.path} ({r.model}): {r.note}", flush=True)

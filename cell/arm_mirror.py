@@ -25,8 +25,37 @@ from cell.arm_sim import SimArm
 from cell import ik
 
 
+JOINT_LIMITS_DEG = [(-360, 360), (-132, 132), (-242, 3.5), (-360, 360), (-124, 124), (-360, 360)]
+
+
+def nearest_branch(q, cur):
+    """The IK's joint vector, or its wrist-flipped twin (J4 +-180, J5 negated, J6 +-180,
+    the same pose), whichever is nearest the current joints, with J1, J4 and J6 unwrapped
+    toward them. Keeps a transit from turning the wrist through a half turn."""
+    q = np.asarray(q, dtype=float)
+    if cur is None:
+        return q
+    cur = np.asarray(cur, dtype=float)
+
+    def unwrap(v):
+        v = v.copy()
+        for j in (0, 3, 5):
+            v[j] = cur[j] + (v[j] - cur[j] + 180.0) % 360.0 - 180.0
+        return v
+
+    def ok(v):
+        return all(lo + 1 <= a <= hi - 1 for a, (lo, hi) in zip(v, JOINT_LIMITS_DEG))
+
+    flip = q.copy()
+    flip[3] += 180.0; flip[4] = -flip[4]; flip[5] += 180.0
+    cands = [unwrap(q), unwrap(flip)]
+    cands = [v for v in cands if ok(v)] or [unwrap(q)]
+    return min(cands, key=lambda v: float(np.max(np.abs(v - cur))))
+
+
 class MirrorArm(SimArm):
     wall_clock = True
+    MAX_STEP_DEG = 1.0        # per simulation frame: 60 deg/s of simulated motion, never a jump
 
     def __init__(self, app, stage, articulation, link_prim, ip: str = "127.0.0.1", tool_length: float = 0.20,
                  settle_tol_mm: float = 1.0, **sim_kwargs):
@@ -34,25 +63,88 @@ class MirrorArm(SimArm):
         self.api = None                 # before the base constructor, which may read properties
         self.mirroring = False
         self.max_mirror_error_deg = 0.0
+        self._samples = []
+        self._replay_origin = None
+        self._last_applied = None
+        self.max_backlog_s = 0.0
+        self.max_target_step_deg = 0.0
         super().__init__(app, stage, articulation, link_prim, tool_length=tool_length, calibrate_zero=False, **sim_kwargs)
         self.ip = ip
         self.settle_tol_mm = settle_tol_mm
         self.api = XArmAPI(ip, is_radian=False, do_not_open=True, baud_checkset=False, check_joint_limit=False)
 
     # ----- the mirror -------------------------------------------------------------
+    # Isaac steps slower than real time, so the controller's live angles cannot be copied
+    # straight in: the model would lag, then slam to catch up and fling whatever the cup
+    # holds. Instead every step records (wall time, angles) and applies the sample whose wall
+    # time matches the elapsed *simulated* time, a faithful replay at simulation pace.
+    def _controller_angles(self):
+        """The controller's joint angles right now (degrees), polled synchronously: the SDK's
+        background report only refreshes every 80 to 100 ms, a poll costs about 0.1 ms here."""
+        c, q = self.api.get_servo_angle()        # is_real=True reads servo feedback the simulator leaves at zero
+        if c == 0 and q is not None and len(q) >= 6:
+            return np.asarray(q[:6], dtype=float)
+        return None
+
     def _step(self):
         if self.mirroring:
-            q = self.api.angles
-            if q is not None and len(q) >= 6:
-                target = np.radians(np.asarray(q[:6], dtype=float))
-                self.arm.set_dof_position_targets(target[None])
+            now = time.time()
+            q = self._controller_angles()
+            if q is not None:
+                ref = self._samples[-1][1] if self._samples else self._last_applied
+                if ref is not None:          # unwrap: a report crossing +-180 must not become a 360 deg jump
+                    q = ref + (q - ref + 180.0) % 360.0 - 180.0
+                # Only motion is recorded: a sample that repeats the last angles is dropped, so idle
+                # time costs nothing; when the buffer is empty the replay clock re-anchors to now.
+                if not self._samples:
+                    if self._last_applied is None or np.max(np.abs(q - self._last_applied)) > 0.02:
+                        self._replay_origin = (now, self.sim_time)
+                        if self._last_applied is not None:   # ramp from where the model is, no jump
+                            self._samples.append((now - 0.05, self._last_applied.copy()))
+                        self._samples.append((now, q))
+                elif np.max(np.abs(q - self._samples[-1][1])) > 0.02:
+                    self._samples.append((now, q))
+            if self._samples and self._replay_origin is not None:
+                due = self._replay_origin[0] + (self.sim_time - self._replay_origin[1])
+                while len(self._samples) > 1 and self._samples[1][0] <= due:
+                    self._samples.pop(0)
+                # Interpolate between the bracketing samples: the drive then sees a small target
+                # change every frame instead of a 4 deg jump every few frames, which would hammer
+                # whatever hangs on the cup.
+                if len(self._samples) > 1 and self._samples[1][0] > self._samples[0][0]:
+                    (t0, q0), (t1, q1) = self._samples[0], self._samples[1]
+                    f = min(1.0, max(0.0, (due - t0) / (t1 - t0)))
+                    applied = q0 + (q1 - q0) * f
+                else:
+                    applied = self._samples[0][1]
+                if self._last_applied is not None:
+                    # Hard rate limit on what the drives are asked to do, in degrees per frame.
+                    delta = np.clip(applied - self._last_applied, -self.MAX_STEP_DEG, self.MAX_STEP_DEG)
+                    applied = self._last_applied + delta
+                    self.max_target_step_deg = max(self.max_target_step_deg, float(np.max(np.abs(delta))))
+                self._last_applied = applied
+                self.arm.set_dof_position_targets(np.radians(applied)[None])
+                if len(self._samples) == 1 and self._samples[0][0] <= due:
+                    self._samples.clear()            # drained: the next motion starts fresh
         super()._step()
 
+    def replay_backlog_s(self) -> float:
+        """How far the replay is behind the controller, in seconds of wall time."""
+        if not self.mirroring or self._replay_origin is None or not self._samples:
+            return 0.0
+        due = self._replay_origin[0] + (self.sim_time - self._replay_origin[1])
+        return max(0.0, self._samples[-1][0] - due)
+
+    def replay_pending(self) -> bool:
+        return bool(self._samples)
+
     def mirror_error_deg(self) -> float:
-        q = self.api.angles
+        q = self._controller_angles()
         if q is None:
             return float("nan")
-        return float(np.max(np.abs(np.degrees(self._q()) - np.asarray(q[:6], dtype=float))))
+        model = np.degrees(self._q())
+        d = (model - q + 180.0) % 360.0 - 180.0
+        return float(np.max(np.abs(d)))
 
     def isaac_tcp_mm(self) -> List[float]:
         p, R = self._tcp()
@@ -60,14 +152,20 @@ class MirrorArm(SimArm):
 
     # ----- connection and controller state -------------------------------------------
     def connect(self, port: Optional[str] = None, **kwargs) -> None:
+        if self.api is None:            # FakeArm's constructor auto-connects; the real connect comes later
+            return
         self.api.connect(port or self.ip)
         self._connected = bool(self.api.connected)
+        self.tune_drives()
         self.api.set_tcp_offset([0, 0, self.tool_length * 1000, 0, 0, 0])   # controller TCP = cup tip
         self.api.set_state(0)
+        q = self._controller_angles()
+        if q is not None:                                 # jump the model to the controller's pose
+            self._teleport(np.radians(q))
+            self._last_applied = q
+        self._samples = []
+        self._replay_origin = None
         self.mirroring = True
-        q = self.api.angles
-        if q is not None and len(q) >= 6:                 # jump the model to the controller's pose
-            self._teleport(np.radians(np.asarray(q[:6], dtype=float)))
         for _ in range(10):
             self._step()
 
@@ -96,7 +194,9 @@ class MirrorArm(SimArm):
         return self.api.get_err_warn_code(show=show, lang=lang)
 
     def clean_error(self) -> int:
-        return self.api.clean_error()
+        code = self.api.clean_error()
+        self.api.clean_warn()
+        return code
 
     def emergency_stop(self) -> None:
         self.api.emergency_stop()
@@ -105,6 +205,16 @@ class MirrorArm(SimArm):
         self._vacuum_on = False
 
     # ----- motion: send, then step the sim until the controller is done --------------
+    def _catch_up(self, tol_deg: float = 0.15, timeout_s: float = 30.0) -> None:
+        """Step until the replay has drained and the model's joints are within tol_deg of
+        the controller's, so the cup is where the controller says before anything else happens."""
+        t0 = time.time()
+        self.max_backlog_s = max(self.max_backlog_s, self.replay_backlog_s())
+        while (self.replay_pending() or self.mirror_error_deg() > tol_deg) and time.time() - t0 < timeout_s:
+            self._step()
+        for _ in range(3):
+            self._step()
+
     def _wait_controller(self, target_mm: Optional[List[float]], timeout_s: float) -> int:
         t0 = time.time()
         for _ in range(6):                                 # let the command take effect
@@ -118,12 +228,29 @@ class MirrorArm(SimArm):
             moving = (state == STATE_MOVING) or bool(self.api.get_is_moving())
             if not moving:
                 if target_mm is None:
+                    self._catch_up()
                     return CODE_OK
                 c, pos = self.api.get_position()
                 if c == 0 and math.dist(pos[:3], target_mm[:3]) <= self.settle_tol_mm:
+                    self._catch_up()
                     return CODE_OK
             if time.time() - t0 > timeout_s:
                 return CODE_WAIT_FINISH_TIMEOUT
+
+    def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
+                                    wait=True, timeout=None) -> int:
+        from cell.arm import tool_down_rpy
+        roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else (None, None, None)
+        if roll is None:
+            c, cur = self.api.get_position()
+            roll, pitch, yaw = cur[3:6]
+        code, angles = self.api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+        if code != CODE_OK:
+            return code
+        c, cur = self.api.get_servo_angle()
+        target = nearest_branch(angles[:6], cur[:6] if c == 0 else None)
+        return self.set_servo_angle(angle=list(target), speed=speed_deg_s or 90.0, mvacc=mvacc_deg_s2 or 900.0,
+                                    wait=True, timeout=timeout)
 
     def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
                      mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
@@ -153,7 +280,8 @@ class MirrorArm(SimArm):
         mirror = math.dist(isaac, pos[:3]) if c == 0 else float("nan")
         self.max_mirror_error_deg = max(self.max_mirror_error_deg, self.mirror_error_deg())
         self.moves.append({"kind": "tcp", "target": target, "sim_s": time.time() - t0, "pos_err_mm": err,
-                           "ang_err_deg": 0.0, "code": code, "mirror_mm": mirror})
+                           "ang_err_deg": self.max_target_step_deg, "code": code, "mirror_mm": mirror})
+        self.max_target_step_deg = 0.0
         return code
 
     def get_position(self, is_radian=None) -> Tuple[int, List[float]]:
@@ -173,7 +301,9 @@ class MirrorArm(SimArm):
         if code != CODE_OK:
             return code
         code = self._wait_controller(None, timeout or 20.0)
-        self.moves.append({"kind": "joint", "target": angle, "sim_s": time.time() - t0, "code": code})
+        self.moves.append({"kind": "joint", "target": angle, "sim_s": time.time() - t0, "code": code,
+                           "pos_err_mm": 0.0, "ang_err_deg": self.max_target_step_deg})
+        self.max_target_step_deg = 0.0
         return code
 
     def get_servo_angle(self, servo_id=None, is_radian=None, is_real=False) -> Tuple[int, Any]:
