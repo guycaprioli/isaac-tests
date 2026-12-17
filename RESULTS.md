@@ -612,3 +612,25 @@ CPU governor was on powersave.
   With cameras rendered only for snapshots the replay is unnecessary in
   principle (the sim is faster than the controller); it is kept because it
   also protects against stalls.
+
+### Drive tuning (probe sweeps, 2026-12-17 night)
+- The uf850 asset gives joint 1 a PhysX `jointFriction` of 9.6 (the other
+  joints 0). With it, a 5 deg step on joint 1 peaks at 15 deg/s whatever the
+  effort cap (1000, 5000 or 20000 N.m all the same) and settles in 59 frames.
+  SimArm now zeroes joint friction on the model; the real arm's friction is
+  its controller's business.
+- Damping sweep (step responses, 0.2 deg settle band, friction zeroed):
+  as shipped (damping/stiffness 0.0004) rings; 0.005 overshoots 1.5 deg on
+  joints 1 and 2; 0.01 overshoots 0.9 deg; 0.02 overshoots 0.08 deg and
+  settles a 5 deg step in 2 frames, a 60 deg step in 0.33 s, at the rated
+  180 deg/s; 0.04 is clean but 40 % slower on small steps; 0.1 crawls (a
+  5 deg step took 1.1 s, the lag seen in the mirror latency probe).
+  SimArm uses 0.02.
+
+### sort-v3.py (SimArm, controller as IK oracle, cameras on demand), first pass
+- Run before the friction and damping fixes (damping still 0.1): 7 of 12
+  picks placed within 0 to 2 mm at 16 to 19 s of simulated time each, about
+  210 phones/hour, pile all but emptied. The joint-space transits through the
+  controller's IK worked across the base; the failures were two wait
+  timeouts on slow moves, one phone lost on a carry and one phone knocked
+  out of the envelope. Rerun with the tuned drives pending.

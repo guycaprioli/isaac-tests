@@ -26,6 +26,8 @@ from cell.arm_sim import SimArm
 from cell.perception import GroundTruthPerception
 from cell.sorting import SortSettings, sort_pile, summarize
 
+OUT = os.path.dirname(os.path.abspath(__file__))
+
 stage = omni.usd.get_context().get_stage()
 UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 UsdGeom.SetStageMetersPerUnit(stage, 1.0)
@@ -42,7 +44,11 @@ for _ in range(60):
     app.update()
 B.build_cell(stage)
 zones = G.drop_zones()
+cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()})
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
+print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 perception = GroundTruthPerception(stage)
 settings = SortSettings()
 
@@ -53,12 +59,19 @@ for layout in range(LAYOUTS):
     prims = P.random_pile(stage, N_PHONES, G.PILE_SIZE, rng, centre=G.PILE_CENTRE)
     sim.run(4.0)
     t0 = sim.sim_time
-    results = sort_pile(sim, perception, zones, settings, log=lambda m: print(f"{m}  [layout {layout}]", flush=True))
+    if layout == 0:
+        rig.save(sim._step, OUT, "sort-bench-v1-layout0-before")
+    results = sort_pile(sim, perception, zones, settings, log=lambda m: print(f"{m}  [layout {layout}]", flush=True) if m.startswith("RESULT pick") or m.startswith("RESULT skip") else None)
     left = [d for d in perception.find_phones() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE]
     print(f"RESULT layout {layout}: {summarize(results)}; {len(left)} left in the pile; {sim.sim_time - t0:.0f} s simulated", flush=True)
     all_results.extend(results)
     for p in prims:
         stage.RemovePrim(p.GetPath())
+    # sorted phones in the zones go too, so every layout starts clean
+    zone_root = stage.GetPrimAtPath("/World/phones")
+    if zone_root:
+        for p in list(zone_root.GetChildren()):
+            stage.RemovePrim(p.GetPath())
     sim.run(0.5)
     sim.move_to_pose_mm(600, 0, 250, yaw_deg=0, speed=250, mvacc=2500)
 
