@@ -92,7 +92,7 @@ def camera(stage, path, hfov_deg, world=None, res=G.CAMERA_RES, near=0.01, far=1
 
 
 def build_cell(stage, root="/World/cell", even_light=True, bar_lights=False,
-               dome_intensity=1000.0, bar_intensity=20000.0, collide=True):
+               dome_intensity=1000.0, bar_intensity=20000.0, collide=True, bars_up=False):
     """Tables, frame, camera pipes, camera bodies and lights. Returns a dict of paths."""
     ensure_physics_scene(stage)
     UsdGeom.Xform.Define(stage, root)
@@ -132,6 +132,9 @@ def build_cell(stage, root="/World/cell", even_light=True, bar_lights=False,
                  G.LIGHT_BAR_LENGTH if axis[1] else G.LIGHT_BAR_WIDTH, 0.03),
                 (centre[0], centre[1], centre[2] + 0.015), (0.9, 0.9, 0.9))
             to_centre = Gf.Vec3d(*G.ARM_BASE) - Gf.Vec3d(*centre)
+            if bars_up:   # aim at the cover instead: straight up, slightly inward
+                to_centre = Gf.Vec3d(-0.25 * centre[0] / max(abs(centre[0]), 1e-6) if abs(centre[0]) > 0.5 else 0.0,
+                                     -0.25 * centre[1] / max(abs(centre[1]), 1e-6) if abs(centre[1]) > 0.5 else 0.0, 1.0)
             light = UsdLux.RectLight.Define(stage, f"{root}/{name}")
             light.CreateWidthAttr(G.LIGHT_BAR_LENGTH)
             light.CreateHeightAttr(G.LIGHT_BAR_WIDTH)
@@ -140,6 +143,8 @@ def build_cell(stage, root="/World/cell", even_light=True, bar_lights=False,
             # The emitter sits just inboard of the bar body so the body does not shadow it.
             inward = to_centre.GetNormalized() * 0.04
             origin = (centre[0] + inward[0], centre[1] + inward[1], centre[2] + 0.015 + inward[2])
+            if bars_up:
+                origin = (centre[0], centre[1], centre[2] + 0.035)
             UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(frame_matrix(origin, axis, -to_centre))
             out["lights"].append(name)
     return out
@@ -156,6 +161,49 @@ def glossy_material(stage, path, colour, roughness=0.12):
     shader.CreateInput("specular", Sdf.ValueTypeNames.Float).Set(0.6)
     mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
     return mat
+
+
+def matte_material(stage, path, colour, roughness=1.0):
+    mat = UsdShade.Material.Define(stage, path)
+    shader = UsdShade.Shader.Define(stage, path + "/Shader")
+    shader.CreateIdAttr("UsdPreviewSurface")
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*colour))
+    shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(float(roughness))
+    shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+    shader.CreateInput("specular", Sdf.ValueTypeNames.Float).Set(0.0)
+    mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    return mat
+
+
+def white_cover(stage, root="/World/cell", shape="flat", eave_z=None, ridge_z=None, size=None, colour=(0.92, 0.92, 0.92)):
+    """A real white sheet over the frame for path-traced lighting tests: 'flat' at
+    eave_z, or 'pitched' with the ridge along x (parallel to the seam) at ridge_z
+    and the eaves at eave_z over the long rails. Returns the prims."""
+    size = size or (2 * G.COLUMN_X + 0.1, 2 * G.COLUMN_Y + 0.1)
+    eave_z = eave_z if eave_z is not None else G.CAMERA_PIPE_Z + G.PIPE_R + 0.06
+    ridge_z = ridge_z if ridge_z is not None else eave_z + 0.60
+    mat = matte_material(stage, f"/World/Looks/cover_white", colour)
+    prims = []
+    if shape == "flat":
+        sheet = box(stage, f"{root}/cover_flat", (size[0], size[1], 0.004), (0, 0, eave_z), colour)
+        prims.append(sheet.GetPrim())
+    else:
+        half = size[1] / 2
+        rise = ridge_z - eave_z
+        slant = math.hypot(half, rise)
+        tilt = math.degrees(math.atan2(rise, half))
+        for sy in (1, -1):
+            cube = UsdGeom.Cube.Define(stage, f"{root}/cover_pitched_{'n' if sy > 0 else 's'}")
+            cube.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(cube.GetPrim())
+            xf.AddTranslateOp().Set(Gf.Vec3d(0, sy * half / 2, (eave_z + ridge_z) / 2))
+            xf.AddRotateXOp().Set(-sy * tilt)         # outer edge down to the eaves, inner edge up at the ridge
+            xf.AddScaleOp().Set(Gf.Vec3f(size[0], slant, 0.004))
+            _colour(cube, colour)
+            prims.append(cube.GetPrim())
+    for p in prims:
+        UsdShade.MaterialBindingAPI.Apply(p).Bind(mat)
+    return prims
 
 
 def canopy_light(stage, root="/World/cell", intensity=5000.0, size=None, height=None):

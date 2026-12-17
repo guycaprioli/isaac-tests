@@ -432,3 +432,26 @@ CPU governor was on powersave.
   at each pose after the arm settles; expect a reprojection rms of 0.3 to
   0.5 px on real images and errors a few times the synthetic ones; cam2 is
   the same run with the board poses mirrored in y.
+
+### light-v3.py (flat against pitched white cover, path traced, bars pointing up)
+- Path tracing (32 spp x 24 frames per shot) so light really bounces: a real
+  matte white sheet (roughness 1.0, albedo 0.92) over the frame, the four
+  bars on the lower ring turned to face up, a matte maple table. Covers:
+  none, flat at 1.80 m, pitched with eaves at 1.80 m and a ridge 0.60 m
+  higher along the seam. Dark glossy phones at 0.3, 0.6, 0.9 m along x and
+  0.6 m along y and the diagonals; table brightness measured over its
+  labelled pixels.
+- No saturated pixel on any phone under either cover. Tabletop mean
+  brightness: none 37, flat 183, pitched 171 (std 9 for both, so equally
+  even). The flat sheet returns about 7 % more light for the same bars.
+  Glossy phone brightness depends on where they lie: near a camera's foot
+  they mirror the lit cover (mean 80 to 125), farther out they mirror the dark
+  room (mean 20 to 45), as the geometry predicts; a real room ceiling would
+  fill in the far reflections a little.
+- Reading: roof shape is not an optical decision. Flat is marginally brighter;
+  a pitched roof puts the bars 1.2 m instead of 0.65 m from the cover, which
+  spreads their hot spots, and gives headroom. Choose by fittings, headroom and
+  how the sheet is tensioned. What matters is that the cover is wide, matte
+  and lit from below, with no bar shining straight at the table.
+- Note: my first pitched run had the halves sloping the wrong way (a valley);
+  the numbers above are from the corrected run. Images light-v3-<cover>-<camera>.png.
