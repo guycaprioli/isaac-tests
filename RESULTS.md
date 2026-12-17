@@ -103,3 +103,22 @@ CPU governor was on powersave.
 - Lesson: the Replicator instance segmentation only names prims that carry
   a semantic label (`isaacsim.core.experimental.utils.semantics.add_labels`,
   keyword `taxonomy`); unlabelled prims come back as UNLABELLED.
+
+### cell-v3.py (UFactory 850 in the cell)
+- The Isaac library's `uf850` asset loads cleanly: joints joint1..6, limits
+  +-360, +-132, -242..3.5, +-360, +-124, +-360 deg and 180 deg/s, matching
+  the vendor's published figures. Its ready pose puts the flange at
+  (0.796, 0, 0.287) m with the tool axis 33.6 deg from vertical.
+- Shipped drives are slow (joint 1 about 11 deg/s under its 200 N.m cap). With
+  every effort cap raised to 1000 N.m and the shipped gains kept, a 57 deg
+  step gives peak speeds of 171 to 180 deg/s and settles within 0.5 deg in
+  0.3 to 1.2 s. The velocity limit now binds, as on the real arm; speed and
+  acceleration realism will come from the motion profile in Phase 2, the
+  drives only track it.
+- `cell/ik.py` is the v4 IK as a module, plus `tool_down_rotation` (least
+  rotation that points the flange z axis straight down) and a kinematic mode
+  for sweeps. From the ready pose the camera reached (0.600, 0.000, 0.249) m,
+  0.3 mm off, 0.1 deg off vertical, in 13 updates (6 s wall) with the lead
+  band at 0.15 rad. Joints there: 0, -37.2, -60.1, 0, -22.9, 0 deg.
+- The wrist camera transform is now set analytically from the tool-down
+  rotation (offset 60 mm along world x from the flange), no levelling pass.
