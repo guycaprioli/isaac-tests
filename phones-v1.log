@@ -1,0 +1,28 @@
+RESULT alpha seed 0: usda 7128 B, textures screen 2341 B back 2414 B sides 327 B, mass 0.172 kg, size 146.7x71.5x7.8 mm: ok
+RESULT alpha seed 1: usda 7128 B, textures screen 2839 B back 2320 B sides 320 B, mass 0.172 kg, size 146.7x71.5x7.8 mm: ok
+RESULT alpha seed 2: usda 7128 B, textures screen 2024 B back 2132 B sides 321 B, mass 0.172 kg, size 146.7x71.5x7.8 mm: ok
+RESULT bravo seed 0: usda 7135 B, textures screen 17008 B back 1790 B sides 348 B, mass 0.221 kg, size 160.8x78.1x7.7 mm: ok
+RESULT bravo seed 1: usda 7135 B, textures screen 4643 B back 1470 B sides 352 B, mass 0.221 kg, size 160.8x78.1x7.7 mm: ok
+RESULT bravo seed 2: usda 7135 B, textures screen 1110 B back 1421 B sides 352 B, mass 0.221 kg, size 160.8x78.1x7.7 mm: ok
+RESULT charlie seed 0: usda 7120 B, textures screen 1419 B back 1857 B sides 337 B, mass 0.195 kg, size 151.0x71.0x8.3 mm: ok
+RESULT charlie seed 1: usda 7120 B, textures screen 2366 B back 2331 B sides 338 B, mass 0.195 kg, size 151.0x71.0x8.3 mm: ok
+RESULT charlie seed 2: usda 7120 B, textures screen 5898 B back 1608 B sides 337 B, mass 0.195 kg, size 151.0x71.0x8.3 mm: ok
+RESULT delta seed 0: usda 7131 B, textures screen 2453 B back 2586 B sides 321 B, mass 0.205 kg, size 158.0x73.5x8.9 mm: ok
+RESULT delta seed 1: usda 7131 B, textures screen 1002 B back 2749 B sides 325 B, mass 0.205 kg, size 158.0x73.5x8.9 mm: ok
+RESULT delta seed 2: usda 7131 B, textures screen 988 B back 2887 B sides 327 B, mass 0.205 kg, size 158.0x73.5x8.9 mm: ok
+RESULT echo seed 0: usda 7116 B, textures screen 3170 B back 1939 B sides 335 B, mass 0.170 kg, size 140.5x68.5x7.2 mm: ok
+RESULT echo seed 1: usda 7116 B, textures screen 3014 B back 1735 B sides 333 B, mass 0.170 kg, size 140.5x68.5x7.2 mm: ok
+RESULT echo seed 2: usda 7116 B, textures screen 8381 B back 1890 B sides 337 B, mass 0.170 kg, size 140.5x68.5x7.2 mm: ok
+RESULT foxtrot seed 0: usda 7139 B, textures screen 6154 B back 1605 B sides 314 B, mass 0.228 kg, size 164.5x79.5x8.6 mm: ok
+RESULT foxtrot seed 1: usda 7139 B, textures screen 14938 B back 1818 B sides 322 B, mass 0.228 kg, size 164.5x79.5x8.6 mm: ok
+RESULT foxtrot seed 2: usda 7139 B, textures screen 1732 B back 1374 B sides 321 B, mass 0.228 kg, size 164.5x79.5x8.6 mm: ok
+RESULT golf seed 0: usda 7108 B, textures screen 13784 B back 2406 B sides 350 B, mass 0.190 kg, size 155.0x75.0x8.0 mm: ok
+RESULT golf seed 1: usda 7108 B, textures screen 1345 B back 1951 B sides 348 B, mass 0.190 kg, size 155.0x75.0x8.0 mm: ok
+RESULT golf seed 2: usda 7108 B, textures screen 9909 B back 2118 B sides 352 B, mass 0.190 kg, size 155.0x75.0x8.0 mm: ok
+RESULT hotel seed 0: usda 7110 B, textures screen 889 B back 2143 B sides 351 B, mass 0.178 kg, size 148.0x70.0x7.5 mm: ok
+RESULT hotel seed 1: usda 7110 B, textures screen 1070 B back 2357 B sides 348 B, mass 0.178 kg, size 148.0x70.0x7.5 mm: ok
+RESULT hotel seed 2: usda 7110 B, textures screen 6588 B back 2110 B sides 352 B, mass 0.178 kg, size 148.0x70.0x7.5 mm: ok
+RESULT generated 8 models x 3 seeds = 24 phones, 96 files, 0.34 MB total, 2.0 s, 0 failed checks
+RESULT texture sizes (px): [(512, 32), (512, 238), (512, 241), (512, 242), (512, 247), (512, 248), (512, 249), (512, 250)]
+RESULT pile of 20 in a 0.5 m patch: 8 face down, models {'alpha': 2, 'bravo': 2, 'charlie': 3, 'delta': 3, 'echo': 3, 'foxtrot': 2, 'golf': 2, 'hotel': 3}, spawn heights 3.4 to 26.2 cm, labels and rigid bodies composed on every prim
+RESULT contact sheet phones-v1-textures.png 1538x900 px
