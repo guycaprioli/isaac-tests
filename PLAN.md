@@ -1,0 +1,180 @@
+# Project plan: sim of the phone-sorting cell
+
+Written 2026-12-17 from the camera frame build instructions (v3, braced) and
+the answers below. The sim is worked through step by step, mostly unattended:
+every step is a versioned script that prints `RESULT` lines, saves images,
+gets an entry in RESULTS.md and a git commit. Questions that come up go in
+the "Decisions needed" list at the end, not into guesses.
+
+## Decisions so far (2026-12-17)
+
+| Topic | Decision |
+|---|---|
+| Purpose, in order | 1. check the frame design, 2. develop the sorting software, 3. synthetic training images |
+| Arm | One UFactory 850, centred on the seam, within 50 mm of the frame centre |
+| Timeline | Frame and arm within about a month; sim usable in two to three weeks |
+| Cameras | Two RealSense D435 overhead on the camera pipes; one D405 on the wrist |
+| Tool | Not decided; 200 mm or shorter. The sim should help choose |
+| Lighting | Even light for development, four LED bars on the lower ring switchable in for realism |
+| Phones arrive | Loose on the table, mixed: face up or down, may touch or overlap |
+| Sort by | Phone model or brand |
+| Destinations | Drop zones on the tabletop, no containers |
+| Control | xArm Python SDK on the real arm; the sim presents the same interface so one program runs on both |
+| Vision | Nothing exists yet; start with stand-in phones |
+| Unattended | May install into the Isaac venv, download NVIDIA assets, try a no-sudo libxml2 fix, run long GPU jobs. Still no sudo, nothing about the dock or kernel, commit after each working step |
+
+## The cell, as the sim will build it
+
+Units are metres in the sim. World origin is the arm centre mark on the seam,
+tabletop at z = 0, x along the seam, y across it, z up. That is also the
+arm's base frame, so sim and SDK coordinates agree (the SDK uses mm).
+
+| Item | Dimension |
+|---|---|
+| Tables | Two Uline H-9625-SMAP, each 2.438 x 1.219 m, long sides together, top at 0.890 m above the floor, 44 mm maple top; a seam gap to be measured |
+| Columns | Four, 42.2 mm pipe, centres 2.235 m apart (1.1175 m from centre each way), 1.676 m tall above the tabletop |
+| Top ring | Four rails at 1.676 m |
+| Lower ring | Four rails at 1.066 m (0.610 m below the top ring) |
+| Braces | Eight, 0.559 m, column to top rail, 0.38 and 0.48 m below the top rail |
+| Camera pipes | Two, parallel to the seam, at y = +0.46 and y = -0.46 m, resting on the top ring (axis about 1.70 m) |
+| Cameras | One per pipe, in line with the arm centre (x = 0), lens straight down, underside at 1.50 m or higher |
+| Lights | Four LED bars, one per lower-ring rail, centred, aimed at the arm centre |
+| Arm | Base at the origin; reach about 0.85 m plus tool |
+
+Numbers that follow from this (to be confirmed by the sim in Phase 1):
+
+- D435 colour at 1280x720 has a 69 x 42 degree field. From 1.55 m it sees
+  about 2.15 x 1.21 m, 0.6 px/mm: a 150 x 75 mm phone is about 90 x 45 px.
+  The wide axis runs along the pipe, so the two cameras together cover about
+  2.1 m along the seam and 2.1 m across it, with 0.3 m of overlap at the seam.
+  That matches the arm's reach circle; the table corners are outside both.
+- D435 depth at 1.5 m is good to a few centimetres. It cannot tell a phone
+  lying on another phone (8 mm) from one on the table. Overlaps must come
+  from colour cues or from the wrist camera.
+- D405 at 0.25 m sees about 0.47 x 0.28 m at 2.7 px/mm with depth good to
+  under a millimetre. It resolves stacking and refines the pick point.
+- Overhead cameras locate; the wrist camera inspects and confirms. The
+  software is built that way.
+
+## Phase 1: digital model and frame check (week 1)
+
+Goal: a scene that matches the build instructions, and numbers that say
+whether the frame, cameras and arm work together. Deliverable: a section in
+RESULTS.md with images, pixel sizes, coverage, reach and clearance figures.
+
+1. `cell_geometry.py`: one module holding every dimension above (inches
+   converted once), used by all later scripts. Change a number here and
+   every script follows.
+2. `cell-v1.py`: build the platform: two table tops with the seam gap, the
+   four columns, both rings, eight braces, two camera pipes, all as cylinders
+   of 42.2 mm, plus the arm base plate. Overhead view and a side view saved.
+3. `cell-v2.py`: the two D435s on the pipes and the D405 on the wrist with
+   correct fields of view and resolutions (the Isaac library has a D455
+   body; the D435 and D405 optics are set by focal length). Print px/mm at
+   the tabletop, the footprint of each camera, the overlap, and the pixel
+   size of a phone at the centre and at the edge of reach.
+4. `cell-v3.py`: swap in the `uf850` model from the Isaac library (the Lite6
+   stays as a fallback). Retune its joint drives to the 850's spec: the Lite6
+   asset's drives are weak (joint 4 turns at 6 deg/s with the shipped
+   effort cap; see RESULTS.md). Print the retuned speeds.
+5. `reach-v1.py`: with the v4 IK, sweep a grid of tabletop points at pick
+   height with the tool pointing down and record which are reachable, with
+   which joint margins. Output a reach map image over the table. Also check
+   clearance of the arm's full upright reach to the lower ring and camera
+   pipes (the document assumes 1.40 m at the camera positions).
+6. `tool-v1.py`: stand-in tools for the comparison the decision needs: the
+   UFactory vacuum gripper and a finger gripper, each at its real length and
+   width. Report what each can pick from a pile of touching and overlapping
+   phones (suction lifts one from the top; fingers need a gap) and how much
+   of the reach each keeps. Recommendation goes in RESULTS.md.
+7. Lighting switch: `EVEN_LIGHT` keeps the dome light; `BAR_LIGHTS` adds four
+   rectangular lights on the lower ring aimed at the centre. Compare overhead
+   images of a glossy dark phone under both.
+
+## Phase 2: sorting software against the sim (weeks 1 to 2)
+
+Goal: the pick-and-sort program running end to end in the sim behind an
+interface that the real 850 will satisfy unchanged.
+
+1. `cell/arm.py`: an `Arm` interface with the subset of the xArm SDK the
+   program needs: `set_position(x, y, z, roll, pitch, yaw, speed, wait)`,
+   `get_position()`, `set_servo_angle(...)`, `get_servo_angle()`,
+   `set_vacuum_gripper(on)` or `set_gripper(...)`, state and error reporting.
+   Two backends: `SimArm` (Isaac, the v4 IK plus a motion profile at the
+   850's speeds) and `RealArm` (a thin wrapper over `xarm-python-sdk`,
+   installed in the venv, untested until the arm arrives). Same base frame,
+   mm and degrees, so a script written against one runs on the other.
+2. Suction in the sim: phones become rigid bodies with collision; the tool
+   uses `isaacsim.robot.surface_gripper`, which attaches on contact and
+   releases on command. A finger gripper variant if Phase 1 points that way.
+3. `cell/perception.py`: `find_phones(overhead_images) -> poses` and
+   `classify(wrist_image) -> model`. First versions read the sim's ground
+   truth so the manipulation side can be built and measured; the vision
+   model replaces them later behind the same calls.
+4. `sort-v1.py`: the loop. Scan from overhead, pick the top-most unobstructed
+   phone, move the wrist camera over it (v4), confirm and refine the pose,
+   descend, grip, lift, carry to the drop zone for its model, release,
+   re-scan. Handles face-down phones and phones lying on others.
+5. Drop zones: defined in `cell_geometry.py` within reach, one per model
+   group, as marked rectangles on the tabletop. Stacking within a zone or
+   tiling across it is a parameter.
+6. Batch runs: `sort-bench-v1.py` runs N random layouts headless and reports
+   cycle time per phone, success rate, misses, and any contact between the
+   arm and the frame, other phones or the table. Entries in RESULTS.md.
+7. Calibration path: the real cell needs overhead-camera-to-base and
+   wrist-camera-to-flange transforms. `calib-v1.py` renders a ChArUco board
+   in the sim and solves both the same way they will be solved on the real
+   arm, then compares to the known sim transforms. The real-arm routine is
+   then already written.
+
+## Phase 3: synthetic training images (week 3)
+
+Goal: labelled images from the sim's cameras in a format a detector trains on,
+with enough variation to be worth training on.
+
+1. Phone stand-ins with randomised screen and back textures, logos, sizes
+   and cases, face up and down, touching and stacked. Real scans or CAD can
+   replace them later without changing the pipeline.
+2. Domain randomisation: lighting (even, the four bars, each bar's intensity
+   and colour), table finish, camera pose jitter, layout.
+3. A Replicator writer for RGB, depth, 2D boxes, instance masks and model
+   labels from both overhead cameras and the wrist camera, in COCO format.
+   Throughput from the camera_load numbers: about 40 fps for one camera,
+   less with annotators; estimate images per hour and run long jobs headless.
+4. A small detector trained on the output as a smoke test, evaluated on
+   held-out sim layouts; later on real photos.
+
+## Cross-cutting
+
+- Repo layout: `cell/` package for shared code (geometry, arm interface,
+  perception, utilities), versioned scripts at the top level, RESULTS.md for
+  numbers, this file for the plan. Each step ends in a commit.
+- libxml2: try a user-space copy on the library path so the asset importer
+  loads; that opens URDF and CAD import (a custom tool, a scanned phone).
+  No system packages.
+- GPU: 16 GB on a Gen2 x4 link. Keep images on the GPU where possible; the
+  camera_load numbers (43 fps for one 720p camera, 13 for five) set the budget.
+- The CPU governor sits on powersave. Changing it needs your say-so; the
+  plan does not depend on it.
+- Isaac Sim 6.2 rc on Ubuntu 26.04 is unsupported. Anything that fails
+  oddly gets a minimal reproduction before a workaround.
+
+## Risks
+
+- The `uf850` asset may differ from the real arm (drive tuning, tool flange,
+  joint limits). Checked against the 850's datasheet in Phase 1 step 4.
+- Suction physics in the sim is an approximation. The grip success numbers
+  from Phase 2 say when the tool can lift, not how well a real cup seals.
+- Sim-to-real gap in images. Phase 3 is only worth much once real photos
+  exist to compare against.
+- The ROS 2 bridge does not start on 26.04. The plan avoids ROS entirely.
+
+## Decisions needed from you (not blocking the start)
+
+1. Tool: vacuum or finger gripper. Phase 1 step 6 brings data.
+2. The list of phone models or brands to sort, and so how many drop zones.
+3. Where on the table phones are placed for pickup (which side of the seam,
+   how large an area) and where the drop zones may go.
+4. D435 resolution and frame rate you plan to run on the real cameras.
+5. Table finish (bare maple, mat, paper) for the sim's table texture.
+6. The measured seam gap once the tables are set.

@@ -55,10 +55,13 @@ This file is a handoff from a planning chat that could not reach this machine.
   joint drives are weak (about 6 deg/s on joint 4); see RESULTS.md.
 
 ## Next steps
+The full plan is in PLAN.md (phases, decisions, open questions). Short form:
 1. Done: two_cams-v3.py gives a level wrist view (see RESULTS.md).
 2. Done: two_cams-v4.py parks the wrist camera over a chosen phone.
-3. Suction pick and drop into a bin.
-4. Swap in the UFactory 850 model from the same Isaac asset folder for reach checks.
+3. Phase 1 of PLAN.md: build the table and pipe frame from the build
+   instructions, add the D435 and D405 cameras, swap in `uf850`, reach map.
+4. Phase 2: sorting program behind an xArm-SDK-shaped interface, suction pick
+   and drop zones. Phase 3: synthetic training images.
 
 ## Working rules
 - Put a version number in new file names (name-v2.py). Commit to git after each
