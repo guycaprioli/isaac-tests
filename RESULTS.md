@@ -689,3 +689,25 @@ CPU governor was on powersave.
   wrist branch change and the fallback tracker cannot finish it. The loop
   now retries such a set-down with the tool turned half a turn (the same
   placement for a rectangle). The mirror reconfirmed 8 of 8 at 12.7 s.
+
+## Perception from images: the geometry half (cell/perception_vision.py, vision-v1.py)
+
+- Overhead camera, with the simulator's instance masks standing in for a
+  detector and the real depth image and intrinsics: on a 10-phone pile all
+  10 found; uncovered phones located within 0.6 to 1.2 mm and 0 to 0.2 deg of
+  yaw, face height (a plane through the mask evaluated at the footprint
+  centre) within 0.3 mm on average, tilt right to a degree, "covered" right
+  on 9 of 10 (another phone's pixels higher than the face inside the box).
+  Partly hidden phones come out with the centroid and yaw of their visible
+  part (up to 43 mm and 51 deg off), which is fine because they are picked
+  last and re-seen after the phone on them has gone. Model labels come from
+  the simulator's semantic segmentation until a classifier exists.
+- Wrist camera at the 250 mm hover: a plane through the face near the
+  projected centre gives height to a millimetre and tilt to half a degree
+  once two traps are handled: the 200 mm stalk runs through the view and
+  ends at the cup over the phone, so only points within 2 cm of the overhead
+  height estimate are used, and the cup hides the middle of the face, so the
+  centre is the midpoint of the face's extents rather than the mean (the
+  mean was 12 to 14 mm off). Rerun with both pending.
+- What a real detector and classifier must supply: the mask (or box) per
+  phone and the model name; everything else is geometry that works.

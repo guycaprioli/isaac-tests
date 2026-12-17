@@ -34,6 +34,15 @@ class CameraModel:
     def world_matrix(self) -> Gf.Matrix4d:
         return UsdGeom.Xformable(self.stage.GetPrimAtPath(self.path)).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
 
+    def world_to_pixel(self, xyz):
+        """World point -> (u, v, depth along the optical axis); None if behind the camera."""
+        M = self.world_matrix().GetInverse()
+        pc = M.Transform(Gf.Vec3d(float(xyz[0]), float(xyz[1]), float(xyz[2])))
+        depth = -pc[2]
+        if depth <= 0:
+            return None
+        return self.cx + pc[0] / depth * self.f, self.cy - pc[1] / depth * self.f, depth
+
     def pixels_to_world(self, u, v, depth) -> np.ndarray:
         """Pixel columns u, rows v (row 0 at the top) and depth along the optical axis (m) to
         world points. USD cameras look down -Z with +Y up in the image."""
@@ -113,14 +122,28 @@ class SegmentationPerception(Perception):
                 continue
             v, u = np.nonzero(mask)
             pts = self.model.pixels_to_world(u, v, depth[mask])
-            top = np.percentile(pts[:, 2], 90) - self.table_z           # the exposed top face
-            face = pts[pts[:, 2] - self.table_z > top - 0.004]
             c_xy, yaw, length, width = mask_pose(pts[:, :2])
-            centre_pts, normal = fit_plane(face) if len(face) >= 20 else (pts.mean(axis=0), np.array([0, 0, 1.0]))
+            # The visible top face is most of the mask: a plane through it, evaluated at the
+            # footprint centre, gives the face height there (not the high corner of a tilted phone).
+            hi = pts[pts[:, 2] >= np.percentile(pts[:, 2], 40)]
+            centre_pts, normal = fit_plane(hi) if len(hi) >= 20 else (pts.mean(axis=0), np.array([0, 0, 1.0]))
+            if abs(normal[2]) < 1e-6:
+                normal = np.array([0, 0, 1.0])
+            top = centre_pts[2] - (normal[0] * (c_xy[0] - centre_pts[0]) + normal[1] * (c_xy[1] - centre_pts[1])) / normal[2] - self.table_z
             tilt = math.degrees(math.acos(max(-1.0, min(1.0, normal[2]))))
-            # A phone seen smaller than its footprint is partly hidden: something lies on it.
+            # Covered: another phone's pixels inside this one's image box sit higher than its face.
+            v0, v1, u0, u1 = v.min(), v.max() + 1, u.min(), u.max() + 1
+            box_ids = ids[v0:v1, u0:u1]
+            box_depth = depth[v0:v1, u0:u1]
+            vv, uu = np.mgrid[v0:v1, u0:u1]
+            other = (box_ids != sid)
+            other &= np.isin(box_ids, [k for k, lab in labels.items() if "/World/phones/" in lab and k != sid])
+            higher = 0
+            if other.any():
+                opts = self.model.pixels_to_world(uu[other], vv[other], box_depth[other])
+                higher = int(np.sum(opts[:, 2] - self.table_z > top + 0.003))
             expected = G.PHONE_SIZE[0] * G.PHONE_SIZE[1]
-            covered = (length * width) < 0.75 * expected or n < 0.6 * self._expected_pixels(top)
+            covered = higher > 0.03 * n or (length * width) < 0.75 * expected
             model = None
             if model_of_pixel is not None:
                 sem_ids, sem_labels = model_of_pixel
@@ -153,24 +176,62 @@ class WristDepthRefiner:
         self.patch = patch_px
 
     def refine(self, det: Detection, table_z: float = 0.0) -> Detection:
+        """The wrist camera sits 60 mm off the tool axis, so the phone is not at the image
+        centre: start from where the overhead estimate of its centre projects, fit the face
+        plane there, then take every point on that plane within the phone's half-diagonal of
+        the estimate for the centre, and read height and tilt from the plane."""
         data = self.rig.capture(self.step, [self.cam_name])[self.cam_name]
         depth = np.asarray(data["distance_to_image_plane"], dtype=float)
         H, W = depth.shape[:2]
+        proj = self.model.world_to_pixel((det.x, det.y, det.z_top + table_z))
+        if proj is None:
+            return det
+        pu, pv = int(round(proj[0])), int(round(proj[1]))
         r = self.patch // 2
-        v, u = np.mgrid[H // 2 - r:H // 2 + r, W // 2 - r:W // 2 + r]
+        v, u = np.mgrid[max(0, pv - r):min(H, pv + r), max(0, pu - r):min(W, pu + r)]
         d = depth[v, u]
         good = np.isfinite(d) & (d > 0.05) & (d < 1.0)
-        pts = self.model.pixels_to_world(u[good], v[good], d[good])
-        if len(pts) < 50:
+        if good.sum() < 50:
             return det
-        # keep the highest surface in the patch (the phone, not the table beside it)
-        z = pts[:, 2]
-        top = np.percentile(z, 90)
-        face = pts[z > top - 0.004]
+        patch = self.model.pixels_to_world(u[good], v[good], d[good])
+        # The tool stalk runs through this view and ends at the cup over the phone: anything well
+        # above the overhead height estimate is tool or arm, not phone.
+        expect = det.z_top + table_z
+        patch = patch[np.abs(patch[:, 2] - expect) < 0.02]
+        if len(patch) < 20:
+            return det
+        top = np.percentile(patch[:, 2], 85)
+        seed = patch[patch[:, 2] > top - 0.004]
+        if len(seed) < 20:
+            return det
+        c0, n0 = fit_plane(seed)
+        # the whole visible face: every point near that plane, near the estimate
+        vv, uu = np.mgrid[0:H, 0:W]
+        step = 3
+        vv, uu, dd = vv[::step, ::step], uu[::step, ::step], depth[::step, ::step]
+        ok = np.isfinite(dd) & (dd > 0.05) & (dd < 1.0)
+        allp = self.model.pixels_to_world(uu[ok], vv[ok], dd[ok])
+        allp = allp[np.abs(allp[:, 2] - expect) < 0.03]
+        dist_plane = np.abs((allp - c0) @ n0)
+        near = (dist_plane < 0.003) & (np.hypot(allp[:, 0] - det.x, allp[:, 1] - det.y) < 0.09)
+        face = allp[near]
+        if len(face) < 50:
+            face = seed
         c, n = fit_plane(face)
-        det.z_top = float(c[2] - table_z + 0.0)
+        # The cup hides the middle of the face, so the mean of the visible points is lopsided;
+        # the midpoint of the face's extents along its own axes is not.
+        _, yaw, _, _ = mask_pose(face[:, :2])
+        ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        along = face[:, 0] * ca + face[:, 1] * sa
+        across = -face[:, 0] * sa + face[:, 1] * ca
+        mid_a = (np.percentile(along, 1) + np.percentile(along, 99)) / 2
+        mid_c = (np.percentile(across, 1) + np.percentile(across, 99)) / 2
+        cx, cy = float(mid_a * ca - mid_c * sa), float(mid_a * sa + mid_c * ca)
+        det.yaw_deg = float(yaw)
+        z_at_centre = c[2] - (n[0] * (cx - c[0]) + n[1] * (cy - c[1])) / max(n[2], 1e-6)
+        det.x, det.y = cx, cy
+        det.z_top = float(z_at_centre - table_z)
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
-        det.x, det.y = float(c[0]), float(c[1])
         det.confidence = min(1.0, len(face) / 2000.0)
         return det
 
