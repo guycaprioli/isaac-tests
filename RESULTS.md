@@ -173,3 +173,24 @@ CPU governor was on powersave.
 - Caveat: the sim table uses the default material, which is glossier than
   bare maple; the streaks on the table are stronger than real life, the
   phone highlights are not.
+
+### light-v2.py (a lit white cover over the frame)
+- Guy's idea: a white cover on top of the frame, lit from below, to diffuse the
+  light. Modelled as what it is optically: a 2.24 x 2.24 m area light facing
+  down just above the camera pipes, with the same total power as the four
+  bars (so 61 times lower luminance), plus a run with the canopy and the bars
+  at half power. Same phones and cameras as light-v1.
+- Saturated pixels on the dark glossy phone, cam1 / cam2:
+  even 0 / 0 %, bars 4.2 / 10.4 %, canopy 0 / 0 %, canopy + half bars 0.7 / 0.1 %.
+  Peak value on that phone: even 158, bars 255, canopy 195, canopy + half
+  bars 253. Overall exposure under the canopy matches the even light (light
+  glossy phone mean 233, dark matte 126).
+- Reading: the diffuse cover removes the bright spot at equal power because a
+  mirror shows the source's luminance, not its power, and the cover spreads
+  the same light over 60 times the area. The screen reflects the cover as a
+  uniform light grey, which costs a little contrast on the screen face and
+  nothing for detection. Any bar left shining directly puts its small
+  mirror image back, dimmer. The cover has to sit above the cameras, which
+  hang below the camera pipes, so a sheet on the top ring works and also
+  blocks room light.
+- Images light-v2-<lighting>-<camera>.png.

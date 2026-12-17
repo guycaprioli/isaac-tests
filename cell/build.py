@@ -158,6 +158,22 @@ def glossy_material(stage, path, colour, roughness=0.12):
     return mat
 
 
+def canopy_light(stage, root="/World/cell", intensity=5000.0, size=None, height=None):
+    """A lit white cover over the top ring, modelled as what it is optically: a large,
+    dim, downward-facing area light. `intensity` per unit area; compare with the bars by
+    total power (intensity x area)."""
+    size = size or (2 * G.COLUMN_X, 2 * G.COLUMN_Y)
+    height = height if height is not None else G.CAMERA_PIPE_Z + G.PIPE_R + 0.08
+    light = UsdLux.RectLight.Define(stage, f"{root}/canopy")
+    light.CreateWidthAttr(float(size[0]))
+    light.CreateHeightAttr(float(size[1]))
+    light.CreateIntensityAttr(float(intensity))
+    # RectLight emits along its local -Z: identity rotation faces the tabletop.
+    UsdGeom.Xformable(light.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0, 0, height))
+    box(stage, f"{root}/canopy_sheet", (size[0], size[1], 0.005), (0, 0, height + 0.01), (0.95, 0.95, 0.95))
+    return light
+
+
 def phone(stage, path, pos, colour, yaw=0.0, size=G.PHONE_SIZE, collide=False, glossy=False):
     cube = box(stage, path, size, (pos[0], pos[1], size[2] / 2 + 0.001), colour, yaw=yaw, collide=collide)
     if glossy:
