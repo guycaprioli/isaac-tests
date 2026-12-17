@@ -34,8 +34,10 @@ class SortSettings:
 
 
 def now_s(arm) -> float:
-    """Simulated or wall time, whichever the arm offers."""
-    return getattr(arm, "sim_time", None) if getattr(arm, "sim_time", None) is not None else __import__("time").time()
+    """Simulated time for a pure sim arm, wall time for anything that runs in real time."""
+    if getattr(arm, "wall_clock", False) or getattr(arm, "sim_time", None) is None:
+        return __import__("time").time()
+    return arm.sim_time
 
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,

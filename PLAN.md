@@ -66,10 +66,16 @@ with real and fake backends, SimArm on the Isaac 850 with a surface-gripper
 cup, ground-truth perception, calibration routine proved on synthetic data);
 Phase 3 step 1 (eight textured phone stand-ins with labels). First
 pick-and-place through the interface placed a phone 1 mm from its target.
-Running or next: the tabletop reach map (step 5), the full sorting loop
-(Phase 2 step 4) and its batch benchmark (step 6), rendering the calibration
-board in the sim, drop-zone layout once the real model list is known.
-Numbers for everything are in RESULTS.md.
+Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
+tool-down, pile and zones all inside); control stack step 1 (UFACTORY's
+Docker controller running on localhost, real SDK against it, zero pose and
+error codes confirmed, SimArm's flange offset corrected to zero); the
+sorting loop as a module with fake-arm tests. Running or next: control stack
+step 2 (MirrorArm: controller motion, Isaac physics and cameras) sorting a
+pile, the batch benchmark on it, rendering the calibration board in the sim,
+the analytic or controller IK for reachability checks inside the loop,
+drop-zone layout once the real model list is known. Numbers for everything
+are in RESULTS.md.
 
 ## Control stack (added 2026-12-17 evening; it was missing from the first plan)
 
