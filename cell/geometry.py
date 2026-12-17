@@ -154,3 +154,25 @@ if __name__ == "__main__":
     for name, p0, p1 in frame_parts():
         L = math.dist(p0, p1)
         print(f"{name:22s} {L:.3f} m  {p0} -> {p1}")
+
+
+# --- Sorting layout (Phase 2) --------------------------------------------------
+# Phones arrive loose in a patch east of the arm; sorted phones go to drop zones
+# on the tabletop, one per model, on an arc to the west, all inside reach.
+PILE_CENTRE = (0.55, 0.0)
+PILE_SIZE = 0.45
+DROP_ZONE_RADIUS = 0.68          # m from the arm centre
+DROP_ZONE_SIZE = (0.22, 0.13)    # m, long side tangential to the arc
+DROP_ZONE_MODELS = ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel")
+
+
+def drop_zones():
+    """name -> (x, y, yaw_deg): zone centre and the direction of its long side."""
+    zones = {}
+    n = len(DROP_ZONE_MODELS)
+    start, end = 105.0, 255.0        # degrees, the western arc, clear of the pile
+    for i, name in enumerate(DROP_ZONE_MODELS):
+        a = math.radians(start + (end - start) * i / (n - 1))
+        zones[name] = (DROP_ZONE_RADIUS * math.cos(a), DROP_ZONE_RADIUS * math.sin(a),
+                       (math.degrees(a) + 90.0) % 180.0)
+    return zones

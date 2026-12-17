@@ -455,3 +455,45 @@ CPU governor was on powersave.
   and lit from below, with no bar shining straight at the table.
 - Note: my first pitched run had the halves sloping the wrong way (a valley);
   the numbers above are from the corrected run. Images light-v3-<cover>-<camera>.png.
+
+## Phase 2 steps 2 to 4: simulator arm backend, perception stub, first pick
+
+### cell/arm_sim.py (SimArm) and sim-arm-v1.py
+- `SimArm` implements the `cell.arm.Arm` contract on the Isaac 850: it
+  subclasses `FakeArm` for the controller bookkeeping and replaces motion and
+  the vacuum gripper. Cartesian moves are straight lines in TCP space with a
+  trapezoidal profile (speed, mvacc from the call), tracked every frame by the
+  Jacobian IK with a 0.15 rad lead cap; joint moves interpolate joint targets;
+  every move blocks until settled (1 mm, 0.3 deg) or times out (code 100).
+- Frames: the model's link6 axes already follow the SDK convention (tool down
+  = roll 180, pitch 0, x forward) and the SDK's flange face sits (51.5, 0,
+  97.5) mm from link6's origin in link6's frame, measured at the all-zero pose
+  (link6 at (150, 0, 238) mm against the SDK's flange (201.5, 0, 140.5)).
+  These are constants; `calibrate_zero()` re-measures them (teleports the arm
+  to zero, so only with nothing near it). The TCP is `tool_length` (0.20 m)
+  along the tool from the flange face.
+- Suction: an Isaac surface gripper on link6 with one attachment joint at the
+  cup tip, forward axis along the tool, 20 mm grip distance, 40 N coaxial and
+  20 N shear limits. Three things had to be right, found one at a time: the
+  joint must exist before the timeline plays, must be excluded from the arm's
+  articulation (`physics:excludeFromArticulation`), and must be left enabled
+  for the plugin to drive; created after play it pinned the flange to the
+  world and every move failed. `GripperStatus` is numeric (Open 0, Closing 1,
+  Closed 2) and `get_gripped_objects` returns a nested list.
+- Pick-and-place through the interface only (`move_to_pose_mm`,
+  `set_vacuum_gripper`): a face-down phone tilted 6 deg on the pile was
+  gripped at the face centre + 2 mm, lifted, carried to (0.35, -0.65) and
+  released 1 mm from the target; every move settled within 0.8 mm and 0.1 deg.
+  13.8 s of simulated time for the six moves at 60 to 250 mm/s, so about
+  260 phones/hour at these conservative speeds before any tuning.
+- The first attempt failed on a 12 deg tilted phone because the cup was aimed
+  at the bounding-box top (the high corner), 18 mm above the face centre.
+
+### cell/perception.py (ground truth for now)
+- `Detection` records (centre, face-centre height `z_top`, yaw, face up,
+  tilt, size, covered, model) and `Perception.pick_order()`: uncovered phones
+  only, flat enough for a vertical cup (tilt under 10 deg) before tilted
+  ones, highest first. `GroundTruthPerception` reads the stage; a vision
+  implementation fills the same records later. 4 unit tests on plain USD.
+- Drop zones: eight, one per model, on a 0.68 m arc to the west of the arm
+  (`cell.geometry.drop_zones()`), long side tangential, inside reach.

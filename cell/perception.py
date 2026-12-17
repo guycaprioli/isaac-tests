@@ -1,0 +1,125 @@
+"""Perception for the sorting loop: where the phones are and what they are.
+
+Two implementations behind one shape so the sorting program does not change
+when vision arrives:
+
+- GroundTruthPerception reads the stage (Phase 2): exact poses and the model
+  label the phone assets carry. It is what lets the manipulation side be built
+  and measured first.
+- A vision implementation (Phase 3) will take the overhead images and the
+  wrist image and fill the same Detection records.
+
+Units: metres and degrees in the arm's base frame (sim world frame).
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+from pxr import Gf, Usd, UsdGeom
+
+
+@dataclass
+class Detection:
+    path: str                 # stage path of the phone (ground truth) or a made-up id (vision)
+    model: Optional[str]      # model name, None when unknown
+    x: float                  # centre, m
+    y: float
+    z_top: float              # height of the top face at the phone's centre, m (the cup's landing height)
+    z_centre: float
+    yaw_deg: float            # long axis direction, degrees about z
+    face_up: Optional[bool]   # None when unknown
+    length: float = 0.15      # m
+    width: float = 0.075
+    thickness: float = 0.008
+    tilt_deg: float = 0.0     # how far the top face is from horizontal
+    covered: bool = False     # another phone lies on it
+    confidence: float = 1.0
+    z_max: float = 0.0        # highest point of the phone (a corner when tilted)
+
+    def pick_point(self):
+        """Where the cup should land: the centre of the top face."""
+        return self.x, self.y, self.z_top
+
+
+class Perception:
+    def find_phones(self) -> List[Detection]:
+        raise NotImplementedError
+
+    FLAT_ENOUGH_DEG = 10.0    # a cup seals on a face this far from level when approached vertically
+
+    def pick_order(self) -> List[Detection]:
+        """Phones in the order to pick them: uncovered ones only; the ones a vertical
+        cup can take (flat enough) before tilted ones; highest first among those."""
+        found = self.find_phones()
+        free = [d for d in found if not d.covered]
+        return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, -round(d.z_top, 3), d.tilt_deg))
+
+
+class GroundTruthPerception(Perception):
+    """Reads the phones spawned under `prefix` straight from the stage."""
+
+    def __init__(self, stage: Usd.Stage, prefix: str = "/World/phones", table_z: float = 0.0):
+        self.stage, self.prefix, self.table_z = stage, prefix, table_z
+
+    def _phone_prims(self):
+        root = self.stage.GetPrimAtPath(self.prefix)
+        if not root:
+            return []
+        return [p for p in root.GetChildren() if p.GetAttribute("phone:model")]
+
+    def find_phones(self) -> List[Detection]:
+        cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render])
+        dets = []
+        for prim in self._phone_prims():
+            m = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+            t = m.ExtractTranslation()
+            R = m.ExtractRotationMatrix()
+            xaxis = Gf.Vec3d(1, 0, 0) * R
+            zaxis = Gf.Vec3d(0, 0, 1) * R
+            size = prim.GetAttribute("phone:size").Get() if prim.GetAttribute("phone:size") else None
+            L, W, T = (float(size[0]), float(size[1]), float(size[2])) if size else (0.15, 0.075, 0.008)
+            rng = cache.ComputeWorldBound(prim).ComputeAlignedRange()
+            face_up_attr = prim.GetAttribute("phone:faceUp")
+            tilt = math.degrees(math.acos(max(-1.0, min(1.0, abs(zaxis[2])))))
+            dets.append(Detection(
+                path=str(prim.GetPath()), model=prim.GetAttribute("phone:model").Get(),
+                x=t[0], y=t[1], z_top=t[2] - self.table_z + (T / 2) * abs(zaxis[2]), z_centre=t[2] - self.table_z,
+                z_max=rng.GetMax()[2] - self.table_z,
+                yaw_deg=math.degrees(math.atan2(xaxis[1], xaxis[0])) % 180.0,
+                face_up=(zaxis[2] > 0) if face_up_attr is None else bool(zaxis[2] > 0),
+                length=L, width=W, thickness=T, tilt_deg=tilt,
+            ))
+        # covered: another phone's footprint overlaps mine and its centre is higher
+        for d in dets:
+            for o in dets:
+                if o is d or o.z_centre <= d.z_centre + 0.003:
+                    continue
+                if math.hypot(o.x - d.x, o.y - d.y) < (d.length + o.length) / 2 * 0.9:
+                    if _rects_overlap(d, o):
+                        d.covered = True
+                        break
+        return dets
+
+    def classify(self, det: Detection) -> Optional[str]:
+        return det.model
+
+
+def _corners(d: Detection):
+    c, s = math.cos(math.radians(d.yaw_deg)), math.sin(math.radians(d.yaw_deg))
+    hl, hw = d.length / 2, d.width / 2
+    return [(d.x + c * px - s * py, d.y + s * px + c * py) for px, py in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw))]
+
+
+def _rects_overlap(a: Detection, b: Detection) -> bool:
+    pa, pb = _corners(a), _corners(b)
+    for poly in (pa, pb):
+        for i in range(4):
+            (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % 4]
+            nx, ny = y0 - y1, x1 - x0
+            qa = [nx * px + ny * py for px, py in pa]
+            qb = [nx * px + ny * py for px, py in pb]
+            if max(qa) < min(qb) or max(qb) < min(qa):
+                return False
+    return True
