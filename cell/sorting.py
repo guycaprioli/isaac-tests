@@ -111,10 +111,15 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         log(f"RESULT   after grip: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d0.z_centre * 1000 if d0 else float('nan'):.1f} mm, "
             f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}")
     codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
-    if live is not None and log is not None and grip == 0:
+    hang_m = 0.0          # how far the phone's top hangs below the cup tip once lifted
+    if live is not None and grip == 0:
         d1 = live(picked.path)
-        log(f"RESULT   after lift: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d1.z_centre * 1000 if d1 else float('nan'):.1f} mm, "
-            f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}")
+        c1, tcp1 = arm.get_position()
+        if d1 is not None and c1 == 0:
+            hang_m = max(0.0, tcp1[2] / 1000 - (d1.z_centre + d1.thickness / 2))
+        if log is not None:
+            log(f"RESULT   after lift: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d1.z_centre * 1000 if d1 else float('nan'):.1f} mm, "
+                f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm")
     if grip != 0:
         arm.set_vacuum_gripper(False)
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -122,7 +127,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     det = picked
     # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
     place_yaw = zyaw + yaw_shift
-    place_z = stack_height_m + det.thickness + s.place_clearance_m
+    place_z = stack_height_m + det.thickness + s.place_clearance_m + hang_m   # cup height at set-down
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
     codes.append(arm.set_vacuum_gripper(False))

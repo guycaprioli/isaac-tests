@@ -66,6 +66,16 @@ with real and fake backends, SimArm on the Isaac 850 with a surface-gripper
 cup, ground-truth perception, calibration routine proved on synthetic data);
 Phase 3 step 1 (eight textured phone stand-ins with labels). First
 pick-and-place through the interface placed a phone 1 mm from its target.
+Status 2026-12-18 early: the sorting loop runs end to end in both modes,
+the sim-only arm with the controller as IK oracle (10 of 10 on one pile,
+29 of 34 over four random piles, 12 s per cycle, about 300 phones/hour at
+conservative speeds) and the controller-driven mirror (8 of 8, 13 s per
+cycle in real time). Decision: the oracle arm is the daily driver, the
+mirror the verification mode. Cameras render only for snapshots. Next:
+the wrist-camera perception path (face height, tilt, neighbours) to replace
+ground truth, the calibration board rendered in the sim, speed tuning
+toward the 850's limits, and the Viam evaluation.
+
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's
 Docker controller running on localhost, real SDK against it, zero pose and

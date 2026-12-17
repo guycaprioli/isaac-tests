@@ -659,3 +659,26 @@ CPU governor was on powersave.
   the oracle chose for the transit; the other two were a phone pushed out of
   the envelope by an earlier miss. The oracle-waypoint straight lines are in
   the queued rerun.
+
+### Sorting with the finished SimArm (sort-v3.py, sort-bench-v1.py, 2026-12-18 early)
+- Three more defects fell on the way to this: the asset's wrist joints
+  (stiffness 189 and 75 N.m/rad) sag 0.3 deg under the tool, so they get a
+  2000 N.m/rad floor; the controller's kinematic model and the USD asset
+  disagree by 2 to 3 mm at the TCP, so every oracle-solved line now ends
+  with a few closed-loop Jacobian steps on Isaac's own TCP; and a slow
+  retreat after release was counted as a failed pick although the phone was
+  down (a run that read 0 of 32 had in fact emptied every pile).
+- sort-v3 (10 phones): 10 of 10 placed 1 to 3 mm from their zone centres,
+  12.0 s of simulated time per cycle (10.4 to 13.3), 301 phones/hour at
+  250 mm/s transits and 80 mm/s approaches, pile emptied.
+- Benchmark, 4 random piles x 8 phones: 29 of 34 picks placed, every pile
+  emptied, 12.0 s per cycle (9.7 to 14.2), 300 phones/hour, 6.4 min wall
+  for the lot (the sim runs above real time with cameras on demand). Three
+  of the five failures are set-downs that touched the stack early because
+  the phone hangs a few millimetres lower on the cup than assumed; the
+  set-down height now uses the hang measured after the lift. The other two
+  were phones pushed out of the envelope by those early touch-downs.
+- The mirror (controller moving, Isaac following) and the sim-only arm with
+  the controller as IK oracle now give the same result on the same piles:
+  the oracle arm is the daily driver (fast, deterministic), the mirror the
+  verification mode for controller timing and error behaviour.
