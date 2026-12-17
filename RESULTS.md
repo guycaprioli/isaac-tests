@@ -146,3 +146,30 @@ CPU governor was on powersave.
   margin of 4 mm on cased phones is not comfortable. Not modelled: cup seal on
   camera bumps and curved edges, and how piles behave as phones are removed.
 - Figure: tool-v1-layouts.png (green both, blue cup only, red neither).
+
+### light-v1.py (even dome light against four LED bars on the lower ring)
+- Setup: glossy phones (UsdPreviewSurface, roughness 0.12) and matte ones,
+  the 850's wrist camera over a dark glossy phone at (0.60, 0), the four bars
+  (600 x 40 mm panels, 300 000 units) on the lower ring aimed at the arm
+  centre, emitters just inboard of the bar bodies. Three lightings: dome
+  only, bars only, both. Images light-v1-<lighting>-<camera>.png.
+- Dome only: nothing saturates. Dark glossy phone mean 58, max 175 in the
+  overhead views; the matte dark phone looks the same.
+- Bars only: each overhead camera sees three mirror images of the bars on the
+  tabletop, at about x = +-0.68 m (side bars) and y = -0.86 m / +0.86 m (the
+  bar across the far end), from the geometry camera 1.64 m up, bars 1.07 m
+  up and 1.12 m out. A glossy phone lying on one of those streaks saturates:
+  the dark glossy phone at (0.60, 0) had 4 % (cam1) and 10 % (cam2) of its
+  pixels at 255. The wrist D405 saw a bar reflection next to the phone and a
+  bright edge, no saturation. Matte phones stayed well exposed (max 215).
+- Both: the same highlights on top of the even light.
+- Reading: lights on the lower ring reproduce the v1 bright spot wherever a
+  glossy screen sits near the reflection loci, which lie at 0.7 to 0.9 m
+  from the centre, inside the working area. Raising the bars does not move
+  the loci much. What helps: broad diffuse light (bounced or through a
+  diffuser), cross-polarised lights and camera filters, shading the bars
+  from the cameras' mirror paths, or exposure control per image. The sim
+  will keep both lightings switchable; the vision work should train on both.
+- Caveat: the sim table uses the default material, which is glossier than
+  bare maple; the streaks on the table are stronger than real life, the
+  phone highlights are not.

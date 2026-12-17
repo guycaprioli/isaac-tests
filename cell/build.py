@@ -3,7 +3,7 @@
 Import only inside a running Isaac Sim (needs pxr and omni)."""
 import math
 import numpy as np
-from pxr import Gf, Usd, UsdGeom, UsdLux, UsdPhysics
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
 from . import geometry as G
 
@@ -137,14 +137,33 @@ def build_cell(stage, root="/World/cell", even_light=True, bar_lights=False,
             light.CreateHeightAttr(G.LIGHT_BAR_WIDTH)
             light.CreateIntensityAttr(bar_intensity)
             # RectLight emits along its -Z; aim that at the arm centre, bar along the rail.
-            UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(
-                frame_matrix((centre[0], centre[1], centre[2] + 0.03), axis, -to_centre))
+            # The emitter sits just inboard of the bar body so the body does not shadow it.
+            inward = to_centre.GetNormalized() * 0.04
+            origin = (centre[0] + inward[0], centre[1] + inward[1], centre[2] + 0.015 + inward[2])
+            UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(frame_matrix(origin, axis, -to_centre))
             out["lights"].append(name)
     return out
 
 
-def phone(stage, path, pos, colour, yaw=0.0, size=G.PHONE_SIZE, collide=False):
-    return box(stage, path, size, (pos[0], pos[1], size[2] / 2 + 0.001), colour, yaw=yaw, collide=collide)
+def glossy_material(stage, path, colour, roughness=0.12):
+    """A UsdPreviewSurface that reflects lights like a glass screen or a glossy back."""
+    mat = UsdShade.Material.Define(stage, path)
+    shader = UsdShade.Shader.Define(stage, path + "/Shader")
+    shader.CreateIdAttr("UsdPreviewSurface")
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*colour))
+    shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(float(roughness))
+    shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+    shader.CreateInput("specular", Sdf.ValueTypeNames.Float).Set(0.6)
+    mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    return mat
+
+
+def phone(stage, path, pos, colour, yaw=0.0, size=G.PHONE_SIZE, collide=False, glossy=False):
+    cube = box(stage, path, size, (pos[0], pos[1], size[2] / 2 + 0.001), colour, yaw=yaw, collide=collide)
+    if glossy:
+        mat = glossy_material(stage, "/World/Looks/" + path.strip("/").replace("/", "_") + "_mat", colour)
+        UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(mat)
+    return cube
 
 
 # --- Readouts ------------------------------------------------------------------
