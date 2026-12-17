@@ -2,6 +2,7 @@
 
 Import only inside a running Isaac Sim (needs pxr and omni)."""
 import math
+import os
 import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdPhysics, UsdShade
 
@@ -268,3 +269,64 @@ def depth_span(depth_annotator):
     d = np.asarray(depth_annotator.get_data())
     near = d[np.isfinite(d)]
     return (float(near.min()), float(near.max())) if near.size else None
+
+
+class CameraRig:
+    """Named cameras with render products that stay paused except while an image is
+    taken. A 1280x720 render product costs half the simulation's frame rate (46 fps
+    without rendering, 21 with one camera, 14 with two, measured on the 5060 Ti), and
+    pausing a render product's updates gives the frames back.
+
+    specs: name -> camera prim path. annotators: names from the Replicator registry.
+    """
+
+    def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False):
+        import omni.replicator.core as rep
+        self.rps, self.ann = {}, {}
+        for name, path in specs.items():
+            rp = rep.create.render_product(path, res)
+            self.rps[name] = rp
+            self.ann[name] = {}
+            for a in annotators:
+                params = {"colorize": seg_colorize} if "segmentation" in a else None
+                ann = rep.AnnotatorRegistry.get_annotator(a, init_params=params) if params else rep.AnnotatorRegistry.get_annotator(a)
+                ann.attach([rp])
+                self.ann[name][a] = ann
+        self.enabled = True
+        self.pause()
+
+    def set_enabled(self, enabled, names=None):
+        for name, rp in self.rps.items():
+            if names is None or name in names:
+                rp.hydra_texture.set_updates_enabled(bool(enabled))
+        self.enabled = bool(enabled)
+
+    def pause(self):
+        self.set_enabled(False)
+
+    def resume(self):
+        self.set_enabled(True)
+
+    def capture(self, step, names=None, warmup=8, keep_running=False):
+        """Render the named cameras: enable, step the simulation `warmup` frames with
+        `step()`, read every annotator, pause again. Returns name -> annotator -> data."""
+        names = list(self.rps) if names is None else list(names)
+        self.set_enabled(True, names)
+        for _ in range(warmup):
+            step()
+        out = {n: {a: ann.get_data() for a, ann in self.ann[n].items()} for n in names}
+        if not keep_running:
+            self.set_enabled(False, names)
+        return out
+
+    def save(self, step, out_dir, prefix, names=None, warmup=8):
+        from PIL import Image
+        data = self.capture(step, names, warmup)
+        paths = {}
+        for n, d in data.items():
+            if "rgb" in d:
+                img = np.asarray(d["rgb"])
+                if img.size:
+                    paths[n] = os.path.join(out_dir, f"{prefix}-{n}.png")
+                    Image.fromarray(img[:, :, :3]).save(paths[n])
+        return paths

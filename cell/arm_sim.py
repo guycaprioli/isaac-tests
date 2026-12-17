@@ -120,6 +120,18 @@ class SimArm(FakeArm):
                                 retry_interval, joint_enabled_at_start, forward_sign)
 
     # ----- construction -------------------------------------------------------
+    def wrist_camera_path(self):
+        """A D405 on the flange, 60 mm along the tool's x, looking along the tool; created on first use."""
+        path = str(self.link.GetPath()) + "/wrist_cam"
+        if not self.stage.GetPrimAtPath(path):
+            from cell import build as B, geometry as G
+            from pxr import Gf as _Gf
+            # Camera looks down its -Z. Tool axis is link +Z, so turn the camera to look along +Z.
+            R = _Gf.Matrix3d(_Gf.Rotation(_Gf.Vec3d(1, 0, 0), 180.0))
+            m = _Gf.Matrix4d(R, self.flange_offset_local + _Gf.Vec3d(G.WRIST_CAMERA_OFFSET[0], G.WRIST_CAMERA_OFFSET[1], 0.0))
+            B.camera(self.stage, path, G.D405_HFOV_DEG, m)
+        return path
+
     def _build_tool(self, cup_radius):
         base = str(self.link.GetPath()) + "/tool"
         UsdGeom.Xform.Define(self.stage, base)

@@ -48,8 +48,8 @@ def nearest_branch(q, cur):
 
     flip = q.copy()
     flip[3] += 180.0; flip[4] = -flip[4]; flip[5] += 180.0
-    cands = [unwrap(q), unwrap(flip)]
-    cands = [v for v in cands if ok(v)] or [unwrap(q)]
+    cands = [unwrap(q), unwrap(flip), q, flip]      # unwrapped first, raw as fallbacks
+    cands = [v for v in cands if ok(v)] or [q]
     return min(cands, key=lambda v: float(np.max(np.abs(v - cur))))
 
 
@@ -205,13 +205,25 @@ class MirrorArm(SimArm):
         self._vacuum_on = False
 
     # ----- motion: send, then step the sim until the controller is done --------------
-    def _catch_up(self, tol_deg: float = 0.15, timeout_s: float = 30.0) -> None:
+    def _catch_up(self, tol_deg: float = 0.4, timeout_s: float = 20.0) -> None:
         """Step until the replay has drained and the model's joints are within tol_deg of
-        the controller's, so the cup is where the controller says before anything else happens."""
+        the controller's, or stop improving (drive sag under gravity leaves a small residual)."""
         t0 = time.time()
         self.max_backlog_s = max(self.max_backlog_s, self.replay_backlog_s())
-        while (self.replay_pending() or self.mirror_error_deg() > tol_deg) and time.time() - t0 < timeout_s:
+        best, stale = float("inf"), 0
+        while time.time() - t0 < timeout_s:
             self._step()
+            if self.replay_pending():
+                continue
+            err = self.mirror_error_deg()
+            if err <= tol_deg:
+                break
+            if err < best - 0.02:
+                best, stale = err, 0
+            else:
+                stale += 1
+                if stale > 30:                       # half a second of simulated time without progress
+                    break
         for _ in range(3):
             self._step()
 

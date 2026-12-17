@@ -159,8 +159,9 @@ if __name__ == "__main__":
 # --- Sorting layout (Phase 2) --------------------------------------------------
 # Phones arrive loose in a patch east of the arm; sorted phones go to drop zones
 # on the tabletop, one per model, on an arc to the west, all inside reach.
-PILE_CENTRE = (0.55, 0.0)
-PILE_SIZE = 0.45
+PILE_CENTRE = (0.52, 0.15)       # inside cam1's footprint (y >= -0.18) and within 0.80 m reach at its corners
+PILE_SIZE = 0.36
+PILE_CAMERA = "cam1"             # the overhead camera that watches the pile
 DROP_ZONE_RADIUS = 0.68          # m from the arm centre
 DROP_ZONE_SIZE = (0.22, 0.13)    # m, long side tangential to the arc
 DROP_ZONE_MODELS = ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel")

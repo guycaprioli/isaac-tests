@@ -16,7 +16,6 @@ app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScal
 import math, time
 import numpy as np
 import omni.timeline, omni.usd
-import omni.replicator.core as rep
 from pxr import Usd, UsdGeom, Gf
 import isaacsim.core.experimental.utils.stage as stage_utils
 from isaacsim.core.experimental.prims import Articulation
@@ -53,15 +52,9 @@ B.build_cell(stage)
 zones = G.drop_zones()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
-cams = {}
-for name, pos in G.OVERHEAD_CAMERAS.items():
-    cams[name] = B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
-cams["oblique"] = B.camera(stage, "/World/view_oblique", 60.0, B.look_at((1.3, -2.0, 1.4), (0.0, 0.0, 0.05)))
-views = {}
-for name, (cam, op) in cams.items():
-    rp = rep.create.render_product(str(cam.GetPath()), G.CAMERA_RES)
-    rgb = rep.AnnotatorRegistry.get_annotator("rgb"); rgb.attach([rp])
-    views[name] = rgb
+cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": mirror.wrist_camera_path()})
 
 # Does the model follow the controller? Straight-line moves, then a joint-space transit
 # across the base (a straight line there raises controller error 23, shown once).
@@ -89,9 +82,7 @@ perception = GroundTruthPerception(stage)
 
 
 def snapshot(label):
-    mirror.run(0.5)
-    for name, rgb in views.items():
-        B.save_rgb(rgb, os.path.join(OUT, f"mirror-{TAG}-{name}-{label}.png"))
+    rig.save(mirror._step, OUT, f"mirror-{TAG}-{label}")
 
 
 snapshot("before")

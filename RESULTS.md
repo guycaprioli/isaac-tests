@@ -542,3 +542,51 @@ CPU governor was on powersave.
 - The Isaac-side Jacobian sweep (reach-v1.py) was stopped: it under-reports
   (local method, no branch choice) and took hours; the controller's answer
   is authoritative. Map: reach-v2-map.png.
+
+## Control stack step 2: MirrorArm, controller motion with Isaac physics (mirror-v1.py)
+
+- `cell/arm_mirror.py`: every command goes to the UFACTORY controller through
+  the SDK; Isaac follows. Getting the following right took six runs, each
+  with a lesson worth keeping:
+  1. The surface gripper's attachment joint must exist before the timeline
+     plays, stay enabled and be excluded from the articulation; created
+     after play it pinned the flange to the world.
+  2. The controller refuses a straight-line (Cartesian) move whose path
+     passes close to the base with error 23 (joint limit) and then refuses
+     every command until `clean_error`. Transits now go in joint space
+     through the controller's IK (`move_joint_space_to_pose_mm`), choosing
+     the wrist branch nearest the current joints, and the loop recovers from
+     controller errors. The straight-line error is kept in the test as a
+     reminder.
+  3. Isaac runs slower than real time (0.35 with three cameras rendering),
+     so the controller's live angles cannot be copied straight in; the model
+     lagged by up to 126 deg and then caught up violently. The mirror records
+     (wall time, angles) and replays them at simulation pace, recording only
+     motion, ramping each batch from the current pose, interpolating between
+     samples and capping the target change at 1 deg per frame.
+  4. The SDK's background report refreshes every 80 to 100 ms, which made
+     18 deg target jumps; `get_servo_angle(is_real=True)` reads servo feedback
+     the simulator leaves at zero. The mirror polls `get_servo_angle()` each
+     step (0.1 ms against the Docker controller).
+  5. Phones were still lost at lift-off in both the mirror and the sim-only
+     arm: a frame-by-frame probe showed the cup bouncing (33 to 27 mm and up
+     again) with the drives lagging their targets by 2.7 deg. The asset's
+     drives are underdamped by a factor of hundreds; with the effort caps
+     raised they rang after every target change and broke the cup's 20 N
+     shear limit. `SimArm.tune_drives` sets damping to a tenth of stiffness;
+     the same flat phone then lifts cleanly in both modes.
+  6. A catch-up tolerance of 0.15 deg was never met (drive sag), so every
+     move waited out a 30 s timeout: picks took 115 to 165 s. Now 0.4 deg or
+     stop when the error plateaus.
+- Result after fix 5 (with fix 6 still pending in that run): 6 of 8 picks
+  placed within 0 to 3 mm of their zone centres, pile emptied; the two
+  "failures" were the first transit refused with -7 by an unwrapped branch
+  (fixed), after which the retry placed the phone anyway. At rest the model
+  matches the controller's TCP within 4 to 6 mm and 0.4 deg; the mirror's
+  real-time factor was 0.35 with three cameras.
+- Reading: the mirror now works and reproduces the controller's behaviour,
+  but every move costs the real-time ratio plus catch-up. It is the
+  verification mode; the daily driver should be SimArm with the controller
+  as IK oracle, and cameras rendered only for snapshots (CameraRig), which
+  brings the sim close to real time. A pathway latency probe
+  (mirror-latency-v1.py) measures each stage and a 30 Hz physics step.
