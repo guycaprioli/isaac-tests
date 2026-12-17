@@ -338,3 +338,14 @@ CPU governor was on powersave.
   pile physics; an opacity cutout could round the visible corners later),
   and real CAD or scans, which replace a model's USD without changing
   `spawn_phone` or `random_pile`.
+
+### phones-v2.py (the stand-ins in the cell, under physics and RTX)
+- 16 phones from `cell.phones.random_pile` dropped over (0.55, 0) in a 0.45 m
+  patch, 240 frames to settle: 10 on the table, 6 on other phones, centre
+  heights 4 to 28 mm, tilts up to 15 deg (median 4). Nothing flew or sank.
+- Textures render under RTX from the relative PNG paths; both D435s see all
+  16, the D405 parked 0.25 m over the pile sees 15 (0.9 mm, 0.10 deg from
+  its goal). The semantic segmentation of cam1 returns
+  `{'class': 'phone', 'model': '<name>'}` per phone, so model ground truth is
+  available to the perception stub without any lookup.
+- Images phones-v2-cam1/cam2/wrist/oblique.png.
