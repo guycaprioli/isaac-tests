@@ -1,0 +1,61 @@
+# Isaac Sim tests on agent1
+
+Scripted Isaac Sim tests for a vision-guided phone-sorting cell. The real arm
+will be a UFactory 850 (not delivered yet). The Lite 6 model is the stand-in.
+This file is a handoff from a planning chat that could not reach this machine.
+
+## Machine
+- Minisforum MS-S1 Max (Ryzen AI Max+ 395, about 124 GB RAM), Ubuntu 26.04.1,
+  kernel 7.0.0-38, NVIDIA driver 615.71.09.
+- RTX 5060 Ti 16 GB in a Minisforum DEG2 dock on USB4.
+- Measured: the card's PCIe link runs at Gen2 x4 (lspci LnkSta 5GT/s x4, both
+  marked downgraded; 1.41 GB/s host-to-GPU copy). The USB4 link reports 2 lanes
+  at 40 Gb/s each way. Why the PCIe link sits at Gen2 is not known yet.
+- Kernel command line includes: pcie_port_pm=off pcie_aspm.policy=performance
+  amd_iommu=off pcie_ports=native pci=realloc thunderbolt.clx=0
+- The dock needed a stability fix earlier. Notes are in
+  ~/egpu-rebuild/README.md and in ~/.claude/projects/-home-guy/memory/
+  (egpu-5060ti-usb4-reset-issue.md, agent1-egpu-rebuild-runbook.md).
+  Read them before touching anything about the dock.
+
+## Environments
+- Isaac Sim 6.2.0-rc.14: `source ~/env_isaacsim/bin/activate` (uv venv, Python 3.12).
+- PyTorch test environment: `~/env_gputest`.
+- Run pattern: `python name.py 2>&1 | tee name.log | grep -E "RESULT|Error|Traceback"`
+- Scripts print `RESULT ...` lines. Scripts with a window wait until the window
+  is closed. `two_cams-v2.py` accepts `HEADLESS=1` to run with no window and exit.
+- UI text scale: `--/app/window/dpiScaleOverride=2.0`
+
+## Known issues
+- Ubuntu 26.04 is not on Isaac Sim's supported list. It runs anyway.
+- `libxml2.so.2` is missing on 26.04, so the asset converter and importer
+  extensions fail to load (URDF, CAD and mesh import). Built-in USD assets work.
+  Not fixed yet.
+- The ROS 2 bridge does not start on 26.04. Not needed here.
+- The CPU governor was on powersave during the tests below.
+
+## Results so far
+- lite6_smoke.py: 62.4 fps with a window (probably capped by the display).
+- camera_load.py (headless, 1280x720 colour and depth per camera, copied to the
+  CPU each frame): 1 camera 43.4 fps, 2: 27.7, 3: 20.3, 4: 16.0, 5: 13.2.
+  About 270 MB of GPU memory per added camera. No Xid errors in dmesg afterwards.
+- two_cams.py (v1): the overview camera at 1.6 m shows a phone about 85 px long.
+  A bright spot hid the dark phone nearest the arm (suspected lamp reflection,
+  not confirmed). The wrist camera saw the table but was tilted and upside down.
+- two_cams-v2.py: wrist camera direction is computed from the end link's
+  position so it looks straight down; `EVEN_LIGHT` swaps the scene lamp for
+  soft light; it prints each camera's position and direction.
+  Syntax-checked only, not yet run in Isaac Sim.
+
+## Next steps
+1. Run two_cams-v2.py. Check overview-v2.png, wrist-v2.png and the RESULT lines.
+2. Move the arm so the wrist camera sits over a chosen phone.
+3. Suction pick and drop into a bin.
+4. Swap in the UFactory 850 model from the same Isaac asset folder for reach checks.
+
+## Working rules
+- Put a version number in new file names (name-v2.py). Commit to git after each
+  working step.
+- Keep results in RESULTS.md.
+- Explain tradeoffs and ask before changing system settings, kernel parameters
+  or anything about the dock. No sudo without asking.
