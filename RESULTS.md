@@ -194,3 +194,66 @@ CPU governor was on powersave.
   hang below the camera pipes, so a sheet on the top ring works and also
   blocks room light.
 - Images light-v2-<lighting>-<camera>.png.
+
+## Phase 3 step 1: phone stand-ins
+
+### phones-v1.py (textured USD phone boxes, eight fake models)
+- No real phone models exist yet, so `cell/phones.py` invents eight:
+  alpha, bravo, charlie, delta, echo, foxtrot, golf, hotel. Each is a box of
+  140.5 to 164.5 x 68.5 to 79.5 x 7.2 to 8.9 mm with a fixed back colour
+  (graphite, pale blue, forest green, white, red, black, lavender, sand), a
+  back finish (roughness 0.30 to 0.60), a camera bump (dark rounded rectangle
+  with 1 to 4 lenses in a row, column, 2x2 grid or triangle, at a per-model
+  position), a logo mark (ring, triangle, bar, diamond, hexagon, square,
+  chevron), a bezel width (2 to 4 mm), a notch style (punch hole, left hole,
+  notch, none) and a mass of 0.170 to 0.228 kg. The catalogue is `MODELS`;
+  the size, mass and roughness limits are constants the tests check.
+- Per-instance variation comes from a seed: back colour shifted up to 4 %,
+  0 to 8 light scratches and corner scuffs, a random wallpaper (gradient,
+  shapes, sometimes an icon grid) or an off screen (40 %), faint smudges on
+  the glass. The same (model, seed) always gives the same pixels.
+- Each phone is one `UsdGeom.Mesh` box (8 points, 6 quads) with faceVarying
+  `primvars:st`: every face maps the whole 0..1 texture square, counter-
+  clockwise, with the phone's top end (+x, where the cameras sit) at s = 1 on
+  both the screen (+z) and the back (-z), so neither face is mirrored.
+  Three `UsdPreviewSurface` materials bound through `materialBind` subsets:
+  screen roughness 0.1, back 0.3 to 0.6 by model, sides 0.7; each reads a
+  PNG beside the file through `UsdUVTexture` with a relative path
+  (`./screen.png`). Textures are 512 px on the long edge (512 x 238 to 250
+  for the faces, 512 x 32 for the side strip). PNG files are 0.3 to 17 kB
+  because the drawings are flat; the whole set of 24 phones is 0.34 MB.
+- Physics: `RigidBodyAPI` and `MassAPI` on the root `/phone` Xform,
+  `CollisionAPI` on the mesh with `physics:approximation = boundingCube`, and
+  a physics material (friction 0.5 / 0.4, restitution 0.05). Semantics:
+  `UsdSemantics.LabelsAPI` with taxonomy `class` = `phone` and `model` = the
+  model name on the root, so Replicator's semantic and instance annotators
+  can key on either. Ground-truth attributes `phone:model`, `phone:seed`,
+  `phone:size` on the asset and `phone:faceUp`, `phone:yaw` on a spawned
+  prim. Metres, z up, origin at the body centre, screen on +z.
+- Files: `assets/phones/<model>_s<seed>/phone.usda` plus `screen.png`,
+  `back.png`, `sides.png`; 8 models x seeds 0, 1, 2 = 96 files, generated in
+  2.0 s, all 24 pass the checks in `phones-v1.py` (mesh, UVs, subsets,
+  materials, texture resolution, roughness ranges, physics APIs, mass range,
+  labels). Contact sheet: phones-v1-textures.png.
+- Spawning, from any script with a stage (plain USD or inside Isaac):
+  `from cell import phones as P`;
+  `P.spawn_phone(stage, "/World/phones/p0", "bravo", (0.30, -0.20, 0.05), yaw_deg=30, face_up=False, seed=1)`
+  references the cached asset (generated on first use) and poses it: face
+  down is a 180 deg turn about x then the yaw, so the screen looks at -z.
+  `P.random_pile(stage, 20, 0.5, numpy.random.default_rng(7))` scatters 20
+  phones over a 0.5 m square at the origin (`centre=`, `table_z=` to move
+  it), random model, seed 0 to 2, yaw and face up or down, each 3 cm above
+  the table plus 1.2 cm per phone so they fall and settle under physics
+  (needs a physics scene and a colliding table, as `cell/build.py` makes).
+  In the check run the pile of 20 held 8 face down and all eight models.
+- Tests: `pytest tests/test_phones.py` in the Isaac venv (pytest installed
+  there), 11 tests: catalogue ranges and distinctness, box geometry, UV layout
+  per face (unit square, not mirrored, top end shared by screen and back),
+  material subsets and texture paths, physics and labels, texture size,
+  determinism and instance variation, spawn pose face up and down, pile
+  bounds. All pass, 1.7 s. No Isaac Sim was started; rendering the assets
+  under RTX is the next check.
+- Not done: rounded corners and a case (the box collision is right for the
+  pile physics; an opacity cutout could round the visible corners later),
+  and real CAD or scans, which replace a model's USD without changing
+  `spawn_phone` or `random_pile`.
