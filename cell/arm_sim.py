@@ -392,6 +392,40 @@ class SimArm(FakeArm):
             self.tune_drives()
         except Exception:
             pass                      # physics not running yet (FakeArm's constructor connects early)
+
+    # ----- the controller as IK oracle ----------------------------------------
+    oracle = None
+
+    def attach_ik_oracle(self, ip: str = "127.0.0.1") -> bool:
+        """Use a UFACTORY controller (the Docker simulator or the real arm) only for inverse
+        kinematics: joint-space transits then take the controller's own joint solutions and
+        branch choices while Isaac executes the motion on its own clock. Returns False if no
+        controller answers."""
+        try:
+            from xarm.wrapper import XArmAPI
+            api = XArmAPI(ip, is_radian=False, baud_checkset=False, check_joint_limit=False)
+            if not api.connected:
+                return False
+            api.clean_error(); api.motion_enable(True); api.set_mode(0); api.set_state(0)
+            api.set_tcp_offset([0, 0, self.tool_length * 1000, 0, 0, 0]); api.set_state(0)
+            self.oracle = api
+            return True
+        except Exception:
+            self.oracle = None
+            return False
+
+    def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
+                                    wait=True, timeout=None) -> int:
+        if self.oracle is None:
+            return super().move_joint_space_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
+        from cell.arm import nearest_branch, tool_down_rpy
+        roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else self._tcp_pose_sdk()[3:6]
+        code, angles = self.oracle.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+        if code != CODE_OK:
+            return code
+        target = nearest_branch(angles[:6], np.degrees(self._q()))
+        return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 60.0,
+                                    mvacc=mvacc_deg_s2 or 600.0, wait=True, timeout=timeout)
     SDK_ZERO_FLANGE_M = (0.150, 0.0, 0.238)   # UFACTORY 850 controller v2.4.0, get_position at all joints zero
 
     def _gripper_closed(self) -> bool:

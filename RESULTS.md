@@ -590,3 +590,25 @@ CPU governor was on powersave.
   as IK oracle, and cameras rendered only for snapshots (CameraRig), which
   brings the sim close to real time. A pathway latency probe
   (mirror-latency-v1.py) measures each stage and a 30 Hz physics step.
+
+### mirror-latency-v1.py (where the mirror's lag comes from)
+- Measured with no cameras, Docker controller at 127.0.0.1:
+  - One simulation step costs 8.8 ms of wall time for 16.7 ms of simulated
+    time: Isaac runs at 1.5 times real time without rendering. The 0.35
+    factor seen in the sorting runs was entirely the three 720p cameras
+    (46 fps bare, 21 with one camera, 14 with two).
+  - SDK poll (`get_servo_angle`) 0.04 ms; the controller starts moving 31 ms
+    after `set_servo_angle` returns.
+  - End to end on a 40 deg joint move at 60 deg/s: the controller passes the
+    halfway point at 0.41 s, the replayed target at 0.42 s, the Isaac joint
+    at 0.58 s; controller done at 0.76 s, Isaac done at 1.60 s.
+  - With physics at 30 steps per second the factor is 3.45 and the drive
+    still holds within 0.15 deg; the Isaac joint is done at 1.22 s.
+- Reading: the pathway is not the problem; the drive is. With damping at a
+  tenth of stiffness (the ringing fix) a 5 deg target step takes 66 frames
+  (1.1 s simulated) to settle within 0.2 deg, so the model trails the
+  controller by about 0.17 s and dawdles at the end of each move. The
+  damping ratio needs tuning between "rings" (0.0004) and "crawls" (0.1).
+  With cameras rendered only for snapshots the replay is unnecessary in
+  principle (the sim is faster than the controller); it is kept because it
+  also protects against stalls.

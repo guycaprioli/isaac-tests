@@ -153,7 +153,7 @@ class RealArm(Arm):
         code, angles = self._api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
         if code != CODE_OK:
             return code
-        from cell.arm_mirror import nearest_branch
+        from cell.arm import nearest_branch
         c, cur = self._api.get_servo_angle()
         target = nearest_branch(angles[:6], cur[:6] if c == 0 else None)
         return self.set_servo_angle(angle=list(target), speed=speed_deg_s or 90.0, mvacc=mvacc_deg_s2 or 900.0,

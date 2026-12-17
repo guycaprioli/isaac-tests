@@ -25,32 +25,7 @@ from cell.arm_sim import SimArm
 from cell import ik
 
 
-JOINT_LIMITS_DEG = [(-360, 360), (-132, 132), (-242, 3.5), (-360, 360), (-124, 124), (-360, 360)]
-
-
-def nearest_branch(q, cur):
-    """The IK's joint vector, or its wrist-flipped twin (J4 +-180, J5 negated, J6 +-180,
-    the same pose), whichever is nearest the current joints, with J1, J4 and J6 unwrapped
-    toward them. Keeps a transit from turning the wrist through a half turn."""
-    q = np.asarray(q, dtype=float)
-    if cur is None:
-        return q
-    cur = np.asarray(cur, dtype=float)
-
-    def unwrap(v):
-        v = v.copy()
-        for j in (0, 3, 5):
-            v[j] = cur[j] + (v[j] - cur[j] + 180.0) % 360.0 - 180.0
-        return v
-
-    def ok(v):
-        return all(lo + 1 <= a <= hi - 1 for a, (lo, hi) in zip(v, JOINT_LIMITS_DEG))
-
-    flip = q.copy()
-    flip[3] += 180.0; flip[4] = -flip[4]; flip[5] += 180.0
-    cands = [unwrap(q), unwrap(flip), q, flip]      # unwrapped first, raw as fallbacks
-    cands = [v for v in cands if ok(v)] or [q]
-    return min(cands, key=lambda v: float(np.max(np.abs(v - cur))))
+from cell.arm import nearest_branch  # shared with SimArm's oracle transits
 
 
 class MirrorArm(SimArm):

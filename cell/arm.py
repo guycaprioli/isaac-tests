@@ -119,6 +119,33 @@ DEFAULT_JOINT_ACC_DEG_S2 = math.degrees(8.7266462600)    # SDK default, 500 deg/
 N_JOINTS_850 = 6
 
 
+def nearest_branch(q, cur):
+    """An IK joint vector (degrees) or its wrist-flipped twin (J4 +-180, J5 negated, J6 +-180:
+    the same pose), whichever is nearest the current joints `cur`, with J1, J4 and J6 unwrapped
+    toward them and kept inside the 850's limits. Stops a transit from turning the wrist through
+    a half turn."""
+    import numpy as _np
+    q = _np.asarray(q, dtype=float)
+    if cur is None:
+        return q
+    cur = _np.asarray(cur, dtype=float)
+
+    def unwrap(v):
+        v = v.copy()
+        for j in (0, 3, 5):
+            v[j] = cur[j] + (v[j] - cur[j] + 180.0) % 360.0 - 180.0
+        return v
+
+    def ok(v):
+        return all(lo + 1 <= a <= hi - 1 for a, (lo, hi) in zip(v, JOINT_LIMITS_850_DEG))
+
+    flip = q.copy()
+    flip[3] += 180.0; flip[4] = -flip[4]; flip[5] += 180.0
+    cands = [unwrap(q), unwrap(flip), q, flip]
+    cands = [v for v in cands if ok(v)] or [q]
+    return min(cands, key=lambda v: float(_np.max(_np.abs(v - cur))))
+
+
 def tool_down_rpy(yaw_deg: float = 0.0) -> Tuple[float, float, float]:
     """(roll, pitch, yaw) in degrees for a tool pointing straight down, turned
     ``yaw_deg`` about the vertical. See the module docstring for the source."""

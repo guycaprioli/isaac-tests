@@ -52,6 +52,7 @@ B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).Set
 rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": str(sim.wrist_camera_path()) if hasattr(sim, "wrist_camera_path") else f"/World/{G.PILE_CAMERA}"})
 
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
+print(f"RESULT IK oracle (UFACTORY controller at 127.0.0.1): {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 k, d = sim.tune_drives()
 print(f"RESULT drives: stiffness {np.round(k).astype(int).tolist()}, damping {np.round(d).astype(int).tolist()}", flush=True)
 rng = np.random.default_rng(int(os.environ.get("SEED", "5")))
