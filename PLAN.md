@@ -141,6 +141,19 @@ interface that the real 850 will satisfy unchanged.
    arm, then compares to the known sim transforms. The real-arm routine is
    then already written.
 
+## Depth and point clouds (decided 2026-12-17 evening)
+
+Every sim camera renders depth already and Replicator can emit point clouds;
+nothing uses them yet because the sorting loop runs on ground truth. Plan:
+the wrist D405 (sub-millimetre at 0.25 m) supplies the three numbers each pick
+needs, face height, tilt and whether a neighbour lies on top, behind the same
+Detection records the ground-truth stub fills today; the overhead D435 depth
+(centimetres at 1.6 m) is a coarse occupancy and pile-height cue only.
+Rendered depth is perfect; real RealSense depth has holes on dark glossy
+screens and distance-dependent noise, so a noise model or real captures are
+needed before depth-based logic is trusted. Point clouds and depth go into
+the Phase 3 training writer.
+
 ## Phase 3: synthetic training images (week 3)
 
 Goal: labelled images from the sim's cameras in a format a detector trains on,
