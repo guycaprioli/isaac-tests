@@ -4,8 +4,8 @@ Two modes:
 - tracked: joint position targets are updated every `frames` simulation frames
   and may lead the measured joints by at most `lead` rad; the move counts as
   done only once every joint is within `settled` rad of its target.
-- kinematic: joint positions are set directly each frame (no drive dynamics),
-  one IK update per frame. For reach sweeps and other geometry questions.
+- kinematic: joint positions are set directly (no drive dynamics), `frames`
+  simulation frames per IK update. For reach sweeps and other geometry questions.
 """
 import math
 import numpy as np
@@ -70,7 +70,8 @@ def move_link(app, arm, link_prim, jac_row, target_pos, R_target, *, kinematic=F
             arm.set_dof_velocities(np.zeros((1, len(q_new))))
             arm.set_dof_position_targets(q_new[None])
             targets = q_new
-            app.update()
+            for _ in range(frames):
+                app.update()
         else:
             targets = q + np.clip(targets + dq - q, -lead, lead)
             targets = np.clip(targets, lo + 0.01, hi - 0.01)

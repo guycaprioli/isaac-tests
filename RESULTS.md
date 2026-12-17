@@ -194,3 +194,21 @@ CPU governor was on powersave.
   hang below the camera pipes, so a sheet on the top ring works and also
   blocks room light.
 - Images light-v2-<lighting>-<camera>.png.
+
+### clearance-v1.py (how high and how far the 850 gets, against the frame)
+- Kinematic IK searches from the asset's ready pose, cell built without
+  collision (contacts fight a teleporting IK; an earlier run with collision
+  and a short settle had the arm folded onto the table and gave nonsense).
+- Sideways at table height: flange out to 0.918 m, a 0.20 m tool tip to
+  1.118 m from centre (the quoted 0.85 m reach is to the wrist centre). The
+  nearest frame parts at that height are the columns at 1.559 m: 0.44 m
+  margin; the table edge is at 1.219 m.
+- Lower ring (rails at 1.097 m from centre, 1.046 to 1.088 m up): the tool
+  tip gets out to 0.998 m at 0.25 m below the ring and 0.758 m at ring
+  height. Margin 0.098 m with the arm centred, 0.048 m if it sits 50 mm off
+  centre, which is the document's 2 in rule confirmed.
+- Overhead: the local IK could not turn the tool from the ready pose to
+  straight up (a 150 deg reorientation), so this number comes from the
+  datasheet instead: flange Z up to 1.214 m, tool tip 1.414 m with a 0.20 m
+  tool. Camera undersides at 1.627 m leave 0.21 m, the camera pipes 0.28 m.
+  A search with a hand-picked seed can confirm it later if needed.
