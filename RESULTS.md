@@ -649,3 +649,13 @@ CPU governor was on powersave.
   the controller at rest; the simulation's real-time factor 1.41 with the
   two cameras paused between snapshots. The mirror is now a faithful,
   real-time verification mode.
+
+### sort-bench-v1.py, first pass (SimArm, oracle transits, before the waypoint fix)
+- 4 random layouts x 8 phones, one Isaac session, 6.5 min wall: 27 of 35
+  picks placed, every pile emptied, mean cycle 11.7 s simulated (9.5 to
+  14.8), about 310 phones/hour at 250 mm/s transits and 80 mm/s approaches.
+- 6 of the 8 failures are the same defect as sort-v3's: the straight-line
+  set-down at some zones (bravo, delta, golf) timed out from the wrist branch
+  the oracle chose for the transit; the other two were a phone pushed out of
+  the envelope by an earlier miss. The oracle-waypoint straight lines are in
+  the queued rerun.
