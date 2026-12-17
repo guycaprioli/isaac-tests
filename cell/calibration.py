@@ -496,6 +496,7 @@ class HandEyeResult:
     residual_rot_rms_deg: float
     per_pose_t_m: np.ndarray = field(default_factory=lambda: np.zeros(0))
     per_pose_rot_deg: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    reproj_rms_px: float = float("nan")   # set by refine_hand_eye
 
 
 def _split(Ts):
@@ -570,6 +571,72 @@ def solve_wrist_camera(flange_poses_in_base, board_poses_in_camera, method="shah
     return HandEyeResult(invert(T_cam_flange), T_base_board, method, len(Tc), t_rms, r_rms, dts, dRs)
 
 
+def _observations(detections, spec):
+    """(obj_points (N,3), img_points (N,2)) per view from BoardDetections or (corners, ids) pairs."""
+    allc = spec.corners_board()
+    out = []
+    for d in detections:
+        corners, ids = (d.corners, d.ids) if isinstance(d, BoardDetection) else d
+        ids = np.asarray(ids).reshape(-1).astype(int)
+        out.append((allc[ids], np.asarray(corners, dtype=float).reshape(-1, 2)))
+    return out
+
+
+def refine_hand_eye(kind, flange_poses_in_base, detections, spec, camera_matrix, dist_coeffs, X0, Y0,
+                    method_name="refined"):
+    """Polish a closed-form hand-eye answer by minimising the reprojection error
+    of every detected corner over the 12 parameters of X and Y (local
+    perturbations about X0, Y0, so a half-turn camera pose is no problem).
+
+    kind "overhead": X = T_base_cam, Y = T_flange_board,
+        T_cam_board_i = inv(X) @ T_base_flange_i @ Y.
+    kind "wrist":    X = T_flange_cam, Y = T_base_board,
+        T_cam_board_i = inv(T_base_flange_i @ X) @ Y.
+    detections: BoardDetection per pose (or (corners, ids) pairs), same order as
+    flange_poses_in_base. Returns a HandEyeResult; its residual_* fields compare
+    the refined X, Y with per-view PnP poses and reproj_rms_px is the final rms.
+    """
+    from scipy.optimize import least_squares
+
+    Tf = [np.asarray(T, dtype=float) for T in flange_poses_in_base]
+    obs = _observations(detections, spec)
+    if len(Tf) != len(obs):
+        raise ValueError("pose and detection lists differ in length")
+    K = np.asarray(camera_matrix, dtype=np.float64)
+    dist = None if dist_coeffs is None else np.asarray(dist_coeffs, dtype=np.float64).reshape(-1)
+
+    def unpack(p):
+        X = X0 @ transform(cv2.Rodrigues(p[0:3])[0], p[3:6])
+        Y = Y0 @ transform(cv2.Rodrigues(p[6:9])[0], p[9:12])
+        return X, Y
+
+    def cam_board(X, Y, T):
+        if kind == "overhead":
+            return invert(X) @ T @ Y
+        if kind == "wrist":
+            return invert(T @ X) @ Y
+        raise ValueError("kind must be 'overhead' or 'wrist'")
+
+    def residuals(p):
+        X, Y = unpack(p)
+        out = []
+        for T, (o, i) in zip(Tf, obs):
+            rvec, tvec = to_rvec_tvec(cam_board(X, Y, T))
+            proj, _ = cv2.projectPoints(o, rvec, tvec, K, dist)
+            out.append((proj.reshape(-1, 2) - i).ravel())
+        return np.concatenate(out)
+
+    sol = least_squares(residuals, np.zeros(12), method="lm", xtol=1e-12, ftol=1e-12, max_nfev=2000)
+    X, Y = unpack(sol.x)
+    rms = float(np.sqrt(np.mean(sol.fun ** 2)))
+    Tcb = [board_pose_from_points(o, i, K, dist)[0] for o, i in obs]
+    if kind == "overhead":
+        t_rms, r_rms, dts, dRs = _residuals(Tcb, Tf, invert(X), Y)
+    else:
+        t_rms, r_rms, dts, dRs = _residuals(Tcb, [invert(T) for T in Tf], invert(X), Y)
+    return HandEyeResult(X, Y, method_name, len(Tf), t_rms, r_rms, dts, dRs, rms)
+
+
 # ---------------------------------------------------------------------------
 # Nominal transforms of the cell and pose planning
 # ---------------------------------------------------------------------------
@@ -605,19 +672,21 @@ def nominal_board_on_table(spec, centre_xy=(0.55, 0.0), yaw_deg=0.0):
     return transform(R, t)
 
 
-def _golden_sequence(n):
-    """Deterministic, well spread (azimuth, radius fraction, tilt fraction, roll) tuples."""
+def _golden_sequence(n, cycle):
+    """Deterministic, well spread (azimuth, radius fraction, tilt fraction, roll)
+    tuples: azimuth by the golden angle, the radius fraction sweeping 0..1 every
+    `cycle` items (so the first `cycle` accepted poses already span the disc)."""
     ga = 137.50776405
     out = []
     for i in range(n):
-        out.append((i * ga % 360.0, math.sqrt((i + 0.5) / n), ((i * 7) % 5) / 4.0, (i * 73.0) % 360.0))
+        out.append((i * ga % 360.0, math.sqrt(((i % cycle) + 0.5) / cycle), ((i * 7) % 5) / 4.0, (i * 73.0) % 360.0))
     return out
 
 
 def plan_calibration_poses(kind, spec, camera_matrix, image_size=G.CAMERA_RES, n=15, *,
                            T_base_cam=None, T_flange_board=None, T_base_board=None, T_flange_cam=None,
                            reach_m=G.ARM_REACH - 0.05, min_z_m=0.15, heights_m=None, radius_m=None,
-                           tilt_deg=25.0, candidates=600):
+                           tilt_deg=25.0, margin_px=80, candidates=600):
     """A starting list of flange poses (T_base_flange, 4x4 metres) for a hand-eye run.
 
     kind="overhead": the board rides on the flange (T_flange_board, default
@@ -633,12 +702,13 @@ def plan_calibration_poses(kind, spec, camera_matrix, image_size=G.CAMERA_RES, n
     tilt_deg off vertical, rolled in steps about the optical axis.
 
     Every pose is checked: the flange within reach_m of the base and above
-    min_z_m, and the whole board inside the image with a margin. Reach is a
-    sphere test only; the arm's joint limits and self-collision are for the
-    sim's IK to confirm. Returns a list of up to n poses.
+    min_z_m, and the whole board inside the image with margin_px to spare (the
+    default 80 px absorbs design transforms a few degrees and centimetres off
+    the truth). Reach is a sphere test only; the arm's joint limits and
+    self-collision are for the sim's IK to confirm. Returns a list of up to n poses.
     """
     w, h = image_size
-    seq = _golden_sequence(candidates)
+    seq = _golden_sequence(candidates, max(int(n), 1))
     poses = []
     if kind == "overhead":
         T_base_cam = nominal_overhead_camera() if T_base_cam is None else T_base_cam
@@ -659,7 +729,7 @@ def plan_calibration_poses(kind, spec, camera_matrix, image_size=G.CAMERA_RES, n
             if np.linalg.norm(p) > reach_m or p[2] < min_z_m:
                 continue
             T_cam_board = T_cam_base @ Tf @ T_flange_board
-            if board_in_view(spec, T_cam_board, camera_matrix, (w, h)):
+            if board_in_view(spec, T_cam_board, camera_matrix, (w, h), margin_px=margin_px):
                 poses.append(Tf)
             if len(poses) >= n:
                 break
@@ -682,7 +752,7 @@ def plan_calibration_poses(kind, spec, camera_matrix, image_size=G.CAMERA_RES, n
             if np.linalg.norm(p) > reach_m or p[2] < min_z_m:
                 continue
             T_cam_board = invert(T_base_cam) @ T_base_board
-            if board_in_view(spec, T_cam_board, camera_matrix, (w, h)):
+            if board_in_view(spec, T_cam_board, camera_matrix, (w, h), margin_px=margin_px):
                 poses.append(Tf)
             if len(poses) >= n:
                 break
