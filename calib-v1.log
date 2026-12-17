@@ -1,0 +1,27 @@
+ChArUco 10x7, square 40.0 mm, marker 30.0 mm, DICT_5X5_100, printed area 400 x 280 mm on a 420 x 297 mm page at 300 dpi
+board page -> pixel homography fit rms 0.36 px
+D435 K fx 924.3 cx 640.0; D405 K fx 674.4
+truth overhead camera (xArm-style, mm deg): [4.0, 460.2, 1634.0, -178.81, 0.81, -0.48]
+truth wrist camera in flange (mm deg): [60.5, 1.0, 12.0, 1.0, -0.6, 1.99]
+planned 15 overhead and 15 wrist poses in 0.01 s; rotation spread 177 / 180 deg
+
+=== overhead: D435 camera-to-base, 15 poses ===
+RESULT overhead main: 15 poses, 0.3 px noise, 20 draws: camera error mean 0.29 mm 0.015 deg, worst 0.52 mm 0.029 deg (closed form alone: mean 1.36 mm 0.180 deg, worst 2.29 mm 0.352 deg); board error mean 0.14 mm 0.058 deg; reprojection rms 0.298 px [worst case within 2.0 mm / 0.2 deg]
+RESULT overhead 8 poses: 8 poses, 0.3 px noise, 20 draws: camera error mean 0.36 mm 0.019 deg, worst 0.63 mm 0.034 deg (closed form alone: mean 1.37 mm 0.259 deg, worst 2.53 mm 0.739 deg); board error mean 0.19 mm 0.078 deg; reprojection rms 0.295 px
+RESULT overhead 1.0 px: 15 poses, 1.0 px noise, 20 draws: camera error mean 0.96 mm 0.052 deg, worst 1.72 mm 0.095 deg (closed form alone: mean 4.49 mm 0.592 deg, worst 7.57 mm 1.158 deg); board error mean 0.46 mm 0.192 deg; reprojection rms 0.993 px
+RESULT overhead flange noise 0.05 mm 0.01 deg: 15 poses, 0.3 px noise, 20 draws: camera error mean 0.36 mm 0.019 deg, worst 0.93 mm 0.047 deg (closed form alone: mean 1.14 mm 0.171 deg, worst 2.24 mm 0.406 deg); board error mean 0.18 mm 0.053 deg; reprojection rms 0.301 px
+RESULT overhead methods (seed 0): shah 0.23 mm 0.101 deg; li 4.78 mm 0.090 deg; tsai 0.47 mm 0.088 deg; park 0.25 mm 0.101 deg; horaud 0.25 mm 0.101 deg; daniilidis 0.47 mm 0.046 deg
+RESULT overhead rendered: 15/15 boards detected, 54-54 corners, per-view PnP error mean 0.70 mm 0.040 deg; camera error 0.20 mm 0.010 deg (closed form 0.17 mm 0.016 deg); board error 0.69 mm 0.002 deg; reprojection rms 0.055 px (0.2 s)
+  solved D435 camera-to-base (xArm-style, mm deg): [3.95, 460.38, 1633.93, -178.82, 0.81, -0.48]
+
+=== wrist: D405 camera-to-flange, 15 poses ===
+RESULT wrist main: 15 poses, 0.3 px noise, 20 draws: camera error mean 0.09 mm 0.037 deg, worst 0.20 mm 0.101 deg (closed form alone: mean 0.25 mm 0.064 deg, worst 0.49 mm 0.148 deg); board error mean 0.17 mm 0.043 deg; reprojection rms 0.298 px [worst case within 2.0 mm / 0.2 deg]
+RESULT wrist 8 poses: 8 poses, 0.3 px noise, 20 draws: camera error mean 0.12 mm 0.044 deg, worst 0.22 mm 0.102 deg (closed form alone: mean 0.31 mm 0.062 deg, worst 0.48 mm 0.163 deg); board error mean 0.20 mm 0.049 deg; reprojection rms 0.296 px
+RESULT wrist 1.0 px: 15 poses, 1.0 px noise, 20 draws: camera error mean 0.30 mm 0.122 deg, worst 0.66 mm 0.336 deg (closed form alone: mean 0.83 mm 0.214 deg, worst 1.65 mm 0.488 deg); board error mean 0.56 mm 0.144 deg; reprojection rms 0.993 px
+RESULT wrist flange noise 0.05 mm 0.01 deg: 15 poses, 0.3 px noise, 20 draws: camera error mean 0.29 mm 0.079 deg, worst 0.53 mm 0.223 deg (closed form alone: mean 0.25 mm 0.051 deg, worst 0.51 mm 0.137 deg); board error mean 0.34 mm 0.075 deg; reprojection rms 0.324 px
+RESULT wrist methods (seed 0): shah 0.14 mm 0.065 deg; li 0.41 mm 0.062 deg; tsai 0.35 mm 0.059 deg; park 0.04 mm 0.064 deg; horaud 0.04 mm 0.064 deg; daniilidis 5.56 mm 0.483 deg
+RESULT wrist rendered: 15/15 boards detected, 54-54 corners, per-view PnP error mean 0.40 mm 0.016 deg; camera error 0.19 mm 0.049 deg (closed form 0.07 mm 0.015 deg); board error 0.43 mm 0.045 deg; reprojection rms 0.075 px (0.1 s)
+  solved D405 camera-to-flange (xArm-style, mm deg): [60.36, 0.87, 11.94, 0.99, -0.58, 1.95]
+RESULT overhead summary: camera error 0.29 mm 0.015 deg (mean of 20), worst 0.52 mm 0.029 deg
+RESULT wrist summary: camera error 0.09 mm 0.037 deg (mean of 20), worst 0.20 mm 0.101 deg
+RESULT opencv 5.1.0 numpy 2.3.1; outputs calib-v1-board.png calib-v1-poses.png calib-v1-poses.json calib-v1-overhead-render.png calib-v1-wrist-render.png
