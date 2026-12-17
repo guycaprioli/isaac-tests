@@ -61,12 +61,15 @@ rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": mirror.wri
 t_w0, t_s0 = time.time(), mirror.sim_time
 for (x, y, z, yaw, joint) in ((500, 100, 150, 0, False), (300, 400, 80, 60, False), (-400, -550, 150, 144, False),
                               (-400, -550, 150, 144, True), (500, 100, 150, 0, True)):
+    if mirror.get_err_warn_code()[1][0]:
+        mirror.recover(); mirror.run(0.5)
     if joint:
         code = mirror.move_joint_space_to_pose_mm(x, y, z, yaw_deg=yaw)
     else:
         code = mirror.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=250, mvacc=2500)
     if code > 0 and code not in (41, 100):
         print(f"RESULT controller error {code} on the straight line to ({x}, {y}, {z}): cleared with recover() -> {mirror.recover()}", flush=True)
+        mirror.run(0.5)
     mv = mirror.moves[-1]
     c, pos = mirror.get_position()
     isaac = mirror.isaac_tcp_mm()

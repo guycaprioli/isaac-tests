@@ -634,3 +634,18 @@ CPU governor was on powersave.
   controller's IK worked across the base; the failures were two wait
   timeouts on slow moves, one phone lost on a carry and one phone knocked
   out of the envelope. Rerun with the tuned drives pending.
+
+### Sorting with tuned drives (sort-v3.py and mirror-v1.py, same 10- and 8-phone piles)
+- SimArm with the controller as IK oracle, cameras rendered on demand: 7 of
+  10 placed within 1 mm, 10.6 to 13.1 s of simulated time per cycle (about
+  300 phones/hour at the conservative speeds), pile emptied. The three
+  failures were one zone (echo): the straight-line descend there timed out,
+  the Jacobian tracker could not follow from the wrist branch the oracle had
+  chosen for the transit. Fix in progress: straight lines are now executed as
+  joint interpolation between oracle-solved waypoints too.
+- MirrorArm (controller moves, Isaac follows): 8 of 8 placed within 3 to
+  4 mm, 11.7 to 14.6 s of wall time per cycle (274 phones/hour, the
+  controller in real time), pile emptied; model within 2 mm and 0.13 deg of
+  the controller at rest; the simulation's real-time factor 1.41 with the
+  two cameras paused between snapshots. The mirror is now a faithful,
+  real-time verification mode.

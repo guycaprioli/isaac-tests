@@ -284,6 +284,12 @@ class SimArm(FakeArm):
         dist_mm = (p1 - p0).GetLength() * 1000
         D = (R0.GetInverse() * R1).ExtractRotation()
         axis, ang = D.GetAxis(), D.GetAngle()
+        if self.oracle is not None:
+            code = self._oracle_line(cur, target, dist_mm, abs(ang), timeout)
+            if code is not None:
+                self._position = self._tcp_pose_sdk()
+                self._angles = list(np.degrees(self._q()))
+                return code
         T_lin, s_lin = _trapezoid(dist_mm, self._last_tcp_speed, self._last_tcp_acc)
         T_rot, s_rot = _trapezoid(abs(ang), 90.0, 360.0)            # orientation at up to 90 deg/s
         T = max(T_lin, T_rot)
@@ -307,6 +313,57 @@ class SimArm(FakeArm):
         self._position = self._tcp_pose_sdk()
         self._angles = list(np.degrees(self._q()))
         self.moves.append({"kind": "tcp", "target": target, "sim_s": self.sim_time - t0, "pos_err_mm": pe * 1000, "ang_err_deg": ae, "code": code})
+        return code
+
+    def _oracle_line(self, start, target, dist_mm, ang_deg, timeout):
+        """Straight TCP line executed as joint interpolation between oracle-solved waypoints
+        (every 20 mm or 5 deg), each in the branch nearest the previous one, timed by the
+        Cartesian trapezoid. Returns None if the oracle cannot solve the line (caller falls
+        back to the Jacobian tracker)."""
+        from cell.arm import nearest_branch
+        n = max(1, int(math.ceil(max(dist_mm / 20.0, ang_deg / 5.0))))
+        q_prev = np.degrees(self._q())
+        knots = [q_prev.copy()]
+        for i in range(1, n + 1):
+            f = i / n
+            pose = [start[k] + (target[k] - start[k]) * f for k in range(3)]
+            rpy = [start[k] + ((target[k] - start[k] + 180.0) % 360.0 - 180.0) * f for k in range(3, 6)]
+            code, angles = self.oracle.get_inverse_kinematics(pose + rpy, input_is_radian=False, return_is_radian=False)
+            if code != CODE_OK:
+                return None
+            q_prev = nearest_branch(angles[:6], q_prev)
+            knots.append(q_prev.copy())
+        if float(np.max(np.abs(knots[-1] - knots[0]))) > 200.0:      # a branch flip hides in the line
+            return None
+        T_lin, s_lin = _trapezoid(dist_mm, self._last_tcp_speed, self._last_tcp_acc)
+        T_rot, s_rot = _trapezoid(ang_deg, 90.0, 360.0)
+        T = max(T_lin, T_rot, 0.05)
+        prof = s_lin if T_lin >= T_rot else s_rot
+        self._state = STATE_MOVING
+        t0, t = self.sim_time, 0.0
+        while t < T:
+            t += DT
+            f = prof(t * (T_lin if T_lin >= T_rot else T_rot) / T) * n
+            i = min(int(f), n - 1)
+            q = knots[i] + (knots[i + 1] - knots[i]) * (f - i)
+            self.arm.set_dof_position_targets(np.radians(q)[None])
+            self._step()
+            if self._stopped_by_estop:
+                self._state = STATE_STOPPED
+                return CODE_EMERGENCY_STOP
+        self.arm.set_dof_position_targets(np.radians(knots[-1])[None])
+        t1 = self.sim_time
+        code = CODE_OK
+        while float(np.max(np.abs(np.degrees(self._q()) - knots[-1]))) > 0.3:
+            self._step()
+            if self.sim_time - t1 > (self.settle_timeout_s if timeout is None else timeout):
+                code = CODE_WAIT_FINISH_TIMEOUT
+                break
+        p, R = self._tcp()
+        err = math.dist([p[0] * 1000, p[1] * 1000, p[2] * 1000], target[:3])
+        self._state = STATE_SLEEPING
+        self.moves.append({"kind": "tcp", "target": target, "sim_s": self.sim_time - t0, "pos_err_mm": err,
+                           "ang_err_deg": 0.0, "code": code, "oracle_knots": n})
         return code
 
     def get_position(self, is_radian=None) -> Tuple[int, List[float]]:
