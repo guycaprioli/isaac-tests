@@ -128,9 +128,12 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     codes.append(arm.set_vacuum_gripper(False))
     if hasattr(arm, "run"):
         arm.run(0.3)
-    codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True))
-    ok = all(c == 0 for c in codes)
-    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, "" if ok else f"codes {codes}; moves {errs}", codes)
+    retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True)
+    codes.append(retreat)
+    # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
+    ok = all(c == 0 for c in codes[:-1])
+    note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
+    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, note, codes)
 
 
 

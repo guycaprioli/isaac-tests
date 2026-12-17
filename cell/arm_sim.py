@@ -351,25 +351,17 @@ class SimArm(FakeArm):
             if self._stopped_by_estop:
                 self._state = STATE_STOPPED
                 return CODE_EMERGENCY_STOP
+        # The controller's kinematic model and the USD asset differ by 2 to 3 mm at the TCP, so an
+        # open-loop joint target lands that far off. Finish closed-loop on Isaac's own TCP with
+        # the Jacobian tracker (a few millimetres, no branch questions) to 1 mm and 0.3 deg.
         self.arm.set_dof_position_targets(np.radians(knots[-1])[None])
-        t1 = self.sim_time
-        code = CODE_OK
-        best, stale = float("inf"), 0
-        while True:
-            p, R = self._tcp()
-            err = math.dist([p[0] * 1000, p[1] * 1000, p[2] * 1000], target[:3])
-            if err <= 1.0:
-                break
-            if err < best - 0.05:
-                best, stale = err, 0
-            else:
-                stale += 1
-                if stale > 20 and err <= 3.0:        # plateaued within tolerance of the drives' sag
-                    break
+        for _ in range(3):
             self._step()
-            if self.sim_time - t1 > (self.settle_timeout_s if timeout is None else timeout):
-                code = CODE_WAIT_FINISH_TIMEOUT
-                break
+        p1 = Gf.Vec3d(target[0] / 1000, target[1] / 1000, target[2] / 1000)
+        R1 = rpy_to_gf(target[3], target[4], target[5])
+        pg, Rg = self._flange_goal(p1, R1)
+        code, pe, ae = self._settle_to(pg, Rg, self.arm.get_dof_position_targets().numpy()[0].astype(float),
+                                       self.settle_timeout_s if timeout is None else timeout)
         p, R = self._tcp()
         err = math.dist([p[0] * 1000, p[1] * 1000, p[2] * 1000], target[:3])
         self._state = STATE_SLEEPING
