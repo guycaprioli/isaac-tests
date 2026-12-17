@@ -45,10 +45,11 @@ tool points straight down and yaw turns it about the vertical. Sources, in
 xarm-python-sdk 1.18.16: ``x3/base.py`` initialises the last-used position to
 ``[201.5, 0, 140.5, pi, 0, 0]``, the pose of the arm at all joints zero, where
 the flange faces down; ``wrapper/xarm_api.py`` ``set_position`` note 1 says
-the xArm 5, whose tool can only point down, must use roll 180 and pitch 0;
-the same example pose ``roll=180, pitch=0, yaw=0`` appears in every motion
-example in the SDK's examples/wrapper directory. roll = -180 is the same
-orientation. ``move_to_pose_mm`` fills these values in.
+the xArm 5, whose tool can only point down, must use roll 180 and pitch 0,
+and its worked example is ``set_position(x=300, y=0, z=200, roll=180,
+pitch=0, yaw=0)``. roll = -180 is the same orientation. ``move_to_pose_mm``
+fills these values in. To be confirmed on the 850 itself when it arrives
+(read ``get_position()`` at the zero pose).
 
 850 limits (``core/config/x_config.py``, device type 12) are given below for
 backends and range checks: joints ±360, ±132, -242..3.5, ±360, ±124, ±360
