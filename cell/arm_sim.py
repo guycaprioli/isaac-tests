@@ -98,6 +98,7 @@ class SimArm(FakeArm):
         self.tool_length = float(tool_length)
         self.lead_rad, self.settle_timeout_s = lead_rad, settle_timeout_s
         self.jac_row = articulation.link_names.index(link_prim.GetName()) - 1
+        self._zero_joint_friction()
         self.lo, self.hi = (a.numpy()[0].astype(float) for a in articulation.get_dof_limits())
         self.sim_time = 0.0
         self.moves: List[dict] = []
@@ -374,7 +375,19 @@ class SimArm(FakeArm):
 
     # ----- vacuum gripper (Isaac surface gripper) ----------------------------
     GRIPPER_CLOSED = 2        # isaacsim.robot.surface_gripper GripperStatus: Open 0, Closing 1, Closed 2
-    DRIVE_DAMPING_OVER_STIFFNESS = 0.1   # the asset ships damping/stiffness around 0.0004: the arm rings
+    DRIVE_DAMPING_OVER_STIFFNESS = 0.02   # swept with joint friction zeroed: 0.005 overshoots 1.5 deg, 0.1 crawls; 0.02 settles a 60 deg step in 0.33 s with 0.08 deg overshoot
+
+    def _zero_joint_friction(self):
+        """The uf850 asset gives joint 1 a PhysX joint friction of 9.6 (the others 0), which caps
+        small moves at about 15 deg/s whatever the drive does. The real arm's friction is the
+        controller's business, so the model gets none. Must run before the timeline plays."""
+        root = self.link.GetParent()
+        while root and root.GetName() not in ("uf850", "lite6", "World") and root.GetParent():
+            root = root.GetParent()
+        for prim in Usd.PrimRange(root):
+            attr = prim.GetAttribute("physxJoint:jointFriction")
+            if attr and attr.Get():
+                attr.Set(0.0)
 
     def tune_drives(self, max_effort: float = 1000.0):
         """Lift the effort caps so the 180 deg/s velocity limit binds (see RESULTS.md, cell-v3) and
