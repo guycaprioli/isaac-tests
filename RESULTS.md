@@ -716,3 +716,13 @@ CPU governor was on powersave.
   3.5 to 7.3 mm off (the cup still hides the middle). The loop therefore
   takes height and tilt from the wrist and keeps the overhead centre unless
   the wrist disagrees by more than 10 mm or the phone was partly hidden.
+
+### sort-v4.py (the loop on camera perception instead of ground truth)
+- Overhead masks + depth locate, wrist depth refines height and tilt at the
+  hover, SimArm with the controller as IK oracle, cameras rendered only for
+  the two snapshots per pick: 10 of 10 phones sorted, 12.3 s per cycle
+  (10.7 to 13.4), 292 phones/hour, pile emptied. Placement checks that the
+  overhead camera could see landed 2 to 11 mm from the zone centres (one at
+  35 mm); zones outside the pile camera's footprint are not checked by it.
+- The only synthetic inputs left in the loop are the per-phone mask and the
+  model label, both from the simulator's segmentation.

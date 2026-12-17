@@ -71,10 +71,13 @@ the sim-only arm with the controller as IK oracle (10 of 10 on one pile,
 29 of 34 over four random piles, 12 s per cycle, about 300 phones/hour at
 conservative speeds) and the controller-driven mirror (8 of 8, 13 s per
 cycle in real time). Decision: the oracle arm is the daily driver, the
-mirror the verification mode. Cameras render only for snapshots. Next:
-the wrist-camera perception path (face height, tilt, neighbours) to replace
-ground truth, the calibration board rendered in the sim, speed tuning
-toward the 850's limits, and the Viam evaluation.
+mirror the verification mode. Cameras render only for snapshots. The loop
+now runs on camera perception (overhead masks + depth to locate, wrist depth
+to refine height and tilt): 10 of 10 at 12.3 s per cycle; only the per-phone
+mask and the model label are still synthetic. Next: the calibration board
+rendered in the sim and solved, speed tuning toward the 850's limits, the
+Phase 3 training-image writer and a first detector to replace the mask
+stand-in, and the Viam evaluation.
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's
