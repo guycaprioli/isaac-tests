@@ -530,3 +530,15 @@ CPU governor was on powersave.
 - Codes: TCP outside the envelope -6, joint limit -7, speed too high -8,
   exactly what `cell/arm.py` and FakeArm assumed. `set_vacuum_gripper` is
   accepted (code 0) but the simulator has no gripper device, state stays -1.
+
+### reach-v2.py (reach map from the 850 controller's own IK)
+- Grid of 50 mm over the table, tool straight down at 12 mm above the table,
+  yaw 0 or 90, TCP offset set to the tool length, joint limits with a 2 deg
+  margin. Takes seconds against the Docker controller.
+- 0.20 m tool: pickable from 0.15 to 0.80 m radius in every direction, 861
+  grid points, about 2.15 m2, the inner hole being the base itself. 0.10 m
+  tool: 0.05 to 0.80 m, the same area. The whole pile patch (0.45 m at
+  (0.55, 0)) and all eight drop zones at 0.68 m are pickable.
+- The Isaac-side Jacobian sweep (reach-v1.py) was stopped: it under-reports
+  (local method, no branch choice) and took hours; the controller's answer
+  is authoritative. Map: reach-v2-map.png.

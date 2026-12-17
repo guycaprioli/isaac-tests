@@ -1,0 +1,21 @@
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[set_state], xArm is ready to move
+ControllerWarning, code: 14
+RESULT tool 0.20 m (TCP offset set, code 0): 861 of 1957 points pickable tool-down, about 2.15 m2; farthest 0.84 m, nearest 0.14 m; unreachable inner radius up to 0.11 m
+RESULT tool 0.20 m along +x: pickable from 0.15 to 0.80 m
+RESULT tool 0.20 m along -x: pickable from 0.15 to 0.80 m
+RESULT tool 0.20 m along +y: pickable from 0.15 to 0.80 m
+RESULT tool 0.20 m along -y: pickable from 0.15 to 0.80 m
+[SDK][ERROR][2026-12-17 20:46:59][base.py:449] - - API -> set_tcp_offset -> code=2, offset=[0.0, 0.0, 100.0, 0.0, 0.0, 0.0]
+RESULT tool 0.10 m (TCP offset set, code 2): 859 of 1957 points pickable tool-down, about 2.15 m2; farthest 0.82 m, nearest 0.00 m; unreachable inner radius up to 0.15 m
+RESULT tool 0.10 m along +x: pickable from 0.05 to 0.80 m
+RESULT tool 0.10 m along -x: pickable from 0.05 to 0.80 m
+RESULT tool 0.10 m along +y: pickable from 0.05 to 0.80 m
+RESULT tool 0.10 m along -y: pickable from 0.05 to 0.80 m
+[SDK][ERROR][2026-12-17 20:47:00][base.py:449] - - API -> set_tcp_offset -> code=2, offset=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+RESULT pile patch 0.45 m at (0.55, 0.0): 81 of 81 grid points pickable with the 0.20 m tool
+RESULT drop zones pickable (0.20 m tool): alpha: yes, bravo: yes, charlie: yes, delta: yes, echo: yes, foxtrot: yes, golf: yes, hotel: yes
+RESULT saved reach-v2-map.png
+RESULT done.

@@ -85,7 +85,7 @@ for tool in TOOL_LENGTHS:
             continue
         # Seeds: the nearest solved neighbours, then two fixed postures, each turned toward the point.
         yaw = math.atan2(y, x)
-        seeds = [solved[k] for k in sorted(solved, key=lambda k: math.hypot(k[0] - x, k[1] - y))[:2]]
+        seeds = [solved[k] for k in sorted(solved, key=lambda k: math.hypot(k[0] - x, k[1] - y))[:1]]
         for base in (q_ready, q_up):
             s0 = base.copy(); s0[0] = yaw
             seeds.append(s0)
@@ -93,7 +93,7 @@ for tool in TOOL_LENGTHS:
         for seed in seeds:
             set_joints(seed)
             res = ik.move_link(app, arm, link6, jac_row, (x, y, z_flange), R_down, kinematic=True,
-                               iters=100, step=0.2, damping=0.03, pos_tol=POS_TOL, ang_tol_deg=ANG_TOL)
+                               iters=60, step=0.2, damping=0.03, pos_tol=POS_TOL, ang_tol_deg=ANG_TOL)
             if best is None or res["pos_err_m"] < best["pos_err_m"]:
                 best = res
             if res["converged"]:
