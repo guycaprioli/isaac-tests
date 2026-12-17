@@ -23,8 +23,8 @@ This file is a handoff from a planning chat that could not reach this machine.
 - PyTorch test environment: `~/env_gputest`.
 - Run pattern: `python name.py 2>&1 | tee name.log | grep -E "RESULT|Error|Traceback"`
 - Scripts print `RESULT ...` lines. Scripts with a window wait until the window
-  is closed. `two_cams-v2.py` and `two_cams-v3.py` accept `HEADLESS=1` to run with no
-  window and exit.
+  is closed. `two_cams-v2.py` onward accept `HEADLESS=1` to run with no window and
+  exit; `two_cams-v4.py` also takes `PHONE=phone2` to pick the target phone.
 - UI text scale: `--/app/window/dpiScaleOverride=2.0`
 
 ## Known issues
@@ -50,10 +50,13 @@ This file is a handoff from a planning chat that could not reach this machine.
 - two_cams-v3.py: lets the arm settle, then levels the wrist camera from the
   renderer's camera pose. Wrist camera looks straight down (0.0 degrees off).
   Details in RESULTS.md.
+- two_cams-v4.py: closed-loop Jacobian IK moves the arm so the wrist camera
+  sits 0.25 m over a chosen phone, level within 0.1 deg. The Lite6 asset's
+  joint drives are weak (about 6 deg/s on joint 4); see RESULTS.md.
 
 ## Next steps
 1. Done: two_cams-v3.py gives a level wrist view (see RESULTS.md).
-2. Move the arm so the wrist camera sits over a chosen phone.
+2. Done: two_cams-v4.py parks the wrist camera over a chosen phone.
 3. Suction pick and drop into a bin.
 4. Swap in the UFactory 850 model from the same Isaac asset folder for reach checks.
 
