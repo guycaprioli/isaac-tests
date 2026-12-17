@@ -77,3 +77,29 @@ CPU governor was on powersave.
     move counts as done only when every joint is within 0.6 deg of its target.
     Runs without that ended 4.6 and 12.4 deg off vertical.
 - Headless the sim does about 50 frames/s with no cameras rendering.
+
+## Phase 1: digital model and frame check
+
+### cell-v1.py (tables and braced pipe frame)
+- `cell/geometry.py` holds the dimensions from the build instructions in
+  metres; `cell/build.py` builds the scene. Origin at the arm centre mark,
+  tabletop z = 0, x along the seam. 22 pipes: 4 columns, 8 rails, 8 braces,
+  2 camera pipes. Camera pipes rest on the top ring, axis at 1.719 m;
+  D435 lens height assumed 1.640 m (underside 1.627 m, above the 1.50 m
+  minimum). Renders: cell-v1-top/side/oblique/cam1/cam2/wrist.png.
+
+### cell-v2.py (what the cameras see)
+- D435 at 1.64 m: footprint 2.27 x 1.28 m, 0.56 px/mm. A 150 x 75 mm phone
+  measured 86 x 42 px in the render (3612 px area); a phone at 45 degrees
+  fits a 91 x 90 px box.
+- D405 at 0.25 m: footprint 0.47 x 0.27 m, 2.70 px/mm, phone 405 x 202 px.
+- Coverage of the 0.85 m reach disc on the table: 100 % seen by at least
+  one D435, 27 % by both; the overlap band is 0.36 m wide across the seam
+  (y from -0.18 to +0.18 m). Footprints reach x = +-1.14 m and y = +-1.10 m;
+  the table edges are at +-1.22 m, so the table corners and the outer strips
+  are unseen, and the arm cannot reach them anyway. One camera alone would
+  need to be 2.18 m up to span the reach disc across the seam.
+- Plan view with footprints and reach circles: cell-v2-coverage.png.
+- Lesson: the Replicator instance segmentation only names prims that carry
+  a semantic label (`isaacsim.core.experimental.utils.semantics.add_labels`,
+  keyword `taxonomy`); unlabelled prims come back as UNLABELLED.
