@@ -23,6 +23,7 @@ class PickResult:
 class SortSettings:
     hover_mm: float = 150.0
     approach_mm: float = 2.0           # cup tip above the face centre before suction
+    approach_guard_mm: float = 5.0     # give up the grip if the descend ended farther off than this
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
     slow: tuple = (80.0, 1000.0)       # for approach and set-down
@@ -79,7 +80,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             break
     yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
     codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm, pick_yaw, False))
-    if errs[-1][1] is not None and errs[-1][1] > 3.0:
+    if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes)

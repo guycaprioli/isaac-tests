@@ -354,7 +354,18 @@ class SimArm(FakeArm):
         self.arm.set_dof_position_targets(np.radians(knots[-1])[None])
         t1 = self.sim_time
         code = CODE_OK
-        while float(np.max(np.abs(np.degrees(self._q()) - knots[-1]))) > 0.3:
+        best, stale = float("inf"), 0
+        while True:
+            p, R = self._tcp()
+            err = math.dist([p[0] * 1000, p[1] * 1000, p[2] * 1000], target[:3])
+            if err <= 1.0:
+                break
+            if err < best - 0.05:
+                best, stale = err, 0
+            else:
+                stale += 1
+                if stale > 20 and err <= 3.0:        # plateaued within tolerance of the drives' sag
+                    break
             self._step()
             if self.sim_time - t1 > (self.settle_timeout_s if timeout is None else timeout):
                 code = CODE_WAIT_FINISH_TIMEOUT
@@ -409,7 +420,17 @@ class SimArm(FakeArm):
         self.arm.set_dof_position_targets(np.radians(q1)[None])
         t1 = self.sim_time
         code = CODE_OK
-        while float(np.max(np.abs(np.degrees(self._q()) - q1))) > 0.3:
+        best, stale = float("inf"), 0
+        while True:
+            err = float(np.max(np.abs(np.degrees(self._q()) - q1)))
+            if err <= 0.3:
+                break
+            if err < best - 0.01:
+                best, stale = err, 0
+            else:
+                stale += 1
+                if stale > 20 and err <= 1.0:
+                    break
             self._step()
             if self.sim_time - t1 > (self.settle_timeout_s if timeout is None else timeout):
                 code = CODE_WAIT_FINISH_TIMEOUT
@@ -432,6 +453,7 @@ class SimArm(FakeArm):
 
     # ----- vacuum gripper (Isaac surface gripper) ----------------------------
     GRIPPER_CLOSED = 2        # isaacsim.robot.surface_gripper GripperStatus: Open 0, Closing 1, Closed 2
+    MIN_STIFFNESS = 2000.0    # N.m/rad floor for the wrist joints (see tune_drives)
     DRIVE_DAMPING_OVER_STIFFNESS = 0.02   # swept with joint friction zeroed: 0.005 overshoots 1.5 deg, 0.1 crawls; 0.02 settles a 60 deg step in 0.33 s with 0.08 deg overshoot
 
     def _zero_joint_friction(self):
@@ -453,6 +475,9 @@ class SimArm(FakeArm):
         n = self.arm.num_dofs
         self.arm.set_dof_max_efforts(np.full((1, n), float(max_effort)))
         k, d = (a.numpy()[0].astype(float) for a in self.arm.get_dof_gains())
+        # Joints 5 and 6 ship with stiffness 189 and 75 N.m/rad against thousands elsewhere and sag
+        # about 0.3 deg under the tool; a real position-controlled joint does not. Floor them.
+        k = np.maximum(k, self.MIN_STIFFNESS)
         self.arm.set_dof_gains(stiffnesses=k[None], dampings=(k * self.DRIVE_DAMPING_OVER_STIFFNESS)[None])
         return k, k * self.DRIVE_DAMPING_OVER_STIFFNESS
 
