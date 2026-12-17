@@ -130,6 +130,13 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     place_z = stack_height_m + det.thickness + s.place_clearance_m + hang_m   # cup height at set-down
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
+    if codes[-1] != 0 and errs[-1][1] is not None and errs[-1][1] > 10.0:
+        # The set-down pose sits near a wrist singularity at some zones; a rectangle placed
+        # half a turn round is the same placement, so try the other yaw.
+        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, False))
+        place_yaw += 180.0
+        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
+        codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
     codes.append(arm.set_vacuum_gripper(False))
     if hasattr(arm, "run"):
         arm.run(0.3)

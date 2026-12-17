@@ -283,6 +283,7 @@ class CameraRig:
     def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False):
         import omni.replicator.core as rep
         self.rps, self.ann = {}, {}
+        self.paths = dict(specs)           # camera prim paths by name
         for name, path in specs.items():
             rp = rep.create.render_product(path, res)
             self.rps[name] = rp

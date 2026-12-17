@@ -682,3 +682,10 @@ CPU governor was on powersave.
   the controller as IK oracle now give the same result on the same piles:
   the oracle arm is the daily driver (fast, deterministic), the mirror the
   verification mode for controller timing and error behaviour.
+- Benchmark after the hang-aware set-down (4 x 8 phones): 30 of 33 picks,
+  every pile emptied, 11.9 s per cycle, 304 phones/hour, 6.3 min wall. The
+  two primary failures are set-downs at the bravo and delta zones that
+  stopped 44 to 48 mm short: the straight line to those poses crosses a
+  wrist branch change and the fallback tracker cannot finish it. The loop
+  now retries such a set-down with the tool turned half a turn (the same
+  placement for a rectangle). The mirror reconfirmed 8 of 8 at 12.7 s.
