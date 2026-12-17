@@ -47,7 +47,7 @@ def now_s(arm) -> float:
 
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
-                   stacks=None, live=None, log=None) -> PickResult:
+                   stacks=None, live=None, log=None, refine=None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, carry, set down, release, retreat.
 
     If the cup comes up with a different phone than intended (a neighbour in the
@@ -79,6 +79,14 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             pick_yaw = cand
             break
     yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
+    if refine is not None:                        # the wrist camera looks before the descend
+        refined = refine(det)
+        if refined is not None:
+            yaw_shift = pick_yaw - refined.yaw_deg
+            det = refined
+            px, py, ptop = det.pick_point()
+            if log is not None:
+                log(f"RESULT   wrist refine: centre ({px:.3f}, {py:.3f}), top {ptop * 1000:.1f} mm, tilt {det.tilt_deg:.1f} deg, yaw {det.yaw_deg:.0f}")
     codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm, pick_yaw, False))
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
@@ -150,7 +158,8 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
-              log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008) -> List[PickResult]:
+              log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008,
+              refine=None) -> List[PickResult]:
     """Pick until perception offers nothing more or max_picks is reached. Verifies each
     placement through perception when it can see the phone afterwards."""
     s = settings or SortSettings()
@@ -185,7 +194,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             f"{'face up' if det.face_up else 'face down'}, {len(order)} candidates")
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lambda path: current.get(path), stacks=stacks,
-                             live=lambda path: next((d for d in perception.find_phones() if d.path == path), None), log=log)
+                             live=lambda path: next((d for d in perception.find_phones() if d.path == path), None), log=log,
+                             refine=refine)
         placed_model = res.model
         if res.ok:
             after = next((d for d in perception.find_phones() if d.path == res.path), None)

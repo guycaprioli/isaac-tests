@@ -229,7 +229,11 @@ class WristDepthRefiner:
         cx, cy = float(mid_a * ca - mid_c * sa), float(mid_a * sa + mid_c * ca)
         det.yaw_deg = float(yaw)
         z_at_centre = c[2] - (n[0] * (cx - c[0]) + n[1] * (cy - c[1])) / max(n[2], 1e-6)
-        det.x, det.y = cx, cy
+        # Height and tilt come from the wrist; the centre only if the overhead estimate is
+        # clearly wrong (the phone moved, or was partly hidden): the cup's shadow limits the
+        # wrist centre to a few millimetres, the overhead on an uncovered phone is within one.
+        if det.covered or math.hypot(cx - det.x, cy - det.y) > 0.010:
+            det.x, det.y = cx, cy
         det.z_top = float(z_at_centre - table_z)
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)

@@ -711,3 +711,8 @@ CPU governor was on powersave.
   mean was 12 to 14 mm off). Rerun with both pending.
 - What a real detector and classifier must supply: the mask (or box) per
   phone and the model name; everything else is geometry that works.
+- Rerun with both traps handled: wrist height 25.3 / 14.9 / 15.3 mm against
+  truth 24.7 / 15.1 / 15.3, tilt 8.6 / 4.9 / 0.0 deg exactly right, centre
+  3.5 to 7.3 mm off (the cup still hides the middle). The loop therefore
+  takes height and tilt from the wrist and keeps the overhead centre unless
+  the wrist disagrees by more than 10 mm or the phone was partly hidden.
