@@ -1,0 +1,28 @@
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+RESULT connected to 127.0.0.1: True after 0.0 s
+RESULT version: code 0, 6,12, ,XX0000,v2.4.0
+RESULT device type 12, axis 6, sn  
+[SDK][ERROR][2026-12-17 20:45:23][base.py:449] - - API -> motion_enable -> code=3
+RESULT bring-up: motion_enable 3, set_mode 0, set_state 0, get_state (0, 2), err/warn (0, [0, 0])
+RESULT joints now (deg): code 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+RESULT pose now (mm, deg): code 0, [150.0, 0.0, 238.0, 180.0, -0.0, -0.0]
+RESULT zero pose: move code 0 in 0.1 s; get_position code 0 -> [150.0, 0.0, 238.0, 180.0, -0.0, -0.0] (expected [201.5, 0, 140.5, 180, 0, 0] if the sim's frame constants are right)
+RESULT controller IK for [500.0, 100.0, 150.0, 180.0, 0.0, 30.0]: code 0, joints [11.31, -46.76, -57.36, 0.0, -10.6, -18.69, 0.0]
+RESULT controller FK of that: code 0, [500.0, 100.0, 150.0, -180.0, 0.0, 30.0]
+RESULT move to (500, 100, 150) yaw 30 at 250 mm/s: code 0, 1.91 s, arrived 0.0 mm off, rpy [-180.0, -0.0, 30.0]
+RESULT move to (500, 100, 60) yaw 30 at 80 mm/s: code 0, 1.36 s, arrived 0.0 mm off, rpy [-180.0, 0.0, 30.0]
+RESULT move to (500, 100, 150) yaw 30 at 80 mm/s: code 0, 1.36 s, arrived 0.0 mm off, rpy [-180.0, -0.0, 30.0]
+RESULT move to (-400, 550, 150) yaw 36 at 250 mm/s: code 0, 4.42 s, arrived 0.0 mm off, rpy [-180.0, -0.0, 36.0]
+RESULT move to (-400, 550, 30) yaw 36 at 80 mm/s: code 0, 1.76 s, arrived 0.0 mm off, rpy [-180.0, -0.0, 36.0]
+RESULT move to (-400, 550, 150) yaw 36 at 250 mm/s: code 0, 0.90 s, arrived 0.0 mm off, rpy [-180.0, -0.0, 36.0]
+RESULT near-base (325, 2, 80) yaw 157: code 0, 6.38 s, arrived 0.0 mm off; err/warn (0, [0, 0])
+RESULT near-base (250, 0, 80) yaw 157: code 0, 0.80 s, arrived 0.0 mm off; err/warn (0, [0, 0])
+RESULT near-base (200, 0, 80) yaw 157: code 0, 0.65 s, arrived 0.0 mm off; err/warn (0, [0, 0])
+set_position refused with code -6: x=2000 y=0 z=200 roll=180 pitch=0 yaw=0 speed=None mvacc=None
+set_servo_angle refused with code -7: servo_id=None angle=[0, 0, 10, 0, 0, 0] speed=None mvacc=None
+set_position refused with code -8: x=300 y=0 z=200 roll=180 pitch=0 yaw=0 speed=5000 mvacc=None
+RESULT codes: out of envelope -6, joint limit -7, speed too high -8
+RESULT vacuum: set on 0, state (0, -1), set off 0
+RESULT done.

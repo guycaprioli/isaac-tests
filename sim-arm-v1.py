@@ -53,7 +53,7 @@ sim.calibrate_zero()
 zc = sim.zero_pose_check
 print(f"RESULT zero pose: model link6 origin at ({zc['link6_mm'][0]:.1f}, {zc['link6_mm'][1]:.1f}, {zc['link6_mm'][2]:.1f}) mm, "
       f"flange face offset ({zc['offset_mm'][0]:.1f}, {zc['offset_mm'][1]:.1f}, {zc['offset_mm'][2]:.1f}) mm in link6's frame, "
-      f"tool axis down and x forward: {'yes' if zc['axes_ok'] else 'NO'}; SDK flange at zero = (201.5, 0, 140.5)", flush=True)
+      f"tool axis down and x forward: {'yes' if zc['axes_ok'] else 'NO'}; the 850 controller reports (150, 0, 238) there", flush=True)
 B.build_cell(stage)
 
 cams = {}
@@ -73,6 +73,7 @@ sim.run(4.0)
 
 
 def snapshot(stage_name):
+    sim.run(0.5)                      # let the renderer catch up with the physics before saving
     for name, rgb in views.items():
         B.save_rgb(rgb, os.path.join(OUT, f"sim-arm-{TAG}-{name}-{stage_name}.png"))
 

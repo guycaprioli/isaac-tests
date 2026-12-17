@@ -102,12 +102,14 @@ class SimArm(FakeArm):
         self.sim_time = 0.0
         self.moves: List[dict] = []
         self.gripper = None
-        # Measured on the Isaac uf850 asset at all joints zero (see RESULTS.md): link6's axes already
-        # match the SDK's TCP convention (tool down = roll 180), and the SDK's flange face sits
-        # (51.5, 0, 97.5) mm from link6's origin in link6's frame. calibrate_zero re-measures them by
-        # teleporting to the zero pose, which must happen with nothing near the arm.
+        # Measured on the Isaac uf850 asset at all joints zero and checked against UFACTORY's 850
+        # controller simulator (firmware v2.4.0, see RESULTS.md): at that pose the controller reports
+        # the flange at (150.0, 0, 238.0) mm, roll 180, pitch 0, yaw 0, which is exactly the model's
+        # link6 origin with its axes. So the correction is identity and the flange offset is zero.
+        # (The SDK source's [201.5, 0, 140.5] is another model's pose.) calibrate_zero re-measures
+        # against SDK_ZERO_FLANGE_M by teleporting to the zero pose; only with nothing near the arm.
         self.C = Gf.Matrix3d(1.0)
-        self.flange_offset_local = Gf.Vec3d(0.0515, 0.0, 0.0975)
+        self.flange_offset_local = Gf.Vec3d(0.0, 0.0, 0.0)
         self.zero_pose_check = None
         if calibrate_zero:
             self.calibrate_zero()         # only with the simulation already running
@@ -173,9 +175,8 @@ class SimArm(FakeArm):
         R6 = M.ExtractRotationMatrix()
         p6 = M.ExtractTranslation()
         self.C = Gf.Matrix3d(Gf.Rotation(Gf.Vec3d(1, 0, 0), 180.0)) * R6.GetInverse()
-        # The SDK reports the flange face at (201.5, 0, 140.5) mm at this pose; the model's link6
-        # origin sits at the wrist centre. The difference, in link6's frame, is the flange offset.
-        sdk_zero = Gf.Vec3d(0.2015, 0.0, 0.1405)
+        # What the controller reports for the flange at this pose, in metres.
+        sdk_zero = Gf.Vec3d(*self.SDK_ZERO_FLANGE_M)
         self.flange_offset_local = (sdk_zero - p6) * R6.GetInverse()
         flange = p6 + self.flange_offset_local * R6          # equals sdk_zero by construction
         self.zero_pose_check = {"link6_mm": (p6[0] * 1000, p6[1] * 1000, p6[2] * 1000),
@@ -361,6 +362,7 @@ class SimArm(FakeArm):
 
     # ----- vacuum gripper (Isaac surface gripper) ----------------------------
     GRIPPER_CLOSED = 2        # isaacsim.robot.surface_gripper GripperStatus: Open 0, Closing 1, Closed 2
+    SDK_ZERO_FLANGE_M = (0.150, 0.0, 0.238)   # UFACTORY 850 controller v2.4.0, get_position at all joints zero
 
     def _gripper_closed(self) -> bool:
         if self.gripper is None:

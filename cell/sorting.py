@@ -30,6 +30,7 @@ class SortSettings:
     place_clearance_m: float = 0.004
     land_tolerance_mm: float = 40.0
     max_picks: int = 60
+    max_misses: int = 2                # give up on a phone after this many failed attempts
 
 
 def now_s(arm) -> float:
@@ -37,34 +38,79 @@ def now_s(arm) -> float:
     return getattr(arm, "sim_time", None) if getattr(arm, "sim_time", None) is not None else __import__("time").time()
 
 
-def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings) -> PickResult:
-    """One phone: hover, descend, grip (one retry), lift, carry, set down, release, retreat."""
+def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
+                   stacks=None) -> PickResult:
+    """One phone: hover, descend, grip (one retry), lift, carry, set down, release, retreat.
+
+    If the cup comes up with a different phone than intended (a neighbour in the
+    pile), that phone is sorted instead (`lookup(path)` gives its Detection and
+    `zones` its zone). A hold on anything that is not a phone is released at once."""
     px, py, ptop = det.pick_point()
-    zx, zy, zyaw = zone
     t0 = now_s(arm)
     codes = []
-    codes.append(arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=det.yaw_deg, speed=s.fast[0], mvacc=s.fast[1]))
-    codes.append(arm.move_to_pose_mm(px * 1000, py * 1000, ptop * 1000 + s.approach_mm, yaw_deg=det.yaw_deg, speed=s.slow[0], mvacc=s.slow[1]))
+    errs = []
+
+    def mv(x, y, z, yaw, fast):
+        sp = s.fast if fast else s.slow
+        c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+        last = arm.moves[-1] if getattr(arm, "moves", None) else {}
+        errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
+        return c
+
+    # A round cup does not care about yaw; try the phone's own yaw first (so the phone's
+    # orientation relative to the tool is known) and turn by 90 deg if the pose is unreachable.
+    pick_yaw = det.yaw_deg
+    for cand in (det.yaw_deg, det.yaw_deg + 90.0, det.yaw_deg - 90.0):
+        codes.append(mv(px * 1000, py * 1000, s.hover_mm, cand, True))
+        if codes[-1] == 0 and (errs[-1][1] is None or errs[-1][1] < 5.0):
+            pick_yaw = cand
+            break
+    yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
+    codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm, pick_yaw, False))
+    if errs[-1][1] is not None and errs[-1][1] > 3.0:
+        arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
+        return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
+                          f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes)
     grip = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
-    if grip != 0:
-        codes.append(arm.move_to_pose_mm(px * 1000, py * 1000, ptop * 1000 + s.approach_mm - s.retry_lower_mm,
-                                         yaw_deg=det.yaw_deg, speed=s.slow[0], mvacc=s.slow[1]))
-        grip = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
-    codes.append(grip)
     held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
-    codes.append(arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=det.yaw_deg, speed=s.slow[0], mvacc=s.slow[1]))
-    if grip != 0 or (held is not None and held != det.path):
+    if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):
+        if held is not None and grip == 0:
+            arm.set_vacuum_gripper(False)           # holding the table or the like: let go before moving
+        codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm - s.retry_lower_mm, pick_yaw, False))
+        grip = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+        held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
+    codes.append(grip)
+    picked = det
+    if grip == 0 and held is not None and held != det.path:
+        other = lookup(held) if lookup is not None else None
+        if other is None:                           # not a phone
+            arm.set_vacuum_gripper(False)
+            codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
+            return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
+                              f"cup closed on {held}; moves (code, mm, deg) {errs}", codes)
+        picked = other                              # sort the phone we actually have
+        if zones is not None and (picked.model in zones):
+            zone = zones[picked.model]
+            stack_height_m = (stacks or {}).get(picked.model, 0) * picked.thickness
+    zx, zy, zyaw = zone
+    codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
+    if grip != 0:
         arm.set_vacuum_gripper(False)
-        return PickResult(det.path, det.model or "?", False, now_s(arm) - t0, f"no grip (code {grip}, held {held})", codes)
+        return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
+                          f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes)
+    det = picked
+    # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
+    place_yaw = zyaw + yaw_shift
     place_z = stack_height_m + det.thickness + s.place_clearance_m
-    codes.append(arm.move_to_pose_mm(zx * 1000, zy * 1000, s.hover_mm, yaw_deg=zyaw, speed=s.fast[0], mvacc=s.fast[1]))
-    codes.append(arm.move_to_pose_mm(zx * 1000, zy * 1000, place_z * 1000, yaw_deg=zyaw, speed=s.slow[0], mvacc=s.slow[1]))
+    codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True))
+    codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
     codes.append(arm.set_vacuum_gripper(False))
     if hasattr(arm, "run"):
         arm.run(0.3)
-    codes.append(arm.move_to_pose_mm(zx * 1000, zy * 1000, s.hover_mm, yaw_deg=zyaw, speed=s.fast[0], mvacc=s.fast[1]))
+    codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True))
     ok = all(c == 0 for c in codes)
-    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, "" if ok else f"codes {codes}", codes)
+    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, "" if ok else f"codes {codes}; moves {errs}", codes)
+
 
 
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
@@ -74,31 +120,54 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     s = settings or SortSettings()
     stacks = stacks if stacks is not None else {k: 0 for k in zones}
     results: List[PickResult] = []
+    misses: Dict[str, int] = {}
+
+    def in_a_zone(d):
+        hx, hy = G.DROP_ZONE_SIZE[0] / 2 + 0.03, G.DROP_ZONE_SIZE[1] / 2 + 0.03
+        for zx, zy, zyaw in zones.values():
+            c, sn = math.cos(math.radians(zyaw)), math.sin(math.radians(zyaw))
+            dx, dy = d.x - zx, d.y - zy
+            if abs(c * dx + sn * dy) <= hx and abs(-sn * dx + c * dy) <= hy:
+                return True
+        return False
+
     while len(results) < s.max_picks:
-        order = perception.pick_order()
+        order = [d for d in perception.pick_order()
+                 if misses.get(d.path, 0) < s.max_misses and not in_a_zone(d)]   # sorted phones stay sorted
         if not order:
             break
         det = order[0]
         model = perception.classify(det) or "unknown"
         if model not in zones:
             log(f"RESULT skip {det.path}: no zone for model {model}")
-            break
+            misses[det.path] = s.max_misses
+            continue
         zone = zones[model]
-        res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s)
+        current = {d.path: d for d in perception.find_phones()}
+        log(f"RESULT try {len(results) + 1}: {det.path} ({model}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
+            f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
+            f"{'face up' if det.face_up else 'face down'}, {len(order)} candidates")
+        res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
+                             zones=zones, lookup=lambda path: current.get(path), stacks=stacks)
+        placed_model = res.model
         if res.ok:
-            after = next((d for d in perception.find_phones() if d.path == det.path), None)
+            after = next((d for d in perception.find_phones() if d.path == res.path), None)
+            zone_used = zones.get(placed_model, zone)
             if after is not None:
-                err = math.hypot(after.x - zone[0], after.y - zone[1]) * 1000
+                err = math.hypot(after.x - zone_used[0], after.y - zone_used[1]) * 1000
                 if err > s.land_tolerance_mm:
                     res.ok = False
                     res.note = f"landed {err:.0f} mm off the zone centre"
                 else:
                     res.note = f"{err:.0f} mm off centre"
             if res.ok:
-                stacks[model] = stacks.get(model, 0) + 1
+                stacks[placed_model] = stacks.get(placed_model, 0) + 1
+        else:
+            misses[det.path] = misses.get(det.path, 0) + 1
         results.append(res)
-        log(f"RESULT pick {len(results)}: {det.path} ({model}) -> {model}: {'OK' if res.ok else 'FAILED'}, "
-            f"{res.cycle_s:.1f} s, {res.note}, stack {stacks.get(model, 0)}")
+        swapped = f" (aimed at {det.path})" if res.path != det.path else ""
+        log(f"RESULT pick {len(results)}: {res.path} ({placed_model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
+            f"{res.cycle_s:.1f} s, {res.note}, stack {stacks.get(placed_model, 0)}")
     return results
 
 

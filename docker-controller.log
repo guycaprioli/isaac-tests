@@ -1,0 +1,41 @@
+++ docker pull danielwang123321/uf-ubuntu-docker
+Using default tag: latest
+latest: Pulling from danielwang123321/uf-ubuntu-docker
+b3a3ab851b8e: Pulling fs layer
+9b857f539cb1: Pulling fs layer
+9b857f539cb1: Download complete
+9b857f539cb1: Pull complete
+b3a3ab851b8e: Download complete
+b3a3ab851b8e: Pull complete
+Digest: sha256:ad56ecec2ba7818b7221650b7f9d26d5cac3f75af7aeb545854a860bd35c125a
+Status: Downloaded newer image for danielwang123321/uf-ubuntu-docker:latest
+docker.io/danielwang123321/uf-ubuntu-docker:latest
+++ docker run -dit --name uf_software -p 18333:18333 -p 502:502 -p 503:503 -p 504:504 -p 30000:30000 -p 30001:30001 -p 30002:30002 -p 30003:30003 danielwang123321/uf-ubuntu-docker
+d43bcacb797ff9b417c3eadf66305ad01d93d8da0bb3602d266fa10f1204e95a
+++ sleep 3
+++ docker ps --filter name=uf_software --format '{{.Status}} {{.Image}}'
+Up 3 seconds danielwang123321/uf-ubuntu-docker
+++ docker exec uf_software ls /xarm_scripts
+xarm_controller.sh
+xarm_controller_start.sh
+xarm_start.sh
+xarm_studio_start.sh
+++ docker exec -d uf_software /xarm_scripts/xarm_start.sh 6 12
+++ sleep 25
+++ docker exec uf_software bash -c 'ps aux | grep -iE "xarm|uf|control" | grep -v grep | cut -c1-160'
+root          22  0.0  0.0   4180  2576 ?        Ss   20:43   0:00 SCREEN -dmS xarm_controller_screen
+root          28  0.0  0.0   2900  1844 pts/1    S+   20:43   0:00 /bin/sh /home/uf/xArm/xarm_controller_start.sh 6 12
+root          30  3.7  0.0 551968 22812 pts/1    Sl+  20:43   0:00 ./xarm6-type12-controller -loutes
+root          32  0.0  0.0   4180  2684 ?        Ss   20:43   0:00 SCREEN -dmS xarm_studio_screen
+root          38  0.0  0.0   2900  1916 pts/2    S+   20:43   0:00 /bin/sh /home/uf/.UFACTORY/xarm/xarm_studio_start.sh
+root          52  0.0  0.0   7248  4772 pts/2    S+   20:43   0:00 sudo -u uf /home/uf/.UFACTORY/xarm/software/studio/xarmdaemon
+root          53  0.0  0.0   7248  2100 pts/3    Ss   20:43   0:00 sudo -u uf /home/uf/.UFACTORY/xarm/software/studio/xarmdaemon
+uf            54  0.0  0.0   4740  3736 pts/3    S+   20:43   0:00 /home/uf/.UFACTORY/xarm/software/studio/xarmdaemon
+uf            55  0.8  0.0 289556 25168 pts/3    Sl+  20:43   0:00 /home/uf/.UFACTORY/xarm/software/studio/xarmdaemon
+uf            61  1.4  0.0  21804 18732 pts/3    S+   20:43   0:00 /home/uf/.UFACTORY/xarm/software/studio/xarmcore
+uf            62  0.6  0.0  46092 32580 pts/3    S+   20:43   0:00 /home/uf/.UFACTORY/xarm/software/python/bin/python /home/uf/.UFACTORY/xarm/software/studio/xa
+uf            73 11.7  0.0 1881876 77928 pts/3   Sl+  20:43   0:02 /home/uf/.UFACTORY/xarm/software/studio/xarmcore
+root         150  0.3  0.0  17968  3516 pts/1    Sl+  20:43   0:00 ./xarm6-type12-controller -loutes
+++ docker image inspect danielwang123321/uf-ubuntu-docker --format 'image size {{.Size}} bytes, created {{.Created}}'
+image size 355884863 bytes, created 2024-08-08T08:14:33.589727723Z
+EXIT 0
