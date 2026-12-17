@@ -1,0 +1,144 @@
+"""``RealArm``: the ``Arm`` contract over UFactory's ``XArmAPI`` (xarm-python-sdk).
+
+A thin pass-through. The only logic here is the unit and range checks from
+``cell.arm`` (so a bad call is refused before it reaches the controller) and
+``dry_run=True``, which logs every call at INFO on the logger
+``cell.arm_real`` and runs it against an in-memory ``FakeArm`` instead of the
+SDK, so the program can be exercised before the arm arrives. In dry run the
+SDK is never imported.
+
+Untested against a real 850 until it is delivered; the SDK calls are the
+documented ones (xarm-python-sdk 1.18.16, ``xarm/wrapper/xarm_api.py``).
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, List, Optional, Tuple
+
+from cell.arm import Arm, CODE_OK, CODE_NOT_CONNECTED, N_JOINTS_850
+from cell.arm_fake import FakeArm
+
+log = logging.getLogger("cell.arm_real")
+
+
+class RealArm(Arm):
+    def __init__(self, port: Optional[str] = None, dry_run: bool = False, is_radian: bool = False,
+                 do_not_open: bool = False, **kwargs):
+        """``port``: the controller's IP. ``dry_run``: log instead of send.
+        Other keyword arguments go to ``XArmAPI``."""
+        if is_radian:
+            raise ValueError("Arm works in degrees; is_radian must be False")
+        self.port = port
+        self.dry_run = dry_run
+        self.calls: List[Tuple[str, dict]] = []
+        self._api = None
+        self._shadow: Optional[FakeArm] = None
+        if dry_run:
+            self._shadow = FakeArm(port=port or "dry-run", do_not_open=do_not_open)
+            log.info("RealArm dry run: no commands will be sent (port=%s)", port)
+        else:
+            from xarm.wrapper import XArmAPI   # imported here so dry runs need no SDK
+            self._api = XArmAPI(port, is_radian=False, do_not_open=do_not_open, **kwargs)
+
+    @property
+    def api(self):
+        """The underlying ``XArmAPI`` (None in dry run), for calls outside the contract."""
+        return self._api
+
+    @property
+    def shadow(self) -> Optional[FakeArm]:
+        """The ``FakeArm`` standing in for the controller in dry run (else None)."""
+        return self._shadow
+
+    def _send(self, name: str, *args, **kwargs) -> Any:
+        self.calls.append((name, {"args": args, **kwargs}))
+        if self.dry_run:
+            log.info("dry run %s args=%s kwargs=%s", name, args, kwargs)
+            return getattr(self._shadow, name)(*args, **kwargs)
+        return getattr(self._api, name)(*args, **kwargs)
+
+    # ----- connection, enable, mode, state ----------------------------------
+    def connect(self, port: Optional[str] = None, **kwargs) -> None:
+        if port is not None:
+            self.port = port
+        self._send("connect", port=port, **kwargs)
+
+    def disconnect(self) -> None:
+        self._send("disconnect")
+
+    @property
+    def connected(self) -> bool:
+        return (self._shadow if self.dry_run else self._api).connected
+
+    def motion_enable(self, enable: bool = True, servo_id: Optional[int] = None) -> int:
+        return self._send("motion_enable", enable=enable, servo_id=servo_id)
+
+    def set_mode(self, mode: int = 0, detection_param: int = 0) -> int:
+        return self._send("set_mode", mode, detection_param)
+
+    def set_state(self, state: int = 0) -> int:
+        return self._send("set_state", state)
+
+    def get_state(self) -> Tuple[int, int]:
+        return self._send("get_state")
+
+    def get_err_warn_code(self, show: bool = False, lang: str = "en") -> Tuple[int, List[int]]:
+        return self._send("get_err_warn_code", show=show, lang=lang)
+
+    def clean_error(self) -> int:
+        return self._send("clean_error")
+
+    def emergency_stop(self) -> None:
+        self._send("emergency_stop")
+
+    # ----- Cartesian motion --------------------------------------------------
+    def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
+                     mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
+        code = self.check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian)
+        if code != CODE_OK:
+            log.error("set_position refused with code %d: x=%s y=%s z=%s roll=%s pitch=%s yaw=%s speed=%s mvacc=%s",
+                      code, x, y, z, roll, pitch, yaw, speed, mvacc)
+            return code
+        return self._send("set_position", x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, radius=radius,
+                          speed=speed, mvacc=mvacc, mvtime=mvtime, relative=relative, is_radian=False,
+                          wait=wait, timeout=timeout, **kwargs)
+
+    def get_position(self, is_radian: Optional[bool] = None) -> Tuple[int, List[float]]:
+        return self._send("get_position", is_radian=False)
+
+    # ----- joint motion ------------------------------------------------------
+    def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
+                        is_radian=None, wait=False, timeout=None, radius=None, **kwargs) -> int:
+        if not relative:
+            code = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian, N_JOINTS_850)
+        else:
+            code = self.check_joint_args(servo_id, [0.0] * N_JOINTS_850 if servo_id in (None, 8) else 0.0,
+                                         speed, mvacc, is_radian, N_JOINTS_850)
+        if code != CODE_OK:
+            log.error("set_servo_angle refused with code %d: servo_id=%s angle=%s speed=%s mvacc=%s",
+                      code, servo_id, angle, speed, mvacc)
+            return code
+        return self._send("set_servo_angle", servo_id=servo_id, angle=angle, speed=speed, mvacc=mvacc,
+                          mvtime=mvtime, relative=relative, is_radian=False, wait=wait, timeout=timeout,
+                          radius=radius, **kwargs)
+
+    def get_servo_angle(self, servo_id=None, is_radian=None, is_real=False) -> Tuple[int, Any]:
+        return self._send("get_servo_angle", servo_id=servo_id, is_radian=False, is_real=is_real)
+
+    # ----- end effectors -----------------------------------------------------
+    def set_vacuum_gripper(self, on, wait=False, timeout=3, delay_sec=None, sync=True, hardware_version=1) -> int:
+        return self._send("set_vacuum_gripper", bool(on), wait=wait, timeout=timeout, delay_sec=delay_sec,
+                          sync=sync, hardware_version=hardware_version)
+
+    def get_vacuum_gripper(self, hardware_version=1) -> Tuple[int, int]:
+        return self._send("get_vacuum_gripper", hardware_version=hardware_version)
+
+    def set_gripper_enable(self, enable, **kwargs) -> int:
+        return self._send("set_gripper_enable", bool(enable), **kwargs)
+
+    def set_gripper_position(self, pos, wait=False, speed=None, auto_enable=False, timeout=None, **kwargs) -> int:
+        return self._send("set_gripper_position", pos, wait=wait, speed=speed, auto_enable=auto_enable,
+                          timeout=timeout, **kwargs)
+
+    def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
+        return self._send("get_gripper_position", **kwargs)
