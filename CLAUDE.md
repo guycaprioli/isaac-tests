@@ -23,7 +23,8 @@ This file is a handoff from a planning chat that could not reach this machine.
 - PyTorch test environment: `~/env_gputest`.
 - Run pattern: `python name.py 2>&1 | tee name.log | grep -E "RESULT|Error|Traceback"`
 - Scripts print `RESULT ...` lines. Scripts with a window wait until the window
-  is closed. `two_cams-v2.py` accepts `HEADLESS=1` to run with no window and exit.
+  is closed. `two_cams-v2.py` and `two_cams-v3.py` accept `HEADLESS=1` to run with no
+  window and exit.
 - UI text scale: `--/app/window/dpiScaleOverride=2.0`
 
 ## Known issues
@@ -42,13 +43,16 @@ This file is a handoff from a planning chat that could not reach this machine.
 - two_cams.py (v1): the overview camera at 1.6 m shows a phone about 85 px long.
   A bright spot hid the dark phone nearest the arm (suspected lamp reflection,
   not confirmed). The wrist camera saw the table but was tilted and upside down.
-- two_cams-v2.py: wrist camera direction is computed from the end link's
-  position so it looks straight down; `EVEN_LIGHT` swaps the scene lamp for
-  soft light; it prints each camera's position and direction.
-  Syntax-checked only, not yet run in Isaac Sim.
+- two_cams-v2.py: `EVEN_LIGHT` swaps the scene lamp for soft light, which
+  removed the bright spot. The wrist camera was aimed from the end link's start
+  pose; the arm then settled under its joint drives and the camera ended up
+  about 14 degrees off vertical.
+- two_cams-v3.py: lets the arm settle, then levels the wrist camera from the
+  renderer's camera pose. Wrist camera looks straight down (0.0 degrees off).
+  Details in RESULTS.md.
 
 ## Next steps
-1. Run two_cams-v2.py. Check overview-v2.png, wrist-v2.png and the RESULT lines.
+1. Done: two_cams-v3.py gives a level wrist view (see RESULTS.md).
 2. Move the arm so the wrist camera sits over a chosen phone.
 3. Suction pick and drop into a bin.
 4. Swap in the UFactory 850 model from the same Isaac asset folder for reach checks.
