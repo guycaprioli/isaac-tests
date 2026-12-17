@@ -1,0 +1,187 @@
+"""Build the cell in a USD stage from cell.geometry, plus camera helpers.
+
+Import only inside a running Isaac Sim (needs pxr and omni)."""
+import math
+import numpy as np
+from pxr import Gf, Usd, UsdGeom, UsdLux, UsdPhysics
+
+from . import geometry as G
+
+PIPE_COLOUR = (0.62, 0.63, 0.65)
+MAPLE = (0.76, 0.60, 0.42)
+FLOOR_COLOUR = (0.35, 0.35, 0.37)
+CAMERA_COLOUR = (0.15, 0.15, 0.15)
+
+
+def ensure_physics_scene(stage):
+    for p in stage.Traverse():
+        if p.IsA(UsdPhysics.Scene):
+            return p
+    return UsdPhysics.Scene.Define(stage, "/physicsScene").GetPrim()
+
+
+def _colour(gprim, rgb):
+    gprim.CreateDisplayColorAttr([Gf.Vec3f(*rgb)])
+
+
+def box(stage, path, size, pos, colour, yaw=0.0, collide=False):
+    """Box of `size` (m) centred at `pos`, yaw in degrees about z."""
+    cube = UsdGeom.Cube.Define(stage, path)
+    cube.CreateSizeAttr(1.0)
+    xf = UsdGeom.Xformable(cube.GetPrim())
+    xf.AddTranslateOp().Set(Gf.Vec3d(*pos))
+    xf.AddRotateZOp().Set(float(yaw))
+    xf.AddScaleOp().Set(Gf.Vec3f(*size))
+    _colour(cube, colour)
+    if collide:
+        UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
+    return cube
+
+
+def pipe(stage, path, p0, p1, radius=G.PIPE_R, colour=PIPE_COLOUR, collide=False):
+    """Cylinder from p0 to p1."""
+    p0, p1 = Gf.Vec3d(*p0), Gf.Vec3d(*p1)
+    d = p1 - p0
+    length = d.GetLength()
+    cyl = UsdGeom.Cylinder.Define(stage, path)
+    cyl.CreateRadiusAttr(float(radius))
+    cyl.CreateHeightAttr(float(length))
+    cyl.CreateAxisAttr("Z")
+    rot = Gf.Rotation(Gf.Vec3d(0, 0, 1), d / length)
+    m = Gf.Matrix4d().SetRotate(rot) * Gf.Matrix4d().SetTranslate((p0 + p1) / 2)
+    UsdGeom.Xformable(cyl.GetPrim()).AddTransformOp().Set(m)
+    _colour(cyl, colour)
+    if collide:
+        UsdPhysics.CollisionAPI.Apply(cyl.GetPrim())
+    return cyl
+
+
+def frame_matrix(origin, x_axis, z_axis):
+    """Transform whose local x and z axes are the given world vectors (row-vector layout)."""
+    x = Gf.Vec3d(*x_axis).GetNormalized()
+    z = Gf.Vec3d(*z_axis).GetNormalized()
+    y = Gf.Cross(z, x).GetNormalized()
+    x = Gf.Cross(y, z)
+    return Gf.Matrix4d(x[0], x[1], x[2], 0,
+                       y[0], y[1], y[2], 0,
+                       z[0], z[1], z[2], 0,
+                       origin[0], origin[1], origin[2], 1)
+
+
+def look_at(eye, target, up=(0, 0, 1)):
+    """Camera-to-world transform for a USD camera (looks down its -Z) at `eye` aimed at `target`."""
+    eye, target = Gf.Vec3d(*eye), Gf.Vec3d(*target)
+    back = (eye - target).GetNormalized()          # camera +Z points away from the target
+    upv = Gf.Vec3d(*up)
+    if abs(Gf.Dot(back, upv.GetNormalized())) > 0.999:
+        upv = Gf.Vec3d(0, 1, 0)
+    right = Gf.Cross(upv, back).GetNormalized()
+    return frame_matrix(eye, right, back)
+
+
+def camera(stage, path, hfov_deg, world=None, res=G.CAMERA_RES, near=0.01, far=100.0):
+    """USD camera with the given horizontal field of view on a 16:9 sensor."""
+    cam = UsdGeom.Camera.Define(stage, path)
+    cam.CreateHorizontalApertureAttr(20.955)
+    cam.CreateVerticalApertureAttr(20.955 * res[1] / res[0])
+    cam.CreateFocalLengthAttr(G.focal_length_mm(hfov_deg))
+    cam.CreateClippingRangeAttr(Gf.Vec2f(near, far))
+    op = UsdGeom.Xformable(cam.GetPrim()).AddTransformOp()
+    op.Set(world if world is not None else Gf.Matrix4d(1.0))
+    return cam, op
+
+
+def build_cell(stage, root="/World/cell", even_light=True, bar_lights=False,
+               dome_intensity=1000.0, bar_intensity=20000.0, collide=True):
+    """Tables, frame, camera pipes, camera bodies and lights. Returns a dict of paths."""
+    ensure_physics_scene(stage)
+    UsdGeom.Xform.Define(stage, root)
+    out = {"root": root, "parts": []}
+    box(stage, f"{root}/floor", (8.0, 8.0, 0.02), (0, 0, G.FLOOR_Z - 0.01), FLOOR_COLOUR, collide=collide)
+    for i, sy in ((1, 1), (2, -1)):
+        yc = sy * G.TABLE_CENTRE_Y
+        box(stage, f"{root}/table{i}_top", (G.TABLE_LENGTH, G.TABLE_WIDTH, G.TABLE_TOP_THICKNESS),
+            (0, yc, -G.TABLE_TOP_THICKNESS / 2), MAPLE, collide=collide)
+        leg_h = G.TABLE_HEIGHT - G.TABLE_TOP_THICKNESS
+        for lx in (-1, 1):
+            for ly in (-1, 1):
+                box(stage, f"{root}/table{i}_leg_{'e' if lx > 0 else 'w'}{'n' if ly > 0 else 's'}",
+                    (0.05, 0.05, leg_h),
+                    (lx * (G.TABLE_HALF_LENGTH - 0.08), yc + ly * (G.TABLE_WIDTH / 2 - 0.08),
+                     -G.TABLE_TOP_THICKNESS - leg_h / 2), (0.3, 0.3, 0.32))
+    for name, p0, p1 in G.frame_parts():
+        pipe(stage, f"{root}/{name}", p0, p1, collide=collide)
+        out["parts"].append(name)
+        if name.startswith("column"):
+            pipe(stage, f"{root}/{name}_flange", (p0[0], p0[1], 0.0),
+                 (p0[0], p0[1], G.FLANGE_THICKNESS), radius=G.FLANGE_OD / 2, collide=False)
+    # Camera bodies: D435 90 x 25 x 25 mm hung from a clamp under the pipe, long side along x.
+    for name, (x, y, z) in G.OVERHEAD_CAMERAS.items():
+        box(stage, f"{root}/{name}_body", (0.090, 0.025, 0.025), (x, y, z + 0.0125), CAMERA_COLOUR)
+        clamp_bottom, clamp_top = z + 0.025, G.CAMERA_PIPE_Z - G.PIPE_R
+        box(stage, f"{root}/{name}_clamp", (0.03, 0.03, clamp_top - clamp_bottom),
+            (x, y, (clamp_top + clamp_bottom) / 2), (0.2, 0.2, 0.2))
+    out["lights"] = []
+    if even_light:
+        UsdLux.DomeLight.Define(stage, f"{root}/dome_light").CreateIntensityAttr(dome_intensity)
+        out["lights"].append("dome")
+    if bar_lights:
+        for name, centre, axis in G.light_bars():
+            box(stage, f"{root}/{name}_body",
+                (G.LIGHT_BAR_LENGTH if axis[0] else G.LIGHT_BAR_WIDTH,
+                 G.LIGHT_BAR_LENGTH if axis[1] else G.LIGHT_BAR_WIDTH, 0.03),
+                (centre[0], centre[1], centre[2] + 0.015), (0.9, 0.9, 0.9))
+            to_centre = Gf.Vec3d(*G.ARM_BASE) - Gf.Vec3d(*centre)
+            light = UsdLux.RectLight.Define(stage, f"{root}/{name}")
+            light.CreateWidthAttr(G.LIGHT_BAR_LENGTH)
+            light.CreateHeightAttr(G.LIGHT_BAR_WIDTH)
+            light.CreateIntensityAttr(bar_intensity)
+            # RectLight emits along its -Z; aim that at the arm centre, bar along the rail.
+            UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(
+                frame_matrix((centre[0], centre[1], centre[2] + 0.03), axis, -to_centre))
+            out["lights"].append(name)
+    return out
+
+
+def phone(stage, path, pos, colour, yaw=0.0, size=G.PHONE_SIZE, collide=False):
+    return box(stage, path, size, (pos[0], pos[1], size[2] / 2 + 0.001), colour, yaw=yaw, collide=collide)
+
+
+# --- Readouts ------------------------------------------------------------------
+
+def camera_world(pose_annotator):
+    """World transform of a camera as the renderer used it (Gf row-vector layout)."""
+    view = np.array(pose_annotator.get_data()["cameraViewTransform"], dtype=float).reshape(4, 4)
+    world = np.linalg.inv(view)
+    if np.allclose(world[3, :3], 0) and not np.allclose(world[:3, 3], 0):
+        world = world.T
+    return Gf.Matrix4d(*world.flatten().tolist())
+
+
+def describe(world):
+    at = world.ExtractTranslation()
+    look = -Gf.Vec3d(world[2][0], world[2][1], world[2][2]).GetNormalized()
+    tilt = math.degrees(math.acos(max(-1.0, min(1.0, -look[2]))))
+    return (f"at ({at[0]:.3f}, {at[1]:.3f}, {at[2]:.3f}) m, "
+            f"looking ({look[0]:.2f}, {look[1]:.2f}, {look[2]:.2f}), {tilt:.1f} deg off straight down")
+
+
+def level_local(link_world, offset=G.WRIST_CAMERA_OFFSET):
+    """Camera transform in a link's frame: at link + offset, looking straight down, x to world x."""
+    want = Gf.Matrix4d(1.0).SetTranslate(link_world.ExtractTranslation() + Gf.Vec3d(*offset))
+    return want * link_world.GetInverse()
+
+
+def save_rgb(rgb_annotator, path):
+    from PIL import Image
+    img = np.asarray(rgb_annotator.get_data())
+    if img.size == 0:
+        return False
+    Image.fromarray(img[:, :, :3]).save(path)
+    return True
+
+
+def depth_span(depth_annotator):
+    d = np.asarray(depth_annotator.get_data())
+    near = d[np.isfinite(d)]
+    return (float(near.min()), float(near.max())) if near.size else None
