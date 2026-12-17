@@ -212,3 +212,66 @@ CPU governor was on powersave.
   datasheet instead: flange Z up to 1.214 m, tool tip 1.414 m with a 0.20 m
   tool. Camera undersides at 1.627 m leave 0.21 m, the camera pipes 0.28 m.
   A search with a hand-picked seed can confirm it later if needed.
+
+## Phase 2 step 1: arm interface (cell/arm.py, cell/arm_real.py, cell/arm_fake.py)
+
+- Built: `cell/arm.py` defines the abstract `Arm`, the subset of UFactory's
+  `XArmAPI` the sorting program uses, with the SDK's names, argument order,
+  defaults, units (mm, degrees, mm/s, deg/s) and return conventions (setters
+  return an int code, 0 on success; getters return `(code, value)`). Methods:
+  `connect`, `disconnect`, `connected`, `motion_enable`, `set_mode`,
+  `set_state`, `get_state`, `get_err_warn_code`, `clean_error`,
+  `emergency_stop`, `set_position`, `get_position`, `set_servo_angle`,
+  `get_servo_angle`, `set_vacuum_gripper`, `get_vacuum_gripper`,
+  `set_gripper_enable`, `set_gripper_position`, `get_gripper_position`. One
+  addition the SDK lacks: `move_to_pose_mm(x, y, z, tool_down=True,
+  yaw_deg=0, speed, wait=True)`, which fills roll/pitch for a tool pointing
+  straight down. `is_radian` is accepted for signature compatibility and
+  refused with code 12 (PARAM_ERROR) if set: the contract is degrees only.
+  The module also carries the return codes, states and the 850's joint and
+  TCP limits as constants so no other module needs the SDK.
+- Backends: `RealArm(ip, dry_run=False)` is a pass-through to `XArmAPI`
+  with unit and range checks in front (a bad call is refused with the SDK's
+  own code before anything is sent) and `dry_run=True`, which logs each
+  call on the logger `cell.arm_real` and runs it against an in-memory fake;
+  the SDK is not imported in dry run. `FakeArm` keeps pose, joints, vacuum
+  and gripper state in memory with no kinematics (a Cartesian move changes
+  the pose, a joint move the angles), a distance-over-speed time model on a
+  virtual clock (`advance(s)`; `realtime=True` sleeps instead), and the
+  SDK's readiness rules: not connected -1, motors off / mode or state wrong
+  9, error present 1 until `clean_error` then `motion_enable(True)` and
+  `set_state(0)`, `emergency_stop` leaves state 4 with the arm where it was.
+  Test hooks: `inject_error(code)`, `object_under_cup`, `calls`.
+  `SimArm` (Isaac) is not written yet; it implements the same abstract class.
+- SDK installed in `~/env_isaacsim`: xarm-python-sdk 1.18.16 (also pytest
+  9.2.0). Signatures and docstrings were read from the installed package
+  (`xarm/wrapper/xarm_api.py`, `xarm/x3/base.py`, `xarm/x3/code.py`,
+  `xarm/core/config/x_config.py`).
+- Pose convention: tool straight down is roll 180, pitch 0, any yaw (yaw turns
+  the tool about the vertical; with the SDK's fixed-axis RPY,
+  `Rz(yaw) Ry(0) Rx(180)` maps the tool z axis to -z for every yaw, checked
+  numerically in the tests). Source: the SDK's initial pose
+  `[201.5, 0, 140.5, pi, 0, 0]` in `x3/base.py` (all joints zero, flange
+  down), the `set_position` docstring note that the xArm 5, whose tool can only
+  point down, must use roll 180 and pitch 0, and its worked example
+  `set_position(x=300, y=0, z=200, roll=180, pitch=0, yaw=0)`. To confirm on
+  the real 850 by reading `get_position()` at the zero pose.
+- 850 limits used for the range checks, from the SDK's `x_config` for device
+  type 12: joints +-360, +-132, -242..3.5, +-360, +-124, +-360 deg; TCP x, y
+  within +-1000 mm, z within -400..1300 mm; TCP speed up to 1000 mm/s, joint
+  speed up to 4 rad/s (SDK caps; the 850's rated joint speed is 180 deg/s).
+  SDK defaults when speed is omitted: 100 mm/s, 2000 mm/s^2, 20 deg/s,
+  500 deg/s^2.
+- Tests: `tests/test_arm.py`, 86 passed in 0.3 s
+  (`source ~/env_isaacsim/bin/activate && python -m pytest tests/test_arm.py -q`).
+  They run every contract case on both `FakeArm` and `RealArm(dry_run=True)`:
+  signatures and defaults against the installed `XArmAPI`, bring-up sequence,
+  not-connected and not-ready codes, mm/deg round trips, relative moves, the
+  bad-call codes (-6 TCP limit, -7 joint limit, -8 speed out of range, 12
+  param error), tool-down pose filling, vacuum states (-1, 0, 1 and the 41
+  timeout), finger gripper, error-clear-re-enable sequence, emergency stop,
+  the time model and wait timeout (100), dry-run logging, a pass-through to
+  a real `XArmAPI` built with `do_not_open=True` (returns -1, nothing sent),
+  and a pick-and-place sequence written only against the contract.
+- Not done: nothing has run against a real controller; `RealArm` without
+  `dry_run` is untested until the arm arrives.

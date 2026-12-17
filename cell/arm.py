@@ -1,0 +1,298 @@
+"""The arm interface: the subset of UFactory's xArm Python SDK the sorting
+program uses, as an abstract class every backend satisfies.
+
+Contract
+--------
+A program written against ``xarm.wrapper.XArmAPI`` (xarm-python-sdk 1.18.16)
+runs against any ``Arm`` with no edits: same method names, same argument
+names and order, same units, same return conventions. The backends are
+
+* ``cell.arm_real.RealArm``: a thin wrapper over ``XArmAPI`` for the 850
+  (``dry_run=True`` logs instead of sending while the arm is not here),
+* ``cell.arm_fake.FakeArm``: state in memory, no physics, for unit tests and
+  for running the sorting program without hardware,
+* ``SimArm`` (Isaac Sim, written later against this file).
+
+Units, as in the SDK with ``is_radian=False`` (its default):
+
+* positions in millimetres, angles in degrees,
+* speeds in mm/s (Cartesian) and deg/s (joint), accelerations in mm/s^2 and
+  deg/s^2,
+* the ``is_radian`` argument is accepted for signature compatibility only
+  and must be left at ``None``/``False``; a backend returns
+  ``CODE_PARAM_ERROR`` otherwise.
+
+Return conventions, as in the SDK:
+
+* setters return an ``int`` code, 0 on success (``CODE_OK``); negative codes
+  are raised client-side (not connected, limits), positive ones come from the
+  controller (error present, timeout). The exact non-zero number differs
+  between firmware versions, so programs test ``code == 0``.
+* getters return a tuple ``(code, value)`` and the value is only valid when
+  ``code == 0``.
+* ``connect``, ``disconnect`` and ``emergency_stop`` return ``None``.
+
+Frame: the SDK's base frame, which is the sim's world frame (``cell.geometry``):
+origin at the arm base on the table seam, x along the seam, y across it, z
+up, tabletop at z = 0.
+
+Pose convention (tool pointing straight down)
+---------------------------------------------
+The SDK's roll/pitch/yaw are fixed-axis rotations about the base X, Y and Z
+(``R = Rz(yaw) Ry(pitch) Rx(roll)``). With roll = 180 and pitch = 0 the
+tool's z axis is ``Rz(yaw) Rx(180) [0 0 1] = [0 0 -1]`` for every yaw, so the
+tool points straight down and yaw turns it about the vertical. Sources, in
+xarm-python-sdk 1.18.16: ``x3/base.py`` initialises the last-used position to
+``[201.5, 0, 140.5, pi, 0, 0]``, the pose of the arm at all joints zero, where
+the flange faces down; ``wrapper/xarm_api.py`` ``set_position`` note 1 says
+the xArm 5, whose tool can only point down, must use roll 180 and pitch 0,
+and its worked example is ``set_position(x=300, y=0, z=200, roll=180,
+pitch=0, yaw=0)``. roll = -180 is the same orientation. ``move_to_pose_mm``
+fills these values in. To be confirmed on the 850 itself when it arrives
+(read ``get_position()`` at the zero pose).
+
+850 limits (``core/config/x_config.py``, device type 12) are given below for
+backends and range checks: joints ±360, ±132, -242..3.5, ±360, ±124, ±360
+degrees; TCP x, y within ±1000 mm, z within -400..1300 mm; the SDK caps TCP
+speed at 1000 mm/s and joint speed at 4 rad/s (229 deg/s); the 850's rated
+joint speed is 180 deg/s (UFactory 850 datasheet, nominal).
+"""
+from __future__ import annotations
+
+import math
+from abc import ABC, abstractmethod
+from typing import Any, List, Optional, Sequence, Tuple
+
+# --- Return codes (xarm.x3.code.APIState, copied so this module needs no SDK)
+CODE_OK = 0
+CODE_HAS_ERROR = 1              # controller has an error; clean_error first
+CODE_HAS_WARN = 2
+CODE_STATE_NOT_READY = 9        # not enabled / wrong mode / not in motion state
+CODE_PARAM_ERROR = 12
+CODE_SUCTION_CUP_TOUT = 41      # set_vacuum_gripper(wait=True) timed out
+CODE_WAIT_FINISH_TIMEOUT = 100  # wait=True timed out
+CODE_NOT_CONNECTED = -1
+CODE_NOT_READY = -2
+CODE_TCP_LIMIT = -6
+CODE_JOINT_LIMIT = -7
+CODE_OUT_OF_RANGE = -8
+CODE_EMERGENCY_STOP = -9
+
+# --- Controller states (get_state / set_state)
+STATE_MOTION = 0        # set_state(0): accept motion commands
+STATE_MOVING = 1        # get_state: a move is running
+STATE_SLEEPING = 2      # get_state: idle, ready
+STATE_PAUSED = 3
+STATE_STOPPED = 4       # after emergency_stop / set_state(4)
+
+# --- Modes (set_mode)
+MODE_POSITION = 0
+
+# --- Vacuum gripper states (get_vacuum_gripper)
+VACUUM_OFF = -1
+VACUUM_ON_EMPTY = 0
+VACUUM_ON_HOLDING = 1
+
+# --- Tool-down pose
+TOOL_DOWN_ROLL = 180.0
+TOOL_DOWN_PITCH = 0.0
+
+# --- UFactory 850 limits (degrees, mm) from the SDK's x_config for device 12
+JOINT_LIMITS_850_DEG: List[Tuple[float, float]] = [
+    (-360.0, 360.0),
+    (-132.0, 132.0),
+    (-242.0, 3.5),
+    (-360.0, 360.0),
+    (-124.0, 124.0),
+    (-360.0, 360.0),
+]
+TCP_LIMITS_850_MM: List[Tuple[float, float]] = [(-1000.0, 1000.0), (-1000.0, 1000.0), (-400.0, 1300.0)]
+MAX_TCP_SPEED_MM_S = 1000.0
+MAX_TCP_ACC_MM_S2 = 50000.0
+MAX_JOINT_SPEED_DEG_S = math.degrees(4.0)      # SDK cap
+MAX_JOINT_ACC_DEG_S2 = math.degrees(20.0)
+RATED_JOINT_SPEED_850_DEG_S = 180.0            # datasheet nominal
+DEFAULT_TCP_SPEED_MM_S = 100.0                 # SDK default last_used_tcp_speed
+DEFAULT_TCP_ACC_MM_S2 = 2000.0
+DEFAULT_JOINT_SPEED_DEG_S = math.degrees(0.3490658504)   # SDK default, 20 deg/s
+DEFAULT_JOINT_ACC_DEG_S2 = math.degrees(8.7266462600)    # SDK default, 500 deg/s^2
+N_JOINTS_850 = 6
+
+
+def tool_down_rpy(yaw_deg: float = 0.0) -> Tuple[float, float, float]:
+    """(roll, pitch, yaw) in degrees for a tool pointing straight down, turned
+    ``yaw_deg`` about the vertical. See the module docstring for the source."""
+    return (TOOL_DOWN_ROLL, TOOL_DOWN_PITCH, float(yaw_deg))
+
+
+def is_finite_number(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+class Arm(ABC):
+    """Abstract arm with the ``XArmAPI`` subset. Backends implement every
+    abstract method; ``move_to_pose_mm`` is shared."""
+
+    # ----- connection, enable, mode, state ----------------------------------
+    @abstractmethod
+    def connect(self, port: Optional[str] = None, **kwargs) -> None:
+        """Open the connection (SDK: ``connect(port=None, ...)``)."""
+
+    @abstractmethod
+    def disconnect(self) -> None:
+        """Close the connection."""
+
+    @property
+    @abstractmethod
+    def connected(self) -> bool:
+        """True while connected (SDK property)."""
+
+    @abstractmethod
+    def motion_enable(self, enable: bool = True, servo_id: Optional[int] = None) -> int:
+        """Enable or disable the motors. Returns a code."""
+
+    @abstractmethod
+    def set_mode(self, mode: int = 0, detection_param: int = 0) -> int:
+        """0 position control (the only mode the program uses). Returns a code."""
+
+    @abstractmethod
+    def set_state(self, state: int = 0) -> int:
+        """0 motion, 3 pause, 4 stop. Returns a code."""
+
+    @abstractmethod
+    def get_state(self) -> Tuple[int, int]:
+        """``(code, state)``: 1 in motion, 2 sleeping (idle), 3 suspended, 4 stopping."""
+
+    @abstractmethod
+    def get_err_warn_code(self, show: bool = False, lang: str = "en") -> Tuple[int, List[int]]:
+        """``(code, [error_code, warn_code])``; both 0 when clear."""
+
+    @abstractmethod
+    def clean_error(self) -> int:
+        """Clear the controller error. The SDK then needs ``motion_enable(True)``
+        and ``set_state(0)`` before the arm moves again. Returns a code."""
+
+    @abstractmethod
+    def emergency_stop(self) -> None:
+        """Stop now (SDK: ``set_state(4)`` and drop queued motion). Returns
+        None. Does not clear errors; resume with ``motion_enable(True)`` and
+        ``set_state(0)``."""
+
+    # ----- Cartesian motion --------------------------------------------------
+    @abstractmethod
+    def set_position(self, x: Optional[float] = None, y: Optional[float] = None, z: Optional[float] = None,
+                     roll: Optional[float] = None, pitch: Optional[float] = None, yaw: Optional[float] = None,
+                     radius: Optional[float] = None, speed: Optional[float] = None, mvacc: Optional[float] = None,
+                     mvtime: Optional[float] = None, relative: bool = False, is_radian: Optional[bool] = None,
+                     wait: bool = False, timeout: Optional[float] = None, **kwargs) -> int:
+        """Linear move of the TCP in the base frame. mm and degrees; speed
+        mm/s, mvacc mm/s^2. A ``None`` field keeps its last commanded value.
+        ``wait=True`` returns when the move ends. Returns a code."""
+
+    @abstractmethod
+    def get_position(self, is_radian: Optional[bool] = None) -> Tuple[int, List[float]]:
+        """``(code, [x, y, z, roll, pitch, yaw])`` in mm and degrees."""
+
+    # ----- joint motion ------------------------------------------------------
+    @abstractmethod
+    def set_servo_angle(self, servo_id: Optional[int] = None, angle: Optional[Any] = None,
+                        speed: Optional[float] = None, mvacc: Optional[float] = None, mvtime: Optional[float] = None,
+                        relative: bool = False, is_radian: Optional[bool] = None, wait: bool = False,
+                        timeout: Optional[float] = None, radius: Optional[float] = None, **kwargs) -> int:
+        """Joint move. ``servo_id=None`` (or 8): ``angle`` is a list of all
+        joints in degrees; ``servo_id=1..6``: ``angle`` is one number. speed
+        deg/s, mvacc deg/s^2. Returns a code."""
+
+    @abstractmethod
+    def get_servo_angle(self, servo_id: Optional[int] = None, is_radian: Optional[bool] = None,
+                        is_real: bool = False) -> Tuple[int, Any]:
+        """``(code, [j1..j6])`` in degrees, or ``(code, angle)`` for one servo."""
+
+    # ----- end effectors -----------------------------------------------------
+    @abstractmethod
+    def set_vacuum_gripper(self, on: bool, wait: bool = False, timeout: float = 3, delay_sec: Optional[float] = None,
+                           sync: bool = True, hardware_version: int = 1) -> int:
+        """Suction on or off. ``wait=True`` with ``on=True`` waits up to
+        ``timeout`` s for an object to be held and returns
+        ``CODE_SUCTION_CUP_TOUT`` otherwise. Returns a code."""
+
+    @abstractmethod
+    def get_vacuum_gripper(self, hardware_version: int = 1) -> Tuple[int, int]:
+        """``(code, state)``: -1 off, 0 on without an object, 1 holding."""
+
+    @abstractmethod
+    def set_gripper_enable(self, enable: bool, **kwargs) -> int:
+        """Enable the finger gripper. Returns a code."""
+
+    @abstractmethod
+    def set_gripper_position(self, pos: float, wait: bool = False, speed: Optional[float] = None,
+                             auto_enable: bool = False, timeout: Optional[float] = None, **kwargs) -> int:
+        """Finger gripper opening in pulses (0 closed .. 850 open on the xArm
+        gripper); speed in r/min. Returns a code."""
+
+    @abstractmethod
+    def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
+        """``(code, pos)`` in pulses."""
+
+    # ----- convenience the SDK lacks ----------------------------------------
+    def move_to_pose_mm(self, x: float, y: float, z: float, tool_down: bool = True, yaw_deg: float = 0.0,
+                        speed: Optional[float] = None, mvacc: Optional[float] = None, wait: bool = True,
+                        timeout: Optional[float] = None, **kwargs) -> int:
+        """Move the TCP to (x, y, z) mm in the base frame. With ``tool_down``
+        the orientation is roll 180, pitch 0, yaw ``yaw_deg`` (tool straight
+        down, turned about the vertical, see the module docstring); without it
+        only x, y, z are sent and the orientation stays as last commanded.
+        Returns the ``set_position`` code."""
+        for name, v in (("x", x), ("y", y), ("z", z), ("yaw_deg", yaw_deg)):
+            if not is_finite_number(v):
+                return CODE_PARAM_ERROR
+        if tool_down:
+            roll, pitch, yaw = tool_down_rpy(yaw_deg)
+            return self.set_position(x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw,
+                                     speed=speed, mvacc=mvacc, wait=wait, timeout=timeout, **kwargs)
+        return self.set_position(x=x, y=y, z=z, speed=speed, mvacc=mvacc, wait=wait, timeout=timeout, **kwargs)
+
+    # ----- shared checks for backends ---------------------------------------
+    @staticmethod
+    def check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian) -> int:
+        """``CODE_OK`` or the code a malformed ``set_position`` call gets:
+        ``CODE_PARAM_ERROR`` for non-numbers or ``is_radian``, ``CODE_TCP_LIMIT``
+        for x, y, z outside the 850's envelope, ``CODE_OUT_OF_RANGE`` for a
+        speed or acceleration outside the SDK's range."""
+        if is_radian:
+            return CODE_PARAM_ERROR
+        for v in (x, y, z, roll, pitch, yaw, speed, mvacc):
+            if v is not None and not is_finite_number(v):
+                return CODE_PARAM_ERROR
+        for v, (lo, hi) in zip((x, y, z), TCP_LIMITS_850_MM):
+            if v is not None and not lo <= v <= hi:
+                return CODE_TCP_LIMIT
+        if speed is not None and not 0 < speed <= MAX_TCP_SPEED_MM_S:
+            return CODE_OUT_OF_RANGE
+        if mvacc is not None and not 0 < mvacc <= MAX_TCP_ACC_MM_S2:
+            return CODE_OUT_OF_RANGE
+        return CODE_OK
+
+    @staticmethod
+    def check_joint_args(servo_id, angle, speed, mvacc, is_radian, n_joints: int = N_JOINTS_850) -> int:
+        """``CODE_OK`` or the code a malformed ``set_servo_angle`` call gets."""
+        if is_radian:
+            return CODE_PARAM_ERROR
+        if speed is not None and (not is_finite_number(speed) or not 0 < speed <= MAX_JOINT_SPEED_DEG_S):
+            return CODE_OUT_OF_RANGE if is_finite_number(speed) else CODE_PARAM_ERROR
+        if mvacc is not None and (not is_finite_number(mvacc) or not 0 < mvacc <= MAX_JOINT_ACC_DEG_S2):
+            return CODE_OUT_OF_RANGE if is_finite_number(mvacc) else CODE_PARAM_ERROR
+        if servo_id is None or servo_id == 8:
+            if not isinstance(angle, Sequence) or isinstance(angle, str) or len(angle) < n_joints:
+                return CODE_PARAM_ERROR
+            pairs = list(zip(angle[:n_joints], JOINT_LIMITS_850_DEG))
+        else:
+            if not isinstance(servo_id, int) or not 1 <= servo_id <= n_joints or not is_finite_number(angle):
+                return CODE_PARAM_ERROR
+            pairs = [(angle, JOINT_LIMITS_850_DEG[servo_id - 1])]
+        for a, (lo, hi) in pairs:
+            if not is_finite_number(a):
+                return CODE_PARAM_ERROR
+            if not lo <= a <= hi:
+                return CODE_JOINT_LIMIT
+        return CODE_OK
