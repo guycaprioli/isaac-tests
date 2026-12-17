@@ -21,6 +21,7 @@ the "Decisions needed" list at the end, not into guesses.
 | Destinations | Drop zones on the tabletop, no containers |
 | Control | xArm Python SDK on the real arm; the sim presents the same interface so one program runs on both |
 | Vision | Nothing exists yet; start with stand-in phones |
+| Controller in development | UFACTORY's Docker controller simulator is the motion authority; the sorting program uses the real SDK against it and Isaac mirrors its joints for physics, suction and cameras. Viam is evaluated later as a separate step (decided 2026-12-17 evening) |
 | Unattended | May install into the Isaac venv, download NVIDIA assets, try a no-sudo libxml2 fix, run long GPU jobs. Still no sudo, nothing about the dock or kernel, commit after each working step |
 
 ## The cell, as the sim will build it
