@@ -1,0 +1,11 @@
+RESULT layouts: 200 piles of 6 to 12 phones in a 0.6 m patch, 1814 phones; levels {0: 874, 1: 515, 2: 263, 3: 111, 4: 36, 5: 13, 6: 1, 7: 1} (0 = on the table)
+RESULT first pass (phones with nothing on top): 47 % of all phones
+RESULT suction cup 20 mm: can land on 99 % of all phones now, 100 % of the ones with nothing on top
+RESULT suction cup 30 mm: can land on 97 % of all phones now, 100 % of the ones with nothing on top
+RESULT suction cup 40 mm: can land on 93 % of all phones now, 100 % of the ones with nothing on top
+RESULT fingers across the width (86 mm stroke, 12 mm fingers, 5 mm gap): can close on 62 % of all phones now, 96 % of the ones with nothing on top
+RESULT fingers across the length: never, 150 mm phone against an 86 mm stroke
+RESULT fingers and cases: a cased phone is about 82 mm wide, 4 mm inside the stroke; bare phones 70 to 78 mm
+RESULT after each pick the pile changes, so the 'now' figures are per pass; every phone becomes a top phone eventually
+RESULT saved tool-v1-layouts.png
+RESULT done.

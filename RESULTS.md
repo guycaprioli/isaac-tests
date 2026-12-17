@@ -122,3 +122,27 @@ CPU governor was on powersave.
   band at 0.15 rad. Joints there: 0, -37.2, -60.1, 0, -22.9, 0 deg.
 - The wrist camera transform is now set analytically from the tool-down
   rotation (offset 60 mm along world x from the flange), no levelling pass.
+
+### tool-v1.py (vacuum cup against finger gripper, geometry only)
+- 200 random piles of 6 to 12 phones in a 0.6 m patch, loose and mixed: about
+  half the phones end up lying on another phone. Per pass (before any pick):
+  - A suction cup of 20 / 30 / 40 mm can land on exposed flat top surface of
+    99 / 97 / 93 % of all phones, and 100 % of the phones with nothing on top.
+  - Fingers closing across the phone's width (86 mm stroke, 12 mm fingers,
+    5 mm clearance) can close on 62 % of all phones, 96 % of the top ones.
+    Across the length never: 150 mm against an 86 mm stroke.
+  - A cased phone (about 82 mm) leaves 4 mm inside the stroke; bare phones
+    are 70 to 78 mm.
+- Vendor figures found: xArm Gripper G2 stroke 84 +-1 mm, 10 to 50 N,
+  800 g, 5 kg payload; the original gripper 86 mm, 30 N, 802 g. xArm Vacuum
+  Gripper: built-in pump, five cups, up to 5 kg, 610 g, 122.5 x 91.6 x 75 mm,
+  -55 kPa. Cup diameters were not in the listings.
+- Reading: suction wins for loose, mixed piles. It works face up or down,
+  needs no side clearance, and handles any width. The stock vacuum gripper
+  body is wide (five cups over about 120 x 90 mm); for picking one phone out
+  of a pile a single cup of 20 to 30 mm on a short stalk, fed from that
+  gripper or a separate pump, keeps the footprint small. Fingers would need a
+  second strategy for every phone whose sides are blocked, and a stroke
+  margin of 4 mm on cased phones is not comfortable. Not modelled: cup seal on
+  camera bumps and curved edges, and how piles behave as phones are removed.
+- Figure: tool-v1-layouts.png (green both, blue cup only, red neither).
