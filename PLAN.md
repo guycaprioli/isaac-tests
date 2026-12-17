@@ -56,6 +56,20 @@ Numbers that follow from this (to be confirmed by the sim in Phase 1):
 - Overhead cameras locate; the wrist camera inspects and confirms. The
   software is built that way.
 
+## Progress (updated 2026-12-17 evening)
+
+Done: Phase 1 steps 1 to 4, 6 and 7 (cell model, cameras, 850 swap, tool
+study, lighting with even light, bars, lit cover flat and pitched);
+clearance against the frame; Phase 2 steps 1, 2, 3 and 7 (arm interface
+with real and fake backends, SimArm on the Isaac 850 with a surface-gripper
+cup, ground-truth perception, calibration routine proved on synthetic data);
+Phase 3 step 1 (eight textured phone stand-ins with labels). First
+pick-and-place through the interface placed a phone 1 mm from its target.
+Running or next: the tabletop reach map (step 5), the full sorting loop
+(Phase 2 step 4) and its batch benchmark (step 6), rendering the calibration
+board in the sim, drop-zone layout once the real model list is known.
+Numbers for everything are in RESULTS.md.
+
 ## Phase 1: digital model and frame check (week 1)
 
 Goal: a scene that matches the build instructions, and numbers that say
@@ -171,10 +185,15 @@ with enough variation to be worth training on.
 
 ## Decisions needed from you (not blocking the start)
 
-1. Tool: vacuum or finger gripper. Phase 1 step 6 brings data.
+1. Tool: vacuum or finger gripper. The tool study (RESULTS.md) says suction;
+   the sim now assumes a single 30 mm cup on a 200 mm stalk.
 2. The list of phone models or brands to sort, and so how many drop zones.
 3. Where on the table phones are placed for pickup (which side of the seam,
    how large an area) and where the drop zones may go.
 4. D435 resolution and frame rate you plan to run on the real cameras.
 5. Table finish (bare maple, mat, paper) for the sim's table texture.
 6. The measured seam gap once the tables are set.
+7. Lighting: the bars on the lower ring put mirror images of themselves into
+   the overhead cameras at 0.7 to 0.9 m from the centre; a lit white cover
+   (flat or pitched, your choice by construction) removes the problem. Which
+   way will the real cell go?
