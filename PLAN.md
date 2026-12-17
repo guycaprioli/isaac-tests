@@ -70,6 +70,46 @@ Running or next: the tabletop reach map (step 5), the full sorting loop
 board in the sim, drop-zone layout once the real model list is known.
 Numbers for everything are in RESULTS.md.
 
+## Control stack (added 2026-12-17 evening; it was missing from the first plan)
+
+Three layers, each with a choice. What exists today is the first option in
+each row; the sim's own IK was never meant to be the real cell's planner.
+
+| Layer | Today (sim only) | Vendor path | Platform path |
+|---|---|---|---|
+| Motion: IK, interpolation, limits | `cell/ik.py` Jacobian IK plus trapezoidal TCP profiles in `SimArm`; no planner, no branch choice, fails near the base | The xArm controller: `set_position` does its own linear interpolation, joint limits, speed and acceleration handling. UFACTORY ships this controller as a Docker simulator (Studio on port 18333, SDK ports 502 to 504 and 30000 to 30003), reachable with the real Python SDK | Viam's motion service: collision-free planning against a frame system with obstacles; the `viam:ufactory` module executes on the arm and applies vendor protections |
+| Device access | `SimArm` behind the `cell/arm.py` contract | `RealArm` over `xarm-python-sdk`, identical calls against the Docker controller or the real 850 | Viam components: arm and gripper from `viam:ufactory`, cameras from `viam:camera:realsense`, plus data capture and remote access |
+| Physics, cameras, suction | Isaac Sim: PhysX, RTX cameras, surface-gripper cup | none (the Docker simulator moves joints; it does not simulate force, contact or cameras) | none; Viam consumes images and poses, it does not simulate |
+
+Recommended shape: the sorting program talks to a controller through the
+SDK contract; in development that controller is UFACTORY's Docker simulator,
+and Isaac Sim mirrors its reported joint angles to provide physics, suction
+and the three cameras. Then the motion semantics, error codes and timing in
+development are the vendor's own, and the swap to the real 850 is an IP
+address. Our Jacobian IK stays as the mirror's fallback and for sweeps. An
+analytic IK for the 850 (spherical wrist, eight closed-form branches) is a
+day's work and makes "unreachable" a definite answer instead of a timeout,
+which the sorting loop needs whichever controller is used. Viam sits above
+either: if the cell will run on Viam, its motion service replaces hand-written
+approach paths and its RealSense module replaces our capture code, and the
+Docker-plus-Isaac rig becomes Viam's development target. Viam's xArm6
+pick-and-place tutorial with a wrist D435 is close to this cell.
+
+Steps this adds:
+1. Pull the UFACTORY Docker simulator, start a 6-axis 850 (model code to be
+   confirmed; the guide lists xArm 5, 6 and 7), connect `RealArm` to it, run
+   the existing `tests/test_arm.py` contract against it. Note what differs
+   from `FakeArm` and `SimArm` (codes, timing, limits).
+2. `MirrorArm`: Isaac follows the Docker controller's joint angles each frame;
+   suction and cameras stay Isaac's. The sorting loop then runs against the
+   vendor controller unchanged.
+3. Analytic IK for the 850 in `cell/ik850.py`, used by `SimArm` for
+   reachability and branch choice; compared against the Docker controller's
+   `get_inverse_kinematics` if the SDK exposes it (it does in the API list).
+4. If Viam is chosen: `viam-server` with the ufactory and realsense modules,
+   our sorting loop ported to the Viam SDK, Isaac as the simulated backend;
+   evaluate its motion service on the pile approach.
+
 ## Phase 1: digital model and frame check (week 1)
 
 Goal: a scene that matches the build instructions, and numbers that say
