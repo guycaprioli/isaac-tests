@@ -178,7 +178,9 @@ if DETECTOR:
 settings = SortSettings(fast=(float(os.environ.get("FAST_MM_S", "250")), float(os.environ.get("FAST_MM_S2", "2500"))),
                         slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
                         transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
-                        station=STATION and DETECTOR, station_threshold=THRESHOLD, station_rule=STATION_RULE, **(loop.settings_kwargs() if loop else {}))
+                        station=STATION and DETECTOR, station_threshold=THRESHOLD, station_rule=STATION_RULE,
+                        place_yaw_choice=os.environ.get("PLACE_YAW_CHOICE", "1") == "1",     # area 4: the per-pad set-down yaw (0 = the yaw as the pad gives it)
+                        **(loop.settings_kwargs() if loop else {}))
 recorder = None
 if loop is not None:
     recorder = PickRecorder(hooks["identify"], hooks["refine"])

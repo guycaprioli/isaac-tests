@@ -142,7 +142,9 @@ if MOVE_TEST:
 
     loop.before_refine = shove
 
-SETTINGS = SortSettings(max_picks=MAX_PICKS, station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
+SETTINGS = SortSettings(max_picks=MAX_PICKS, station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE,
+                        place_yaw_choice=os.environ.get("PLACE_YAW_CHOICE", "1") == "1",     # area 4: the per-pad set-down yaw (0 = the yaw as the pad gives it)
+                        **loop.settings_kwargs())
 t_w0, t_s0 = time.time(), sim.sim_time
 rig.save(sim._step, OUT, f"sort-{TAG}-before", names=[G.PILE_CAMERA])
 truth_by_path = {d.path: d for d in truth.find_phones()}
