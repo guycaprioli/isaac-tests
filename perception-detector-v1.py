@@ -20,12 +20,14 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cell.depth_noise import realsense_like
 from cell.perception_detector import DetectorPerception, JsonBoxes, match_boxes, yaw_error_deg, touching_truth_pairs
+from cell.perception_detector import iou as iou_box
 from cell.perception_vision import CameraModel
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATASET_NAME = os.environ.get("DATASET", "dataset-val20")
 DATASET = next(p for p in (os.path.join(HERE, DATASET_NAME), os.path.join(HERE.split("/.claude/")[0], DATASET_NAME)) if os.path.isdir(p))
 CLOUD = os.environ.get("CLOUD", "1") == "1"
+SHOW = os.environ.get("SHOW", "0") == "1"
 BOXES = os.environ.get("BOXES", "boxes-detector-v1.json")
 WEIGHTS = os.environ.get("WEIGHTS")
 DEPTHS = os.environ.get("DEPTH", "exact,noisy").split(",")
@@ -132,6 +134,13 @@ for im in coco["images"]:
             st.modes[r["mode"] or r["reason"]] += 1
             if r.get("cloud") and len(r.get("dets", [])) > 1:
                 st.splits += 1; st.split_dets += len(r["dets"])
+            if SHOW and r.get("cloud"):
+                b = r["box"]
+                inside = [f"{cat_name[a['category_id']]}{'(cov)' if a['truth']['covered'] else ''} iou {iou_box([b.x0, b.y0, b.x1, b.y1], [a['bbox'][0], a['bbox'][1], a['bbox'][0] + a['bbox'][2], a['bbox'][1] + a['bbox'][3]]):.2f}"
+                          for a in truth_all if iou_box([b.x0, b.y0, b.x1, b.y1], [a['bbox'][0], a['bbox'][1], a['bbox'][0] + a['bbox'][2], a['bbox'][1] + a['bbox'][3]]) > 0.05]
+                c = r["cloud"]
+                print(f"  SPLIT? {variant} {im['file_name']} box{r['index']} face {r['det'].length*1000:.0f}x{r['det'].width*1000:.0f}: {c['candidates']} candidates {c['origins']} -> {c.get('pieces')} pieces, "
+                      f"{len(r['dets'])} detections ({[(round(d.length*1000), round(d.width*1000)) for d in r['dets']]}); truth in box: {inside}")
         pboxes = [[k["box"].x0, k["box"].y0, k["box"].x1, k["box"].y1] for k in kept]
         pairs, lost_t, lost_p, merged = match_boxes(pboxes, tboxes, truth_free=[not a["truth"]["covered"] for a in truth])
         st.truth += len(truth); st.matched += len(pairs); st.lost += len(lost_t); st.false += len(lost_p); st.merged += len(merged)
@@ -156,6 +165,9 @@ for im in coco["images"]:
                 st.dtilt.append(abs(d.tilt_deg - t["tilt_deg"]))
                 if j in touching:
                     st.touch_dxy.append(st.dxy[-1]); st.touch_matched += 1
+                    if SHOW:
+                        print(f"  {variant} {im['file_name']} {cat_name[truth[j]['category_id']]}: centre {st.dxy[-1]:.1f} mm yaw {st.dyaw[-1]:.1f} deg "
+                              f"{'split piece' if '.' in d.path.split(':')[-1] else 'whole box'} face {d.length*1000:.0f} x {d.width*1000:.0f} mm; cloud {kept[i]['rec'].get('cloud')}")
         st.touch_truth += len(touching)
         if dets and all(d.covered for d in dets):
             st.fallback_images += 1

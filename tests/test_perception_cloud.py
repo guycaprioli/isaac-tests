@@ -242,6 +242,7 @@ def test_detector_perception_splits_a_merged_box_with_the_cloud_fallback():
     assert len(dets) == 2
     assert with_.cloud_splits == 1
     assert sorted(d.path for d in dets) == ["t:box0.0", "t:box0.1"]
+    assert with_.last[0]["cloud"]["orphans"] == 1
     for p in (a, b):
         d = nearest(dets, p)
         assert math.hypot(d.x - p.x, d.y - p.y) < 0.003
@@ -250,6 +251,22 @@ def test_detector_perception_splits_a_merged_box_with_the_cloud_fallback():
         assert d.covered is False
     rec = with_.last[0]
     assert rec["cloud"]["candidates"] == 2 and rec["det"] is dets[0]
+
+
+def test_a_piece_another_box_covers_is_left_to_that_box():
+    # one detector box round both phones and a second box on phone b alone: the first box's
+    # phone is a (its face without b's pixels), b stays with its own box, no duplicate
+    a = Phone(0.50, 0.10, 0.008, 0.0)
+    b = Phone(0.50, 0.10 + 0.075, 0.008, 0.0, colour=WHITE)
+    camera = overhead_camera()
+    depth, rgb, masks = render(camera, [a, b])
+    per = DetectorPerception(FixedBoxes([loose_box(masks[0] | masks[1]), loose_box(masks[1])]), cloud_fallback=True)
+    dets = per.find_phones_in(rgb, depth, camera, "t")
+    assert sorted(d.path for d in dets) == ["t:box0", "t:box1"]
+    assert per.cloud_splits == 0 and per.last[0]["cloud"]["pieces"] == 2 and per.last[0]["cloud"]["orphans"] == 0
+    d_a, d_b = dets
+    assert math.hypot(d_a.x - a.x, d_a.y - a.y) < 0.003 and d_a.width == pytest.approx(0.075, abs=0.008)
+    assert math.hypot(d_b.x - b.x, d_b.y - b.y) < 0.003
 
 
 def test_detector_perception_leaves_a_single_phone_box_alone():

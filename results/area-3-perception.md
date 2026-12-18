@@ -262,3 +262,146 @@ fault, Area 1 for the iphone_x threshold case, and step 4 or 5 of this area (a s
 or point-cloud clustering) for the covered phones the detector boxes merge: the first frame still
 misses 3 of 10 phones until the ones on them are gone, which costs nothing here because the loop
 re-images after every pick, but is what a pile camera at real noise will show.
+
+# Area 3, step 5: point-cloud clustering for touching phones (perception_cloud)
+
+Worktree branch `worktree-agent-a374c1a1805c38708` cut from `fix/wrist-cam-tilt` at 0be2803 on
+2026-12-18. Code: `cell/perception_cloud.py` (the split: HeightGrid, split_region / split_points,
+plane_split, best_cut, cloud_detections, face_is_oversize; plain numpy, cv2 minAreaRect and
+scipy connected components, no Open3D), `cell/perception_detector.py` (DetectorPerception
+`cloud_fallback`, the piece claiming rule, `touching_truth_pairs` and `SIZE_MM` for the
+evaluation scripts). Scripts: `perception-cloud-v1.py` (the split against the truth on the
+touching cases and on whole frames; either venv, no GPU lock), `perception-detector-v1.py`
+(`CLOUD=1|0`, per-detection rows, the touching phones reported on their own). Tests:
+`tests/test_perception_cloud.py` (15: one phone alone, two touching coplanar rectangles side by
+side at two yaws and end to end, an L of two colours, a small and a large phone, a stacked pair,
+a tilted phone leaning on a flat one, a region, the oversize trigger, the fallback inside
+DetectorPerception with and without a second box, D435 noise); suite 373 green in the Isaac venv.
+Logs: `perception-cloud-v1.log` (dataset-val20), `perception-cloud-v1-val.log` (dataset-val),
+`perception-detector-v1-cloud1.log` / `-cloud0.log` and `-val-cloud1.log` / `-val-cloud0.log`
+(the detector path with the fallback on and off, cam1, exact and D435 depth).
+
+## What was built
+
+- The cloud: the frame region's depth through the camera model (CameraModel.pixels_to_world, as
+  perception_vision does) into world points, heights above the table plane (z = 0 here; the
+  table_z argument elsewhere). A height grid in the table plane at 5 mm cells: a cell's height is
+  the median of its pixels, so a cell on a phone's edge reads the phone or the table and never a
+  blend (the mean did, and fragmented every edge into one-cell components).
+- (a) Connected components over the cells more than 4 mm above the table (lift), joined only when
+  (b) the heights agree within 3 mm (a phone lying on another is a step) and, inside those
+  components, the normals agree within 8 deg (a tilted phone against a flat one; the normals are
+  the 3 x 3-smoothed gradient computed inside each height component so a step does not bleed in).
+  Pieces of one phone that this cuts apart (a camera bump, the 1 mm quantisation of the saved
+  depth on a tilted face) are merged back when their union is phone-sized, at least 0.85
+  rectangular and coplanar (the smaller piece's cells within 2.5 mm of the bigger piece's plane).
+  The normal test matters: 11 of 13 pairs right with it, 8 without, on the first pass.
+- (c) The rectangle test on each candidate: oversize when the footprint exceeds 1.3 times the
+  largest catalogue phone (Moto G Power, 121 cm2), or is longer than 1.12 x 160.9 mm or wider than
+  1.12 x 76.1 mm; poor when its area over its minimum-area bounding rectangle is under 0.80. Such
+  a candidate is split, first as two planes (RANSAC on the cell heights, 1.5 mm; the case of a phone
+  resting on another at the same height, where the heights blend and the normals turn gradually;
+  the two planes must differ by 2 deg or a 3 mm step so a camera bump is not a plane), else along
+  the best separating line: orientations every 5 deg plus the rectangle's own axes, offsets every
+  cell, scored by how rectangular the two sides become, whether the sides are phone-sized (and,
+  among those, balanced: two like phones side by side with no seam cue are cut in the middle), and
+  the height and colour seams across the line (the mean height difference over a phone thickness
+  and the mean RGB distance over 60 between the cell pairs the line separates). A cut that leaves
+  two strips, or a strip that does not reach the region's edge, is refused; a sliver side (under
+  half the smallest phone) is allowed only off an oversize candidate; a cut on a poor (not
+  oversize) candidate must raise the rectangularity by 0.06. The line is then refined at pixel
+  level (1 mm steps within a cell). Each side is tested again, two levels deep.
+- Pixels: every point above the table in a candidate's cells or in a mostly-table cell next to one
+  goes to the candidate whose trimmed least-squares face plane predicts its height within 3 mm
+  (ties within 1 mm keep the cell or cut-line assignment); the plane is trimmed because a plain
+  least-squares plane on a face with side-face pixels at its edges dropped half the face. This is
+  what brought the centre error on the touching phones from 3.8 to 3.0 mm.
+- Each candidate's pixel mask goes through face_geometry as the mask and box paths do, so centre,
+  yaw, extents, height and tilt come out the same way (candidate_detection).
+- The fallback in DetectorPerception (`cloud_fallback=True`, the default): a box whose face is
+  oversize (face_is_oversize on the face's extents) on clean depth has its face pixels split by
+  split_points. The biggest piece is the box's phone, with its face now without the others'
+  pixels; another piece at least half the smallest phone becomes a detection of its own
+  (`box{i}.1`, ...) only when it is phone-sized and no other detector box covers more than half of
+  it (the detector drew one box round two phones); a piece another box covers is that box's phone
+  and is left to it unclaimed, so the lower box is not dropped as a duplicate. Without this rule
+  the first version emitted the neighbours' pieces as detections (false boxes 19 to 49 on
+  dataset-val20) and stole their pixels (matched 223 to 217).
+- On noisy depth (D435 at 1.6 m) the box's mask is a colour mask and the fallback stays off: with
+  the mask trusted and only the rectangle test to cut by, it made things worse (matched 198 to 180,
+  false boxes 18 to 69 on dataset-val20; see the numbers below for the cloud on its own at noise).
+
+## Numbers
+
+"Touching cases": pairs of truth phones in a cam1 frame that are uncovered, whole (visible mask at
+least 0.6 of the footprint, so a phone mostly under another is not scored), at the same height
+(within 3 mm) and whose masks come within 3 px (5 mm) of each other. dataset-val20 has 10 such
+pairs in 40 frames, dataset-val 13. Most are tilted phones lying on the same lower phones in a
+pile (tilts 7 to 27 deg, tops 16 to 48 mm), few are two flat phones on the table. The region given
+to the split is the union of the two truth boxes plus 4 px (what one merged detector box would
+span). "Right" means exactly one candidate on each of the two phones (a candidate is on a phone
+when more than 30 percent of its pixels lie in that phone's truth mask; slivers under half the
+smallest phone are not candidates, as in DetectorPerception). The truth mask's own centroid is
+the floor: what any visible-face method sees for a phone whose face is partly hidden or tilted.
+
+| set, depth | pairs right | centre mm mean (max), within 3 mm | truth mask centroid mm | yaw deg | top mm | ms per pair region |
+|---|---|---|---|---|---|---|
+| dataset-val20, exact | 10 / 10 | 3.0 (11.5), 14 / 20 | 4.5 (13.5) | 2.4 (11.7) | 0.9 | 20 |
+| dataset-val, exact | 13 / 13 | 3.9 (26.1), 18 / 26 | 4.4 (25.2) | 1.9 (10.2) | 0.7 | 52 |
+| dataset-val20, D435 noise | 3 / 10 (6 under-split) | 20.3 (76.6), 1 / 6 | 5.1 | 10.3 | 7.4 | 313 |
+| dataset-val, D435 noise | 4 / 13 (9 under-split) | 37.9 (76.8), 0 / 8 | 3.9 | 33.5 | 6.6 | 377 |
+
+- Targets: the cluster count matches the truth on at least 9 of 10 touching cases: 23 of 23 on
+  exact depth. Centre within 3 mm on exact depth: 3.0 mm mean on dataset-val20 (14 of 20 phones
+  within 3 mm) and 3.9 mm on dataset-val, in both sets better than the truth mask's own centroid
+  (4.5 and 4.4 mm); the misses over 3 mm are phones whose visible face is not the whole phone (an
+  lg_g4 at 11.5 mm whose truth-mask centroid is 13.5 mm off, a phone in dataset-val at 26.1 against
+  25.2), which no visible-face method can place better without completing the rectangle.
+- Run time: 20 to 52 ms per pair region on the CPU (the line search is the cost: 38 orientations
+  times the offsets, a minAreaRect per side each); a whole 1280 x 720 frame through
+  cloud_detections takes 241 ms (dataset-val20, max 421) and 280 ms (dataset-val, max 481) on exact
+  depth. Inside DetectorPerception the fallback adds 9 to 16 ms per frame (72 against 63 ms on
+  dataset-val20, 76 against 59 on dataset-val).
+- The whole frame through the cloud alone (no detector): dataset-val20 exact 231 of 274 truth
+  matched by box, 43 missed, 112 extra, centre 2.4 mm mean on uncovered phones; dataset-val 210 of
+  266, 56 missed, 162 extra, 3.9 mm. The extras are the pieces of covered phones in the piles (each
+  visible fragment is a candidate); this is not the intended use, the fallback per box is.
+- D435 noise (11 mm per pixel at 1.64 m): the cloud alone cannot tell the table from a phone per
+  cell (a cell's median of 8 pixels still carries 4 to 5 mm of noise plus the 5 mm low-frequency
+  ripple of the noise model against an 8 mm phone): 3 of 10 and 4 of 13 pairs right, centres
+  20 to 50 mm, 2.1 to 2.3 s per whole frame with some 12 000 extras. So the overhead at
+  real-camera noise stays what step 1 found: a locator; the fallback is off on noisy boxes.
+- The detector path on the same frames (perception-detector-v1, cam1, exact depth, fallback on
+  against off): dataset-val20 oversize faces 9 to 5, uncovered centre 3.1 to 3.0 mm, yaw 1.2 to
+  1.1 deg (max 21.7 to 13.8), tilt max 5.3 to 0.6 deg, covered right 0.88 to 0.89, matched and
+  false boxes unchanged (223, 19), one split; dataset-val oversize 19 to 9, matched 199 to 202,
+  false 19 to 20, yaw 4.5 to 3.5 deg (max 88.7 to 37.7), covered 0.78 to 0.79, the touching phones'
+  centre 6.6 to 5.4 mm (15 of 25 within 3 mm against 14 of 24). The touching pairs defined above
+  each had a box of their own from the detector on these frames (the one-class detector rarely
+  merges two whole phones: 4 merged boxes in 265 on dataset-val20, none on dataset-val), so what
+  the fallback fixes in the loop is the face of a box that includes a coplanar piece of a
+  neighbour, which is where the step 1 oversize faces and the worst yaws came from. At D435 noise
+  the fallback is off and the numbers are those of step 1.
+
+## Hand-over
+
+Done: `cell/perception_cloud.py` splits an overhead frame region into phone candidates by a height
+grid, height and normal continuity, a fragment merge, a RANSAC plane split and a separating-line
+cut scored by rectangularity, phone size and the height and colour seams, then assigns pixels by
+face plane; on the touching cases of both image sets with exact depth the count is right on 23 of
+23 pairs and the centre is 3.0 and 3.9 mm mean (better than the truth mask's own centroid), 20 to
+52 ms per region. It is the fallback in DetectorPerception for oversize faces on clean depth, with
+the piece claiming rule; 373 tests. Not done, and known: (1) at D435 noise the cloud cannot
+separate the table per cell and the fallback is off, so touching phones at real-camera noise are
+still one face until the wrist camera at the hover (D405, 0.4 mm) looks, where the same split
+would work on the wrist depth (not wired: WristDepthRefiner takes one phone's patch); (2) two
+like-coloured coplanar phones with no seam cue are cut in the middle of the phone-sized range,
+which is right for equal phones and up to 8 mm off for a 59 mm phone next to a 76 mm one; a real
+camera at the hover sees the gap line; (3) the catalogue limits (PHONE_MAX_* in
+perception_cloud, read from cell.catalogue when USD imports, else the figures written in) gate
+the oversize trigger: a phone outside the catalogue (dataset-val's foxtrot at 164.5 x 79.5 passes
+the 12 percent allowance, a tablet would not) would be cut; (4) the whole-frame cloud_detections
+is for evaluation, not the loop. The next step for this area is step 4 (the segmentation head) or,
+for the pile at real noise, the wrist-side split; sort-v5 can run as before (the fallback is on by
+default in DetectorPerception and costs about 10 ms per overhead frame, untested in Isaac here
+since no Isaac run was made in this step).

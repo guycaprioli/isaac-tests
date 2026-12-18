@@ -7,27 +7,35 @@ the overhead frame's points (depth plus intrinsics plus the camera pose, the clo
 cell.perception_vision already builds), drops the table and splits what stands on it
 into phone candidates:
 
-(a) a height grid in the table plane at phone scale (5 mm cells, the mean height and
-    colour of the pixels in each cell) and connected components over the cells that stand
-    above the table;
+(a) a height grid in the table plane at phone scale (5 mm cells; a cell's height is the
+    median of its pixels, so an edge cell reads the phone or the table, never a blend) and
+    connected components over the cells that stand above the table;
 (b) inside a component, a cut where the height steps by more than `dh_tol` between
     neighbouring cells (a phone lying on another) or the surface normal turns by more than
-    `normal_tol_deg` (a tilted phone against a flat one): neighbours that disagree are not
-    joined, so the components come apart there;
+    `normal_tol_deg` (a tilted phone against a flat one; the normals are smoothed inside the
+    height components so a step does not bleed into them): neighbours that disagree are not
+    joined, so the components come apart there. Pieces of one phone that this cuts apart (a
+    camera bump, a quantisation step) are merged back when their union is phone-sized,
+    rectangular and coplanar;
 (c) a rectangle test: a candidate whose footprint is more than `max_area_scale` times the
     largest catalogue phone, longer or wider than any phone, or whose rectangularity (area
-    over its minimum-area bounding rectangle) is poor, is cut along the best separating
-    line. Two convex shapes that touch without overlapping always have a separating line
-    along the contact, so the line is searched over orientations and offsets and scored by
-    how rectangular the two sides become, plus the height and colour seams across it
-    (two different-coloured phones give a strong colour seam; it is used after geometry).
-    The line is then refined at pixel level. Each side is tested again (up to three
-    phones in one blob).
+    over its minimum-area bounding rectangle) is poor, is split. First as two planes (RANSAC
+    on the cell heights: a phone resting on another at the same height, where the heights
+    blend and the normals turn gradually), else along the best separating line. Two convex
+    shapes that touch without overlapping always have a separating line along the contact,
+    so the line is searched over orientations and offsets and scored by how rectangular the
+    two sides become, whether they are phone-sized, and the height and colour seams across
+    it (two different-coloured phones give a strong colour seam; it is used after geometry).
+    The line is then refined at pixel level. Each side is tested again (up to four pieces).
 
-Each candidate is a pixel mask that goes through the same face_geometry as the mask and
-box paths, so centre, yaw and height come out the same way. DetectorPerception calls
-split_region on a box whose face is oversize; cloud_detections runs the whole frame.
-Plain numpy, cv2 (minAreaRect) and scipy (connected components); no Open3D.
+Finally every pixel standing above the table in or next to a candidate's cells goes to the
+candidate whose (trimmed least-squares) face plane it lies on, so a 5 mm cell on an edge or
+a border does not carry a neighbour's pixels. Each candidate is a pixel mask that goes
+through the same face_geometry as the mask and box paths, so centre, yaw and height come out
+the same way. DetectorPerception calls split_points on the face pixels of a box whose face is
+oversize (on noisy depth with the colour mask trusted: only the rectangle test then);
+cloud_detections runs a whole frame. Plain numpy, cv2 (minAreaRect) and scipy (connected
+components); no Open3D.
 """
 from __future__ import annotations
 

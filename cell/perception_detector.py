@@ -513,8 +513,8 @@ class DetectorPerception(Perception):
             if chosen is None:
                 rec["reason"] = "duplicate"
                 continue
-            claimed[v0:v1, u0:u1] |= chosen["mask"]
-            found = self._finish(rec, chosen, key)
+            found, claim = self._finish(rec, chosen, key)
+            claimed[v0:v1, u0:u1] |= claim
             if found:
                 dets[rec["index"]] = found
         return [d for i in sorted(dets) for d in dets[i]]
@@ -605,39 +605,57 @@ class DetectorPerception(Perception):
         plane_mask[mask] = inl
         return mask, (c, n), fill, plane_mask
 
-    def _finish(self, rec, chosen, key) -> List[Detection]:
-        """The Detections for a box once its face set is chosen: one, through face geometry and
-        the covered test; or, when that face is bigger than any phone and the cloud fallback is
-        on, one per candidate the point-cloud split finds in the face's pixels."""
+    def _finish(self, rec, chosen, key):
+        """The Detections for a box once its face set is chosen, and the mask of pixels the box
+        claims. One detection through face geometry and the covered test; or, when that face is
+        bigger than any phone and the cloud fallback is on, the point-cloud split of the face's
+        pixels: the biggest piece is the box's phone (its face now without the others' pixels),
+        and another piece becomes a detection of its own only when no other detector box covers
+        it (the detector drew one box round two phones); a piece another box covers is that
+        box's phone and is left to it, unclaimed."""
         rec.update(pixels=int(chosen["mask"].sum()), fill=chosen["fill"])
         det = self._detection(rec, chosen["mask"], chosen.get("plane_mask"), key, "")
         if det is None:
-            return []
+            return [], chosen["mask"]
         rec["det"], rec["dets"], rec["boxes"] = det, [det], [rec["box"]]
-        if not self.cloud_fallback or not face_is_oversize(det.length, det.width, self.cloud_settings):
-            return [det]
+        # The fallback runs on clean depth only: at D435 noise the mask is a colour mask with no
+        # height to split by, and cutting it by the rectangle test alone made things worse
+        # (results/area-3-perception.md step 5: false boxes 18 to 69 on dataset-val20).
+        if not self.cloud_fallback or rec["noisy"] or not face_is_oversize(det.length, det.width, self.cloud_settings):
+            return [det], chosen["mask"]
         u0, u1, v0, v1 = rec["region"]
         rgb = rec.get("rgb")
         res = split_points(rec["pts_all"], rec["valid"] & chosen["mask"], None if rgb is None else rgb[v0:v1, u0:u1],
                            self.table_z, self.cloud_settings, rec["sigma"], trust_mask=bool(rec["noisy"]))
         self.cloud_ms += res.ms
         rec["cloud"] = {"candidates": len(res.candidates), "ms": res.ms, "origins": [c.origin for c in res.candidates],
-                        "notes": res.notes}
-        if len(res.candidates) < 2:
-            return [det]
-        dets, boxes = [], []
-        for k, cand in enumerate(res.candidates):
-            d = self._detection(rec, cand.mask & rec["valid"], None, key, f".{k}")
+                        "notes": res.notes, "pieces": 0, "orphans": 0}
+        from cell.perception_cloud import PHONE_MIN_AREA, phone_like
+        pieces = sorted((c for c in res.candidates if c.area >= 0.5 * PHONE_MIN_AREA), key=lambda c: -c.area)
+        rec["cloud"]["pieces"] = len(pieces)
+        if len(pieces) < 2:
+            return [det], chosen["mask"]
+        others = [r["box"] for r in self.last if r is not rec]
+        dets, boxes, claim = [], [], np.zeros_like(chosen["mask"])
+        for k, cand in enumerate(pieces):
+            ys, xs = np.nonzero(cand.mask)
+            pbox = Box(u0 + xs.min(), v0 + ys.min(), u0 + xs.max(), v0 + ys.max(), rec["box"].conf, rec["box"].label)
+            if k > 0 and (not phone_like(cand.rect_size[0], cand.rect_size[1]) or any(_covers(b, pbox) for b in others)):
+                continue              # not a whole phone, or another box's phone: leave it to that box
+            d = self._detection(rec, cand.mask & rec["valid"], None, key, f".{len(dets)}")
             if d is None:
                 continue
-            ys, xs = np.nonzero(cand.mask)
-            dets.append(d)
-            boxes.append(Box(u0 + xs.min(), v0 + ys.min(), u0 + xs.max(), v0 + ys.max(), rec["box"].conf, rec["box"].label))
-        if len(dets) < 2:
-            return [det]
-        self.cloud_splits += 1
+            dets.append(d); boxes.append(rec["box"] if k == 0 else pbox)     # the main piece keeps the detector's box
+            claim |= cand.mask
+        if not dets:
+            return [det], chosen["mask"]
+        if len(dets) == 1:
+            dets[0].path = det.path                       # the box's one phone, with a trimmed face
+        rec["cloud"]["orphans"] = len(dets) - 1
+        if len(dets) > 1:
+            self.cloud_splits += 1
         rec["det"], rec["dets"], rec["boxes"] = dets[0], dets, boxes
-        return dets
+        return dets, claim
 
     def _detection(self, rec, face_mask, plane_mask, key, suffix) -> Optional[Detection]:
         """One Detection from a face mask inside the box's region: face geometry and the covered test."""
@@ -684,6 +702,13 @@ class DetectorPerception(Perception):
 
     def classify(self, det: Detection) -> Optional[str]:
         return det.model
+
+
+def _covers(box: Box, piece: Box, fraction: float = 0.5) -> bool:
+    """True when `box` holds more than `fraction` of `piece`'s area."""
+    ix0, iy0, ix1, iy1 = max(box.x0, piece.x0), max(box.y0, piece.y0), min(box.x1, piece.x1), min(box.y1, piece.y1)
+    inter = max(0.0, ix1 - ix0) * max(0.0, iy1 - iy0)
+    return piece.area() > 0 and inter / piece.area() > fraction
 
 
 class RigFrames:

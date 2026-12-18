@@ -17,7 +17,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cell.depth_noise import realsense_like
-from cell.perception_cloud import CloudSettings, split_region, cloud_detections, candidate_detection, region_points
+from cell.perception_cloud import CloudSettings, PHONE_MIN_AREA, split_region, cloud_detections, candidate_detection, region_points
 from cell.perception_detector import match_boxes, yaw_error_deg, noise_sigma, touching_truth_pairs
 from cell.perception_vision import CameraModel
 
@@ -56,7 +56,7 @@ def load_depth(im, variant):
 
 class Stats:
     def __init__(self):
-        self.pairs = self.right = self.under = self.over = 0
+        self.pairs = self.right = self.under = self.over = self.slivers = 0
         self.dxy, self.dyaw, self.dz, self.floor = [], [], [], []
         self.ms = []
         self.cuts = defaultdict(int)
@@ -90,6 +90,10 @@ for im in coco["images"]:
             res = split_region(depth, camera, rgb, region, settings=settings, sigma=sigma)
             st.ms.append(1000 * (time.time() - t0))
             # candidates on each of the two phones: overlap with the truth mask over 30 percent of the candidate
+            # a sliver (under half the smallest phone) is not a candidate phone, as in DetectorPerception
+            slivers = [c for c in res.candidates if c.area < 0.5 * PHONE_MIN_AREA]
+            res.candidates = [c for c in res.candidates if c.area >= 0.5 * PHONE_MIN_AREA]
+            st.slivers += len(slivers)
             owners = []
             for c in res.candidates:
                 full = np.zeros((h, w), dtype=bool); full[v0:v1, u0:u1] = c.mask
@@ -151,7 +155,7 @@ print(f"RESULT setup: {DATASET_NAME} cam1, touching = uncovered, whole (visible 
 for variant, st in stats.items():
     a = lambda v: (f"mean {np.mean(v):.1f} max {np.max(v):.1f}" if v else "n/a")
     print(f"RESULT {variant} touching pairs {st.pairs}: count right {st.right} ({st.right / max(1, st.pairs):.2f}), under-split {st.under}, over-split {st.over}; "
-          f"{np.mean(st.ms):.0f} ms per pair region; candidate origins {dict(st.cuts)}")
+          f"{np.mean(st.ms):.0f} ms per pair region; candidate origins {dict(st.cuts)}; slivers dropped {st.slivers}")
     print(f"RESULT {variant} touching phones split right ({len(st.dxy)}): centre mm {a(st.dxy)}, within 3 mm {sum(1 for v in st.dxy if v <= 3.0)}/{len(st.dxy)}; "
           f"yaw deg {a(st.dyaw)}; top mm {a(st.dz)}; the truth mask's own centroid: centre mm {a(st.floor)}")
     if st.frame_ms:

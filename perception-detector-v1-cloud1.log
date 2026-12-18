@@ -1,0 +1,8 @@
+RESULT setup: dataset-val20, boxes boxes-phone-detector-v2.json (runs/phone-detector-v2/weights/best.pt, conf 0.25), mask auto, depth ['exact', 'noisy'], principal point offset +0.0 px, cover fraction 0.03, hull dilation 3 px, cloud fallback on
+RESULT cam1 exact: truth 274 (+4 cut by the image edge, not scored), matched 223, missed 51, false boxes 19, merged boxes 4, oversize faces 5; {'depth': 265}; 72 ms per frame; cloud splits 0 (0 detections); touching phones 18/18 matched, centre mm mean 5.3 max 31.9, within 3 mm 12/18
+RESULT cam1 exact uncovered (110): centre mm mean 3.0 max 31.9; yaw deg mean 1.1 max 13.8; top mm signed mean +0.8 abs mean 0.8 max 8.5; tilt deg mean 0.1 max 0.6
+RESULT cam1 exact covered: right 198/223 (0.89); on truly covered 99/113 (clearly covered, >= 5 cm2: 93/101; sliver: 6/12); layouts at >= 0.8: 31/40, worst 0.50; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT cam1 noisy: truth 274 (+4 cut by the image edge, not scored), matched 198, missed 76, false boxes 18, merged boxes 4, oversize faces 44; {'colour': 265}; 13 ms per frame; cloud splits 0 (0 detections); touching phones 18/18 matched, centre mm mean 6.1 max 22.2, within 3 mm 6/18
+RESULT cam1 noisy uncovered (111): centre mm mean 6.7 max 41.1; yaw deg mean 11.5 max 90.0; top mm signed mean -1.2 abs mean 2.6 max 10.6; tilt deg mean 6.2 max 23.5
+RESULT cam1 noisy covered: right 132/198 (0.67); on truly covered 36/87 (clearly covered, >= 5 cm2: 34/75; sliver: 2/12); layouts at >= 0.8: 12/40, worst 0.25; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT done.

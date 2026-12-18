@@ -236,7 +236,7 @@ Steps:
    as the mask path, within 1 mm, if the masks are good enough; otherwise
    step 1 remains the path.
 
-5. Point-cloud clustering as the fallback for touching phones (added
+5. Done 2026-12-18 (results/area-3-perception.md step 5: `cell/perception_cloud.py`, plain numpy, cv2 and scipy; on the touching cases of dataset-val20 and dataset-val with exact depth the cluster count is right on 10 of 10 and 13 of 13 pairs, centre 3.0 and 3.9 mm mean against 4.5 and 4.4 mm for the truth mask's own centroid, 20 to 52 ms per pair region; wired into DetectorPerception for oversize faces on clean depth, 9 to 16 ms per frame; at D435 noise the cloud split is not usable (4 of 10 right) and the fallback stays off). Point-cloud clustering as the fallback for touching phones (added
    2026-12-18): when boxes merge or the depth split inside a box fails,
    take the overhead point cloud (depth plus intrinsics, as
    `viam/sim_camera` and `cell/perception_vision.py` already build it),
