@@ -271,3 +271,151 @@ two knobs; the station is at `cell/geometry.py` `STATION` with the reasoning
 for its place in the comment above it (the first placement at azimuth 80 deg
 was knocked by the carries; any new place must stay out of the carry sweep,
 tested in `tests/test_geometry.py`).
+
+## classify-v2: a brand classifier that knows a screen from a back (2026-12-18, branch worktree-agent-a45bafbefbda21425)
+
+The problem from pass 3 and sort-brand-v2: the screen face carries no brand,
+yet classify-v1 had to name one for every crop, so screens were read at 0.4
+to 0.6 (74 percent unknown) and sometimes confidently wrong (the face-up
+iphone_x's screen: "other" at 0.85 and 0.97), which the same-face view
+weights only partly contained.
+
+What was built:
+- `classify-v2.py` (~/env_gputest): the same resnet18 recipe as pass 3 (224
+  px crops, 15 percent padding, 20 epochs, AdamW, flips and colour jitter)
+  with a sixth class "screen". Labels come from the writer's truth:
+  `screen_visible` (new in every annotation), else face_up for the overhead
+  and hand cameras and not face_up for the station camera. Training crops:
+  dataset-train20 (overhead and hand, uncovered and uncut as before) plus the
+  station views of dataset-station20b and c (results/area-2-data.md step 5),
+  split by layout (every fifth layout held out): 2856 train crops (cam1 413
+  back / 452 screen, hand 188 / 203, station 800 / 800), 561 validation
+  crops (cam1 70 / 45, hand 28 / 18, station 200 / 200). Crops are cut once
+  up front (18 s) instead of caching frames per worker. Training 2.5 min on
+  the GPU. Temperature scaling on half the validation crops, the threshold
+  from the same half, where a confident brand on a screen crop counts as a
+  wrong answer; `EVAL_ONLY=1` redoes calibration and the report on the CPU
+  from the saved weights, with a threshold sweep. Weights and calibration in
+  runs/classify-v2 (brand-resnet18.pt, brand-calibration.json with the six
+  classes, report.json); runs/classify-v1 and runs/phone-detector-v2 untouched.
+- `cell/brand.py`: "screen" is not a brand. `brand_mass(p)` spreads a view's
+  screen mass evenly over the brands, `fuse()` applies it per view before the
+  product of experts and leaves 0 at the screen entry, so a screen view pulls
+  the fused answer toward uniform instead of toward a wrong brand, a lone
+  screen view fuses to about 0.2 (unknown), and the answer is always a brand
+  or None. `decide()` and `classify()` use the same mapping;
+  `BrandClassifier.from_dir(path)` loads either version (the class list and
+  the head size come from the calibration file); `screen_probability()` for
+  the log. `sort-brand-v2.py CLASSIFIER=runs/classify-v2` picks the folder
+  and tags its logs and images with it. Tests: tests/test_brand.py +7
+  (brand_mass, a lone screen view is unknown, a screen view does not pull a
+  sure back view down, the fused answer is never screen, decide and from_dir
+  without the network); suite 358 -> 365.
+
+Calibration (classify-v2-train.log, classify-v2-eval.log): temperature 0.53
+(the six-class net is under-confident and gets sharpened). The first rule,
+the smallest threshold with under 2 percent wrong, landed on the search
+floor (0.500) because the calibrated answers are nearly binary; the rule now
+is the strictest threshold that keeps under 2 percent wrong and loses no more
+than 1 percent of the back crops' coverage against the most permissive valid
+value. The sweep on the 280 calibration crops: back coverage 100.0 percent
+at every threshold from 0.50 to 0.95; wrong among confident 0.6 percent (one
+overhead screen crop) up to 0.85 and 0.0 percent from 0.875; so the threshold
+is 0.950.
+
+Held-out test half (281 crops: 141 back, 140 screen), same crops for both
+classifiers:
+
+| view / face | n | v2 raw acc | v2 confident | v2 conf. acc | v2 screen as brand | v1 confident | v1 conf. acc | v1 screen as brand |
+|---|---|---|---|---|---|---|---|---|
+| all | 281 | 0.996 | 50% | 1.000 (0 wrong) | 0.0% | 60% | 0.729 (46 wrong) | 32.1% |
+| back, all views | 141 | 1.000 | 100% | 1.000 | - | 89% | 0.992 (1 wrong) | - |
+| screen, all views | 140 | 0.993 | 0% | - | 0.0% (0 of 140) | 32% | 0.000 | 32.1% (45 of 140) |
+| cam1 back | 29 | 1.000 | 100% | 1.000 | - | 93% | 1.000 | - |
+| cam1 screen | 22 | 0.955 | 0% | - | 0.0% | 32% | 0.000 | 31.8% |
+| hand back | 15 | 1.000 | 100% | 1.000 | - | 87% | 1.000 | - |
+| hand screen | 7 | 1.000 | 0% | - | 0.0% | 43% | 0.000 | 42.9% |
+| station back | 97 | 1.000 | 100% | 1.000 | - | 88% | 0.988 (1 wrong) | - |
+| station screen | 111 | 1.000 | 0% | - | 0.0% | 32% | 0.000 | 31.5% |
+
+Raw accuracy is the six-class argmax against the six-class label (for v1 a
+screen crop can never be right, which is the point). Per brand on back crops,
+v2: apple 32, samsung 22, google 32, motorola 30, other 25 crops, all 100
+percent confident at 1.000 (v1: google 72 percent confident at 0.957, other
+80 percent, samsung 91 percent). Against the target of under 1 percent
+confident-but-wrong brand answers on screen crops: 0 of 140 (at the threshold
+0.500 of the first rule it was 1 of 140, 0.7 percent, an overhead crop). The
+v1 baseline's 32 percent on the same crops is the number the loop was living
+with; the view weights hid most of it because the station's back view
+outvoted the screen views, and sort-brand-v2 pass 1 showed the case where it
+did not.
+
+Caveats: the validation crops come from the same renderer, assets and
+lighting draw as the training crops (different layouts and seeds, same 20
+models), so 1.000 is a sim-only number; the held-out set has 22 overhead and
+7 hand screen crops, so the per-view screen rates are coarse. The station
+crops' backs are large (300 to 380 px) and evenly lit, which is the easy
+case; the overhead backs are the 86 x 42 px ones of pass 3 and still read
+at 100 percent here because the model set is closed. Real photos (area 1 step
+5, area 2 step 4) are the test that counts.
+
+sort-brand-v2 with classify-v2 (sort-brand-v2-classify-v2.log; station on,
+rule fused, catalogue pile SEED=5, the pile of the v1 runs: 4 face up;
+threshold 0.950, temperature 0.53, the same view weights), against the v1
+classifier's fused run on the same pile:
+
+| run | detours | unknown | wrong pad | picks OK | cycle s | detoured pick s | detour s |
+|---|---|---|---|---|---|---|---|
+| v1 classifier, station fused (threshold 0.826) | 4 (2 up, 2 down) | 0 | 0 | 8 of 9 | 13.6 | 15.2 | 4.3 |
+| v2 classifier, station fused (threshold 0.950) | 3 (3 up, 0 down) | 0 | 0 | 8 of 9 | 12.2 | 14.5 | 3.4 |
+
+- Unknown 0 of 9, wrong pad 0 of 9, as with v1; 9 phones placed, every one
+  on its brand's pad; one pick failure is the known moto_g_power 42 mm
+  set-down at the motorola pad (the same phone, the same fault as in every
+  earlier run); galaxy_s5 was skipped twice at the hover as covered and
+  stayed in the pile (perception, not the classifier; the v1 runs also
+  placed 9).
+- The detours are now exactly the face-up phones that were picked (3: two
+  moto_g_power and the iphone_x; the fourth face-up phone, moto_g, lay
+  covered and was not picked). Each read 0.20 from the overhead crop and 0.20
+  after the wrist crop, the uniform of a screen view (screen mass about 1.0
+  spread over five brands), so the detour fired by construction, and the
+  station's back view gave 1.00 on each. The two face-down pixel_3 that v1
+  sent on a detour (backs at 0.71 and 0.74) read google 0.92 to 0.96
+  overhead and 0.99 to 1.00 after the wrist view, so they went straight to
+  their pad; every face-down phone read its brand at 0.92 to 0.97 from the
+  overhead crop alone and 0.99 to 1.00 fused with the wrist.
+- Cycle 12.2 s mean over 8 good picks (10.0 to 15.2): 14.5 s with a detour,
+  11.5 s without; 294 phones/hour, against 13.6 s and 265/hour with v1 and
+  12.0 s with the station off. Detour segment 3.3 to 3.5 s (mean 3.4). The
+  classifier scored 420 crops in the run (every overhead detection on every
+  look, the wrist and station crops), inside the simulator's process on the
+  GPU.
+- Caveat: one pile of ten, the same pile as before; the confidence values
+  are near-binary (0.20 or 0.92 and up) because the sharpened six-class net
+  sees only its own 20 models, so the threshold's exact value did not matter
+  on this pile. Station images sort-brand-v2-classify-v2-station-{0,1,2}.png
+  show the three detours (the forearm beside the phone, which the writer's
+  stand-in does not model, did not disturb the back reading).
+
+Hand-over (classify-v2). Done: the writer renders station views
+(area 2 step 5) and labels every crop with the face it shows; classify-v2
+trains the brand classifier with a sixth class "screen" on overhead, hand and
+station crops (2856 train, 561 validation), calibrated to temperature 0.53
+and threshold 0.950; on the held-out half confident answers on backs cover
+100 percent at 1.000 accuracy on every view and brand, and 0 of 140 screen
+crops get a confident brand (v1 on the same crops: 45 of 140); `fuse` maps
+the screen class to unknown and `BrandClassifier.from_dir` loads either
+version; sort-brand-v2 with the v2 classifier: 0 unknown, 0 wrong, 3 detours
+(the face-up phones only, down from 4), 12.2 s cycle (from 13.6); 365 tests
+green. Not done: the benchmark over several piles with the v2 classifier
+(per-brand unknown rates, sort-bench-v1 with the classifier); the sorting
+log still cannot say "screen" (the overhead line prints the argmax brand at
+0.20, cell/sorting.py could print `screen_probability` instead); the real
+cell's station box needs a detector box, not the hover geometry
+(`StationView` takes any box); real photos remain the test (area 1 step 5
+proper, area 2 step 4). Where the next step starts: `classify-v2.py` with
+`EVAL_ONLY=1` for any threshold change (CPU, no lock), `CLASSIFIER=
+runs/classify-v2` on sort-brand-v2 and sort-bench-v1 for the loop, and
+`STATION_VIEWS=1` on the writer for more station crops (new seeds, the
+ghost check on).

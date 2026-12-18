@@ -79,3 +79,20 @@ opening, not against a dark interior, because the opening is wider than the
 phone at 150 mm above the rim; the walls only darken the frame's left and
 right fifths. The sort-brand-v2 station frames also carry the arm's forearm
 beside the phone, which the stand-in does not model (a wrist cylinder only).
+
+Hand-over (step 5). Done: `dataset-v1.py STATION_VIEWS=1` (with
+`STATION_ONLY=1`, `STATION_MODELS=n`) renders the catalogue phones from
+below as the station camera sees them, held under a stand-in tool at the
+hover, both faces balanced, with `screen_visible` on every annotation of
+every camera; 3000 views written in three 10-minute runs at about 6100
+images/hour, 2000 of them clean (sets b and c) and used by classify-v2
+(results/area-1-brands.md), set a dropped for a renderer ghost that the
+writer now detects and skips. Not done: the mixed mode (pile and station in
+one process) works through the depth-mask fallback but at four captures per
+view (the instance labels of the station camera go missing after pile
+captures; cause not found); the stand-in has no forearm; the station's own
+light level is drawn per layout but its position is fixed, and real
+under-view photos (presorted lots) are months away. Where the next step
+starts: more station layouts need only new seeds (`SEED`, `LAYOUTS`,
+`DATASET_DIR`), and `classify-v2.py STATION_DIRS=` takes any number of sets
+by absolute path.
