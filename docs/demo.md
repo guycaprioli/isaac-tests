@@ -10,7 +10,7 @@ icon. Numbers for the recording in this checkout are at the end of this file and
 ## What the console shows
 
 Title "Phone sorting cell: development console", dark layout, 1600 x 900, opened at double size (3200 x 1800, `--scale 2`) on a screen 2000 px or taller so it reads from across the room,
-resizable (the text scales with the window height), F11 for fullscreen and Escape to
+resizable (the text scales with the window height), cycles through every clip in demo/ in turn (a single clip loops), F11 for fullscreen and Escape to
 leave it, space pauses, n is the next clip, q quits.
 
 - Main panel: the replay, looping forever; a caption strip under it with the clip name,
