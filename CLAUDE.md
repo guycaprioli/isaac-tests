@@ -69,3 +69,30 @@ The full plan is in PLAN.md (phases, decisions, open questions). Short form:
 - Keep results in RESULTS.md.
 - Explain tradeoffs and ask before changing system settings, kernel parameters
   or anything about the dock. No sudo without asking.
+
+## Working in parallel (added 2026-12-18)
+
+PLAN-v2.md splits the remaining work into areas. Several sessions or agents
+may work at once; these rules keep them from colliding.
+- One worktree branch per piece of work, named `area-N-topic`, cut from
+  `fix/wrist-cam-tilt` (the branch that carries all the work; `main` is
+  stale). Commit per step. Rebase onto `fix/wrist-cam-tilt` before asking
+  for a merge; merge in area-number order.
+- Results go in `results/area-N-topic.md` (one file per piece of work, created
+  by it), never appended to RESULTS.md, which is the index. Numbers, not
+  adjectives; the script and log that produced each number.
+- Shared machines resources are claimed with a lock directory, because mkdir
+  is atomic: the GPU (any Isaac Sim run, any training) with
+  `mkdir ~/.cell-locks/gpu`, the UFACTORY Docker controller plus viam-server
+  (anything that moves the arm, restarts viam-server or changes its config)
+  with `mkdir ~/.cell-locks/controller`. Write a file `owner` inside with
+  your name and the time. If mkdir fails someone holds it: wait, polling
+  every 30 s for up to 2 h. Release with `rm -r` the moment the run ends,
+  also on failure (use a trap), and never hold a lock while editing or
+  thinking. Reading the controller (IK oracle, angle polls) needs no lock.
+- At most three to four sessions at once: one GPU-heavy, one on the arm or
+  Viam, one or two on code and planning. Keep each GPU run under an hour.
+- `scripts/check.sh` before a merge: both test suites green; with `--smoke`
+  it also runs the headless smoke scripts under the GPU lock.
+- End every piece of work with a one-paragraph hand-over in its results file:
+  what is done, the numbers, what is not, where the next step starts.
