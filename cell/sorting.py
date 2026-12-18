@@ -75,9 +75,14 @@ class SortSettings:
     # and then costs the smaller transit. The half-turn retry after a short set-down remains.
     place_yaw_choice: bool = True
     wrist_margin_deg: float = 10.0
+    # A set-down whose wait times out (code 100) with the TCP within this of its target has
+    # arrived: the sim's settle wants the drives within 0.57 deg of their targets, which a phone
+    # already resting on the stack denies it; the controller's own wait would have returned.
+    setdown_arrived_mm: float = 5.0
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
+CODE_WAIT_FINISH_TIMEOUT = 100
 CODE_NO_OBJECT = 41                    # a jaw close that found nothing: the same soft code as the suction timeout
 BRAND_THRESHOLD = 0.8                  # below this brand confidence a phone goes to the unknown bin
 
@@ -189,6 +194,17 @@ class PhoneLedger:
     def held(self, det, n_ok: int) -> bool:
         r = self._row(det)
         return r is not None and r["held_at"] is not None and r["held_at"] == n_ok
+
+
+def held_sag_m(d) -> float:
+    """How far the lowest corner of a carried phone hangs below its centre plane: half the face
+    diagonal times sin(tilt), the tilt as measured on the held phone (0 when unknown)."""
+    tilt = abs(float(getattr(d, "tilt_deg", 0.0) or 0.0))
+    if tilt < 0.5:
+        return 0.0
+    length = float(getattr(d, "length", 0.15) or 0.15)
+    width = float(getattr(d, "width", 0.075) or 0.075)
+    return 0.5 * math.hypot(length, width) * math.sin(math.radians(min(tilt, 90.0)))
 
 
 def wrap_deg(a: float) -> float:
@@ -406,19 +422,27 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}")
     codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
     hang_m = 0.0          # how far the phone's top hangs below the cup tip once lifted
-    carry_live = None     # measured TCP height above the held phone's bottom face
+    sag_m = 0.0           # how far a tilted phone's lowest corner hangs below its centre plane
+    carry_live = None     # measured TCP height above the held phone's lowest point
     if live is not None and grip == 0:
         d1 = live(picked.path)
         c1, tcp1 = arm.get_position()
         if d1 is not None and c1 == 0:
+            # A phone gripped as it lay tilted in the pile keeps that tilt on the cup (the seal is
+            # rigid), so its low corner hangs half a diagonal times sin(tilt) below its centre: a
+            # 150 x 75 mm phone at 12 deg hangs 17 mm lower than the level model says, and a
+            # set-down to the level height presses that corner into the stack 17 mm early (the
+            # code-100 set-downs short by 18 to 50 mm of results/area-4-motion.md).
+            sag_m = held_sag_m(d1)
             if jaws:
-                carry_live = max(0.0, tcp1[2] / 1000 - (d1.z_centre - d1.thickness / 2))
+                carry_live = max(0.0, tcp1[2] / 1000 - (d1.z_centre - d1.thickness / 2)) + sag_m
             else:
                 hang_m = max(0.0, tcp1[2] / 1000 - (d1.z_centre + d1.thickness / 2))
-                carry_live = hang_m + d1.thickness
+                carry_live = hang_m + d1.thickness + sag_m
         if log is not None:
             log(f"RESULT   after lift: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d1.z_centre * 1000 if d1 else float('nan'):.1f} mm, "
-                f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm")
+                f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm"
+                + (f", tilt {d1.tilt_deg:.1f} deg: low corner {sag_m * 1000:.1f} mm under the centre" if d1 is not None and sag_m > 0.0005 else ""))
     if grip != 0:
         release(det.width)
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -462,6 +486,10 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
     q_hover = arm.get_servo_angle()[1] if log is not None else None
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
+    if codes[-1] == CODE_WAIT_FINISH_TIMEOUT and errs[-1][1] is not None and errs[-1][1] <= s.setdown_arrived_mm:
+        if log is not None:
+            log(f"RESULT   set-down wait timed out {errs[-1][1]:.1f} mm from the target: arrived (the phone rests on the stack)")
+        codes[-1] = 0
     if codes[-1] != 0 and log is not None:
         log("RESULT   set-down fault: " + setdown_diagnostics(arm, (zx * 1000, zy * 1000, place_z * 1000, place_yaw), q_hover, live, det))
     if codes[-1] != 0 and errs[-1][1] is not None and errs[-1][1] > 10.0:

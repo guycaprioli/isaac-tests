@@ -320,7 +320,7 @@ for layout in range(LAYOUTS):
     def log(m, layout=layout):
         if recorder is not None:
             recorder.on_log(m)
-        if m.startswith("RESULT pick") or m.startswith("RESULT skip"):
+        if m.startswith(("RESULT pick", "RESULT skip", "RESULT   set-down fault")):
             print(f"{m}  [layout {layout}]", flush=True)
     results = sort_pile(sim, perception, zones, settings, log=log,
                         zone_of=zone_of, station_view=station_view, **hooks)

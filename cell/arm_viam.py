@@ -312,7 +312,11 @@ class ViamArm(Arm):
     def get_position(self, is_radian: Optional[bool] = None) -> Tuple[int, List[float]]:
         if not self.connected():
             return CODE_NOT_CONNECTED, []
-        p = self._do("get_end_position", self._arm.get_end_position(), 5.0)
+        try:
+            p = self._do("get_end_position", self._arm.get_end_position(), 5.0)
+        except Exception as exc:                 # a module busy recovering answers late: a code, not a crash
+            self.last_error = str(exc)
+            return CODE_HAS_ERROR, []
         roll, pitch, yaw = orientation_vector_to_rpy(p.o_x, p.o_y, p.o_z, p.theta)
         x, y, z = self._tool_shift(p.x, p.y, p.z, roll, pitch, yaw, sign=+1.0)
         return CODE_OK, [x, y, z, roll, pitch, yaw]
@@ -342,7 +346,11 @@ class ViamArm(Arm):
     def get_servo_angle(self, servo_id=None, is_radian=None, is_real=False) -> Tuple[int, Any]:
         if not self.connected():
             return CODE_NOT_CONNECTED, []
-        jp = self._do("get_joint_positions", self._arm.get_joint_positions(), 5.0)
+        try:
+            jp = self._do("get_joint_positions", self._arm.get_joint_positions(), 5.0)
+        except Exception as exc:
+            self.last_error = str(exc)
+            return CODE_HAS_ERROR, []
         q = [float(v) for v in jp.values][:N_JOINTS_850]
         if servo_id is not None and servo_id != 8:
             return CODE_OK, q[servo_id - 1]

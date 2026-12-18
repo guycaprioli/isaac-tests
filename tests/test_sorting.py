@@ -613,3 +613,73 @@ def test_pick_and_place_sets_down_at_the_chosen_yaw():
     assert res.ok, res.note
     yaws = [c[1]["yaw"] for c in arm.calls if c[0] == "set_position" and c[1].get("yaw") is not None]
     assert abs(yaws[-1] - wrap_deg(zone[2] + 180.0)) < 1e-6
+
+
+# ----- area 4: the carried phone's tilt and the arrived-on-timeout rule ---------------------
+from cell.sorting import held_sag_m
+
+
+def test_held_sag_is_half_the_diagonal_times_sin_tilt():
+    import math
+    flat = Detection("p", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True, tilt_deg=0.0)
+    tilted = Detection("p", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True, tilt_deg=12.0, length=0.15, width=0.075)
+    assert held_sag_m(flat) == 0.0
+    assert abs(held_sag_m(tilted) - 0.5 * math.hypot(0.15, 0.075) * math.sin(math.radians(12.0))) < 1e-9
+    assert 0.016 < held_sag_m(tilted) < 0.018          # about 17 mm for a 150 x 75 phone at 12 deg
+
+
+def test_set_down_height_allows_for_a_tilted_carried_phone():
+    """The live measurement after the lift reports the held phone tilted 12 deg: the set-down TCP
+    height rises by the low corner's sag, against a level phone at the same hang."""
+    def run(tilt):
+        arm = ready_fake()
+        det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+        hang_centre = None
+
+        def live(path):
+            c, tcp = arm.get_position()
+            # the phone's centre 4 mm + hang under the cup tip, as the truth perception would see it
+            return Detection(path, "bravo", 0.5, -0.2, tcp[2] / 1000 - 0.003, tcp[2] / 1000 - 0.003 - 0.004, 30.0, True, tilt_deg=tilt)
+        res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, SortSettings(), live=live, log=lambda m: None)
+        assert res.ok, res.note
+        zs = [c[1]["z"] for c in arm.calls if c[0] == "set_position"]
+        return zs[-2]                                  # the set-down (the last call is the retreat)
+    level, tilted = run(0.0), run(12.0)
+    assert abs((tilted - level) - held_sag_m(Detection("p", "bravo", 0, 0, 0, 0, 0, True, tilt_deg=12.0)) * 1000) < 0.01
+    assert tilted > level + 16.0
+
+
+class TimeoutOnSetDownArm(FakeArm):
+    """A fake whose set-down (the 5th set_position) answers a wait timeout with the TCP `short_mm`
+    from its target, as the sim does when a phone meets the stack before the drives settle."""
+    def __init__(self, short_mm):
+        super().__init__()
+        self.short_mm, self.n, self.moves = short_mm, 0, []
+
+    def set_position(self, *a, **kw):
+        self.n += 1
+        code = super().set_position(*a, **kw)
+        if self.n == 5:
+            self.moves.append({"pos_err_mm": self.short_mm, "ang_err_deg": 0.0, "code": 100})
+            return 100
+        self.moves.append({"pos_err_mm": 0.5, "ang_err_deg": 0.0, "code": code})
+        return code
+
+
+def test_set_down_timeout_within_tolerance_counts_as_arrived():
+    arm = TimeoutOnSetDownArm(2.0)
+    arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0); arm.object_under_cup = True
+    det = Detection("/World/phones/p0", "echo", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    res = pick_and_place(arm, det, G.drop_zones()["echo"], 0.0, SortSettings())
+    assert res.ok, res.note
+    assert 100 not in res.codes and arm.n == 6          # no half-turn retry: hover, descend, lift, hover, set-down, retreat
+
+
+def test_set_down_timeout_far_from_target_still_retries_half_a_turn():
+    arm = TimeoutOnSetDownArm(44.0)
+    arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0); arm.object_under_cup = True
+    det = Detection("/World/phones/p0", "echo", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    res = pick_and_place(arm, det, G.drop_zones()["echo"], 0.0, SortSettings())
+    assert not res.ok and 100 in res.codes
+    yaws = [c[1]["yaw"] for c in arm.calls if c[0] == "set_position" and c[1].get("yaw") is not None]
+    assert abs(abs(wrap_deg(yaws[-1] - yaws[4])) - 180.0) < 1e-6    # the retry set-down is half a turn from the first
