@@ -52,11 +52,22 @@
   answers get_images (colour as JPEG, depth as Viam raw depth), get_point_cloud
   (binary PCD from depth and intrinsics) and get_properties. Started by
   viam-server through `run.sh` (the `~/env_viam` interpreter).
-- `cell-local-cameras.json`: the arm config plus this module and two cameras,
-  `cam1` and `wrist`, reading `~/viam/exchange/<name>/`.
-- `../viam-cam-pub-v1.py` (Isaac venv) renders and publishes both cameras at a
-  set rate; `../viam-cam-v1.py` (`~/env_viam`) fetches images, depth and point
-  clouds through the SDK and checks the point cloud against the table.
+- `cell-local-cameras.json`: the arm config plus this module and three cameras,
+  `cam1`, `wrist` and `station`, reading `~/viam/exchange/<name>/` (the same
+  three stanzas are in `cell-local-vision.json` and `cell-local-capture.json`).
+- `../viam-cam-pub-v2.py` (Isaac venv) renders and publishes the cameras at a
+  set rate: cam1, the wrist-height camera and, with `STATION=1` (the default),
+  the under-view station's camera from `cell.build.station` as `station`;
+  `BOX=x,y,sx,sy,sz` stands an undeclared box on the table for the
+  live-obstacle test. `../viam-cam-v1.py` (`~/env_viam`) fetches images, depth
+  and point clouds through the SDK and checks the point cloud against the
+  table; `CAMS=station` points it at the station camera.
+- The station camera on hardware (Area 5 step 7): `cell-local-real.json` has a
+  `station` stanza as a `viam:camera:realsense` at 640 x 480 with a blank
+  serial. The owner's D405 (serial 261122272404) can be either the station
+  camera or the wrist camera: put its serial in whichever stanza it is mounted
+  as, and the other D405 stanza stays blank (or becomes a USB camera module if
+  a webcam is used there instead).
 
 ## The RealSense module and the real-camera config
 
@@ -116,3 +127,14 @@
 - `ViamArm.world_state()` declares the two table tops (top face 15 mm below the
   real one, so a 10 mm pick is not a collision) and the 22 frame pipes as
   capsules from `cell.geometry`; every planned move passes it.
+- Live obstacles (Area 5 step 6, `cell/obstacles.py`): with
+  `ViamArm.live_obstacles = True` (off by default) every transit first fetches
+  `live_camera`'s (cam1) point cloud through Viam, puts it in the world frame
+  (the sim camera's `meta` pose, or `live_camera_world` from the calibration on
+  hardware), drops the table, the pile square, the drop pads (`live_zones`),
+  the arm base and a disc round the TCP, clusters the rest on a 20 mm grid and
+  adds one axis-aligned box per cluster, widened by 20 mm, to the WorldState;
+  the linear moves that follow reuse the boxes. `live_log` holds the cost of
+  each refresh (`live_summary()` one line); a failed fetch keeps the previous
+  boxes. `viam-motion-v3.py` is the check, `mirror-v2.py LIVE_OBSTACLES=1` the
+  sorting run with it on.

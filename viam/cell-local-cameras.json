@@ -65,6 +65,15 @@
       }
     },
     {
+      "name": "station",
+      "api": "rdk:component:camera",
+      "model": "isaac:camera:sim",
+      "attributes": {
+        "dir": "/home/guy/viam/exchange/station",
+        "max_age_s": 5
+      }
+    },
+    {
       "name": "cup",
       "api": "rdk:component:generic",
       "model": "rdk:builtin:fake",

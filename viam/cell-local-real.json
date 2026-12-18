@@ -94,6 +94,21 @@
       }
     },
     {
+      "name": "station",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "",
+        "sensors": [
+          "color",
+          "depth"
+        ],
+        "width_px": 640,
+        "height_px": 480,
+        "align_color_depth": true
+      }
+    },
+    {
       "name": "cup",
       "api": "rdk:component:generic",
       "model": "rdk:builtin:fake",

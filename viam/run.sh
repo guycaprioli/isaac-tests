@@ -109,7 +109,7 @@ for c in cfg.get("components", []):
         print(f"[run.sh] exchange {d}: no frame yet")
     else:
         a = time.time() - os.path.getmtime(meta)
-        note = "fresh" if a <= age else f"older than max_age_s {age}: {c['name']} will answer stale-frame errors" + ("" if pub else " until the Isaac publisher (viam-cam-pub-v1.py, GPU lock) runs")
+        note = "fresh" if a <= age else f"older than max_age_s {age}: {c['name']} will answer stale-frame errors" + ("" if pub else " until the Isaac publisher (viam-cam-pub-v2.py, GPU lock) runs")
         print(f"[run.sh] exchange {d}: newest frame {a:.0f} s old, {note}")
 EOF
 fi

@@ -1,7 +1,9 @@
 """Viam camera module probe: fetch colour, depth and a point cloud from cam1 and wrist through the
 Viam SDK, time them, and check the point cloud against the cell: in world coordinates the table
 top is z = 0 and the phones sit 8 to 30 mm above it. Needs viam-server on cell-local-cameras.json
-and viam-cam-pub-v1.py publishing. ~/env_viam/bin/python viam-cam-v1.py"""
+and viam-cam-pub-v1.py (or v2) publishing. ~/env_viam/bin/python viam-cam-v1.py
+CAMS=cam1,wrist (default) names the cameras; CAMS=station fetches the station camera (v2 publisher
+with STATION=1), which looks up from the table, so its world check finds no table points."""
 import asyncio, io, os, struct, time, math
 import numpy as np
 from PIL import Image
@@ -32,7 +34,7 @@ async def main():
     opts = RobotClient.Options(dial_options=DialOptions(insecure=True, disable_webrtc=True), refresh_interval=0)
     robot = await RobotClient.at_address(os.environ.get("VIAM_ADDR", "127.0.0.1:8080"), opts)
     print(f"RESULT resources: {[f'{n.subtype}/{n.name}' for n in robot.resource_names]}", flush=True)
-    for name in ("cam1", "wrist"):
+    for name in os.environ.get("CAMS", "cam1,wrist").split(","):
         cam = Camera.from_robot(robot, name)
         props = await cam.get_properties()
         K = props.intrinsic_parameters
@@ -54,8 +56,14 @@ async def main():
         print(f"RESULT {name}: {K.width_px}x{K.height_px} f {K.focal_x_px:.1f}px; image {pil.size} {pil.mode} in {t_img:.0f} ms; "
               f"colour+depth in {t_imgs:.0f} ms (depth {depth.shape}, {depth[depth > 0].min()}..{depth.max()} mm); "
               f"point cloud {len(pts)} pts in {t_pcd:.0f} ms ({len(pcd) / 1e6:.1f} MB); frame age {time.time() - meta['time']:.2f} s", flush=True)
-        print(f"RESULT {name} world check: table points {len(table)} ({100 * len(table) / len(z):.0f}%) at z {table.mean() * 1000:+.1f} mm "
-              f"(sd {table.std() * 1000:.1f}); {len(above)} points 6 to 50 mm up (phones); z range {z.min() * 1000:.0f}..{z.max() * 1000:.0f} mm", flush=True)
+        if len(table):
+            print(f"RESULT {name} world check: table points {len(table)} ({100 * len(table) / len(z):.0f}%) at z {table.mean() * 1000:+.1f} mm "
+                  f"(sd {table.std() * 1000:.1f}); {len(above)} points 6 to 50 mm up (phones); z range {z.min() * 1000:.0f}..{z.max() * 1000:.0f} mm", flush=True)
+        else:
+            cam_pos = M[3, :3]
+            print(f"RESULT {name} world check: no table points (camera at ({cam_pos[0] * 1000:.0f}, {cam_pos[1] * 1000:.0f}, {cam_pos[2] * 1000:.0f}) mm); "
+                  f"{len(pts)} points, world z {np.percentile(z, 5) * 1000:.0f}..{np.percentile(z, 95) * 1000:.0f} mm (5th to 95th), "
+                  f"depth {depth[depth > 0].min()}..{depth.max()} mm", flush=True)
         ts = []
         for _ in range(10):
             t = time.perf_counter(); await cam.get_images(filter_source_names=["color"]); ts.append((time.perf_counter() - t) * 1000)
