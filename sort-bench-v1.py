@@ -16,6 +16,15 @@ check, the brand classifier on the crops, the three hover failure handlers), bra
 zones, STATION=1 adds the under-view detour, DEPTH_NOISE=realsense puts D435 and
 D405 noise on the live depth. Scores the pads against the true brands per layout.
 DETECTOR=runs/phone-detector-v2/weights/best.pt CONF=0.25 DETECTOR_DEVICE=cpu.
+CLASSIFIER=runs/classify-v1 picks the brand classifier folder (runs/classify-v2 has the
+"screen" class; the threshold comes from its calibration file unless THRESHOLD is set),
+STATION_RULE=fused|any_view when the detour fires, SEED0=100 the seed of layout 0 (layout n
+uses SEED0 + n). With the detector every pick gets a record (truth brand and face from the
+prim the cup held, views used, fused confidence, detour, pad chosen, right, wrong or
+unknown, the fault class of a failure) as a "RESULT record" line and in
+sort-bench-v1-<tag>-picks.json, and the run ends with per-brand unknown and wrong-pad
+rates, detour rates face up against face down and the failure list, set-down faults
+(after the grip; the Area 4 issue) counted apart from the rest.
 """
 import os
 from isaacsim import SimulationApp
@@ -30,11 +39,14 @@ DETECTOR = PERCEPTION == "detector"
 STATION = os.environ.get("STATION", "0") == "1"
 DEPTH_NOISE = os.environ.get("DEPTH_NOISE", "none")
 NOISE = DEPTH_NOISE not in ("", "none", "0")
+SEED0 = int(os.environ.get("SEED0", "100"))
+CLASSIFIER = os.environ.get("CLASSIFIER", "runs/classify-v1")
+STATION_RULE = os.environ.get("STATION_RULE", "fused")
 if DETECTOR:
     ZONES, PHONE_SET = "brand", os.environ.get("PHONE_SET", "catalogue")
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
-import math, time
+import json, math, time
 from functools import partial
 import numpy as np
 import omni.timeline, omni.usd
@@ -55,9 +67,54 @@ if DETECTOR:
     from cell.brand import BrandClassifier
     from cell.loop_detector import DetectorLoop
     from cell.perception_vision import StationView
-    clf = BrandClassifier()
+    clf = BrandClassifier.from_dir(CLASSIFIER)
     clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
 THRESHOLD = clf.threshold if clf is not None else float(os.environ.get("THRESHOLD", "0.8"))
+TAG = os.environ.get("TAG") or "-".join(([os.path.basename(CLASSIFIER.rstrip("/")), "station" if STATION else "nostation"] if DETECTOR else [PERCEPTION])
+                                        + (["noise"] if NOISE else []) + ([f"seed{SEED0}"] if SEED0 != 100 else []))
+
+
+class PickRecorder:
+    """Keeps, per pick, what the loop's hooks saw so the record can carry the truth: the prim the
+    cup held (identify) and the detection aimed at (refine). sort_pile logs one "RESULT pick"
+    line per PickResult, which closes the pick."""
+
+    def __init__(self, identify, refine):
+        self._identify, self._refine = identify, refine
+        self.held, self.aimed, self.per_pick = None, None, []
+
+    def identify(self, held, current, intended):
+        if held is not None and str(held).startswith("/World/phones/"):
+            self.held = held
+        return self._identify(held, current, intended)
+
+    def refine(self, det):
+        if self.aimed is None:
+            self.aimed = (det.x, det.y)
+        return self._refine(det)
+
+    def on_log(self, m):
+        if m.startswith("RESULT pick "):
+            self.per_pick.append((self.held, self.aimed))
+            self.held, self.aimed = None, None
+
+
+def fault_of(r):
+    """The failure class of a PickResult: set-down (every failure after the grip returns with a
+    codes list; the Area 4 set-down issue), grip, approach, wrong object, or a skip."""
+    if r.ok:
+        return ""
+    if r.skipped:
+        return "skipped: covered" if "covered" in r.note else "skipped: not seen"
+    if r.note.startswith("codes"):
+        return "set-down"
+    if r.note.startswith("no grip"):
+        return "grip"
+    if r.note.startswith("could not reach"):
+        return "approach"
+    if r.note.startswith("cup closed on"):
+        return "wrong object"
+    return "other"
 
 
 def phone_set(name):
@@ -121,10 +178,16 @@ if DETECTOR:
 settings = SortSettings(fast=(float(os.environ.get("FAST_MM_S", "250")), float(os.environ.get("FAST_MM_S2", "2500"))),
                         slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
                         transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
-                        station=STATION and DETECTOR, station_threshold=THRESHOLD, **(loop.settings_kwargs() if loop else {}))
+                        station=STATION and DETECTOR, station_threshold=THRESHOLD, station_rule=STATION_RULE, **(loop.settings_kwargs() if loop else {}))
+recorder = None
+if loop is not None:
+    recorder = PickRecorder(hooks["identify"], hooks["refine"])
+    hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
 print(f"RESULT speeds: transit {settings.fast[0]:.0f} mm/s, approach {settings.slow[0]:.0f} mm/s, joint transit {settings.transit_deg_s:.0f} deg/s", flush=True)
 print(f"RESULT layout: zones {ZONES} {list(zones)}; phones {SET_NAME} ({len(MODELS)} models)" + (f"; threshold {THRESHOLD:.3f}" if ZONES == "brand" else "")
-      + (f"; perception detector: {loop.describe()}; station {'on' if settings.station else 'off'}" if loop else "; perception ground truth"), flush=True)
+      + (f"; perception detector: {loop.describe()}; station {'on, rule ' + STATION_RULE if settings.station else 'off'}; "
+         f"classifier {CLASSIFIER} classes {clf.brands}, temperature {clf.temperature:.2f}" if loop else "; perception ground truth"), flush=True)
+print(f"RESULT seeds: layouts {LAYOUTS} x {N_PHONES} phones, seeds {SEED0} to {SEED0 + LAYOUTS - 1}; tag {TAG}", flush=True)
 
 
 def pad_of(d):
@@ -149,10 +212,99 @@ def score_pads(truth_before):
             wrong.append((t.model, t.brand, pad))
     return placed, wrong, unknown
 
-all_results = []
+def expected_pad(brand):
+    return brand if brand in zones else "other"
+
+
+def record_picks(layout, results, truth_before):
+    """One record per PickResult of a layout, with the truth of the phone the cup held (or, for a
+    pick that never gripped, the phone nearest the aimed point within 50 mm)."""
+    out = []
+    for i, r in enumerate(results):
+        held, aimed = recorder.per_pick[i] if i < len(recorder.per_pick) else (None, None)
+        t = truth_before.get(held) if held else None
+        if t is None and aimed is not None:
+            cand, dist = loop.nearest_truth(*aimed)
+            t = truth_before.get(cand.path) if cand is not None and dist < 0.05 else None
+        verdict = "?"
+        if r.skipped:
+            verdict = "skipped"
+        elif r.zone == G.UNKNOWN_ZONE:
+            verdict = "unknown"
+        elif t is not None:
+            verdict = "right" if r.zone == expected_pad(t.brand) else "wrong"
+        rec = {"layout": layout, "pick": i + 1, "path": r.path, "held": held, "truth_model": t.model if t else None,
+               "truth_brand": t.brand if t else None, "face": (None if t is None else ("up" if t.face_up else "down")),
+               "views": r.brand_views, "confidence": r.brand_confidence, "brand": r.brand, "detour": r.station_used,
+               "detour_s": r.detour_s, "pad": r.zone, "verdict": verdict, "ok": r.ok, "skipped": r.skipped,
+               "cycle_s": r.cycle_s, "fault": fault_of(r), "note": r.note}
+        out.append(rec)
+        conf = "?" if r.brand_confidence is None else f"{r.brand_confidence:.2f}"
+        print(f"RESULT record: layout {layout} pick {i + 1}: {rec['truth_model'] or '?'} {rec['truth_brand'] or '?'} face {rec['face'] or '?'}; "
+              f"views {r.brand_views or '-'} -> {r.brand or '?'} {conf}; detour {'yes ' + f'{r.detour_s:.1f} s' if r.station_used else 'no'}; "
+              f"pad {r.zone}: {verdict}; {'OK' if r.ok else 'FAILED ' + rec['fault']} {r.cycle_s:.1f} s", flush=True)
+    return out
+
+
+def pct(n, d):
+    return f"{100.0 * n / d:.0f}%" if d else "-"
+
+
+def report_records(recs, pad_scores):
+    """The benchmark's answer lines from the per-pick records and the per-layout pad scores."""
+    picks = [r for r in recs if not r["skipped"]]
+    scored = [r for r in picks if r["truth_brand"]]
+    print(f"RESULT picks: {sum(1 for r in picks if r['ok'])} of {len(picks)} succeeded, {sum(1 for r in recs if r['skipped'])} skipped at the hover; "
+          f"{len(scored)} picks matched to a phone", flush=True)
+    chosen = {}
+    for r in picks:
+        if r["ok"]:
+            chosen[r["pad"]] = chosen.get(r["pad"], 0) + 1
+    placed = sum(p[0] for p in pad_scores)
+    unknown_t = [u for p in pad_scores for u in p[2]]
+    wrong_t = [w for p in pad_scores for w in p[1]]
+    print(f"RESULT pads: chosen {dict(sorted(chosen.items()))}; by truth {placed} placed on a pad, {len(unknown_t)} on unknown {unknown_t}, "
+          f"{len(wrong_t)} on a wrong pad {wrong_t}", flush=True)
+    for brand in G.BRAND_ZONES:
+        rs = [r for r in scored if expected_pad(r["truth_brand"]) == brand]
+        if not rs:
+            continue
+        unk = sum(1 for r in rs if r["verdict"] == "unknown"); wrong = sum(1 for r in rs if r["verdict"] == "wrong")
+        print(f"RESULT brand {brand}: {len(rs)} picks ({sum(1 for r in rs if r['face'] == 'up')} face up); unknown {unk} ({pct(unk, len(rs))}), "
+              f"wrong pad {wrong} ({pct(wrong, len(rs))}), detours {sum(1 for r in rs if r['detour'])}", flush=True)
+    for face in ("up", "down"):
+        rs = [r for r in scored if r["face"] == face]
+        det = [r for r in rs if r["detour"]]
+        print(f"RESULT detours face {face}: {len(det)} of {len(rs)} picks ({pct(len(det), len(rs))}), "
+              f"unknown {sum(1 for r in rs if r['verdict'] == 'unknown')}, wrong {sum(1 for r in rs if r['verdict'] == 'wrong')}", flush=True)
+    det = [r for r in picks if r["detour"]]
+    okp = [r for r in picks if r["ok"]]
+    print(f"RESULT detours: {len(det)} of {len(picks)} picks, mean {np.mean([r['detour_s'] for r in det]) if det else float('nan'):.1f} s "
+          f"({min(r['detour_s'] for r in det) if det else float('nan'):.1f} to {max(r['detour_s'] for r in det) if det else float('nan'):.1f})", flush=True)
+    with_d = [r["cycle_s"] for r in okp if r["detour"]]; without = [r["cycle_s"] for r in okp if not r["detour"]]
+    print(f"RESULT cycle: all {np.mean([r['cycle_s'] for r in okp]) if okp else float('nan'):.1f} s over {len(okp)} good picks; "
+          f"with detour {np.mean(with_d) if with_d else float('nan'):.1f} s ({len(with_d)}), without {np.mean(without) if without else float('nan'):.1f} s ({len(without)})", flush=True)
+    fails = [r for r in picks if not r["ok"]]
+    setdown = [r for r in fails if r["fault"] == "set-down"]
+    print(f"RESULT failures: {len(fails)} of {len(picks)} picks: {len(setdown)} set-down (after the grip, Area 4), "
+          f"{len(fails) - len(setdown)} other {[(r['fault'], r['truth_model'], r['pad']) for r in fails if r['fault'] != 'set-down']}", flush=True)
+    for r in fails:
+        print(f"RESULT failure: layout {r['layout']} pick {r['pick']}: {r['truth_model']} ({r['truth_brand']}, face {r['face']}) -> {r['pad']}: {r['fault']}; {r['note'][:160]}", flush=True)
+    views = {}
+    for r in picks:
+        views[r["views"]] = views.get(r["views"], 0) + 1
+    print(f"RESULT views per pick: {views}", flush=True)
+    return {"picks": len(picks), "ok": sum(1 for r in picks if r["ok"]), "skipped": sum(1 for r in recs if r["skipped"]), "chosen": chosen,
+            "placed_by_truth": placed, "unknown_by_truth": unknown_t, "wrong_by_truth": wrong_t, "detours": len(det),
+            "detour_s_mean": float(np.mean([r["detour_s"] for r in det])) if det else None,
+            "cycle_with_detour": float(np.mean(with_d)) if with_d else None, "cycle_without": float(np.mean(without)) if without else None,
+            "setdown_faults": len(setdown), "other_faults": len(fails) - len(setdown)}
+
+
+all_results, records, pad_scores = [], [], []
 t_wall = time.time()
 for layout in range(LAYOUTS):
-    rng = np.random.default_rng(100 + layout)
+    rng = np.random.default_rng(SEED0 + layout)
     prims = P.random_pile(stage, N_PHONES, G.PILE_SIZE, rng, centre=G.PILE_CENTRE, models=MODELS)
     sim.run(4.0)
     t0 = sim.sim_time
@@ -163,13 +315,21 @@ for layout in range(LAYOUTS):
         first = perception.find_phones()
         _, first_line = loop.first_frame_report(first, N_PHONES)
         print(f"{first_line or 'RESULT first frame: no detections'}  [layout {layout}]", flush=True)
-    results = sort_pile(sim, perception, zones, settings, log=lambda m: print(f"{m}  [layout {layout}]", flush=True) if m.startswith("RESULT pick") or m.startswith("RESULT skip") else None,
+    def log(m, layout=layout):
+        if recorder is not None:
+            recorder.on_log(m)
+        if m.startswith("RESULT pick") or m.startswith("RESULT skip"):
+            print(f"{m}  [layout {layout}]", flush=True)
+    results = sort_pile(sim, perception, zones, settings, log=log,
                         zone_of=zone_of, station_view=station_view, **hooks)
     left = [d for d in truth.find_phones() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE]
     pads = ""
     if DETECTOR:
         placed, wrong, unknown = score_pads(truth_before)
+        pad_scores.append((placed, wrong, unknown))
         pads = f"; pads: {placed} placed, {len(unknown)} unknown {unknown}, {len(wrong)} wrong {wrong}"
+        records.extend(record_picks(layout, results, truth_before))
+        recorder.per_pick = []
     print(f"RESULT layout {layout}: {summarize(results)}; {len(left)} left in the pile; {sim.sim_time - t0:.0f} s simulated{pads}", flush=True)
     all_results.extend(results)
     for p in prims:
@@ -189,6 +349,10 @@ if loop is not None:
           f"({sum(1 for r in ok if r.station_used)} picks), without {np.mean([r.cycle_s for r in ok if not r.station_used]) if any(not r.station_used for r in ok) else float('nan'):.1f} s "
           f"({sum(1 for r in ok if not r.station_used)} picks)", flush=True)
     print(f"RESULT perception: {loop.stats()}", flush=True)
+    summary = report_records(records, pad_scores)
+    with open(os.path.join(OUT, f"sort-bench-v1-{TAG}-picks.json"), "w") as fh:
+        json.dump({"tag": TAG, "layouts": LAYOUTS, "n_phones": N_PHONES, "seed0": SEED0, "classifier": CLASSIFIER, "threshold": THRESHOLD,
+                   "station": settings.station, "station_rule": STATION_RULE, "depth_noise": DEPTH_NOISE, "summary": summary, "records": records}, fh, indent=1)
     loop.close()
 fails = [r for r in all_results if not r.ok]
 for r in fails[:20]:
