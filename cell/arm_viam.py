@@ -119,6 +119,29 @@ class ViamArm(Arm):
         d = sign * self.tool_length_mm
         return x + ax * d, y + ay * d, z + az * d
 
+    def _pose_from_tcp(self, vals):
+        """A Viam flange Pose from a TCP [x, y, z, roll, pitch, yaw] in mm and degrees."""
+        from viam.components.arm import Pose
+        fx, fy, fz = self._tool_shift(*vals, sign=-1.0)
+        ov = rpy_to_orientation_vector(vals[3], vals[4], vals[5])
+        return Pose(x=fx, y=fy, z=fz, o_x=ov.o_x, o_y=ov.o_y, o_z=ov.o_z, theta=math.degrees(ov.theta))
+
+    def submit_tcp_move(self, vals, speed=None, mvacc=None):
+        """Non-blocking move_to_position; returns a concurrent.futures.Future (for a mirror
+        that must keep stepping while the controller moves)."""
+        if speed is not None:
+            self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
+        return asyncio.run_coroutine_threadsafe(self._arm.move_to_position(self._pose_from_tcp(vals)), self._loop)
+
+    def submit_joint_move(self, target, speed=None, mvacc=None):
+        """Non-blocking move_to_joint_positions; returns a Future."""
+        from viam.components.arm import JointPositions
+        self._apply_speed(speed, mvacc)
+        return asyncio.run_coroutine_threadsafe(self._arm.move_to_joint_positions(JointPositions(values=list(target))), self._loop)
+
+    def is_moving(self) -> bool:
+        return bool(self._do("is_moving", self._arm.is_moving(), 5.0))
+
     # ----- connection, enable, mode, state ----------------------------------
     def connect(self, port: Optional[str] = None, **kwargs) -> None:
         if port:
@@ -201,10 +224,7 @@ class ViamArm(Arm):
         bad = self.check_pose_args(*vals, speed, mvacc, is_radian)
         if bad != CODE_OK:
             return bad
-        from viam.components.arm import Pose
-        fx, fy, fz = self._tool_shift(*vals, sign=-1.0)
-        ov = rpy_to_orientation_vector(vals[3], vals[4], vals[5])
-        pose = Pose(x=fx, y=fy, z=fz, o_x=ov.o_x, o_y=ov.o_y, o_z=ov.o_z, theta=math.degrees(ov.theta))
+        pose = self._pose_from_tcp(vals)
         if speed is not None:
             self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
         try:

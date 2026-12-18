@@ -881,3 +881,38 @@ CPU governor was on powersave.
   (else "not found in robot frame system"), and the planner refuses joint 6
   at exactly 360 deg (the simulator had it there), so the loop's
   nearest_branch unwrapping matters here too.
+
+### The sorting loop through Viam (cell/arm_mirror_viam.py, mirror-v2.py)
+- ViamMirrorArm: the Isaac mirror with the xArm SDK object swapped for a
+  shim over ViamArm. Commands go gRPC -> viam-server -> ufactory module ->
+  controller; moves are submitted on the SDK's event loop so the mirror
+  keeps stepping and polling the controller's joints through Viam while
+  the arm moves. Joint-space transits become Viam move_to_position (the
+  module's own IK, joint-interpolated); straight lines are not in the
+  Viam arm API (that is the motion service, not yet used), so approach
+  and retreat moves are joint-interpolated too, over at most 150 mm.
+- Mirror fidelity through Viam: Isaac lands 1.8 to 3.1 mm and 0.13 to
+  0.20 deg from where the controller reports the tool, real-time factor
+  1.2 while mirroring.
+- Pass 1, 3 of 8: controller error C60 "linear speed exceeds limit in
+  ServoJ mode" on the long transits at 60 deg/s. The module streams servo
+  targets (mode 1) at the joint speed asked for and the controller trusts
+  it; at 0.7 m reach that is over the Cartesian limit the controller's own
+  planner (mode 0, the SDK path) would have respected. Reproduced without
+  Isaac: 60 deg/s trips it on some transits, 30 deg/s on none. After the
+  error the module's recovery loops on the simulator (re-enable, 5 s
+  servo-enable timeout each round) and the move never returns. Fixes:
+  transits through Viam capped at 40 deg/s, and a hung move's future is
+  cancelled on recover().
+- Pass 2, 6 of 8 with no controller errors: the two misses were arrived
+  moves 1.04 mm from target that the mirror's 1 mm settle check turned
+  into timeouts (the module's kinematic model lands 1 to 2 mm from the
+  controller's own figure). Settle tolerance 3 mm for the Viam mirror.
+- Pass 3: 8 of 8, 14.0 s per cycle (10.2 to 18.5), 257 phones/hour wall
+  clock against 12.7 s and 8 of 8 for the SDK mirror. The gap is the
+  40 deg/s cap and the one-time 5 s servo-enable timeout at module start.
+- Reading: Viam carries the whole loop against the same controller, with
+  the arm contract unchanged above it. Its servo-streaming motion needs
+  either a speed cap or the motion service's planning in front of it to
+  stay inside the controller's Cartesian limits, where the SDK's mode 0
+  moves get that from the controller for free.
