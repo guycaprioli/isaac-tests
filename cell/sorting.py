@@ -70,6 +70,11 @@ class SortSettings:
     # When perception offers nothing, look this many times in all before the loop ends (a
     # detector can miss a phone in one frame and find it in the next).
     final_looks: int = 1
+    # The set-down yaw (PLAN-v2 area 4): a pad takes the phone at its yaw or half a turn round;
+    # place_yaw_for picks the one whose wrist solution stays wrist_margin_deg from joint 5 = 0
+    # and then costs the smaller transit. The half-turn retry after a short set-down remains.
+    place_yaw_choice: bool = True
+    wrist_margin_deg: float = 10.0
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -184,6 +189,77 @@ class PhoneLedger:
     def held(self, det, n_ok: int) -> bool:
         r = self._row(det)
         return r is not None and r["held_at"] is not None and r["held_at"] == n_ok
+
+
+def wrap_deg(a: float) -> float:
+    return (float(a) + 180.0) % 360.0 - 180.0
+
+
+def place_yaw_for(arm, x_mm: float, y_mm: float, yaw_deg: float, s: SortSettings) -> float:
+    """The tool yaw for a set-down at pad (x, y): `yaw_deg` or `yaw_deg + 180`, which place a
+    rectangle the same way. With an inverse kinematics (the controller as oracle) the choice is
+    the candidate whose joint solution at the pad hover, in the branch nearest the arm's current
+    joints, keeps joint 5 at least `s.wrist_margin_deg` from zero (the wrist singularity, where
+    joints 4 and 6 line up) and then needs the smaller joint travel; without one, the candidate
+    nearer the tool's current yaw, so the wrist turns at most a quarter turn. Off with
+    `s.place_yaw_choice` False (the yaw as given, the pre-area-4 behaviour)."""
+    yaw_deg = wrap_deg(yaw_deg)
+    if not s.place_yaw_choice:
+        return yaw_deg
+    cands = [yaw_deg, wrap_deg(yaw_deg + 180.0)]
+    from cell.arm import nearest_branch, tool_down_rpy
+    c, cur = arm.get_servo_angle()
+    scored = []
+    if c == 0 and cur is not None and len(cur) >= 6:
+        for cand in cands:
+            code, q = arm.inverse_kinematics(x_mm, y_mm, s.hover_mm, *tool_down_rpy(cand))
+            if code != 0 or q is None:
+                continue
+            q = nearest_branch(q[:6], cur[:6])
+            travel = max(abs(float(a) - float(b)) for a, b in zip(q, cur[:6]))
+            scored.append((abs(float(q[4])) < s.wrist_margin_deg, travel, cand))
+    if scored:
+        scored.sort(key=lambda t: (t[0], t[1]))        # away from the singularity first, then the shorter transit
+        return scored[0][2]
+    c, pos = arm.get_position()
+    if c == 0 and pos and len(pos) >= 6:
+        return min(cands, key=lambda cand: abs(wrap_deg(cand - pos[5])))
+    return yaw_deg
+
+
+def setdown_diagnostics(arm, target, q_hover=None, live=None, det=None) -> str:
+    """One line on where a set-down stopped: the TCP against its target, the joints at the pad
+    hover and now (joint 5 is the wrist-singularity joint), the IK oracle's knot chain and the
+    settle state when the backend keeps them (SimArm.last_oracle, last_settle), and the held
+    phone's height and tilt when `live` can measure it."""
+    import numpy as _np
+    parts = []
+    c, pos = arm.get_position()
+    if c == 0 and pos:
+        d = [pos[i] - target[i] for i in range(3)]
+        parts.append(f"tcp ({pos[0]:.1f}, {pos[1]:.1f}, {pos[2]:.1f}) vs target ({target[0]:.1f}, {target[1]:.1f}, {target[2]:.1f}): "
+                     f"off ({d[0]:.1f}, {d[1]:.1f}, {d[2]:.1f}) mm, rpy ({pos[3]:.1f}, {pos[4]:.1f}, {pos[5]:.1f}) for yaw {target[3]:.1f}")
+    c, q = arm.get_servo_angle()
+    if c == 0 and q:
+        parts.append(f"joints now {[round(float(v), 1) for v in q[:6]]}" + (f" at the hover {[round(float(v), 1) for v in q_hover[:6]]}" if q_hover else "")
+                     + f", J5 {q[4]:.1f}")
+    o = getattr(arm, "last_oracle", None)
+    if o and o.get("knots"):
+        k = _np.array(o["knots"])
+        steps = _np.abs(_np.diff(k, axis=0)) if len(k) > 1 else _np.zeros((1, 6))
+        parts.append(f"oracle chain {o['n']} knots, fallback {o.get('fallback')}, |J5| min {_np.min(_np.abs(k[:, 4])):.1f}, "
+                     f"max step per joint {[round(float(v), 1) for v in steps.max(axis=0)]}, last knot {[round(float(v), 1) for v in k[-1]]}")
+    st = getattr(arm, "last_settle", None)
+    if st:
+        parts.append("settle " + ", ".join(f"{k2} {v:.2f}" for k2, v in st.items()))
+    if live is not None and det is not None:
+        try:
+            d = live(det.path)
+            if d is not None:
+                parts.append(f"held phone z {d.z_centre * 1000:.1f} mm, tilt {d.tilt_deg:.1f} deg, at ({d.x:.3f}, {d.y:.3f})")
+        except Exception as exc:          # diagnostics must never fail the pick
+            parts.append(f"live: {exc}")
+    return "; ".join(parts)
 
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
@@ -380,10 +456,14 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             log(f"RESULT   station: {'+'.join(det.brand_views or [])} -> {det.brand} "
                 f"{'?' if conf is None else f'{conf:.2f}'} -> {zone_name}, detour {detour_s:.1f} s")
     # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
-    place_yaw = zyaw + yaw_shift
+    # (or half a turn from it, the same placement for a rectangle: whichever keeps the wrist clear, place_yaw_for)
+    place_yaw = place_yaw_for(arm, zx * 1000, zy * 1000, zyaw + yaw_shift, s)
     place_z = stack_height_m + s.place_clearance_m + carry_m   # TCP height at set-down (cup: stack + thickness + clearance + hang)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
+    q_hover = arm.get_servo_angle()[1] if log is not None else None
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
+    if codes[-1] != 0 and log is not None:
+        log("RESULT   set-down fault: " + setdown_diagnostics(arm, (zx * 1000, zy * 1000, place_z * 1000, place_yaw), q_hover, live, det))
     if codes[-1] != 0 and errs[-1][1] is not None and errs[-1][1] > 10.0:
         # The set-down pose sits near a wrist singularity at some zones; a rectangle placed
         # half a turn round is the same placement, so try the other yaw.

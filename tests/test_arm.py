@@ -377,3 +377,35 @@ def test_pick_and_place_runs_on_both_backends(arm):
     assert arm.get_vacuum_gripper() == (0, A.VACUUM_OFF)
     fake_of(arm).object_under_cup = False
     assert not pick_and_place(arm, (450, 200), (-300, 400))   # nothing to grip: program sees the code
+
+
+# ----- area 4: the wrist branch rule for straight lines -------------------------------------
+def test_nearest_branch_takes_the_wrist_twin_when_the_arm_is_in_that_family():
+    # the controller's solution (J4 0, J5 -44) and the arm sitting in the twin family (J4 180, J5 +44)
+    cur = [135, -45, -89, 180, 44, -90]
+    q = [135, -45, -89, 0, -44, 90]
+    out = A.nearest_branch(q, cur)
+    assert list(out) == [135, -45, -89, 180, 44, -90]
+    # with the flip forbidden the twin is still right: it is the family the arm is already in
+    assert list(A.nearest_branch(q, cur, allow_flip=False)) == [135, -45, -89, 180, 44, -90]
+
+
+def test_nearest_branch_without_flip_never_changes_wrist_family():
+    cur = [135, -45, -89, 0, -44, 170]
+    # a solution that, unwrapped, would be nearest as the twin only through J6: the family must hold
+    q = [135, -45, -89, 0, -44, -170]
+    out = A.nearest_branch(q, cur, allow_flip=False)
+    assert abs(out[3] - cur[3]) <= 90 and not A.wrist_half_turn(cur, out)
+    assert out[5] == 190.0           # J6 unwrapped toward the current value, no half turn
+
+
+def test_wrist_half_turn_flags_joint_4_or_6_turning_more_than_a_quarter():
+    assert A.wrist_half_turn([0, 0, 0, 0, -44, 0], [0, 0, 0, 180, 44, 180])
+    assert A.wrist_half_turn([0, 0, 0, 0, -44, 0], [0, 0, 0, 0, -44, 95])
+    assert not A.wrist_half_turn([0, 0, 0, 0, -44, 0], [0, 0, 0, 30, -40, -60])
+
+
+def test_inverse_kinematics_default_says_not_ready():
+    arm = FakeArm(); arm.connect()
+    code, q = arm.inverse_kinematics(500, 0, 150, 180, 0, 0)
+    assert code == A.CODE_NOT_READY and q is None

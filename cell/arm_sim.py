@@ -39,7 +39,7 @@ import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from cell.arm import (
-    CODE_EMERGENCY_STOP, CODE_NOT_CONNECTED, CODE_OK, CODE_PARAM_ERROR, CODE_STATE_NOT_READY, CODE_SUCTION_CUP_TOUT,
+    CODE_EMERGENCY_STOP, CODE_NOT_CONNECTED, CODE_NOT_READY, CODE_OK, CODE_PARAM_ERROR, CODE_STATE_NOT_READY, CODE_SUCTION_CUP_TOUT,
     CODE_WAIT_FINISH_TIMEOUT, DEFAULT_JOINT_ACC_DEG_S2, DEFAULT_JOINT_SPEED_DEG_S, DEFAULT_TCP_ACC_MM_S2,
     DEFAULT_TCP_SPEED_MM_S, N_JOINTS_850, STATE_MOVING, STATE_SLEEPING, STATE_STOPPED, VACUUM_OFF,
     VACUUM_ON_EMPTY, VACUUM_ON_HOLDING,
@@ -371,6 +371,7 @@ class SimArm(FakeArm):
         while True:
             targets, pe, ae, lead = self._track(p_goal, R_goal, targets)
             self._step()
+            self.last_settle = {"pos_err_mm": pe * 1000, "ang_err_deg": ae, "lead_deg": math.degrees(lead), "s": self.sim_time - t0}
             if pe < 0.001 and ae < 0.3 and lead < 0.01:
                 return CODE_OK, pe, ae
             if self.sim_time - t0 > timeout_s:
@@ -443,16 +444,19 @@ class SimArm(FakeArm):
         n = max(1, int(math.ceil(max(dist_mm / 20.0, ang_deg / 5.0))))
         q_prev = np.degrees(self._q())
         knots = [q_prev.copy()]
+        self.last_oracle = {"n": n, "knots": knots, "fallback": None}      # diagnostics (setdown-v1.py)
         for i in range(1, n + 1):
             f = i / n
             pose = [start[k] + (target[k] - start[k]) * f for k in range(3)]
             rpy = [start[k] + ((target[k] - start[k] + 180.0) % 360.0 - 180.0) * f for k in range(3, 6)]
             code, angles = self.oracle.get_inverse_kinematics(pose + rpy, input_is_radian=False, return_is_radian=False)
             if code != CODE_OK:
+                self.last_oracle["fallback"] = f"ik code {code} at knot {i}"
                 return None
             q_prev = nearest_branch(angles[:6], q_prev)
             knots.append(q_prev.copy())
         if float(np.max(np.abs(knots[-1] - knots[0]))) > 200.0:      # a branch flip hides in the line
+            self.last_oracle["fallback"] = "branch flip"
             return None
         T_lin, s_lin = _trapezoid(dist_mm, self._last_tcp_speed, self._last_tcp_acc)
         T_rot, s_rot = _trapezoid(ang_deg, 90.0, 360.0)
@@ -619,6 +623,12 @@ class SimArm(FakeArm):
         except Exception:
             self.oracle = None
             return False
+
+    def inverse_kinematics(self, x, y, z, roll, pitch, yaw):
+        if self.oracle is None:
+            return CODE_NOT_READY, None
+        code, angles = self.oracle.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+        return code, (list(angles[:6]) if code == CODE_OK else None)
 
     def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
                                     wait=True, timeout=None) -> int:

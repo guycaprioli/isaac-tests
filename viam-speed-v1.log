@@ -1,0 +1,205 @@
+RESULT planned     30 deg/s -> pile     :  6.51 s, peak   153 mm/s (cruise  144), path 180 of chord 182 mm, landed 0.1 mm off, error 0 
+RESULT planned     30 deg/s -> apple    :  4.54 s, peak   264 mm/s (cruise  231), path 962 of chord 861 mm, landed 0.2 mm off, error 0 
+RESULT planned     30 deg/s -> samsung  :  1.18 s, peak   374 mm/s (cruise  350), path 356 of chord 352 mm, landed 0.4 mm off, error 0 
+RESULT planned     30 deg/s -> google   :  1.19 s, peak   347 mm/s (cruise  346), path 356 of chord 352 mm, landed 0.4 mm off, error 0 
+RESULT planned     30 deg/s -> motorola :  1.18 s, peak   349 mm/s (cruise  348), path 356 of chord 352 mm, landed 0.4 mm off, error 0 
+RESULT planned     30 deg/s -> other    :  1.19 s, peak   347 mm/s (cruise  346), path 356 of chord 352 mm, landed 0.4 mm off, error 0 
+RESULT planned     30 deg/s -> unknown  :  1.18 s, peak   348 mm/s (cruise  347), path 356 of chord 352 mm, landed 0.4 mm off, error 0 
+RESULT planned     40 deg/s -> apple    :  4.02 s, peak   512 mm/s (cruise  468), path 1775 of chord 1314 mm, landed 0.5 mm off, error 0 
+RESULT planned     40 deg/s -> pile     :  3.40 s, peak   320 mm/s (cruise  308), path 959 of chord 861 mm, landed 0.3 mm off, error 0 
+RESULT planned     40 deg/s -> samsung  :  3.45 s, peak   427 mm/s (cruise  408), path 1278 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT planned     40 deg/s -> pile     :  3.45 s, peak   440 mm/s (cruise  410), path 1279 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT planned     40 deg/s -> google   :  4.02 s, peak   461 mm/s (cruise  438), path 1600 of chord 1177 mm, landed 0.5 mm off, error 0 
+RESULT planned     40 deg/s -> pile     :  4.02 s, peak   503 mm/s (cruise  441), path 1600 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT planned     40 deg/s -> motorola :  4.79 s, peak   481 mm/s (cruise  443), path 1920 of chord 1221 mm, landed 0.5 mm off, error 0 
+RESULT planned     40 deg/s -> pile     :  4.80 s, peak   497 mm/s (cruise  440), path 1920 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT planned     40 deg/s -> other    :  4.10 s, peak   475 mm/s (cruise  440), path 1623 of chord 1183 mm, landed 0.5 mm off, error 0 
+RESULT planned     40 deg/s -> pile     :  4.06 s, peak   483 mm/s (cruise  443), path 1623 of chord 1183 mm, landed 0.4 mm off, error 0 
+RESULT planned     40 deg/s -> unknown  :  3.46 s, peak   472 mm/s (cruise  415), path 1301 of chord 1065 mm, landed 0.5 mm off, error 0 
+RESULT planned     40 deg/s -> pile     :  3.41 s, peak   462 mm/s (cruise  417), path 1298 of chord 1065 mm, landed 0.4 mm off, error 0 
+RESULT planned at 40 deg/s: 0 errors in 12 transits; clean legs mean 3.92 s, peak 512 mm/s; errors tripped at peak [] mm/s
+RESULT planned     60 deg/s -> apple    :  2.34 s, peak   517 mm/s (cruise  455), path 958 of chord 861 mm, landed 0.5 mm off, error 0 
+RESULT planned     60 deg/s -> pile     :  2.37 s, peak   506 mm/s (cruise  460), path 959 of chord 861 mm, landed 0.4 mm off, error 0 
+RESULT planned     60 deg/s -> samsung  :  2.32 s, peak   706 mm/s (cruise  625), path 1270 of chord 1054 mm, landed 0.7 mm off, error 0 
+RESULT planned     60 deg/s -> pile     :  2.32 s, peak   680 mm/s (cruise  612), path 1272 of chord 1054 mm, landed 0.5 mm off, error 0 
+RESULT planned     60 deg/s -> google   :  2.71 s, peak   756 mm/s (cruise  659), path 1595 of chord 1177 mm, landed 0.7 mm off, error 0 
+RESULT planned     60 deg/s -> pile     :  2.73 s, peak   685 mm/s (cruise  658), path 1594 of chord 1177 mm, landed 0.6 mm off, error 0 
+RESULT planned     60 deg/s -> motorola :  3.28 s, peak   693 mm/s (cruise  665), path 1919 of chord 1221 mm, landed 0.7 mm off, error 0 
+RESULT planned     60 deg/s -> pile     :  3.23 s, peak   743 mm/s (cruise  666), path 1919 of chord 1221 mm, landed 0.6 mm off, error 0 
+RESULT planned     60 deg/s -> other    :  2.73 s, peak   714 mm/s (cruise  664), path 1620 of chord 1183 mm, landed 0.7 mm off, error 0 
+RESULT planned     60 deg/s -> pile     :  2.73 s, peak   738 mm/s (cruise  660), path 1614 of chord 1183 mm, landed 0.6 mm off, error 0 
+RESULT planned     60 deg/s -> unknown  :  2.32 s, peak   702 mm/s (cruise  625), path 1293 of chord 1065 mm, landed 0.7 mm off, error 0 
+RESULT planned     60 deg/s -> pile     :  2.35 s, peak   712 mm/s (cruise  627), path 1295 of chord 1065 mm, landed 0.5 mm off, error 0 
+RESULT planned at 60 deg/s: 0 errors in 12 transits; clean legs mean 2.62 s, peak 756 mm/s; errors tripped at peak [] mm/s
+RESULT planned     80 deg/s -> apple    :  1.80 s, peak   636 mm/s (cruise  606), path 959 of chord 861 mm, landed 0.7 mm off, error 0 
+RESULT planned     80 deg/s -> pile     :  1.81 s, peak   645 mm/s (cruise  610), path 958 of chord 861 mm, landed 0.5 mm off, error 0 
+RESULT planned     80 deg/s -> samsung  :  1.81 s, peak   863 mm/s (cruise  812), path 1275 of chord 1054 mm, landed 0.9 mm off, error 0 
+RESULT planned     80 deg/s -> pile     :  1.80 s, peak   857 mm/s (cruise  812), path 1273 of chord 1054 mm, landed 0.7 mm off, error 0 
+RESULT planned     80 deg/s -> google   :  2.11 s, peak   984 mm/s (cruise  867), path 1585 of chord 1177 mm, landed 1.0 mm off, error 0 
+RESULT planned     80 deg/s -> pile     :  2.12 s, peak   965 mm/s (cruise  875), path 1598 of chord 1177 mm, landed 0.8 mm off, error 0 
+RESULT planned     80 deg/s -> motorola :  2.53 s, peak   927 mm/s (cruise  877), path 1944 of chord 1221 mm, landed 1.0 mm off, error 0 
+RESULT planned     80 deg/s -> pile     :  2.47 s, peak   946 mm/s (cruise  883), path 1920 of chord 1221 mm, landed 0.8 mm off, error 0 
+RESULT planned     80 deg/s -> other    :  2.36 s, peak   901 mm/s (cruise   96), path 110 of chord 1183 mm, landed 1242.0 mm off, error 0 
+RESULT planned     80 deg/s -> pile     :  0.26 s, peak     0 mm/s (cruise    0), path 0 of chord 110 mm, landed 109.5 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned     80 deg/s -> unknown  :  0.62 s, peak  1304 mm/s (cruise 1192), path 424 of chord 1123 mm, landed 1275.8 mm off, error 0 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned     80 deg/s -> pile     :  0.15 s, peak   402 mm/s (cruise  402), path 41 of chord 1066 mm, landed 1102.4 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned at 80 deg/s: 3 errors in 12 transits; clean legs mean 2.09 s, peak 984 mm/s; errors tripped at peak [0.0, 1304.0, 402.0] mm/s
+RESULT planned    100 deg/s -> apple    :  1.49 s, peak   795 mm/s (cruise  757), path 961 of chord 861 mm, landed 0.8 mm off, error 0 
+RESULT planned    100 deg/s -> pile     :  1.43 s, peak   788 mm/s (cruise  765), path 955 of chord 860 mm, landed 0.7 mm off, error 0 
+RESULT planned    100 deg/s -> samsung  :  1.47 s, peak  1057 mm/s (cruise 1006), path 1273 of chord 1054 mm, landed 1.1 mm off, error 0 
+RESULT planned    100 deg/s -> pile     :  1.47 s, peak  1067 mm/s (cruise 1019), path 1277 of chord 1054 mm, landed 0.9 mm off, error 0 
+RESULT planned    100 deg/s -> google   :  1.71 s, peak  1176 mm/s (cruise 1094), path 1596 of chord 1177 mm, landed 1.2 mm off, error 0 
+RESULT planned    100 deg/s -> pile     :  1.65 s, peak  1198 mm/s (cruise 1093), path 1584 of chord 1177 mm, landed 1.0 mm off, error 0 
+RESULT planned    100 deg/s -> motorola :  2.00 s, peak  1164 mm/s (cruise 1092), path 1912 of chord 1221 mm, landed 1.2 mm off, error 0 
+RESULT planned    100 deg/s -> pile     :  1.96 s, peak  1156 mm/s (cruise 1105), path 1905 of chord 1221 mm, landed 0.9 mm off, error 0 
+RESULT planned    100 deg/s -> other    :  5.36 s, peak   185 mm/s (cruise   69), path 68 of chord 1183 mm, landed 1221.3 mm off, error 0 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    100 deg/s -> pile     :  0.15 s, peak   379 mm/s (cruise  379), path 39 of chord 1183 mm, landed 1210.2 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    100 deg/s -> unknown  :  0.21 s, peak   663 mm/s (cruise  663), path 70 of chord 1066 mm, landed 1106.7 mm off, error 0 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    100 deg/s -> pile     :  0.15 s, peak   392 mm/s (cruise  392), path 40 of chord 1066 mm, landed 1103.1 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned at 100 deg/s: 4 errors in 12 transits; clean legs mean 1.65 s, peak 1198 mm/s; errors tripped at peak [185.0, 379.0, 663.0, 392.0] mm/s
+RESULT planned    120 deg/s -> apple    :  1.29 s, peak   977 mm/s (cruise  905), path 961 of chord 861 mm, landed 1.0 mm off, error 0 
+RESULT planned    120 deg/s -> pile     :  1.24 s, peak   984 mm/s (cruise  915), path 956 of chord 860 mm, landed 0.8 mm off, error 0 
+RESULT planned    120 deg/s -> samsung  :  0.77 s, peak  1162 mm/s (cruise 1132), path 689 of chord 1054 mm, landed 530.0 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> pile     :  0.26 s, peak  1163 mm/s (cruise 1024), path 156 of chord 1054 mm, landed 965.2 mm off, error 0 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> google   :  0.62 s, peak  1187 mm/s (cruise 1157), path 450 of chord 1177 mm, landed 974.1 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> pile     :  0.21 s, peak   961 mm/s (cruise  961), path 103 of chord 1177 mm, landed 1139.2 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> motorola :  0.57 s, peak  1181 mm/s (cruise 1161), path 495 of chord 1221 mm, landed 1119.2 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> pile     :  0.21 s, peak   941 mm/s (cruise  941), path 103 of chord 1221 mm, landed 1209.7 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> other    :  1.65 s, peak   740 mm/s (cruise   99), path 77 of chord 1183 mm, landed 1225.6 mm off, error 0 
+RESULT planned    120 deg/s -> pile     :  0.26 s, peak     0 mm/s (cruise    0), path 0 of chord 77 mm, landed 76.8 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> unknown  :  0.52 s, peak  1931 mm/s (cruise 1738), path 465 of chord 1106 mm, landed 1284.1 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned    120 deg/s -> pile     :  0.16 s, peak   545 mm/s (cruise  545), path 56 of chord 1066 mm, landed 1094.1 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT planned at 120 deg/s: 9 errors in 12 transits; clean legs mean 1.39 s, peak 984 mm/s; errors tripped at peak [1162.0, 1163.0, 1187.0, 961.0, 1181.0, 941.0, 0.0, 1931.0, 545.0] mm/s
+RESULT module      40 deg/s -> apple    :  3.40 s, peak   351 mm/s (cruise  309), path 959 of chord 861 mm, landed 0.3 mm off, error 0 
+RESULT module      40 deg/s -> pile     :  3.40 s, peak   355 mm/s (cruise  308), path 958 of chord 861 mm, landed 0.3 mm off, error 0 
+RESULT module      40 deg/s -> samsung  :  3.40 s, peak   427 mm/s (cruise  408), path 1274 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT module      40 deg/s -> pile     :  3.40 s, peak   469 mm/s (cruise  414), path 1275 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT module      40 deg/s -> google   :  3.98 s, peak   502 mm/s (cruise  446), path 1597 of chord 1177 mm, landed 0.5 mm off, error 0 
+RESULT module      40 deg/s -> pile     :  3.98 s, peak   506 mm/s (cruise  441), path 1598 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT module      40 deg/s -> motorola :  4.75 s, peak   487 mm/s (cruise  443), path 1917 of chord 1221 mm, landed 0.5 mm off, error 0 
+RESULT module      40 deg/s -> pile     :  4.73 s, peak   508 mm/s (cruise  444), path 1916 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT module      40 deg/s -> other    :  4.53 s, peak   739 mm/s (cruise  670), path 2720 of chord 1183 mm, landed 0.6 mm off, error 0 
+RESULT module      40 deg/s -> pile     :  4.54 s, peak   742 mm/s (cruise  668), path 2722 of chord 1183 mm, landed 0.5 mm off, error 0 
+RESULT module      40 deg/s -> unknown  :  6.29 s, peak   461 mm/s (cruise  440), path 2559 of chord 1066 mm, landed 0.5 mm off, error 0 
+RESULT module      40 deg/s -> pile     :  3.45 s, peak   446 mm/s (cruise  421), path 1304 of chord 1066 mm, landed 0.4 mm off, error 0 
+RESULT module at 40 deg/s: 0 errors in 12 transits; clean legs mean 4.15 s, peak 742 mm/s; errors tripped at peak [] mm/s
+RESULT module      60 deg/s -> apple    :  2.33 s, peak   484 mm/s (cruise  460), path 955 of chord 861 mm, landed 0.5 mm off, error 0 
+RESULT module      60 deg/s -> pile     :  2.32 s, peak   502 mm/s (cruise  466), path 956 of chord 861 mm, landed 0.4 mm off, error 0 
+RESULT module      60 deg/s -> samsung  :  2.32 s, peak   695 mm/s (cruise  615), path 1274 of chord 1054 mm, landed 0.7 mm off, error 0 
+RESULT module      60 deg/s -> pile     :  2.33 s, peak   674 mm/s (cruise  618), path 1275 of chord 1054 mm, landed 0.5 mm off, error 0 
+RESULT module      60 deg/s -> google   :  2.69 s, peak   703 mm/s (cruise  661), path 1589 of chord 1177 mm, landed 0.7 mm off, error 0 
+RESULT module      60 deg/s -> pile     :  2.70 s, peak   684 mm/s (cruise  656), path 1596 of chord 1177 mm, landed 0.6 mm off, error 0 
+RESULT module      60 deg/s -> motorola :  3.19 s, peak   758 mm/s (cruise  669), path 1909 of chord 1221 mm, landed 0.7 mm off, error 0 
+RESULT module      60 deg/s -> pile     :  3.21 s, peak   710 mm/s (cruise  661), path 1911 of chord 1221 mm, landed 0.6 mm off, error 0 
+RESULT module      60 deg/s -> other    :  2.79 s, peak   710 mm/s (cruise  661), path 1624 of chord 1183 mm, landed 0.7 mm off, error 0 
+RESULT module      60 deg/s -> pile     :  2.72 s, peak   682 mm/s (cruise  656), path 1617 of chord 1183 mm, landed 0.6 mm off, error 0 
+RESULT module      60 deg/s -> unknown  :  2.31 s, peak   686 mm/s (cruise  625), path 1293 of chord 1065 mm, landed 0.7 mm off, error 0 
+RESULT module      60 deg/s -> pile     :  2.37 s, peak   696 mm/s (cruise  621), path 1303 of chord 1065 mm, landed 0.5 mm off, error 0 
+RESULT module at 60 deg/s: 0 errors in 12 transits; clean legs mean 2.61 s, peak 758 mm/s; errors tripped at peak [] mm/s
+RESULT module      80 deg/s -> apple    :  1.78 s, peak   689 mm/s (cruise  604), path 959 of chord 861 mm, landed 0.7 mm off, error 0 
+RESULT module      80 deg/s -> pile     :  1.76 s, peak   642 mm/s (cruise  609), path 953 of chord 861 mm, landed 0.5 mm off, error 0 
+RESULT module      80 deg/s -> samsung  :  1.75 s, peak   862 mm/s (cruise  817), path 1267 of chord 1054 mm, landed 0.9 mm off, error 0 
+RESULT module      80 deg/s -> pile     :  1.75 s, peak   859 mm/s (cruise  823), path 1269 of chord 1054 mm, landed 0.7 mm off, error 0 
+RESULT module      80 deg/s -> google   :  2.11 s, peak   913 mm/s (cruise  868), path 1599 of chord 1177 mm, landed 1.0 mm off, error 0 
+RESULT module      80 deg/s -> pile     :  2.08 s, peak   940 mm/s (cruise  875), path 1595 of chord 1177 mm, landed 0.8 mm off, error 0 
+RESULT module      80 deg/s -> motorola :  2.44 s, peak   986 mm/s (cruise  870), path 1905 of chord 1221 mm, landed 1.0 mm off, error 0 
+RESULT module      80 deg/s -> pile     :  2.45 s, peak   934 mm/s (cruise  883), path 1917 of chord 1221 mm, landed 0.8 mm off, error 0 
+RESULT module      80 deg/s -> other    :  2.13 s, peak   912 mm/s (cruise  875), path 1619 of chord 1183 mm, landed 1.0 mm off, error 0 
+RESULT module      80 deg/s -> pile     :  2.07 s, peak   965 mm/s (cruise  878), path 1611 of chord 1183 mm, landed 0.8 mm off, error 0 
+RESULT module      80 deg/s -> unknown  :  1.82 s, peak   915 mm/s (cruise  833), path 1302 of chord 1065 mm, landed 0.9 mm off, error 0 
+RESULT module      80 deg/s -> pile     :  1.77 s, peak   925 mm/s (cruise  832), path 1292 of chord 1065 mm, landed 0.7 mm off, error 0 
+RESULT module at 80 deg/s: 0 errors in 12 transits; clean legs mean 1.99 s, peak 986 mm/s; errors tripped at peak [] mm/s
+RESULT module     100 deg/s -> apple    :  1.44 s, peak   818 mm/s (cruise  770), path 955 of chord 862 mm, landed 0.8 mm off, error 0 
+RESULT module     100 deg/s -> pile     :  1.44 s, peak   787 mm/s (cruise  759), path 955 of chord 860 mm, landed 0.7 mm off, error 0 
+RESULT module     100 deg/s -> samsung  :  1.45 s, peak  1121 mm/s (cruise 1015), path 1269 of chord 1054 mm, landed 1.1 mm off, error 0 
+RESULT module     100 deg/s -> pile     :  1.45 s, peak  1096 mm/s (cruise 1013), path 1274 of chord 1054 mm, landed 0.9 mm off, error 0 
+RESULT module     100 deg/s -> google   :  1.66 s, peak  1131 mm/s (cruise 1094), path 1581 of chord 1177 mm, landed 1.2 mm off, error 0 
+RESULT module     100 deg/s -> pile     :  1.66 s, peak  1124 mm/s (cruise 1091), path 1589 of chord 1177 mm, landed 1.0 mm off, error 0 
+RESULT module     100 deg/s -> motorola :  1.97 s, peak  1167 mm/s (cruise 1095), path 1907 of chord 1221 mm, landed 1.2 mm off, error 0 
+RESULT module     100 deg/s -> pile     :  1.97 s, peak  1202 mm/s (cruise 1089), path 1909 of chord 1221 mm, landed 0.9 mm off, error 0 
+RESULT module     100 deg/s -> other    :  1.71 s, peak  1203 mm/s (cruise 1093), path 1621 of chord 1183 mm, landed 1.2 mm off, error 0 
+RESULT module     100 deg/s -> pile     :  1.68 s, peak  1198 mm/s (cruise 1071), path 1608 of chord 1183 mm, landed 1.0 mm off, error 0 
+RESULT module     100 deg/s -> unknown  :  1.45 s, peak  1122 mm/s (cruise 1036), path 1291 of chord 1065 mm, landed 1.1 mm off, error 0 
+RESULT module     100 deg/s -> pile     :  1.45 s, peak  1146 mm/s (cruise 1031), path 1293 of chord 1065 mm, landed 0.9 mm off, error 0 
+RESULT module at 100 deg/s: 0 errors in 12 transits; clean legs mean 1.61 s, peak 1203 mm/s; errors tripped at peak [] mm/s
+RESULT module     120 deg/s -> apple    :  1.24 s, peak   981 mm/s (cruise  913), path 957 of chord 862 mm, landed 1.0 mm off, error 0 
+RESULT module     120 deg/s -> pile     :  1.23 s, peak   962 mm/s (cruise  910), path 953 of chord 860 mm, landed 0.8 mm off, error 0 
+RESULT module     120 deg/s -> samsung  :  1.23 s, peak  1187 mm/s (cruise 1131), path 771 of chord 1054 mm, landed 496.2 mm off, error 0 
+RESULT module     120 deg/s -> pile     :  0.16 s, peak     0 mm/s (cruise    0), path 0 of chord 715 mm, landed 715.5 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> google   :  0.67 s, peak  1396 mm/s (cruise 1325), path 575 of chord 793 mm, landed 252.9 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> pile     :  0.21 s, peak   949 mm/s (cruise  949), path 103 of chord 1177 mm, landed 1122.8 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> motorola :  0.62 s, peak  1199 mm/s (cruise 1179), path 569 of chord 1221 mm, landed 1090.8 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> pile     :  0.21 s, peak   949 mm/s (cruise  949), path 103 of chord 1221 mm, landed 1207.7 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> other    :  0.52 s, peak  1251 mm/s (cruise 1176), path 462 of chord 1183 mm, landed 996.6 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> pile     :  0.21 s, peak   956 mm/s (cruise  956), path 103 of chord 1183 mm, landed 1147.0 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> unknown  :  0.73 s, peak  1250 mm/s (cruise 1180), path 672 of chord 1065 mm, landed 606.4 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module     120 deg/s -> pile     :  0.26 s, peak  1235 mm/s (cruise 1087), path 172 of chord 1065 mm, landed 944.7 mm off, error -1 (<Status.UNKNOWN: 2>, 'xArm: Linear speed exceeds limit in ServoJ mode; ', None)
+RESULT module at 120 deg/s: 9 errors in 12 transits; clean legs mean 1.23 s, peak 1187 mm/s; errors tripped at peak [0.0, 1396.0, 949.0, 1199.0, 949.0, 1251.0, 956.0, 1250.0, 1235.0] mm/s
+RESULT direct      40 deg/s -> apple    :  8.51 s, peak   334 mm/s (cruise  314), path 962 of chord 861 mm, landed 0.2 mm off, error 0 
+RESULT direct      40 deg/s -> pile     :  3.36 s, peak   330 mm/s (cruise  315), path 962 of chord 861 mm, landed 0.1 mm off, error 0 
+RESULT direct      40 deg/s -> samsung  :  3.34 s, peak   448 mm/s (cruise  421), path 1278 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT direct      40 deg/s -> pile     :  3.39 s, peak   453 mm/s (cruise  421), path 1281 of chord 1054 mm, landed 0.1 mm off, error 0 
+RESULT direct      40 deg/s -> google   :  3.87 s, peak   478 mm/s (cruise  451), path 1599 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT direct      40 deg/s -> pile     :  3.90 s, peak   480 mm/s (cruise  451), path 1600 of chord 1177 mm, landed 0.1 mm off, error 0 
+RESULT direct      40 deg/s -> motorola :  4.62 s, peak   473 mm/s (cruise  452), path 1918 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT direct      40 deg/s -> pile     :  4.62 s, peak   491 mm/s (cruise  451), path 1919 of chord 1221 mm, landed 0.1 mm off, error 0 
+RESULT direct      40 deg/s -> other    :  5.38 s, peak   478 mm/s (cruise  452), path 2240 of chord 1183 mm, landed 0.4 mm off, error 0 
+RESULT direct      40 deg/s -> pile     :  5.41 s, peak   478 mm/s (cruise  452), path 2241 of chord 1183 mm, landed 0.1 mm off, error 0 
+RESULT direct      40 deg/s -> unknown  :  6.14 s, peak   477 mm/s (cruise  452), path 2561 of chord 1065 mm, landed 0.4 mm off, error 0 
+RESULT direct      40 deg/s -> pile     :  6.17 s, peak   478 mm/s (cruise  452), path 2561 of chord 1066 mm, landed 0.1 mm off, error 0 
+RESULT direct at 40 deg/s: 0 errors in 12 transits; clean legs mean 4.89 s, peak 491 mm/s; errors tripped at peak [] mm/s
+RESULT direct      60 deg/s -> apple    :  2.32 s, peak   493 mm/s (cruise  471), path 962 of chord 861 mm, landed 0.2 mm off, error 0 
+RESULT direct      60 deg/s -> pile     :  2.32 s, peak   496 mm/s (cruise  471), path 962 of chord 861 mm, landed 0.1 mm off, error 0 
+RESULT direct      60 deg/s -> samsung  :  2.32 s, peak   663 mm/s (cruise  627), path 1280 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT direct      60 deg/s -> pile     :  2.32 s, peak   664 mm/s (cruise  628), path 1280 of chord 1054 mm, landed 0.1 mm off, error 0 
+RESULT direct      60 deg/s -> google   :  2.68 s, peak   710 mm/s (cruise  676), path 1600 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT direct      60 deg/s -> pile     :  2.68 s, peak   708 mm/s (cruise  676), path 1600 of chord 1177 mm, landed 0.1 mm off, error 0 
+RESULT direct      60 deg/s -> motorola :  3.19 s, peak   715 mm/s (cruise  677), path 1920 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT direct      60 deg/s -> pile     :  3.14 s, peak   721 mm/s (cruise  676), path 1919 of chord 1221 mm, landed 0.1 mm off, error 0 
+RESULT direct      60 deg/s -> other    :  3.65 s, peak   715 mm/s (cruise  676), path 2240 of chord 1183 mm, landed 0.4 mm off, error 0 
+RESULT direct      60 deg/s -> pile     :  3.67 s, peak   716 mm/s (cruise  676), path 2240 of chord 1183 mm, landed 0.1 mm off, error 0 
+RESULT direct      60 deg/s -> unknown  :  4.17 s, peak   710 mm/s (cruise  677), path 2561 of chord 1065 mm, landed 0.4 mm off, error 0 
+RESULT direct      60 deg/s -> pile     :  4.19 s, peak   710 mm/s (cruise  676), path 2561 of chord 1066 mm, landed 0.1 mm off, error 0 
+RESULT direct at 60 deg/s: 0 errors in 12 transits; clean legs mean 3.05 s, peak 721 mm/s; errors tripped at peak [] mm/s
+RESULT direct      80 deg/s -> apple    :  1.81 s, peak   658 mm/s (cruise  625), path 962 of chord 861 mm, landed 0.2 mm off, error 0 
+RESULT direct      80 deg/s -> pile     :  1.81 s, peak   660 mm/s (cruise  626), path 962 of chord 861 mm, landed 0.1 mm off, error 0 
+RESULT direct      80 deg/s -> samsung  :  1.81 s, peak   878 mm/s (cruise  835), path 1280 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT direct      80 deg/s -> pile     :  1.81 s, peak   881 mm/s (cruise  833), path 1280 of chord 1054 mm, landed 0.1 mm off, error 0 
+RESULT direct      80 deg/s -> google   :  2.06 s, peak   957 mm/s (cruise  896), path 1599 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT direct      80 deg/s -> pile     :  2.07 s, peak   944 mm/s (cruise  898), path 1600 of chord 1177 mm, landed 0.1 mm off, error 0 
+RESULT direct      80 deg/s -> motorola :  2.43 s, peak   941 mm/s (cruise  895), path 1920 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT direct      80 deg/s -> pile     :  2.47 s, peak   947 mm/s (cruise  899), path 1920 of chord 1221 mm, landed 0.1 mm off, error 0 
+RESULT direct      80 deg/s -> other    :  2.83 s, peak   950 mm/s (cruise  897), path 2240 of chord 1183 mm, landed 0.4 mm off, error 0 
+RESULT direct      80 deg/s -> pile     :  2.79 s, peak   951 mm/s (cruise  900), path 2239 of chord 1183 mm, landed 0.1 mm off, error 0 
+RESULT direct      80 deg/s -> unknown  :  3.19 s, peak   950 mm/s (cruise  899), path 2561 of chord 1065 mm, landed 0.4 mm off, error 0 
+RESULT direct      80 deg/s -> pile     :  3.20 s, peak   947 mm/s (cruise  899), path 2561 of chord 1066 mm, landed 0.1 mm off, error 0 
+RESULT direct at 80 deg/s: 0 errors in 12 transits; clean legs mean 2.36 s, peak 957 mm/s; errors tripped at peak [] mm/s
+RESULT direct     100 deg/s -> apple    :  1.50 s, peak   818 mm/s (cruise  781), path 962 of chord 861 mm, landed 0.2 mm off, error 0 
+RESULT direct     100 deg/s -> pile     :  1.50 s, peak   815 mm/s (cruise  777), path 962 of chord 861 mm, landed 0.1 mm off, error 0 
+RESULT direct     100 deg/s -> samsung  :  1.51 s, peak  1082 mm/s (cruise 1031), path 1280 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT direct     100 deg/s -> pile     :  1.50 s, peak  1105 mm/s (cruise 1037), path 1280 of chord 1054 mm, landed 0.1 mm off, error 0 
+RESULT direct     100 deg/s -> google   :  1.71 s, peak  1170 mm/s (cruise 1115), path 1600 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT direct     100 deg/s -> pile     :  1.71 s, peak  1164 mm/s (cruise 1111), path 1600 of chord 1177 mm, landed 0.1 mm off, error 0 
+RESULT direct     100 deg/s -> motorola :  2.00 s, peak  1186 mm/s (cruise 1119), path 1919 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT direct     100 deg/s -> pile     :  2.01 s, peak  1175 mm/s (cruise 1117), path 1920 of chord 1221 mm, landed 0.1 mm off, error 0 
+RESULT direct     100 deg/s -> other    :  2.31 s, peak  1189 mm/s (cruise 1119), path 2240 of chord 1183 mm, landed 0.4 mm off, error 0 
+RESULT direct     100 deg/s -> pile     :  2.32 s, peak  1173 mm/s (cruise 1116), path 2240 of chord 1183 mm, landed 0.1 mm off, error 0 
+RESULT direct     100 deg/s -> unknown  :  2.63 s, peak  1177 mm/s (cruise 1118), path 2561 of chord 1065 mm, landed 0.4 mm off, error 0 
+RESULT direct     100 deg/s -> pile     :  2.62 s, peak  1200 mm/s (cruise 1119), path 2561 of chord 1066 mm, landed 0.1 mm off, error 0 
+RESULT direct at 100 deg/s: 0 errors in 12 transits; clean legs mean 1.94 s, peak 1200 mm/s; errors tripped at peak [] mm/s
+RESULT direct     120 deg/s -> apple    :  1.29 s, peak   980 mm/s (cruise  928), path 961 of chord 861 mm, landed 0.2 mm off, error 0 
+RESULT direct     120 deg/s -> pile     :  1.29 s, peak   977 mm/s (cruise  929), path 961 of chord 861 mm, landed 0.1 mm off, error 0 
+RESULT direct     120 deg/s -> samsung  :  1.29 s, peak  1321 mm/s (cruise 1237), path 1279 of chord 1054 mm, landed 0.4 mm off, error 0 
+RESULT direct     120 deg/s -> pile     :  1.29 s, peak  1285 mm/s (cruise 1231), path 1279 of chord 1054 mm, landed 0.1 mm off, error 0 
+RESULT direct     120 deg/s -> google   :  1.50 s, peak  1396 mm/s (cruise 1329), path 1599 of chord 1177 mm, landed 0.4 mm off, error 0 
+RESULT direct     120 deg/s -> pile     :  1.50 s, peak  1406 mm/s (cruise 1330), path 1600 of chord 1177 mm, landed 0.1 mm off, error 0 
+RESULT direct     120 deg/s -> motorola :  1.74 s, peak  1397 mm/s (cruise 1335), path 1920 of chord 1221 mm, landed 0.4 mm off, error 0 
+RESULT direct     120 deg/s -> pile     :  1.75 s, peak  1400 mm/s (cruise 1335), path 1920 of chord 1221 mm, landed 0.1 mm off, error 0 
+RESULT direct     120 deg/s -> other    :  1.99 s, peak  1418 mm/s (cruise 1337), path 2240 of chord 1183 mm, landed 0.4 mm off, error 0 
+RESULT direct     120 deg/s -> pile     :  2.01 s, peak  1402 mm/s (cruise 1335), path 2240 of chord 1183 mm, landed 0.1 mm off, error 0 
+RESULT direct     120 deg/s -> unknown  :  2.22 s, peak  1429 mm/s (cruise 1341), path 2559 of chord 1065 mm, landed 0.4 mm off, error 0 
+RESULT direct     120 deg/s -> pile     :  2.21 s, peak  1424 mm/s (cruise 1339), path 2559 of chord 1066 mm, landed 0.1 mm off, error 0 
+RESULT direct at 120 deg/s: 0 errors in 12 transits; clean legs mean 1.67 s, peak 1429 mm/s; errors tripped at peak [] mm/s
+RESULT planned     40 deg/s -> pile     :  5.16 s, peak     0 mm/s (cruise    0), path 0 of chord 0 mm, landed 0.1 mm off, error 0 
+RESULT done: 188 moves, 9.3 min; viam-speed-v1.json
+exit 0

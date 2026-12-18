@@ -4,13 +4,16 @@ and Isaac Sim mirroring it (cell/arm_mirror.py).
 Needs the uf_software container running the 850 (arm-docker-v1.py). First
 checks that the Isaac model lands where the controller says the TCP is, then
 sorts a pile through cell.sorting exactly as the sim-only and fake arms do.
-N_PHONES=8 HEADLESS=1; saves mirror-v1-<view>-<stage>.png.
+N_PHONES=8 HEADLESS=1 TRANSIT_DEG_S=60 ORACLE=0; saves mirror-v2-<view>-<stage>.png.
+TAG=v2 names the log and images (area 4 runs: TAG=v2-cap60, TAG=v2-direct120).
 """
 import os
 from isaacsim import SimulationApp
 
 HEADLESS = os.environ.get("HEADLESS") == "1"
 N_PHONES = int(os.environ.get("N_PHONES", "8"))
+TRANSIT_DEG_S = float(os.environ.get("TRANSIT_DEG_S", "60"))      # the loop's joint transit speed (area 4: the Viam cap is 60 in servo mode)
+ORACLE = os.environ.get("ORACLE", "0") == "1"                       # attach the controller as IK oracle: transits as direct (mode 0) joint moves
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
 import math, time
@@ -28,7 +31,7 @@ from cell.perception import GroundTruthPerception
 from cell.sorting import SortSettings, sort_pile, summarize
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-TAG = "v2"
+TAG = os.environ.get("TAG", "v2")
 
 stage = omni.usd.get_context().get_stage()
 UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
@@ -46,6 +49,9 @@ for _ in range(60):
     app.update()
 mirror.connect()
 mirror.recover()          # the controller keeps an error across connections; start clean
+if ORACLE:
+    print(f"RESULT IK oracle for direct transits: {'attached' if mirror.attach_ik_oracle() else 'NOT available'}", flush=True)
+print(f"RESULT transits: {TRANSIT_DEG_S:.0f} deg/s asked, {'direct mode-0 joint moves at that speed' if mirror.oracle is not None else f'servo-mode pose moves capped at {mirror.MAX_TRANSIT_DEG_S:.0f} deg/s'}", flush=True)
 print(f"RESULT controller errors cleared: err/warn {mirror.get_err_warn_code()}", flush=True)
 print(f"RESULT connected: {mirror.connected}, controller state {mirror.get_state()}, joints {np.round(mirror.get_servo_angle()[1][:6], 1).tolist()}", flush=True)
 B.build_cell(stage)
@@ -92,7 +98,8 @@ snapshot("before")
 print(f"RESULT start: {N_PHONES} phones, {len(zones)} zones; the controller moves, Isaac mirrors", flush=True)
 stacks = {name: 0 for name in zones}
 t_wall = time.time()
-results = sort_pile(mirror, perception, zones, SortSettings(max_picks=int(os.environ.get("MAX_PICKS", "24"))), log=lambda m: print(m, flush=True), stacks=stacks)
+results = sort_pile(mirror, perception, zones, SortSettings(max_picks=int(os.environ.get("MAX_PICKS", "24")), transit_deg_s=TRANSIT_DEG_S, transit_deg_s2=min(10 * TRANSIT_DEG_S, 1100.0)),
+                    log=lambda m: print(m, flush=True), stacks=stacks)
 snapshot("after")
 left = [d for d in perception.find_phones() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE]
 print(f"RESULT summary: {summarize(results)} (wall clock, controller in real time); {len(left)} phones still in the pile; "

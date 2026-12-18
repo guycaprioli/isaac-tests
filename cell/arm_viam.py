@@ -135,6 +135,17 @@ class ViamArm(Arm):
     LINE_TOLERANCE_MM = 2.0
     LINE_ORIENTATION_TOLERANCE_DEG = 2.0
     plan_transits = True            # transits through the motion service (obstacles, tool) rather than the module's IK
+    # The module runs pose moves and plain joint moves in the controller's servo mode (mode 1):
+    # it streams joint targets at 100 Hz at the joint speed asked for and the controller trusts
+    # them, so the controller's Cartesian limit in servo mode (error C60, "linear speed exceeds
+    # limit in ServoJ mode") trips when the flange passes about 1000 mm/s. viam-speed-v1
+    # (results/area-4-motion.md) measured the loop's transits at 0.68 m: 11 to 13 mm/s of flange
+    # speed per deg/s of joint speed, 60 deg/s peaks at 756 mm/s and never trips, 80 trips on the
+    # widest planned path (1304 mm/s), 120 trips on most. Servo-mode moves are capped here; a
+    # joint move with direct=True goes as the module's mode-0 point-to-point command (the
+    # controller's own planner, which has no C60) and may use the full joint speed: 120 deg/s
+    # ran every transit clean at 1.67 s against 3.05 s at the old 40 deg/s cap.
+    MAX_SERVO_DEG_S = 60.0
     TABLE_TOP_MARGIN_MM = 15.0      # the declared table top sits this far below the real one: the cup works down to 10 mm
 
     def world_state(self):
@@ -184,14 +195,24 @@ class ViamArm(Arm):
         """Non-blocking TCP move; returns a concurrent.futures.Future (for a mirror that must keep
         stepping while the controller moves). linear=True plans a straight line."""
         if speed is not None:
-            self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
+            self._apply_speed(self._servo_speed(max(3.0, min(180.0, speed * 0.15))), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
         return asyncio.run_coroutine_threadsafe(self._move_coro(self._pose_from_tcp(vals), linear), self._loop)
 
-    def submit_joint_move(self, target, speed=None, mvacc=None):
-        """Non-blocking move_to_joint_positions; returns a Future."""
+    def submit_joint_move(self, target, speed=None, mvacc=None, direct=False):
+        """Non-blocking move_to_joint_positions; returns a Future. direct=True asks the module for
+        its mode-0 point-to-point move (extra {"direct": true}) at the full speed; otherwise the
+        servo-streamed move, capped at MAX_SERVO_DEG_S."""
         from viam.components.arm import JointPositions
-        self._apply_speed(speed, mvacc)
-        return asyncio.run_coroutine_threadsafe(self._arm.move_to_joint_positions(JointPositions(values=list(target))), self._loop)
+        self._apply_speed(self._servo_speed(speed, direct), mvacc)
+        extra = {"direct": True} if direct else None
+        return asyncio.run_coroutine_threadsafe(self._arm.move_to_joint_positions(JointPositions(values=list(target)), extra=extra), self._loop)
+
+    @classmethod
+    def _servo_speed(cls, speed_deg_s, direct=False):
+        """The joint speed to send: as asked for a direct (mode 0) move, else within the servo cap."""
+        if speed_deg_s is None:
+            return None
+        return float(speed_deg_s) if direct else min(float(speed_deg_s), cls.MAX_SERVO_DEG_S)
 
     def is_moving(self) -> bool:
         return bool(self._do("is_moving", self._arm.is_moving(), 5.0))
@@ -280,7 +301,7 @@ class ViamArm(Arm):
             return bad
         pose = self._pose_from_tcp(vals)
         if speed is not None:
-            self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
+            self._apply_speed(self._servo_speed(max(3.0, min(180.0, speed * 0.15))), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
         try:
             self._do("move_to_position", self._move_coro(pose, linear=kwargs.get("linear", True)), timeout)
         except Exception as exc:
@@ -309,9 +330,10 @@ class ViamArm(Arm):
         else:
             target = [float(a) + (c if relative else 0.0) for a, c in zip(angle, cur)]
         from viam.components.arm import JointPositions
-        self._apply_speed(speed, mvacc)
+        direct = bool(kwargs.get("direct", False))
+        self._apply_speed(self._servo_speed(speed, direct), mvacc)
         try:
-            self._do("move_to_joint_positions", self._arm.move_to_joint_positions(JointPositions(values=target)), timeout)
+            self._do("move_to_joint_positions", self._arm.move_to_joint_positions(JointPositions(values=target), extra={"direct": True} if direct else None), timeout)
         except Exception as exc:
             self.last_error = str(exc)
             return CODE_WAIT_FINISH_TIMEOUT if "timeout" in str(exc).lower() else CODE_HAS_ERROR

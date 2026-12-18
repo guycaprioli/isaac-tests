@@ -119,11 +119,13 @@ DEFAULT_JOINT_ACC_DEG_S2 = math.degrees(8.7266462600)    # SDK default, 500 deg/
 N_JOINTS_850 = 6
 
 
-def nearest_branch(q, cur):
+def nearest_branch(q, cur, allow_flip=True):
     """An IK joint vector (degrees) or its wrist-flipped twin (J4 +-180, J5 negated, J6 +-180:
     the same pose), whichever is nearest the current joints `cur`, with J1, J4 and J6 unwrapped
     toward them and kept inside the 850's limits. Stops a transit from turning the wrist through
-    a half turn."""
+    a half turn. With allow_flip False the twin is only taken when it is the arm's present wrist
+    family (J4 within a quarter turn of the current J4 after unwrapping), never as a change of
+    family: a straight line (the set-down's last 150 mm) must not turn joints 4 and 6 half round."""
     import numpy as _np
     q = _np.asarray(q, dtype=float)
     if cur is None:
@@ -142,8 +144,17 @@ def nearest_branch(q, cur):
     flip = q.copy()
     flip[3] += 180.0; flip[4] = -flip[4]; flip[5] += 180.0
     cands = [unwrap(q), unwrap(flip), q, flip]
+    if not allow_flip:
+        # keep the family the arm is in: the candidate whose J4 stays within 90 deg of the current
+        cands = [v for v in cands if abs((v[3] - cur[3] + 180.0) % 360.0 - 180.0) <= 90.0] or [unwrap(q), q]
     cands = [v for v in cands if ok(v)] or [q]
     return min(cands, key=lambda v: float(_np.max(_np.abs(v - cur))))
+
+
+def wrist_half_turn(q_from, q_to) -> bool:
+    """True when going from q_from to q_to (degrees) turns joint 4 or joint 6 by more than a
+    quarter turn: the wrist-family change a straight line must never contain."""
+    return any(abs(float(q_to[j]) - float(q_from[j])) > 90.0 for j in (3, 5))
 
 
 def tool_down_rpy(yaw_deg: float = 0.0) -> Tuple[float, float, float]:
@@ -287,6 +298,12 @@ class Arm(ABC):
         through it. Use it for transits; ``move_to_pose_mm`` stays the straight-line move for
         approaches. Backends without their own IK fall back to the straight-line move."""
         return self.move_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
+
+    def inverse_kinematics(self, x: float, y: float, z: float, roll: float, pitch: float, yaw: float):
+        """``(code, [j1..j6])`` in degrees for a TCP pose in mm and degrees, from the controller
+        (SDK ``get_inverse_kinematics``) when the backend has one; ``(CODE_NOT_READY, None)`` when
+        it has none (the fake arm, a Viam arm with no oracle), so callers fall back."""
+        return CODE_NOT_READY, None
 
     def recover(self) -> int:
         """After a controller error: clear it, re-enable motion, back to the motion state.

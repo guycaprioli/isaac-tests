@@ -216,6 +216,13 @@ class MirrorArm(SimArm):
             if time.time() - t0 > timeout_s:
                 return CODE_WAIT_FINISH_TIMEOUT
 
+    def inverse_kinematics(self, x, y, z, roll, pitch, yaw):
+        api = self.oracle if self.oracle is not None else self.api
+        if api is None or not hasattr(api, "get_inverse_kinematics"):
+            return -2, None
+        code, angles = api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+        return code, (list(angles[:6]) if code == CODE_OK else None)
+
     def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
                                     wait=True, timeout=None) -> int:
         from cell.arm import tool_down_rpy

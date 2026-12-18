@@ -133,7 +133,7 @@ class _ViamShim:
         else:
             target = [float(a) + (q if relative else 0.0) for a, q in zip(angle, cur)]
         try:
-            self._future = self.varm.submit_joint_move(target, speed, mvacc)
+            self._future = self.varm.submit_joint_move(target, speed, mvacc, direct=bool(kwargs.get("direct", False)))
         except Exception as exc:
             self.last_exception = str(exc)
             return CODE_HAS_ERROR
@@ -145,10 +145,16 @@ class _ViamShim:
 
 class ViamMirrorArm(MirrorArm):
     # The module streams servo targets (mode 1) at the joint speed asked for and the controller
-    # trusts it; a 60 deg/s transit with the arm at 0.7 m reach exceeds the controller's
-    # Cartesian limit in servo mode (error C60), where the controller's own planner (mode 0,
-    # used by the SDK path) would have slowed down. 30 deg/s passed every zone; 40 is the cap.
-    MAX_TRANSIT_DEG_S = 40.0
+    # trusts it; the controller's Cartesian limit in servo mode (error C60) trips at about
+    # 1000 mm/s of flange speed, where its own planner (mode 0, the SDK path) would have slowed
+    # down. viam-speed-v1 (results/area-4-motion.md): the loop's transits run 11 to 13 mm/s per
+    # deg/s, so 60 deg/s peaks at 756 mm/s and never tripped (72 transits), 80 tripped once on
+    # the widest planned path; the old 40 deg/s cap (set after 60 deg/s tripped in mirror-v2
+    # pass 1, before the transits went through the motion service) was 3.05 s a transit against
+    # 2.62 s. With an IK oracle attached (attach_ik_oracle, the controller through the xArm SDK
+    # for inverse kinematics only) transits go as the module's direct (mode 0) joint moves at
+    # the speed asked, which C60 never touches: 120 deg/s ran clean at 1.67 s a transit.
+    MAX_TRANSIT_DEG_S = 60.0
 
     def __init__(self, app, stage, articulation, link_prim, address: str = "127.0.0.1:8080", arm_name: str = "arm850",
                  tool_length: float = 0.20, settle_tol_mm: float = 3.0, **kwargs):
@@ -161,7 +167,20 @@ class ViamMirrorArm(MirrorArm):
 
     def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
                                     wait=True, timeout=None) -> int:
-        """Through Viam a pose move is already joint-interpolated to the module's own IK."""
+        """A transit. With an IK oracle attached: the controller's joint solution in the branch
+        nearest the current joints (cell.arm.nearest_branch, no wrist half-turn), sent as the
+        module's direct mode-0 joint move at the speed asked. Without one: a pose move, which
+        the module plans and streams in servo mode, capped at MAX_TRANSIT_DEG_S."""
+        if self.oracle is not None:
+            from cell.arm import nearest_branch
+            roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else self.api.get_position()[1][3:6]
+            code, angles = self.oracle.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+            if code != CODE_OK:
+                return code
+            c, cur = self.api.get_servo_angle()
+            target = nearest_branch(angles[:6], cur[:6] if c == 0 else None, allow_flip=False)
+            return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 90.0, mvacc=mvacc_deg_s2 or 900.0,
+                                        wait=True, timeout=timeout, direct=True)
         roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else (None, None, None)
         # the module takes joint speed; the mirror's set_position maps mm/s -> deg/s by 0.15, so undo that
         sp = min(speed_deg_s or 90.0, self.MAX_TRANSIT_DEG_S) / 0.15

@@ -555,3 +555,61 @@ def test_loop_looks_again_before_giving_up_when_asked():
     arm = ready_fake()
     results = sort_pile(arm, Flaky(), zones, SortSettings(final_looks=1, max_picks=1), log=lambda m: None)
     assert results == []
+
+
+# ----- area 4: the set-down yaw choice -------------------------------------------------------
+from cell.sorting import place_yaw_for, wrap_deg
+
+
+class IKArm(FakeArm):
+    """A fake arm with a scripted controller IK: yaw -> joints (the fake keeps its own joints)."""
+    def __init__(self, solutions, joints):
+        super().__init__()
+        self.connect(); self.motion_enable(True); self.set_mode(0); self.set_state(0)
+        self.solutions, self._angles = solutions, list(joints)
+
+    def inverse_kinematics(self, x, y, z, roll, pitch, yaw):
+        key = round(wrap_deg(yaw))
+        return (0, list(self.solutions[key])) if key in self.solutions else (12, None)
+
+
+def test_place_yaw_for_without_ik_turns_the_wrist_at_most_a_quarter():
+    arm = ready_fake()
+    arm.set_position(x=500, y=0, z=150, roll=180, pitch=0, yaw=170, wait=True)
+    s = SortSettings()
+    assert place_yaw_for(arm, 600, 0, -10, s) == 170.0          # -10 is half a turn away; 170 is where the tool is
+    assert place_yaw_for(arm, 600, 0, 160, s) == 160.0       # 10 deg away; its twin -20 is 170 away
+    assert place_yaw_for(arm, 600, 0, 20, s) == -160.0       # 20 is 150 from the tool, -160 is 30
+    s.place_yaw_choice = False
+    assert place_yaw_for(arm, 600, 0, -10, s) == -10.0
+
+
+def test_place_yaw_for_prefers_the_candidate_clear_of_the_wrist_singularity():
+    cur = [120, -45, -89, 0, -44, 30]
+    # the pad's yaw puts joint 5 at 3 deg (the wrist lined up); half a turn round keeps it at -44
+    arm = IKArm({36: [126, -45, -89, 0, 3, 36], -144: [126, -45, -89, 0, -44, 20]}, cur)
+    assert place_yaw_for(arm, -400, 550, 36, SortSettings()) == -144.0
+
+
+def test_place_yaw_for_prefers_the_shorter_transit_when_both_are_clear():
+    cur = [120, -45, -89, 0, -44, 30]
+    arm = IKArm({36: [126, -45, -89, 0, -44, 150], -144: [126, -45, -89, 0, -44, 20]}, cur)
+    assert place_yaw_for(arm, -400, 550, 36, SortSettings()) == -144.0
+    arm = IKArm({36: [126, -45, -89, 0, -44, 40], -144: [126, -45, -89, 0, -44, -140]}, cur)
+    assert place_yaw_for(arm, -400, 550, 36, SortSettings()) == 36.0
+
+
+def test_place_yaw_for_falls_back_when_the_ik_answers_nothing():
+    arm = IKArm({}, [120, -45, -89, 0, -44, 30])
+    arm.set_position(x=500, y=0, z=150, roll=180, pitch=0, yaw=0, wait=True)
+    assert place_yaw_for(arm, -400, 550, 100, SortSettings()) == -80.0     # nearer the tool's yaw 0 than 100 is
+
+
+def test_pick_and_place_sets_down_at_the_chosen_yaw():
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, -150.0, True)
+    zone = G.drop_zones()["bravo"]                  # pad yaw 36.4; the pick leaves the tool at -150, so 36.4 - 180 is the nearer set-down
+    res = pick_and_place(arm, det, zone, 0.0, SortSettings())
+    assert res.ok, res.note
+    yaws = [c[1]["yaw"] for c in arm.calls if c[0] == "set_position" and c[1].get("yaw") is not None]
+    assert abs(yaws[-1] - wrap_deg(zone[2] + 180.0)) < 1e-6
