@@ -984,3 +984,9 @@ CPU governor was on powersave.
 - Consequence for the loop: ViamArm.set_position now plans a straight line
   through the motion service by default and ViamMirrorArm uses it for
   approach, descend, lift, place and retreat; transits stay joint moves.
+- Pass 4 of the Viam mirror sort (mirror-v2.log) with approach, descend,
+  lift, place and retreat as straight lines through the motion service:
+  8 of 8, 13.2 s per cycle (10.3 to 14.8), 274 phones/hour, against 14.0 s
+  with joint-interpolated short moves; mirror fidelity unchanged (1.8 to
+  3.1 mm, 0.2 deg). The SDK mirror's 12.7 s is now 0.5 s away, the rest
+  being the 40 deg/s transit cap.

@@ -86,8 +86,10 @@ moves landing within 0.2 mm. The sorting loop runs through Viam with the Isaac m
 against 12.7 s through the SDK; transits capped at 40 deg/s because the module's servo streaming
 trusts the client's speed). A Python Viam camera module now serves Isaac's colour, depth and point clouds (viam/sim_camera,
 2 to 30 ms per fetch, table plane recovered within 1 mm). The Phase 3 detector runs as a Viam vision service on those frames (detections in 34 ms, 7 of 8
-phones, object point clouds in 51 ms). Next there: the motion service for straight-line moves and
-planning around the frame, and a classifier worth the name for the model identity.
+phones, object point clouds in 51 ms). The motion service plans straight lines within 0.4 mm and routes round declared obstacles; with it
+the Viam mirror sort runs 8 of 8 at 13.2 s. Left on the Viam side: a tool geometry for its planner,
+the frame and tables as declared obstacles, and the RealSense module for the real cameras. Elsewhere:
+a classifier worth the name for the model identity.
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's
