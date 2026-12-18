@@ -1,0 +1,59 @@
+RESULT crops: 2856 train {'cam1 back': 413, 'cam1 screen': 452, 'hand back': 188, 'hand screen': 203, 'station back': 800, 'station screen': 800}; 561 val {'cam1 back': 70, 'cam1 screen': 45, 'hand back': 28, 'hand screen': 18, 'station back': 200, 'station screen': 200}; classes ['apple', 'samsung', 'google', 'motorola', 'other', 'screen']
+RESULT precrop: 19 s
+RESULT eval only: weights /home/guy/code/isaac-tests/.claude/worktrees/agent-a45bafbefbda21425/runs/classify-v2/brand-resnet18.pt on cpu, val accuracy 0.996
+RESULT calibration: temperature 0.53, threshold 0.950 for < 2% wrong among confident answers (a confident brand on a screen crop counts as wrong), the strictest within 1% of the best back coverage; 280 calibration crops, 281 test crops
+RESULT sweep t=0.500: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.525: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.550: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.575: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.600: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.625: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.650: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.675: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.700: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.725: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.750: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.775: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.800: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.825: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.850: back coverage 100.0%, wrong among confident 0.6% of 158, screen crops confident 0.8%
+RESULT sweep t=0.875: back coverage 100.0%, wrong among confident 0.0% of 157, screen crops confident 0.0%
+RESULT sweep t=0.900: back coverage 100.0%, wrong among confident 0.0% of 157, screen crops confident 0.0%
+RESULT sweep t=0.925: back coverage 100.0%, wrong among confident 0.0% of 157, screen crops confident 0.0%
+RESULT sweep t=0.950: back coverage 100.0%, wrong among confident 0.0% of 157, screen crops confident 0.0%
+RESULT v2 all: 281 crops, raw accuracy 0.996, confident on 50%, confident accuracy 1.000 (0 wrong), screen crops read as a confident brand 0.0%
+RESULT v2 back: 141 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 screen: 140 crops, raw accuracy 0.993, confident on 0%, confident accuracy nan (0 wrong), screen crops read as a confident brand 0.0%
+RESULT v2 cam1: 51 crops, raw accuracy 0.980, confident on 57%, confident accuracy 1.000 (0 wrong)
+RESULT v2 cam1 back: 29 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 cam1 screen: 22 crops, raw accuracy 0.955, confident on 0%, confident accuracy nan (0 wrong), screen crops read as a confident brand 0.0%
+RESULT v2 hand: 22 crops, raw accuracy 1.000, confident on 68%, confident accuracy 1.000 (0 wrong)
+RESULT v2 hand back: 15 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 hand screen: 7 crops, raw accuracy 1.000, confident on 0%, confident accuracy nan (0 wrong), screen crops read as a confident brand 0.0%
+RESULT v2 station: 208 crops, raw accuracy 1.000, confident on 47%, confident accuracy 1.000 (0 wrong)
+RESULT v2 station back: 97 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 station screen: 111 crops, raw accuracy 1.000, confident on 0%, confident accuracy nan (0 wrong), screen crops read as a confident brand 0.0%
+RESULT v2 brand apple (back): 32 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 brand samsung (back): 22 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 brand google (back): 32 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 brand motorola (back): 30 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v2 brand other (back): 25 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT baseline classify-v1: classes ['apple', 'samsung', 'google', 'motorola', 'other'], temperature 1.00, threshold 0.826
+RESULT v1 all: 281 crops, raw accuracy 0.491, confident on 60%, confident accuracy 0.729 (46 wrong), screen crops read as a confident brand 32.1%
+RESULT v1 back: 141 crops, raw accuracy 0.979, confident on 89%, confident accuracy 0.992 (1 wrong)
+RESULT v1 screen: 140 crops, raw accuracy 0.000, confident on 32%, confident accuracy 0.000 (45 wrong), screen crops read as a confident brand 32.1%
+RESULT v1 cam1: 51 crops, raw accuracy 0.569, confident on 67%, confident accuracy 0.794 (7 wrong)
+RESULT v1 cam1 back: 29 crops, raw accuracy 1.000, confident on 93%, confident accuracy 1.000 (0 wrong)
+RESULT v1 cam1 screen: 22 crops, raw accuracy 0.000, confident on 32%, confident accuracy 0.000 (7 wrong), screen crops read as a confident brand 31.8%
+RESULT v1 hand: 22 crops, raw accuracy 0.682, confident on 73%, confident accuracy 0.812 (3 wrong)
+RESULT v1 hand back: 15 crops, raw accuracy 1.000, confident on 87%, confident accuracy 1.000 (0 wrong)
+RESULT v1 hand screen: 7 crops, raw accuracy 0.000, confident on 43%, confident accuracy 0.000 (3 wrong), screen crops read as a confident brand 42.9%
+RESULT v1 station: 208 crops, raw accuracy 0.452, confident on 58%, confident accuracy 0.700 (36 wrong)
+RESULT v1 station back: 97 crops, raw accuracy 0.969, confident on 88%, confident accuracy 0.988 (1 wrong)
+RESULT v1 station screen: 111 crops, raw accuracy 0.000, confident on 32%, confident accuracy 0.000 (35 wrong), screen crops read as a confident brand 31.5%
+RESULT v1 brand apple (back): 32 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v1 brand samsung (back): 22 crops, raw accuracy 1.000, confident on 91%, confident accuracy 1.000 (0 wrong)
+RESULT v1 brand google (back): 32 crops, raw accuracy 0.906, confident on 72%, confident accuracy 0.957 (1 wrong)
+RESULT v1 brand motorola (back): 30 crops, raw accuracy 1.000, confident on 100%, confident accuracy 1.000 (0 wrong)
+RESULT v1 brand other (back): 25 crops, raw accuracy 1.000, confident on 80%, confident accuracy 1.000 (0 wrong)
+RESULT done.
