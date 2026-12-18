@@ -40,3 +40,4 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
 - `results/area-2-data.md`: depth noise in the writer (RealSense-like D435 and D405 profiles), later the data-at-scale and sim-to-real work.
 - `results/area-5-viam.md`: the RealSense module built from source and load-tested, the sim camera as its drop-in with the depth framing verified against viam-server.
 - `results/area-8-tools.md`: MuJoCo second opinion on the pile physics and the suction cup against the Isaac figures; later the three-effector measurement.
+- `results/area-9-machine.md`: libxml2 fixed in user space for the asset converter (opt-in `scripts/isaac-env.sh`, proof `importer-v1.py`); the PCIe Gen2 link explained as the owner's deliberate cap with the full link chain measured; governor and Isaac 6.3 upgrade notes; `check.sh --env`.

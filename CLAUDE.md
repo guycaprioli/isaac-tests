@@ -8,9 +8,12 @@ This file is a handoff from a planning chat that could not reach this machine.
 - Minisforum MS-S1 Max (Ryzen AI Max+ 395, about 124 GB RAM), Ubuntu 26.04.1,
   kernel 7.0.0-38, NVIDIA driver 615.71.09.
 - RTX 5060 Ti 16 GB in a Minisforum DEG2 dock on USB4.
-- Measured: the card's PCIe link runs at Gen2 x4 (lspci LnkSta 5GT/s x4, both
-  marked downgraded; 1.41 GB/s host-to-GPU copy). The USB4 link reports 2 lanes
-  at 40 Gb/s each way. Why the PCIe link sits at Gen2 is not known yet.
+- Measured: the card's PCIe link runs at Gen2 x4 (5 GT/s x4; 1.5 GB/s
+  host-to-GPU copy). The USB4 link reports 2 lanes at 40 Gb/s each way. Gen2 is
+  deliberate: the owner's `nvidia-egpu-cap-and-load` service caps the dock
+  bridge 94:00.0 at Gen2 before the driver loads (`/etc/default/egpu-cap`,
+  TARGET_GEN=2) because Gen3 and Gen4 crashed the card; see
+  ~/egpu-rebuild/README.md section 4 and results/area-9-machine.md step 2.
 - Kernel command line includes: pcie_port_pm=off pcie_aspm.policy=performance
   amd_iommu=off pcie_ports=native pci=realloc thunderbolt.clx=0
 - The dock needed a stability fix earlier. Notes are in
@@ -33,11 +36,21 @@ This file is a handoff from a planning chat that could not reach this machine.
 
 ## Known issues
 - Ubuntu 26.04 is not on Isaac Sim's supported list. It runs anyway.
-- `libxml2.so.2` is missing on 26.04, so the asset converter and importer
-  extensions fail to load (URDF, CAD and mesh import). Built-in USD assets work.
-  Not fixed yet.
+- `libxml2.so.2` is missing on 26.04 (the system ships `libxml2.so.16`), so
+  `omni.kit.asset_converter` (OBJ/FBX/glTF to USD, used by File > Import) and
+  `omni.kit.tool.asset_importer` fail to load at every start. Built-in USD
+  assets work, and the URDF importer works regardless (it has its own mesh
+  path; `importer-v1.py` shows a URDF with an OBJ mesh importing with and
+  without the fix). User-space fix, opt-in: `scripts/libxml2-compat-setup.sh`
+  once (copies libxml2 2.9.14 and ICU 74 out of the mesa-2404 snap into
+  `~/opt/libxml2-compat/lib`, no sudo), then
+  `source scripts/isaac-env.sh` after activating the venv before an Isaac run.
+  With it, both extensions load with no error and the converter turns an OBJ
+  cube into USD (`importer-v1.py`, results/area-9-machine.md).
 - The ROS 2 bridge does not start on 26.04. Not needed here.
-- The CPU governor was on powersave during the tests below.
+- The CPU governor is powersave (amd-pstate-epp, EPP balance_performance). Cores
+  still reach 5.15 GHz under load; see results/area-9-machine.md step 3 before
+  asking for a change.
 
 ## Results so far
 - lite6_smoke.py: 62.4 fps with a window (probably capped by the display).
