@@ -128,6 +128,14 @@ Steps:
    detour on against off, at the same 2 percent wrong-among-confident
    rule, and the extra seconds per sorted phone.
 
+   Status 2026-12-18, classify-v2 (results/area-1-brands.md): the brand
+   classifier has a sixth class "screen", trained on overhead, hand and
+   station crops; on held-out sim crops backs are 100 percent confident at
+   1.000 on every view and brand and 0 of 140 screen crops get a confident
+   brand (v1: 45 of 140); `fuse` maps screen to unknown; sort-brand-v2 with
+   it: 0 unknown, 0 wrong, 3 detours (the face-up phones only), 12.2 s cycle.
+   Step 5 (real photos) still waits for the cameras.
+
 Needs from the owner: the first real phones to photograph (a few per brand,
 including odd and old ones) when the cameras are up; a view on how large
 the unknown bin may be before it is a problem. Risks: brand cues are small
@@ -187,6 +195,11 @@ Steps:
    interior, both faces, so the brand classifier has training crops for
    that view before the box is built; later real under-view photos come
    from the presorted lots the same way as the other views.
+
+   Status 2026-12-18 (results/area-2-data.md step 5): done in the sim.
+   `dataset-v1.py STATION_VIEWS=1` holds each catalogue phone under a
+   stand-in tool at the station hover and captures the up-looking camera;
+   3 x 1000 views in 10 min each, 2000 clean ones train classify-v2.
 
 Needs from the owner: the table finish and the D435 resolution and frame
 rate (open decisions 4 and 5 in PLAN.md) so the writer renders the right

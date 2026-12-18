@@ -8,6 +8,14 @@ probability vectors of several views of the same phone (overhead, wrist, the und
 station) as a product of experts, renormalised, and applies the same threshold: a fused
 confidence below it means "unknown".
 
+classify-v2.py adds a sixth class, "screen": a crop that shows the screen face, whichever
+the brand. The class is not a brand: a view's "screen" mass says "this face carries no
+brand", so fuse() spreads it evenly over the brands before the product of experts (the
+view then pulls toward uniform instead of toward a wrong brand) and the fused vector
+carries 0 at the screen entry; a lone screen view fuses to about uniform and is "unknown".
+`BrandClassifier.from_dir(path)` loads either version from its folder; the class list comes
+from the calibration file, so the network's head is sized from it.
+
 Torch imports in the Isaac venv (torch 2.11 cu130 is installed there), so the classifier
 runs in the simulator's process; the weights are loaded lazily on the first crop. A
 process without torch can still use fuse() and the thresholding, which are numpy only.
@@ -24,6 +32,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_WEIGHTS = os.path.join(HERE, "runs", "classify-v1", "brand-resnet18.pt")
 DEFAULT_CALIBRATION = os.path.join(HERE, "runs", "classify-v1", "brand-calibration.json")
 BRANDS = ["apple", "samsung", "google", "motorola", "other"]
+SCREEN = "screen"                       # classify-v2's sixth class: the screen face, any brand
+UNINFORMATIVE = (SCREEN,)               # classes that name no brand; fuse() spreads their mass
 # Exponent per view in the product of experts. The overhead and wrist cameras see the same
 # face of the phone, so their readings are not independent witnesses: together they carry
 # one vote (0.5 each); the station sees the other face and carries a full vote. A view not
@@ -75,23 +85,52 @@ def touches_border(bbox: Sequence[float], width: int, height: int, margin: int =
     return x <= margin - 1 or y <= margin - 1 or x + w >= width - margin or y + h >= height - margin
 
 
+def brand_indices(brands: Sequence[str]) -> List[int]:
+    """Positions of the brand classes (everything that is not in UNINFORMATIVE)."""
+    return [i for i, b in enumerate(brands) if b not in UNINFORMATIVE]
+
+
+def brand_mass(p: Sequence[float], brands: Sequence[str] = BRANDS) -> np.ndarray:
+    """A view's probability vector with the uninformative classes' mass ("screen") spread
+    evenly over the brands and 0 left at their entries: the brand evidence of the view.
+    Same length as `brands`; sums to 1 when p does. A five-class vector passes unchanged."""
+    p = np.asarray(p, dtype=float).copy()
+    if len(p) != len(brands):
+        return p
+    idx = brand_indices(brands)
+    if len(idx) == len(brands):
+        return p
+    other = [i for i in range(len(brands)) if i not in idx]
+    spread = float(p[other].sum()) / max(1, len(idx))
+    p[idx] += spread
+    p[other] = 0.0
+    return p
+
+
 def fuse(views: Sequence[Sequence[float]], threshold: float, brands: Sequence[str] = BRANDS,
          weights: Optional[Sequence[float]] = None) -> Tuple[Optional[str], float, np.ndarray]:
     """Product of experts over calibrated probability vectors, renormalised, then the
     threshold. Returns (brand or None, fused confidence, fused probabilities); with no
     views the brand is None and the confidence 0. `weights` are exponents per view (1 =
-    a full vote, 0.5 = half a vote) for views that are not independent witnesses."""
+    a full vote, 0.5 = half a vote) for views that are not independent witnesses. A
+    "screen" entry (classify-v2) is spread over the brands per view first (brand_mass), so
+    a screen view is uninformative rather than a vote for a wrong brand, and the fused
+    vector carries 0 there: the answer is always a brand or None."""
     views = [np.asarray(v, dtype=float) for v in views if v is not None and len(v)]
+    idx = brand_indices(brands)
+    uniform = np.zeros(len(brands)); uniform[idx] = 1.0 / len(idx)
     if not views:
-        return None, 0.0, np.full(len(brands), 1.0 / len(brands))
+        return None, 0.0, uniform
     weights = [1.0] * len(views) if weights is None else list(weights)
-    log_p = np.zeros(len(views[0]))
+    log_p = np.zeros(len(brands))
     for p, w in zip(views, weights):
+        p = brand_mass(p, brands)
         p = np.clip(p, 1e-6, 1.0)
         p = p / p.sum()
         log_p += w * np.log(p)
-    log_p -= log_p.max()
+    log_p -= log_p[idx].max()
     fused = np.exp(log_p)
+    fused[[i for i in range(len(brands)) if i not in idx]] = 0.0
     fused /= fused.sum()
     k = int(np.argmax(fused))
     conf = float(fused[k])
@@ -107,7 +146,8 @@ class BrandClassifier:
     def __init__(self, weights: str = DEFAULT_WEIGHTS, calibration: str = DEFAULT_CALIBRATION, device: Optional[str] = None):
         self.weights_path = weights
         self.cal = load_calibration(calibration)
-        self.brands: List[str] = list(self.cal["brands"])
+        self.brands: List[str] = list(self.cal["brands"])       # the network's classes, "screen" included in v2
+        self.brand_names: List[str] = [self.brands[i] for i in brand_indices(self.brands)]
         self.temperature = float(self.cal["temperature"])
         self.threshold = float(self.cal["threshold"])
         self.crop_px = int(self.cal["crop"])
@@ -115,6 +155,18 @@ class BrandClassifier:
         self.view_weights = dict(VIEW_WEIGHTS)
         self._net = None
         self.calls = 0
+
+    @classmethod
+    def from_dir(cls, run_dir: str, device: Optional[str] = None) -> "BrandClassifier":
+        """A classifier from a run folder (runs/classify-v1, runs/classify-v2): the
+        brand-resnet18.pt and brand-calibration.json inside it."""
+        if not os.path.isabs(run_dir):
+            run_dir = os.path.join(HERE, run_dir)
+        return cls(os.path.join(run_dir, "brand-resnet18.pt"), os.path.join(run_dir, "brand-calibration.json"), device)
+
+    @property
+    def run_dir(self) -> str:
+        return os.path.dirname(os.path.abspath(self.weights_path))
 
     # ----- the network, loaded on first use --------------------------------
     def _load(self):
@@ -148,16 +200,23 @@ class BrandClassifier:
         return probs
 
     def classify(self, crop: np.ndarray) -> Tuple[Optional[str], float, np.ndarray]:
+        """(brand or None, brand confidence, raw calibrated probabilities over self.brands).
+        The raw vector keeps the screen mass for the log; the decision is brand-only."""
         p = self.probabilities([crop])[0]
-        k = int(np.argmax(p))
-        conf = float(p[k])
-        return (self.brands[k] if conf >= self.threshold else None), conf, p
+        brand, conf = self.decide(p)
+        return brand, conf, p
 
     def decide(self, probs: Sequence[float]) -> Tuple[Optional[str], float]:
-        """Brand and confidence from a probability vector under this classifier's threshold."""
-        p = np.asarray(probs, dtype=float)
+        """Brand and confidence from a probability vector under this classifier's threshold:
+        the screen mass spread over the brands first, so a screen reading is unknown."""
+        p = brand_mass(probs, self.brands)
         k = int(np.argmax(p))
         return (self.brands[k] if p[k] >= self.threshold else None), float(p[k])
+
+    def screen_probability(self, probs: Sequence[float]) -> float:
+        """The view's "screen" mass (0 for a five-class classifier)."""
+        p = np.asarray(probs, dtype=float)
+        return float(p[self.brands.index(SCREEN)]) if SCREEN in self.brands and len(p) == len(self.brands) else 0.0
 
     def fuse(self, views: Sequence[Sequence[float]], weights: Optional[Sequence[float]] = None,
              view_names: Optional[Sequence[str]] = None):

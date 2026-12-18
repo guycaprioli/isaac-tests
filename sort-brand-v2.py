@@ -14,6 +14,8 @@ each split by face up and face down in the pile.
 PHONE_SET=catalogue N_PHONES=10 MAX_PICKS=30 SEED=5 STATION=1 HEADLESS=1 LIGHT=4000
 THRESHOLD=<calibration json> STATION_RULE=fused|any_view (when the detour fires, see
 cell.sorting.wants_station). View weights in the fusion: cell.brand.VIEW_WEIGHTS.
+CLASSIFIER=runs/classify-v1 picks the classifier folder (runs/classify-v2 has the "screen"
+class, which fuse() maps to unknown); logs and images of a non-default folder carry its name.
 """
 import os
 from isaacsim import SimulationApp
@@ -45,7 +47,8 @@ from cell.perception_vision import SegmentationPerception, StationView, WristBra
 from cell.sorting import SortSettings, brand_zone_of, sort_pile, summarize
 
 OUT = os.path.dirname(os.path.abspath(__file__))
-TAG = "brand-v2" + ("" if STATION else "-nostation")
+CLASSIFIER = os.environ.get("CLASSIFIER", "runs/classify-v1")
+TAG = "brand-v2" + ("" if STATION else "-nostation") + ("" if os.path.basename(CLASSIFIER.rstrip("/")) == "classify-v1" else "-" + os.path.basename(CLASSIFIER.rstrip("/")))
 
 
 def phone_set(name):
@@ -56,7 +59,7 @@ def phone_set(name):
 
 
 MODELS, SET_NAME = phone_set(PHONE_SET)
-clf = BrandClassifier()
+clf = BrandClassifier.from_dir(CLASSIFIER)
 THRESHOLD = float(os.environ.get("THRESHOLD", clf.threshold))
 clf.threshold = THRESHOLD
 
@@ -117,7 +120,7 @@ for d in truth_by_path.values():
 n_up = sum(1 for d in truth_by_path.values() if d.face_up)
 first = perception.find_phones()
 print(f"RESULT start: {N_PHONES} phones ({SET_NAME}, {len(MODELS)} models) at {G.PILE_CENTRE}, by brand {piled}, {n_up} face up; "
-      f"zones {list(zones)}; station {'on, rule ' + STATION_RULE if STATION else 'off'}; threshold {THRESHOLD:.3f}, temperature {clf.temperature:.2f}, "
+      f"zones {list(zones)}; station {'on, rule ' + STATION_RULE if STATION else 'off'}; classifier {CLASSIFIER} classes {clf.brands}; threshold {THRESHOLD:.3f}, temperature {clf.temperature:.2f}, "
       f"view weights {clf.view_weights}; "
       f"cameras {list(rig.rps)} rendered on demand", flush=True)
 for d in sorted(first, key=lambda d: d.path):
