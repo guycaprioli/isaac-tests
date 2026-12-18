@@ -1,0 +1,156 @@
+"""The detector-based perception wired for the Isaac sorting loop (PLAN-v2 area 3 step 3).
+
+Everything sort-v5.py and sort-bench-v1.py (PERCEPTION=detector) put round
+cell.perception_detector.DetectorPerception, in one place:
+
+- the detector worker (cell.detector_worker in the gputest venv, over pipes),
+- the overhead frames with optional D435 noise (RigFrames), the detections kept to the
+  pickup area, the brand classifier on the box crops,
+- the wrist camera at the hover (WristDepthRefiner with optional D405 noise, the covered
+  check; WristBrandRefiner for the brand), as one `refine` hook that takes one capture for
+  both,
+- `identify`: the simulator reports which prim the cup holds; the detections carry no stage
+  path, so the held prim's true position picks the detection within 50 mm (the real arm will
+  only know that the cup holds something, which is the `intended` fallback),
+- `live`: the hang of the held phone under the cup, measured by the wrist camera
+  (WristDepthRefiner.held_phone), not read from the simulator,
+- the settings the loop needs for detections numbered per frame (match_mm).
+
+With noise the overhead is trusted for the centre and a height rank only (noisy_policy
+"locate", box-interior mask); the wrist decides height, tilt and covered
+(results/area-3-perception.md).
+"""
+from __future__ import annotations
+
+import math
+import os
+from typing import Callable, Dict, Optional
+
+from cell import geometry as G
+from cell.perception_detector import DetectorPerception, RigFrames, SubprocessBoxes
+from cell.perception_vision import WristBrandRefiner, WristDepthRefiner
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_DETECTOR = "runs/phone-detector-v2/weights/best.pt"
+
+
+class DetectorLoop:
+    def __init__(self, stage, rig, step, arm, truth, classifier=None, weights: str = DEFAULT_DETECTOR, conf: float = 0.25,
+                 device: str = "cpu", noise: bool = False, seed: int = 0, noisy_mask: str = "box",
+                 pile_centre=G.PILE_CENTRE, pile_radius: float = G.PILE_SIZE, log: Callable = print,
+                 moved_mm: float = 15.0):
+        self.arm, self.truth, self.classifier, self.log = arm, truth, classifier, log
+        self.noise, self.moved_mm = noise, moved_mm
+        self.boxes = SubprocessBoxes(weights if os.path.isabs(weights) else os.path.join(HERE, weights), conf=conf, imgsz=1280, device=device).start()
+        self.frames = RigFrames(stage, rig, step, depth_noise="D435" if noise else "none", seed=seed)
+        cx, cy = pile_centre
+        self.in_pile = lambda det: math.hypot(det.x - cx, det.y - cy) < pile_radius and det.z_top < 0.10
+        self.perception = DetectorPerception(self.boxes, frames=self.frames, keep=self.in_pile, brand_classifier=classifier,
+                                             noisy_mask=noisy_mask, noisy_policy="locate")
+        self.depth_refiner = WristDepthRefiner(stage, rig, step, depth_noise="D405" if noise else "none", seed=seed + 1)
+        self.brand_refiner = WristBrandRefiner(stage, rig, step, classifier) if classifier is not None else None
+        self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "identify_far": 0, "hang_unseen": 0}
+        self.before_refine: Optional[Callable] = None     # test hook, called with the detection before the wrist looks
+
+    # --- hooks for cell.sorting.sort_pile ---------------------------------------------------
+    def refine(self, det):
+        """One wrist capture for both refiners: depth for the pick (height, tilt, yaw, centre,
+        covered), RGB for the brand."""
+        if self.before_refine is not None:
+            self.before_refine(det)
+        data = self.depth_refiner.capture()
+        self.events["wrist_looks"] += 1
+        det = self.depth_refiner.refine(det, data=data)
+        if det.wrist_seen is False:
+            self.events["not_seen"] += 1
+            self.log(f"RESULT   wrist: nothing at the hover ({self.depth_refiner.last_reason})")
+            return det
+        if det.wrist_shift_mm > self.moved_mm:
+            self.events["moved"] += 1
+        if det.covered:
+            self.events["wrist_covered"] += 1
+            above, inside = self.depth_refiner.last_cover
+            self.log(f"RESULT   wrist: covered, {above} of {inside} footprint points above the face")
+        if self.brand_refiner is not None:
+            before = det.brand_confidence
+            det = self.brand_refiner.refine_brand_from_wrist(det, data=data)
+            self.log(f"RESULT   wrist brand: {'+'.join(det.brand_views or [])} -> {det.brand} "
+                     f"{'?' if det.brand_confidence is None else f'{det.brand_confidence:.2f}'} (overhead alone {'?' if before is None else f'{before:.2f}'}; "
+                     f"shift {det.wrist_shift_mm:.0f} mm)")
+        return det
+
+    def identify(self, held, current, intended):
+        if held is None or not str(held).startswith("/World/phones/"):
+            return None
+        t = next((d for d in self.truth.find_phones() if d.path == held), None)
+        if t is None:
+            return None
+        best, bd = None, 1e9
+        for d in current.values():
+            dd = math.hypot(d.x - t.x, d.y - t.y)
+            if dd < bd:
+                best, bd = d, dd
+        if best is not None and bd < 0.05:
+            return best
+        self.events["identify_far"] += 1
+        return intended
+
+    def live(self, path):
+        code, tcp = self.arm.get_position()
+        d = self.depth_refiner.held_phone(tcp) if code == 0 else None
+        if d is None:
+            self.events["hang_unseen"] += 1
+        return d
+
+    def settings_kwargs(self) -> dict:
+        return {"match_mm": 25.0, "moved_mm": self.moved_mm}
+
+    def hooks(self) -> dict:
+        return {"refine": self.refine, "identify": self.identify, "live": self.live}
+
+    def describe(self) -> str:
+        return (f"detector {os.path.relpath(self.boxes.weights, HERE)} conf {self.boxes.conf} on {self.boxes.worker_device}; "
+                f"depth noise {'D435 overhead, D405 wrist (overhead mask ' + self.perception.noisy_mask + ', policy locate)' if self.noise else 'none'}")
+
+    def stats(self) -> str:
+        p, b = self.perception, self.boxes
+        return (f"{p.frames_seen} overhead frames, {b.calls} detector calls at {b.ms_total / max(1, b.calls):.0f} ms, "
+                f"{p.noisy_boxes} boxes on noisy depth, {p.dropped} detections dropped outside the pile; "
+                f"wrist captures {self.depth_refiner.captures}; events {self.events}")
+
+    def nearest_truth(self, x, y):
+        best, bd = None, 1e9
+        for t in self.truth.find_phones():
+            dd = math.hypot(t.x - x, t.y - y)
+            if dd < bd:
+                best, bd = t, dd
+        return best, bd
+
+    def first_frame_report(self, dets, n_phones: int):
+        """Lines about the first overhead frame against truth (the detector perception before
+        anything moves). Returns (lines, summary line or None)."""
+        import numpy as np
+        lines, errs, n_match = [], [], 0
+        for d in sorted(dets, key=lambda d: -d.z_top):
+            t, dist = self.nearest_truth(d.x, d.y)
+            hit = t is not None and dist < 0.05
+            tag = (f"{t.model} truth {t.brand} {'face up' if t.face_up else 'face down'}{' covered' if t.covered else ''}"
+                   if hit else "no phone within 50 mm")
+            if hit:
+                n_match += 1
+                errs.append((1000 * dist, abs(d.z_top - t.z_top) * 1000, abs((d.yaw_deg - t.yaw_deg + 90) % 180 - 90)))
+            lines.append(f"RESULT   overhead: {d.path} at ({d.x:.3f}, {d.y:.3f}) top {d.z_top * 1000:.1f} mm yaw {d.yaw_deg:.0f} tilt {d.tilt_deg:.1f}"
+                         f"{' covered' if d.covered else ''} conf {d.confidence:.2f}: {tag}; brand {d.brand} "
+                         f"{d.brand_confidence if d.brand_confidence is None else round(d.brand_confidence, 2)}")
+        noisy = sum(1 for r in self.perception.last if r.get("noisy"))
+        summary = None
+        if errs:
+            e = np.array(errs)
+            summary = (f"RESULT first frame: {len(dets)} detections for {n_phones} phones, {n_match} within 50 mm of a phone; "
+                       f"centre {e[:, 0].mean():.1f} mm mean (max {e[:, 0].max():.1f}), top height {e[:, 1].mean():.1f} mm, "
+                       f"yaw {e[:, 2].mean():.1f} deg; {noisy} of {len(self.perception.last)} boxes on noisy depth; "
+                       f"detector {self.boxes.last_ms:.0f} ms")
+        return lines, summary
+
+    def close(self):
+        self.boxes.close()

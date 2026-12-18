@@ -295,3 +295,194 @@ def test_wrist_view_reroutes_the_pick_before_the_descend():
     assert res.ok and res.zone == "samsung" and res.brand == "samsung" and not res.station_used
     code, pos = arm.get_position()
     assert abs(pos[0] - zones["samsung"][0] * 1000) < 1e-3 and abs(pos[1] - zones["samsung"][1] * 1000) < 1e-3
+
+
+# --- the wrist's say at the hover (PLAN-v2 area 3 step 3) -------------------------------
+import copy  # noqa: E402
+from cell.sorting import PhoneLedger  # noqa: E402
+
+
+def _moves(arm):
+    """The keyword arguments of every set_position call."""
+    return [(c if isinstance(c, dict) else c[1]) for c in arm.calls if (c.get("name") if isinstance(c, dict) else c[0]) == "set_position"]
+
+
+def _vacuum_on_calls(arm):
+    return [c for c in arm.calls if (c.get("name") if isinstance(c, dict) else c[0]) == "set_vacuum_gripper"
+            and (c.get("on") if isinstance(c, dict) else c[1].get("on"))]
+
+
+def test_nothing_at_the_hover_reimages_once_then_skips():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.5, 0.0, 0.008, 0.004, 0.0, None)
+    looks = []
+
+    def refine(d):
+        looks.append(1)
+        d.wrist_seen = False
+        return d
+
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, SortSettings(), refine=refine)
+    assert res.skipped and not res.ok and "no detection at the hover" in res.note
+    assert len(looks) == 2                              # one look, one re-image
+    assert not _vacuum_on_calls(arm)                    # no descend, no grip
+
+
+def test_nothing_at_the_hover_then_seen_on_the_second_look_picks():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.5, 0.0, 0.008, 0.004, 0.0, None)
+    looks = []
+
+    def refine(d):
+        looks.append(1)
+        d.wrist_seen = len(looks) > 1
+        return d
+
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, SortSettings(), refine=refine)
+    assert res.ok and not res.skipped and len(looks) == 2
+
+
+def test_moved_phone_is_trusted_to_the_wrist_and_rehovered():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.500, 0.000, 0.008, 0.004, 0.0, None)
+    looks = []
+
+    def refine(d):
+        looks.append(1)
+        if len(looks) == 1:                               # the wrist finds the phone 30 mm away
+            d.wrist_shift_mm = 30.0
+            d.x, d.y = 0.530, 0.000
+        else:
+            d.wrist_shift_mm = 1.0
+        d.wrist_seen = True
+        return d
+
+    s = SortSettings()
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, s, refine=refine)
+    assert res.ok and len(looks) == 2                     # a second look after the re-hover
+    hovers = [m for m in _moves(arm) if abs(m["z"] - s.hover_mm) < 1e-6 and abs(m["x"] - 530.0) < 1e-6]
+    assert hovers, "no re-hover over the wrist's centre"
+    descends = [m for m in _moves(arm) if abs(m["z"] - (8.0 + s.approach_mm)) < 1e-6]
+    assert descends and abs(descends[0]["x"] - 530.0) < 1e-6       # the descend goes to the wrist's centre
+
+
+def test_small_wrist_shift_does_not_rehover():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.500, 0.000, 0.008, 0.004, 0.0, None)
+    looks = []
+
+    def refine(d):
+        looks.append(1)
+        d.wrist_seen, d.wrist_shift_mm = True, 8.0
+        return d
+
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, SortSettings(), refine=refine)
+    assert res.ok and len(looks) == 1
+
+
+def test_wrist_covered_skips_without_a_descend():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.5, 0.0, 0.008, 0.004, 0.0, None)
+
+    def refine(d):
+        d.wrist_seen, d.covered = True, True
+        return d
+
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, SortSettings(), refine=refine)
+    assert res.skipped and "covered" in res.note and not _vacuum_on_calls(arm)
+
+
+def test_old_style_refine_without_wrist_flags_still_picks():
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, SortSettings(), refine=lambda d: d)
+    assert res.ok and not res.skipped
+
+
+def test_sort_pile_holds_a_wrist_covered_phone_until_the_pile_changes():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    # p0 lies higher so it is tried first; ScriptedPerception marks phones placed in list order,
+    # so p1 (released first) comes first in the list.
+    p1 = Detection("/World/phones/p1", "alpha", 0.60, 0.00, 0.008, 0.004, 0.0, True)
+    p0 = Detection("/World/phones/p0", "golf", 0.50, 0.00, 0.016, 0.012, 0.0, True)
+    per = ScriptedPerception([p1, p0], zones, arm)
+    tries = []
+
+    def refine(d):
+        d = copy.copy(d)                                  # a live perception hands out fresh records each frame
+        tries.append(d.path)
+        d.wrist_seen = True
+        d.covered = d.path == "/World/phones/p0" and tries.count("/World/phones/p0") == 1   # covered on the first look only
+        return d
+
+    results = sort_pile(arm, per, zones, SortSettings(), log=lambda m: None, refine=refine)
+    assert [(r.path, r.skipped, r.ok) for r in results] == [("/World/phones/p0", True, False), ("/World/phones/p1", False, True),
+                                                            ("/World/phones/p0", False, True)]
+    assert "2 of 2 picks succeeded" in summarize(results) and "1 skipped" in summarize(results)
+
+
+def test_sort_pile_drops_a_phone_never_seen_at_the_hover_after_max_misses():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    p1 = Detection("/World/phones/p1", "alpha", 0.60, 0.00, 0.008, 0.004, 0.0, True)
+    p0 = Detection("/World/phones/p0", "golf", 0.50, 0.00, 0.016, 0.012, 0.0, True)
+    per = ScriptedPerception([p1, p0], zones, arm)
+
+    def refine(d):
+        d.wrist_seen = d.path != "/World/phones/p0"
+        return d
+
+    results = sort_pile(arm, per, zones, SortSettings(max_misses=2), log=lambda m: None, refine=refine)
+    skips = [r for r in results if r.skipped]
+    assert len(skips) == 2 and all(r.path == "/World/phones/p0" for r in skips)
+    assert [r.path for r in results if r.ok] == ["/World/phones/p1"]
+    assert "1 of 1 picks succeeded" in summarize(results)
+
+
+def test_phone_ledger_by_position_follows_detections_numbered_per_frame():
+    led = PhoneLedger(match_mm=25.0)
+    a = Detection("cam1:box3", None, 0.500, 0.100, 0.008, 0.004, 0.0, None)
+    led.miss(a)
+    same_phone_next_frame = Detection("cam1:box1", None, 0.504, 0.097, 0.009, 0.005, 0.0, None)
+    other_phone_on_top = Detection("cam1:box2", None, 0.505, 0.100, 0.016, 0.012, 0.0, None)
+    far = Detection("cam1:box0", None, 0.560, 0.100, 0.008, 0.004, 0.0, None)
+    assert led.misses(same_phone_next_frame) == 1
+    assert led.misses(other_phone_on_top) == 0           # 8 mm higher: a different phone
+    assert led.misses(far) == 0
+    led.hold(same_phone_next_frame, n_ok=3)
+    assert led.held(a, 3) and not led.held(a, 4)
+
+
+def test_phone_ledger_by_path_is_the_default():
+    led = PhoneLedger()
+    a = Detection("/World/phones/p0", None, 0.5, 0.1, 0.008, 0.004, 0.0, None)
+    b = Detection("/World/phones/p1", None, 0.5, 0.1, 0.008, 0.004, 0.0, None)   # same place, other path
+    led.miss(a)
+    assert led.misses(a) == 1 and led.misses(b) == 0
+
+
+def test_identify_hook_maps_the_held_prim_to_a_detection():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    # The arm reports holding a stage path; the detection is numbered per frame.
+    arm.gripped_object = lambda: "/World/phones/p0"
+    det = Detection("cam1:box0", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    calls = []
+
+    def identify(held, current, intended):
+        calls.append(held)
+        return intended if held == "/World/phones/p0" else None
+
+    class One(Perception):
+        def find_phones(self):                              # the phone is gone from the view once released
+            released = any((c.get("name") if isinstance(c, dict) else c[0]) == "set_vacuum_gripper"
+                           and not (c.get("on") if isinstance(c, dict) else c[1].get("on")) for c in arm.calls)
+            return [] if released else [det]
+
+        def classify(self, d):
+            return d.model
+
+    results = sort_pile(arm, One(), zones, SortSettings(max_picks=1), log=lambda m: None, identify=identify)
+    assert calls == ["/World/phones/p0"] * len(calls) and calls
+    assert results[0].ok and results[0].path == "cam1:box0"

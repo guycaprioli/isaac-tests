@@ -44,6 +44,8 @@ class Detection:
     brand_confidence: Optional[float] = None   # the brand classifier's calibrated probability; None = not scored
     brand_probs: Optional[list] = None      # one calibrated probability vector per view seen so far (cell.brand.fuse input)
     brand_views: Optional[list] = None      # the camera names those vectors came from, in order
+    wrist_seen: Optional[bool] = None       # the wrist camera found the face at the hover (None: not looked)
+    wrist_shift_mm: float = 0.0             # how far the wrist's centre sat from the overhead's (the phone moved?)
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""

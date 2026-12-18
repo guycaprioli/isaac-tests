@@ -24,6 +24,7 @@ class PickResult:
     brand: str = ""                    # the brand the phone was routed by, "" when sorting by model
     brand_confidence: Optional[float] = None
     brand_views: str = ""              # e.g. "cam1+wrist+station"
+    skipped: bool = False              # the pick was given up at the hover (nothing seen, or covered): no descend, no grip
 
 
 @dataclass
@@ -50,6 +51,18 @@ class SortSettings:
     station_pause_s: float = 0.3       # let the held phone stop swinging before the frame
     station_hover: Optional[tuple] = None   # (x, y, z) m; None = cell.geometry.station_hover()
     station_rule: str = "fused"             # see wants_station; "any_view" fires more often
+    # The wrist's say at the hover (PLAN-v2 area 3 step 3). A refine hook that sets
+    # Detection.wrist_seen False means nothing was found where the overhead said: re-image
+    # `reimage` times, then skip the phone. A wrist centre more than `moved_mm` from the
+    # overhead's means the phone moved since the overhead image: trust the wrist, re-hover
+    # over its centre and look again before the descend. A wrist verdict of covered skips the
+    # phone until the pile has changed (sort_pile holds it until the next successful pick).
+    reimage: int = 1
+    moved_mm: float = 15.0
+    # How phones are told apart between frames: by path (0, the default: stage paths or mask
+    # ids are stable), or by position within this many millimetres when the perception numbers
+    # its detections per frame (detector boxes).
+    match_mm: float = 0.0
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -118,10 +131,52 @@ def wants_station(det, threshold: float, rule: str = "fused") -> bool:
     return rule == "any_view" and any(max(p) < threshold for p in probs)
 
 
-def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False):
+def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False, skipped=False):
     conf = getattr(det, "brand_confidence", None)
     return PickResult(det.path, det.model or "?", ok, t, note, codes, zone_name, detour_s, station_used,
-                      getattr(det, "brand", None) or "", conf, "+".join(getattr(det, "brand_views", None) or []))
+                      getattr(det, "brand", None) or "", conf, "+".join(getattr(det, "brand_views", None) or []), skipped)
+
+
+class PhoneLedger:
+    """Misses and holds per phone across frames. Phones are told apart by path, or, when the
+    perception numbers its detections per frame (detector boxes), by position: the same phone
+    is the one within match_mm in x and y and 6 mm in top height (a phone lying on another
+    has its centre near the lower one's, 8 mm higher). A row follows the phone's latest
+    position. `hold(det, n_ok)` parks a phone until the pile has changed, i.e. the count of
+    successful picks has moved on from n_ok."""
+
+    def __init__(self, match_mm: float = 0.0):
+        self.match_m = match_mm / 1000.0
+        self.rows: List[dict] = []
+
+    def _row(self, det, create=False):
+        for r in self.rows:
+            if self.match_m <= 0:
+                same = r["path"] == det.path
+            else:
+                same = math.hypot(r["x"] - det.x, r["y"] - det.y) <= self.match_m and abs(r["z"] - det.z_top) <= 0.006
+            if same:
+                r["x"], r["y"], r["z"] = det.x, det.y, det.z_top
+                return r
+        if not create:
+            return None
+        r = {"path": det.path, "x": det.x, "y": det.y, "z": det.z_top, "misses": 0, "held_at": None}
+        self.rows.append(r)
+        return r
+
+    def misses(self, det) -> int:
+        r = self._row(det)
+        return r["misses"] if r else 0
+
+    def miss(self, det, n: int = 1) -> None:
+        self._row(det, create=True)["misses"] += n
+
+    def hold(self, det, n_ok: int) -> None:
+        self._row(det, create=True)["held_at"] = n_ok
+
+    def held(self, det, n_ok: int) -> bool:
+        r = self._row(det)
+        return r is not None and r["held_at"] is not None and r["held_at"] == n_ok
 
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
@@ -194,6 +249,28 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
     if refine is not None:                        # the wrist camera looks before the descend
         refined = refine(det)
+        # Nothing where the overhead said: re-image, then skip the phone (sort_pile counts a miss).
+        looks = 1
+        while refined is not None and refined.wrist_seen is False and looks <= s.reimage:
+            looks += 1
+            if log is not None:
+                log("RESULT   wrist: no phone at the hover, re-imaging")
+            refined = refine(det)
+        if refined is not None and refined.wrist_seen is False:
+            return _result(det, False, now_s(arm) - t0, f"no detection at the hover ({looks} looks)", codes, zone_name, skipped=True)
+        # The phone moved since the overhead image: trust the wrist, hover over its centre, look again.
+        if refined is not None and refined.wrist_seen and refined.wrist_shift_mm > s.moved_mm:
+            shift = refined.wrist_shift_mm
+            if log is not None:
+                log(f"RESULT   wrist: phone moved {shift:.0f} mm since the overhead image; trusting the wrist, re-hovering")
+            codes.append(mv(refined.x * 1000, refined.y * 1000, s.hover_mm, pick_yaw, True))
+            again = refine(refined)
+            if again is not None and again.wrist_seen is not False:
+                refined = again
+            refined.wrist_shift_mm = shift
+        # The wrist sees something lying on the phone: not this one yet.
+        if refined is not None and refined.wrist_seen and refined.covered:
+            return _result(refined, False, now_s(arm) - t0, "covered (wrist view at the hover)", codes, zone_name, skipped=True)
         if refined is not None:
             yaw_shift = pick_yaw - refined.yaw_deg
             det = refined
@@ -321,19 +398,25 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
               log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008,
-              refine=None, zone_of=None, station_view=None) -> List[PickResult]:
+              refine=None, zone_of=None, station_view=None, identify=None, live=None) -> List[PickResult]:
     """Pick until perception offers nothing more or max_picks is reached. Verifies each
     placement through perception when it can see the phone afterwards.
 
     `zone_of(det)` names the zone for a detection. Default: the model name from
     perception.classify (the Phase 2 layout); pass brand_zone_of (or a partial of it)
-    with G.brand_zones() to sort by brand with an unknown bin."""
+    with G.brand_zones() to sort by brand with an unknown bin.
+    `identify(held, current, intended)` maps what the arm reports holding to one of the
+    current detections (default: by path, which works when detections carry the stage path);
+    `live(path)` measures the held phone after the grip and the lift (default: the
+    perception's detection with that path; a wrist-camera measurement for a perception
+    whose paths are not stable)."""
     s = settings or SortSettings()
     if zone_of is None:
         zone_of = lambda d: perception.classify(d) or G.UNKNOWN_ZONE   # noqa: E731
     stacks = stacks if stacks is not None else {k: 0 for k in zones}
     results: List[PickResult] = []
-    misses: Dict[str, int] = {}
+    ledger = PhoneLedger(s.match_mm)
+    n_ok = 0
 
     def in_a_zone(d):
         hx, hy = G.DROP_ZONE_SIZE[0] / 2 + 0.03, G.DROP_ZONE_SIZE[1] / 2 + 0.03
@@ -346,26 +429,33 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
 
     while len(results) < s.max_picks:
         order = [d for d in perception.pick_order()
-                 if misses.get(d.path, 0) < s.max_misses and not in_a_zone(d)]   # sorted phones stay sorted
+                 if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)]   # sorted phones stay sorted
         if not order:
             break
         det = order[0]
         model = zone_of(det)
         if model not in zones:
             log(f"RESULT skip {det.path}: no zone for {model}")
-            misses[det.path] = s.max_misses
+            ledger.miss(det, s.max_misses)
             continue
         zone = zones[model]
         current = {d.path: d for d in perception.find_phones()}
+        lookup = (lambda path: identify(path, current, det)) if identify is not None else (lambda path: current.get(path))
+        live_fn = live if live is not None else (lambda path: next((d for d in perception.find_phones() if d.path == path), None))
         label = model if model == det.model else f"{det.model} -> {model}"
         log(f"RESULT try {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
             f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
             f"{'face ?' if det.face_up is None else ('face up' if det.face_up else 'face down')}, {len(order)} candidates")
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
-                             zones=zones, lookup=lambda path: current.get(path), stacks=stacks,
-                             live=lambda path: next((d for d in perception.find_phones() if d.path == path), None), log=log,
+                             zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                              refine=refine, zone_of=zone_of, station_view=station_view)
         placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
+        if res.skipped:
+            ledger.miss(det)
+            ledger.hold(det, n_ok)                # not before the pile has changed
+            results.append(res)
+            log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")
+            continue
         if res.ok:
             after = next((d for d in perception.find_phones() if d.path == res.path), None)
             zone_used = zones.get(placed_model, zone)
@@ -378,8 +468,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                     res.note = f"{err:.0f} mm off centre"
             if res.ok:
                 stacks[placed_model] = stacks.get(placed_model, 0) + 1
+                n_ok += 1
         if not res.ok:
-            misses[det.path] = misses.get(det.path, 0) + 1
+            ledger.miss(det)
         results.append(res)
         swapped = f" (aimed at {det.path})" if res.path != det.path else ""
         detour = f", station detour {res.detour_s:.1f} s" if res.station_used else ""
@@ -394,12 +485,15 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
 
 def summarize(results: List[PickResult]) -> str:
     done = [r for r in results if r.ok]
+    skipped = [r for r in results if r.skipped]
+    attempted = [r for r in results if not r.skipped]
     cycles = [r.cycle_s for r in done]
     if not results:
         return "no picks"
     mean = sum(cycles) / len(cycles) if cycles else float("nan")
     detours = [r.detour_s for r in results if r.station_used]
     station = f"; station detours {len(detours)}" + (f", mean {sum(detours) / len(detours):.1f} s" if detours else "")
-    return (f"{len(done)} of {len(results)} picks succeeded; mean cycle {mean:.1f} s"
+    skips = f"; {len(skipped)} skipped at the hover ({sum(r.cycle_s for r in skipped):.1f} s)" if skipped else ""
+    return (f"{len(done)} of {len(attempted)} picks succeeded; mean cycle {mean:.1f} s"
             + (f" (min {min(cycles):.1f}, max {max(cycles):.1f}), {3600 / mean:.0f} phones/hour" if cycles else "")
-            + (station if detours else ""))
+            + (station if detours else "") + skips)

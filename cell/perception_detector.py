@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Protocol, Sequence, Tuple
 
@@ -117,6 +118,75 @@ class JsonBoxes:
     def write(path: str, boxes_by_key: Dict[str, List[Box]], **meta):
         with open(path, "w") as fh:
             json.dump(dict(meta, boxes={k: [b.as_list() for b in v] for k, v in boxes_by_key.items()}), fh)
+
+
+GPUTEST_PYTHON = os.path.expanduser("~/env_gputest/bin/python")
+
+
+class SubprocessBoxes:
+    """Boxes from the detector running in another process (cell.detector_worker in the
+    gputest venv, which has ultralytics; the Isaac venv does not and is left alone). One
+    frame in, one JSON of boxes out, over pipes: about 3 MB per 1280x720 frame, a few
+    milliseconds on top of the model's own 40 ms. The worker is started on the first call
+    and stopped by close() or when this object goes away."""
+
+    def __init__(self, weights: str, conf: float = 0.25, imgsz: int = 1280, device: str = "0",
+                 python: str = GPUTEST_PYTHON, fake: bool = False, cwd: Optional[str] = None):
+        self.weights, self.conf, self.imgsz, self.device = weights, conf, imgsz, device
+        self.python, self.fake = python, fake
+        self.cwd = cwd or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        self.proc = None
+        self.names: List[str] = []
+        self.worker_device = ""
+        self.calls, self.ms_total, self.last_ms = 0, 0.0, 0.0
+
+    def start(self):
+        import subprocess
+        from cell.detector_worker import LENGTH, HEADER  # noqa: F401
+        cmd = [self.python, "-m", "cell.detector_worker", "--weights", self.weights, "--conf", str(self.conf),
+               "--imgsz", str(self.imgsz), "--device", str(self.device)] + (["--fake"] if self.fake else [])
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, cwd=self.cwd)
+        hello = self._read()
+        if not hello.get("ready"):
+            raise RuntimeError(f"detector worker did not start: {hello}")
+        self.names, self.worker_device = list(hello.get("names", [])), str(hello.get("device", ""))
+        return self
+
+    def _read(self) -> dict:
+        from cell.detector_worker import LENGTH, _read_exact
+        n, = LENGTH.unpack(_read_exact(self.proc.stdout, LENGTH.size))
+        return json.loads(_read_exact(self.proc.stdout, n))
+
+    def boxes(self, rgb: np.ndarray, key: Optional[str] = None) -> List[Box]:
+        from cell.detector_worker import HEADER
+        if self.proc is None:
+            self.start()
+        img = np.ascontiguousarray(np.asarray(rgb)[:, :, :3], dtype=np.uint8)
+        h, w, c = img.shape
+        self.proc.stdin.write(HEADER.pack(h, w, c))
+        self.proc.stdin.write(img.tobytes())
+        self.proc.stdin.flush()
+        reply = self._read()
+        self.calls += 1
+        self.last_ms = float(reply.get("ms", 0.0))
+        self.ms_total += self.last_ms
+        return [Box.from_list(r) for r in reply["boxes"]]
+
+    def close(self):
+        if self.proc is not None:
+            from cell.detector_worker import HEADER
+            try:
+                self.proc.stdin.write(HEADER.pack(0, 0, 0)); self.proc.stdin.flush()
+                self.proc.wait(timeout=10)
+            except Exception:
+                self.proc.kill()
+            self.proc = None
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
 
 # ----- the depth split ----------------------------------------------------------------
@@ -346,20 +416,34 @@ class DetectorPerception(Perception):
     interior when even that fails), the plane is the trimmed least-squares average over the
     face, and the covered test runs on a 15 x 15 window mean of the height above the plane
     with the step raised to `noise_fraction` of the noise. mask= forces "depth", "colour" or
-    "box" instead of "auto"."""
+    "box" instead of "auto"; noisy_mask= says what "auto" falls back to on noisy depth
+    ("colour", the default, or "box": the box interior, which gives the centre to 2 mm but no
+    yaw; results/area-3-perception.md).
+
+    noisy_policy "locate" (for the sorting loop at real-camera noise): a detection built on
+    noisy depth carries only what the overhead can be trusted for at that noise, the centre
+    and a height for the pick rank; its tilt is reported 0 and covered False, so the wrist
+    camera at the hover decides both (WristDepthRefiner). "full" (default) reports the noisy
+    tilt and covered verdict as computed. `keep(det)` drops detections it returns False for
+    (the pickup area is known; the arm and the drop zones in the view are not phones to pick).
+    `brand_classifier` (cell.brand.BrandClassifier) scores each detection's box crop."""
 
     def __init__(self, boxes: BoxSource, frames: Optional[Callable] = None, table_z: float = 0.0,
                  min_pixels: int = 150, lift: float = 0.004, plane_tol: float = 0.003,
                  cover_height: float = 0.003, cover_fraction: float = 0.03,
                  min_face_area: float = MIN_FACE_AREA, mask: str = "auto", noise_fraction: float = 0.6,
-                 hull_dilate_px: int = 3, claim_overlap: float = 0.5):
+                 hull_dilate_px: int = 3, claim_overlap: float = 0.5, noisy_mask: str = "colour",
+                 noisy_policy: str = "full", keep: Optional[Callable] = None, brand_classifier=None):
         self.boxes, self.frames, self.table_z = boxes, frames, table_z
         self.min_pixels, self.lift, self.plane_tol = min_pixels, lift, plane_tol
         self.cover_height, self.cover_fraction, self.min_face_area = cover_height, cover_fraction, min_face_area
         self.mask_mode, self.noise_fraction = mask, noise_fraction
         self.hull_dilate_px, self.claim_overlap = hull_dilate_px, claim_overlap
+        self.noisy_mask, self.noisy_policy, self.keep = noisy_mask, noisy_policy, keep
+        self.brand_classifier = brand_classifier
         self.last: List[dict] = []          # one record per box of the last frame, for diagnostics
         self.last_capture = None
+        self.frames_seen, self.noisy_boxes, self.dropped = 0, 0, 0
 
     def find_phones(self) -> List[Detection]:
         if self.frames is None:
@@ -369,6 +453,24 @@ class DetectorPerception(Perception):
         return self.find_phones_in(rgb, depth, camera, key)
 
     def find_phones_in(self, rgb: np.ndarray, depth_m: np.ndarray, camera: CameraModel, key: Optional[str] = None) -> List[Detection]:
+        dets = self._detect(rgb, depth_m, camera, key)
+        self.frames_seen += 1
+        self.noisy_boxes += sum(1 for r in self.last if r.get("noisy"))
+        if self.keep is not None:
+            kept = [d for d in dets if self.keep(d)]
+            self.dropped += len(dets) - len(kept)
+            dets = kept
+        if self.brand_classifier is not None and dets and rgb is not None:
+            from cell.perception_vision import brand_from_crops
+            by_path = {r["det"].path: r["box"] for r in self.last if r.get("det") is not None}
+            boxes = []
+            for d in dets:
+                b = by_path[d.path]
+                boxes.append((b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0))
+            brand_from_crops(self.brand_classifier, np.asarray(rgb), dets, boxes, key or "cam")
+        return dets
+
+    def _detect(self, rgb: np.ndarray, depth_m: np.ndarray, camera: CameraModel, key: Optional[str] = None) -> List[Detection]:
         depth = np.asarray(depth_m, dtype=float)
         H, W = depth.shape[:2]
         self.last = [self._prepare(i, box, rgb, depth, camera) for i, box in enumerate(self.boxes.boxes(rgb, key))]
@@ -417,7 +519,7 @@ class DetectorPerception(Perception):
         noisy = not np.isfinite(sigma) or sigma > self.lift / 2
         mode = self.mask_mode
         if mode == "auto":
-            mode = "colour" if noisy else "depth"
+            mode = self.noisy_mask if noisy else "depth"
         rec.update(pts_all=pts_all, valid=valid, sigma=sigma, noisy=noisy, mode=mode)
         if mode == "depth":
             cand, border_z = depth_split(pts_all[..., 2], valid, self.lift)
@@ -489,11 +591,19 @@ class DetectorPerception(Perception):
         rec.update(kept=True, n_above=n_above, face_area=face_area, covered=bool(covered))
         box = rec["box"]
         label = None if box.label in ("phone", "", None) else box.label
+        tilt = float(face.tilt_deg)
+        if rec["noisy"] and self.noisy_policy == "locate":
+            # At this noise the overhead's tilt (6 deg mean error) and covered verdict (0.65 right)
+            # are not worth acting on: the wrist decides both at the hover. The footprint from a
+            # box-interior mask is the box, not the phone: report the standard phone size.
+            tilt, covered = 0.0, False
+            if rec.get("fill") == -1.0:
+                face.length, face.width = G.PHONE_SIZE[0], G.PHONE_SIZE[1]
         det = Detection(
             path=f"{key or 'frame'}:box{rec['index']}", model=label, x=float(face.centre[0]), y=float(face.centre[1]),
             z_top=float(face.z_top), z_centre=float(face.z_top - G.PHONE_SIZE[2] / 2), yaw_deg=float(face.yaw_deg),
             face_up=None, length=float(face.length), width=float(face.width), thickness=G.PHONE_SIZE[2],
-            tilt_deg=float(face.tilt_deg), covered=bool(covered), confidence=float(box.conf),
+            tilt_deg=tilt, covered=bool(covered), confidence=float(box.conf),
             z_max=float(np.percentile(face_pts[:, 2], 99) - self.table_z))
         rec["det"] = det
         return det
@@ -504,17 +614,30 @@ class DetectorPerception(Perception):
 
 class RigFrames:
     """Frame source for the live Isaac path: the rig's capture of one camera, as
-    (rgb, depth_m, CameraModel, camera_name)."""
+    (rgb, depth_m, CameraModel, camera_name). `depth_noise` names a cell.depth_noise
+    profile ("D435", "D405", "none") applied to the renderer's exact depth before
+    perception sees it, so the loop runs at a real camera's noise; the renderer's own
+    frame is kept in `last_exact` for scoring."""
 
-    def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.D435_HFOV_DEG):
+    def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.D435_HFOV_DEG,
+                 depth_noise: str = "none", seed: int = 0):
         from cell.perception_vision import rig_path
         self.rig, self.step, self.name = rig, step, camera_name
         self.model = CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
+        self.depth_noise = depth_noise
+        self.rng = np.random.default_rng(seed)
+        self.last_exact = None
+        self.last_data = None
 
     def __call__(self):
         data = self.rig.capture(self.step, [self.name])[self.name]
+        self.last_data = data
         rgb = np.ascontiguousarray(np.asarray(data["rgb"])[:, :, :3])
         depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        self.last_exact = depth
+        if self.depth_noise not in (None, "none"):
+            from cell.depth_noise import realsense_like
+            depth = realsense_like(depth, self.depth_noise, self.rng)
         return rgb, depth, self.model, self.name
 
 

@@ -331,3 +331,116 @@ def test_brand_from_crops_records_views_and_fuses():
     # a border-cut box adds no view
     brand_from_crops(clf, rgb, [det], [(0, 300, 80, 40)], "wrist")
     assert det.brand_views == ["cam1", "station"]
+
+
+# --- the wrist at the hover: seen, moved, covered, the hang (PLAN-v2 area 3 step 3) --------
+from cell.perception import Detection  # noqa: E402
+from cell.perception_vision import WristDepthRefiner  # noqa: E402
+
+WRIST_RES = (640, 360)
+
+
+def wrist_scene(phones, cam=(0.06, 0.0, 0.35), res=WRIST_RES, noise_m=0.0003, seed=1):
+    """A straight-down wrist camera over a table at z = 0 with flat phones on it:
+    (CameraModel, depth image). phones: (x, y, z_top, yaw_deg, length, width)."""
+    model = CameraModel.from_matrix(pose(cam), G.D405_HFOV_DEG, res=res)
+    W, H = res
+    vv, uu = np.mgrid[0:H, 0:W]
+    depth = np.full((H, W), cam[2], dtype=float)
+    for (x, y, z, yaw, length, width) in sorted(phones, key=lambda p: p[2]):
+        pts = model.pixels_to_world(uu, vv, np.full((H, W), cam[2] - z))
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        dx, dy = pts[..., 0] - x, pts[..., 1] - y
+        inside = (np.abs(dx * c + dy * s) <= length / 2) & (np.abs(-dx * s + dy * c) <= width / 2)
+        depth[inside] = cam[2] - z
+    depth += np.random.default_rng(seed).normal(0.0, noise_m, depth.shape)
+    return model, depth
+
+
+def refiner_over(model, depth, **kw):
+    return WristDepthRefiner(None, None, None, model=model, source=lambda: {"distance_to_image_plane": depth}, **kw)
+
+
+def _estimate(x, y, z_top=0.008, yaw=0.0):
+    return Detection("cam1:box0", None, x, y, z_top, z_top - 0.004, yaw, None)
+
+
+def test_wrist_sees_a_flat_phone_and_reads_its_height():
+    model, depth = wrist_scene([(0.0, 0.0, 0.008, 20.0, 0.15, 0.075)])
+    det = refiner_over(model, depth).refine(_estimate(0.002, -0.001))
+    assert det.wrist_seen is True and det.covered is False
+    assert det.z_top == pytest.approx(0.008, abs=0.001)
+    assert det.tilt_deg < 1.0 and det.wrist_shift_mm < 6.0
+    assert abs((det.yaw_deg - 20.0 + 90) % 180 - 90) < 3.0
+
+
+def test_wrist_reports_how_far_the_phone_moved_and_follows_it():
+    model, depth = wrist_scene([(0.03, 0.0, 0.008, 0.0, 0.15, 0.075)])
+    ref = refiner_over(model, depth)
+    det = ref.refine(_estimate(0.0, 0.0))        # the overhead said 30 mm to the west
+    assert det.wrist_seen is True
+    # The face is gathered within the phone's half-diagonal of the estimate, so the first look
+    # under-reads a big shift (the far end is cut off); it is still well over the 15 mm the loop
+    # acts on, and the centre moves towards the phone.
+    assert det.wrist_shift_mm > 15.0 and 0.015 < det.x < 0.035 and abs(det.y) < 0.005
+    again = ref.refine(det)                       # the loop re-hovers over the wrist's centre and looks again
+    assert again.wrist_seen is True and again.wrist_shift_mm < 10.0
+    # within 10 mm the overhead's (here: the first look's) centre is kept, as in sort-v4; the cup
+    # (15 mm radius) covers the rest
+    assert again.x == pytest.approx(0.03, abs=0.012) and again.y == pytest.approx(0.0, abs=0.005)
+
+
+def test_wrist_sees_nothing_over_bare_table():
+    model, depth = wrist_scene([(0.20, 0.10, 0.008, 0.0, 0.15, 0.075)])        # the phone is elsewhere
+    ref = refiner_over(model, depth)
+    det = ref.refine(_estimate(0.0, 0.0))
+    assert det.wrist_seen is False and "table" in ref.last_reason
+
+
+def test_wrist_sees_a_corner_lying_on_the_phone_as_covered():
+    phone = (0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
+    corner = (0.06, 0.02, 0.016, 0.0, 0.04, 0.03)                  # a 40 x 30 mm patch 8 mm up, on the phone
+    model, depth = wrist_scene([phone, corner])
+    ref = refiner_over(model, depth)
+    det = ref.refine(_estimate(0.0, 0.0))
+    assert det.wrist_seen is True and det.covered is True
+    above, inside = ref.last_cover
+    assert above > 0.03 * inside
+    # the same scene without the corner is not covered
+    model, depth = wrist_scene([phone])
+    assert refiner_over(model, depth).refine(_estimate(0.0, 0.0)).covered is False
+
+
+def test_wrist_covered_check_can_be_switched_off():
+    phone = (0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
+    corner = (0.06, 0.02, 0.016, 0.0, 0.04, 0.03)
+    model, depth = wrist_scene([phone, corner])
+    det = refiner_over(model, depth, check_covered=False).refine(_estimate(0.0, 0.0))
+    assert det.wrist_seen is True and det.covered is False
+
+
+def test_wrist_capture_applies_the_d405_noise_profile():
+    model, depth = wrist_scene([(0.0, 0.0, 0.008, 0.0, 0.15, 0.075)], noise_m=0.0)
+    ref = refiner_over(model, depth, depth_noise="D405")
+    noisy = np.asarray(ref.capture()["distance_to_image_plane"])
+    valid = noisy > 0
+    assert (~valid).sum() > 0                                       # the profile's holes
+    assert 0.0002 < np.std((noisy - depth)[valid]) < 0.002           # about 0.4 mm at 0.35 m
+    det = ref.refine(_estimate(0.0, 0.0))
+    assert det.wrist_seen is True and det.z_top == pytest.approx(0.008, abs=0.0015) and det.covered is False
+
+
+def test_held_phone_gives_the_top_under_the_cup():
+    # After the lift: the cup tip (TCP) at 150 mm, the phone hanging 6 mm under it, seen from the
+    # wrist camera 200 mm above the cup (the tool length) and 60 mm off the tool axis.
+    tcp = (0.0, 0.0, 0.150)
+    model, depth = wrist_scene([(0.0, 0.0, 0.144, 0.0, 0.15, 0.075)], cam=(0.06, 0.0, 0.35))
+    held = refiner_over(model, depth).held_phone((0.0, 0.0, 150.0))
+    assert held is not None and held.path == "held"
+    assert held.z_top == pytest.approx(0.144, abs=0.001)
+    assert tcp[2] - (held.z_centre + held.thickness / 2) == pytest.approx(0.006, abs=0.001)   # the loop's hang
+
+
+def test_held_phone_is_none_with_nothing_under_the_cup():
+    model, depth = wrist_scene([], cam=(0.06, 0.0, 0.35))
+    assert refiner_over(model, depth).held_phone((0.0, 0.0, 150.0)) is None

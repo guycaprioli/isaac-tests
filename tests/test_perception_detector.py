@@ -324,3 +324,54 @@ def test_pick_order_prefers_free_phones_when_there_are_any():
     order = AllCovered([det("a", 0.010, covered=False), det("b", 0.030), det("c", 0.020)]).pick_order()
     assert [d.path for d in order] == ["a"]
     assert AllCovered([]).pick_order() == []
+
+
+# --- the sorting loop's needs (PLAN-v2 area 3 step 3) --------------------------------------
+def test_locate_policy_on_noisy_depth_reports_no_tilt_and_not_covered():
+    phone = Phone(0.50, 0.15, 0.0085, 30.0)
+    per, dets, _ = perceive([phone], noise_m=0.011, noisy_policy="locate")
+    assert len(dets) == 1 and per.last[0]["noisy"]
+    d = dets[0]
+    assert d.tilt_deg == 0.0 and d.covered is False
+    assert math.hypot(d.x - phone.x, d.y - phone.y) < 0.004
+    assert d.z_top == pytest.approx(phone.z_top, abs=0.003)
+
+
+def test_locate_policy_with_box_mask_gives_the_centre_and_the_standard_footprint():
+    phone = Phone(0.50, 0.15, 0.0085, 30.0)
+    per, dets, _ = perceive([phone], noise_m=0.011, noisy_policy="locate", noisy_mask="box")
+    assert len(dets) == 1 and per.last[0]["mode"] == "box" and per.last[0]["fill"] == -1.0
+    d = dets[0]
+    assert math.hypot(d.x - phone.x, d.y - phone.y) < 0.004
+    assert (d.length, d.width) == (G.PHONE_SIZE[0], G.PHONE_SIZE[1])
+    assert per.noisy_boxes == 1 and per.frames_seen == 1
+
+
+def test_clean_depth_is_untouched_by_the_noisy_policy():
+    phone = Phone(0.50, 0.15, 0.0085, 30.0)
+    _, full, _ = perceive([phone])
+    _, locate, _ = perceive([phone], noisy_policy="locate", noisy_mask="box")
+    assert (full[0].x, full[0].y, full[0].yaw_deg, full[0].tilt_deg) == pytest.approx((locate[0].x, locate[0].y, locate[0].yaw_deg, locate[0].tilt_deg))
+
+
+def test_keep_filter_drops_detections_outside_the_pickup_area():
+    a, b = Phone(0.50, 0.15, 0.0085, 0.0), Phone(0.10, -0.30, 0.0085, 0.0)
+    per, dets, _ = perceive([a, b], keep=lambda d: math.hypot(d.x - 0.50, d.y - 0.15) < 0.2)
+    assert len(dets) == 1 and per.dropped == 1
+    assert math.hypot(dets[0].x - a.x, dets[0].y - a.y) < 0.003
+
+
+def test_subprocess_boxes_round_trip_through_the_fake_worker():
+    import sys
+    from cell.perception_detector import SubprocessBoxes
+    src = SubprocessBoxes("none", fake=True, python=sys.executable).start()
+    try:
+        assert src.names == ["phone"] and src.worker_device == "fake"
+        out = src.boxes(np.zeros((72, 128, 3), dtype=np.uint8))
+        assert len(out) == 1 and (out[0].x0, out[0].y0, out[0].x1, out[0].y1) == (10.0, 20.0, 110.0, 70.0)
+        assert out[0].conf == 0.9 and out[0].label == "phone" and src.calls == 1
+        out = src.boxes(np.zeros((36, 64, 4), dtype=np.uint8))       # RGBA is cut to RGB
+        assert len(out) == 1 and src.calls == 2
+    finally:
+        src.close()
+    assert src.proc is None

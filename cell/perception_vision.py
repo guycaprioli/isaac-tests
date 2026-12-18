@@ -248,15 +248,45 @@ class SegmentationPerception(Perception):
 
 class WristDepthRefiner:
     """At the hover over a phone, fit a plane to the wrist camera's central depth patch:
-    face height and tilt at the pick point, in the base frame."""
+    face height and tilt at the pick point, in the base frame.
 
-    def __init__(self, stage, rig, step, camera_name="wrist", hfov_deg=G.D405_HFOV_DEG, patch_px: int = 120):
+    `depth_noise` names a cell.depth_noise profile ("D405") applied to every capture, so the
+    refiner runs at the real camera's noise. With `check_covered` the points inside the face's
+    footprint that stand more than `cover_height` above the face plane are counted: over
+    `cover_fraction` of the footprint and the detection is marked covered (another phone's
+    corner lies on it), which the loop treats as "not this phone yet". The detection's
+    wrist_seen says whether a face was found at all (False: no detection at the hover) and
+    wrist_shift_mm how far the wrist's centre sat from the overhead's (the phone moved)."""
+
+    def __init__(self, stage, rig, step, camera_name="wrist", hfov_deg=G.D405_HFOV_DEG, patch_px: int = 120,
+                 depth_noise: str = "none", seed: int = 0, check_covered: bool = True,
+                 cover_height: float = 0.003, cover_fraction: float = 0.03,
+                 model: Optional[CameraModel] = None, source=None):
+        """`model` and `source` (a callable returning {"distance_to_image_plane": depth_m, ...})
+        replace the stage and rig for a camera outside USD (tests, a Viam camera later)."""
         self.rig, self.step, self.cam_name = rig, step, camera_name
-        self.model = CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
+        self.model = model if model is not None else CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
+        self.source = source
         self.patch = patch_px
+        self.depth_noise, self.rng = depth_noise, np.random.default_rng(seed)
+        self.check_covered, self.cover_height, self.cover_fraction = check_covered, cover_height, cover_fraction
+        self.captures = 0
+        self.last_reason = ""
+        self.last_cover = (0, 0)
 
     def capture(self):
-        return self.rig.capture(self.step, [self.cam_name])[self.cam_name]
+        data = dict(self.source() if self.source is not None else self.rig.capture(self.step, [self.cam_name])[self.cam_name])
+        self.captures += 1
+        if self.depth_noise not in (None, "none"):
+            from cell.depth_noise import realsense_like
+            data["distance_to_image_plane"] = realsense_like(np.asarray(data["distance_to_image_plane"], dtype=float),
+                                                             self.depth_noise, self.rng)
+        return data
+
+    def _not_seen(self, det: Detection, reason: str) -> Detection:
+        det.wrist_seen = False
+        self.last_reason = reason
+        return det
 
     def refine(self, det: Detection, table_z: float = 0.0, data=None) -> Detection:
         """The wrist camera sits 60 mm off the tool axis, so the phone is not at the image
@@ -269,25 +299,25 @@ class WristDepthRefiner:
         H, W = depth.shape[:2]
         proj = self.model.world_to_pixel((det.x, det.y, det.z_top + table_z))
         if proj is None:
-            return det
+            return self._not_seen(det, "estimate behind the camera")
         pu, pv = int(round(proj[0])), int(round(proj[1]))
         r = self.patch // 2
         v, u = np.mgrid[max(0, pv - r):min(H, pv + r), max(0, pu - r):min(W, pu + r)]
         d = depth[v, u]
         good = np.isfinite(d) & (d > 0.05) & (d < 1.0)
         if good.sum() < 50:
-            return det
+            return self._not_seen(det, f"{int(good.sum())} valid depth pixels in the patch")
         patch = self.model.pixels_to_world(u[good], v[good], d[good])
         # The tool stalk runs through this view and ends at the cup over the phone: anything well
         # above the overhead height estimate is tool or arm, not phone.
         expect = det.z_top + table_z
         patch = patch[np.abs(patch[:, 2] - expect) < 0.02]
         if len(patch) < 20:
-            return det
+            return self._not_seen(det, f"{len(patch)} patch points within 20 mm of the expected height")
         top = np.percentile(patch[:, 2], 85)
         seed = patch[patch[:, 2] > top - 0.004]
         if len(seed) < 20:
-            return det
+            return self._not_seen(det, f"{len(seed)} points on the top face")
         c0, n0 = fit_plane(seed)
         # the whole visible face: every point near that plane, near the estimate
         vv, uu = np.mgrid[0:H, 0:W]
@@ -311,17 +341,64 @@ class WristDepthRefiner:
         mid_a = (np.percentile(along, 1) + np.percentile(along, 99)) / 2
         mid_c = (np.percentile(across, 1) + np.percentile(across, 99)) / 2
         cx, cy = float(mid_a * ca - mid_c * sa), float(mid_a * sa + mid_c * ca)
-        det.yaw_deg = float(yaw)
         z_at_centre = c[2] - (n[0] * (cx - c[0]) + n[1] * (cy - c[1])) / max(n[2], 1e-6)
+        if z_at_centre - table_z < 0.004:
+            # The face found is the table (nothing stands where the overhead said): no phone here.
+            return self._not_seen(det, f"the face at the hover is the table ({1000 * (z_at_centre - table_z):.1f} mm)")
+        det.yaw_deg = float(yaw)
         # Height and tilt come from the wrist; the centre only if the overhead estimate is
         # clearly wrong (the phone moved, or was partly hidden): the cup's shadow limits the
         # wrist centre to a few millimetres, the overhead on an uncovered phone is within one.
-        if det.covered or math.hypot(cx - det.x, cy - det.y) > 0.010:
+        det.wrist_shift_mm = 1000.0 * math.hypot(cx - det.x, cy - det.y)
+        if det.covered or det.wrist_shift_mm > 10.0:
             det.x, det.y = cx, cy
         det.z_top = float(z_at_centre - table_z)
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)
+        det.wrist_seen = True
+        self.last_reason = ""
+        if self.check_covered:
+            # Something on the face: points inside the footprint (the face's own extents along its
+            # axes, so a neighbour beside the phone does not count) that stand above the face plane
+            # by more than cover_height; the stalk and the cup are far above the expect window.
+            half_a = (np.percentile(along, 99) - np.percentile(along, 1)) / 2 + 0.003
+            half_c = (np.percentile(across, 99) - np.percentile(across, 1)) / 2 + 0.003
+            all_along = allp[:, 0] * ca + allp[:, 1] * sa - mid_a
+            all_across = -allp[:, 0] * sa + allp[:, 1] * ca - mid_c
+            inside = (np.abs(all_along) <= half_a) & (np.abs(all_across) <= half_c)
+            height = (allp - c) @ n
+            n_above = int(np.sum(inside & (height > self.cover_height)))
+            n_inside = int(inside.sum())
+            det.covered = n_inside > 0 and n_above > self.cover_fraction * n_inside
+            self.last_cover = (n_above, n_inside)
         return det
+
+    def held_phone(self, tcp_mm, thickness: float = G.PHONE_SIZE[2], table_z: float = 0.0, data=None) -> Optional[Detection]:
+        """The phone hanging under the cup, seen by the wrist camera after the grip or the lift:
+        the top face is the flat set of points just under the cup tip (the TCP), within the
+        cup's reach in x and y. Returns a Detection whose z_top is that face's height (so the
+        loop's hang measurement, cup tip minus phone top, needs no simulator oracle), or None
+        when nothing hangs there."""
+        data = self.capture() if data is None else data
+        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        H, W = depth.shape[:2]
+        tx, ty, tz = (float(v) / 1000.0 for v in tcp_mm[:3])
+        step = 2
+        vv, uu = np.mgrid[0:H:step, 0:W:step]
+        dd = depth[::step, ::step]
+        ok = np.isfinite(dd) & (dd > 0.05) & (dd < 1.0)
+        pts = self.model.pixels_to_world(uu[ok], vv[ok], dd[ok])
+        near = (np.hypot(pts[:, 0] - tx, pts[:, 1] - ty) < 0.06) & (pts[:, 2] < tz - 0.0005) & (pts[:, 2] > tz - 0.030)
+        cand = pts[near]
+        if len(cand) < 30:
+            return None
+        top = np.percentile(cand[:, 2], 90)
+        face = cand[np.abs(cand[:, 2] - top) < 0.002]
+        if len(face) < 30:
+            return None
+        z_top = float(np.median(face[:, 2]))
+        return Detection(path="held", model=None, x=tx, y=ty, z_top=z_top - table_z, z_centre=z_top - table_z - thickness / 2,
+                         yaw_deg=0.0, face_up=None, thickness=thickness, confidence=min(1.0, len(face) / 500.0))
 
 
 def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, view_name: str,
