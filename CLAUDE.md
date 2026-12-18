@@ -81,7 +81,7 @@ may work at once; these rules keep them from colliding.
 - Results go in `results/area-N-topic.md` (one file per piece of work, created
   by it), never appended to RESULTS.md, which is the index. Numbers, not
   adjectives; the script and log that produced each number.
-- Shared machines resources are claimed with a lock directory, because mkdir
+- Shared machine resources are claimed with a lock directory, because mkdir
   is atomic: the GPU (any Isaac Sim run, any training) with
   `mkdir ~/.cell-locks/gpu`, the UFACTORY Docker controller plus viam-server
   (anything that moves the arm, restarts viam-server or changes its config)
