@@ -131,6 +131,10 @@ class ViamArm(Arm):
         except Exception as exc:                      # no motion service in the config: moves go through the module's IK
             self.last_error = f"motion service: {exc}"
             self._motion = None
+            import logging
+            logging.getLogger("cell.arm_viam").warning("ViamArm: no motion service client (%s); every move goes through the module's own IK, nothing is planned", exc)
+        self.n_planned = 0            # moves that went through the motion service
+        self.n_module = 0             # moves that went through the module's own move_to_position
 
     async def _close(self):
         if self._robot is not None:
@@ -290,9 +294,17 @@ class ViamArm(Arm):
             if linear:
                 c = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=self.LINE_TOLERANCE_MM,
                                                                     orientation_tolerance_degs=self.LINE_ORIENTATION_TOLERANCE_DEG)])
+            self.n_planned += 1
             return self._motion.move(self.arm_name, PoseInFrame(reference_frame="world", pose=pose),
                                      world_state=self.world_state(), constraints=c)
+        self.n_module += 1
         return self._arm.move_to_position(pose)
+
+    def motion_summary(self) -> str:
+        """One line for the RESULT log: whether the motion service was attached and how many moves
+        went each way. A run that claims planning must show n_planned > 0 here."""
+        return (f"motion service {'attached' if self._motion is not None else 'ABSENT'}: "
+                f"{getattr(self, 'n_planned', 0)} planned moves, {getattr(self, 'n_module', 0)} module moves")
 
     def submit_tcp_move(self, vals, speed=None, mvacc=None, linear=False):
         """Non-blocking TCP move; returns a concurrent.futures.Future (for a mirror that must keep

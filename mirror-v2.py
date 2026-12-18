@@ -128,6 +128,7 @@ if LIVE_OBSTACLES:
     bad = [e for e in varm.live_log if e["error"]]
     if bad:
         print(f"RESULT live obstacle errors: {bad[0]['error']} (first of {len(bad)})", flush=True)
+print(f"RESULT {mirror.api.varm.motion_summary()}", flush=True)
 mirror.move_to_pose_mm(500, 0, 250, yaw_deg=0, speed=250, mvacc=2500)
 mirror.disconnect()
 print("RESULT done.", flush=True)
