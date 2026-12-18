@@ -444,6 +444,21 @@ def _station_tick_impl():
 _station_tick = _station_tick_impl
 sim.set_vacuum_gripper = _vac
 
+# --- PERCEPTION=detector (default: segmentation): the benchmark's detector perception with the clean-up wrist scan hooks.
+# One separated block: DETECTOR_LOOP is None with the default, so nothing else in this file changes.
+DETECTOR_LOOP, DETECTOR_KW = None, {}
+if os.environ.get("PERCEPTION", "segmentation") == "detector":
+    from cell.loop_detector import DetectorLoop
+    _w = os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt")
+    if not os.path.exists(_w):                 # runs/ is gitignored: a worktree borrows the main checkout's
+        _w = os.path.join("/home/guy/code/isaac-tests", _w)
+    _truth = GroundTruthPerception(stage)
+    DETECTOR_LOOP = DetectorLoop(stage, rig, sim._step, sim, _truth, classifier=clf, weights=_w, conf=float(os.environ.get("CONF", "0.25")),
+                                 device=os.environ.get("DETECTOR_DEVICE", "cpu"), noise=os.environ.get("DEPTH_NOISE", "realsense") not in ("", "none", "0"),
+                                 seed=0, log=lambda m: rec.log(m))
+    DETECTOR_KW = {**DETECTOR_LOOP.hooks(), **DETECTOR_LOOP.scan_hooks()}
+    print(f"RESULT perception: detector, {DETECTOR_LOOP.describe()}", flush=True)
+
 if PREVIEW:
     show_rig.set_enabled(True); inset_rig.set_enabled(True)
     for _ in range(8):
@@ -455,6 +470,9 @@ if PREVIEW:
         _indicator(True)
         for _ in range(8):
             sim._step()
+    if DETECTOR_LOOP is not None:              # prove the detector perception loads and sees the pile
+        _d = DETECTOR_LOOP.perception.find_phones()
+        print(f"RESULT preview: detector perception found {len(_d)} phones in the pile; wrist scan hooks {sorted(k for k in DETECTOR_KW if k.startswith(('scan', 'over')))}", flush=True)
     rec.start(); rec.active = False
     p = rec.grab()
     rec.finish()
@@ -465,7 +483,7 @@ if PREVIEW:
     app.close()
     sys.exit(0)
 
-perception = SegmentationPerception(stage, rig, sim._step, brand_classifier=clf)
+perception = DETECTOR_LOOP.perception if DETECTOR_LOOP is not None else SegmentationPerception(stage, rig, sim._step, brand_classifier=clf)
 truth = GroundTruthPerception(stage)
 depth_refiner = WristDepthRefiner(stage, rig, sim._step)
 brand_refiner = WristBrandRefiner(stage, rig, sim._step, clf)
@@ -519,8 +537,11 @@ print(f"RESULT start: {N_PHONES} phones (catalogue, pile {PILE}) at {PILE_AT}; s
       f"showcase eye {EYE} target {TARGET} hfov {HFOV}", flush=True)
 zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
 stacks = {name: 0 for name in ZONES}
-settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE)
-results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, refine=refine, zone_of=zone_of, station_view=indicated_view)
+settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE,
+                        **(DETECTOR_LOOP.settings_kwargs() if DETECTOR_LOOP is not None else {}))
+settings.expected_phones = N_PHONES
+_hooks = {"refine": refine, **DETECTOR_KW} if DETECTOR_LOOP is None else dict(DETECTOR_KW)   # the detector loop's refine takes the wrist look for both refiners
+results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, zone_of=zone_of, station_view=indicated_view, **_hooks)
 rec.cap["action"] = f"pile sorted: {rec.cap['sorted']} phones on their pads"
 rec.update_totals()
 sim.run(3.0)                                   # hold the finished layout
