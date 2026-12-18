@@ -1,0 +1,16 @@
+RESULT declared cell: 24 obstacles; live obstacles off by default
+RESULT to the start, declared cell only: True in 6.98 s, landed 0.1 mm off; over the box the flange's lowest z was 375 mm (cup tip 175, box top 180) and it went 165 mm sideways
+RESULT 500 mm lateral, live obstacles OFF: True in 1.81 s, landed 0.4 mm off; over the box the flange's lowest z was 359 mm (cup tip 159, box top 180) and it went 88 mm sideways
+RESULT back to the start (declared cell only): True in 1.76 s, landed 0.3 mm off; over the box the flange's lowest z was 360 mm (cup tip 160, box top 180) and it went 88 mm sideways
+RESULT live refresh: 230400 points, 6 boxes in 78 ms (fetch 58, cluster 8); (324, 501) 239x240x201 mm, top 181, 4451 pts; (-301, -119) 262x151x221 mm, top 201, 1668 pts; (-1099, 1078) 99x69x33 mm, top 13, 134 pts; (1096, 1079) 98x69x33 mm, top 13, 129 pts; (-287, -157) 80x68x39 mm, top 19, 120 pts; (-162, -145) 40x95x165 mm, top 145, 45 pts
+RESULT box found: centre off by (-1, +1) mm, size 239 x 240 x 201 against 200 x 200 x 180 plus a 20 mm margin each side; top 181.0 mm against 180
+RESULT world state with live obstacles: 30 geometries (24 declared + 6 live)
+RESULT 500 mm lateral, live obstacles ON: True in 2.17 s, landed 0.6 mm off; over the box the flange's lowest z was 387 mm (cup tip 187, box top 180) and it went 127 mm sideways
+RESULT back along the line, linear constraint, live ON (must fail: the line goes through the box): failed: (<Status.UNKNOWN: 2>, 'fatal early collision: obstacle constraint: violation between cup_origin and live0 geometries', None) in 0.05 s, landed 549.6 mm off; over the box the flange's lowest z was nan mm (cup tip nan, box top 180) and it went nan mm sideways
+RESULT back to the start, unconstrained, live ON: True in 4.77 s, landed 0.1 mm off; over the box the flange's lowest z was 378 mm (cup tip 178, box top 180) and it went 138 mm sideways
+RESULT verdict: live OFF lowest cup tip 159 mm (box top 180): THROUGH the box; live ON lowest cup tip 187 mm, 127 mm sideways: CLEAR
+RESULT refresh cost over 11: total median 47 ms, max 78; fetch median 34, cluster median 8; budget 300 ms, 0 over
+RESULT live obstacles: 11 refreshes, 0 failed, 0 over 300 ms; total median 47 ms max 78 (fetch median 34, cluster median 8); points median 230400; boxes per refresh 6..6
+RESULT ViamArm transit with live on: code 0, 1 refresh before it (43 ms)
+RESULT park: True in 2.32 s, landed 0.3 mm off; over the box the flange's lowest z was 411 mm (cup tip 211, box top 180) and it went 255 mm sideways
+RESULT done.
