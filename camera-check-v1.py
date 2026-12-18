@@ -30,15 +30,23 @@ def plane_from_depth(z_m, fx, fy, cx, cy):
     x = (u[ok] - cx) / fx * z[ok]; y = (v[ok] - cy) / fy * z[ok]; zz = z[ok]
     P = np.stack([x, y, zz], 1)
     # RANSAC plane: the dominant surface (table or floor)
-    rng = np.random.default_rng(0); best = (0, None)
-    for _ in range(200):
+    # The surface of interest is the table or floor: the farthest large plane roughly facing the
+    # camera, not an amp or a desk top that happens to fill more pixels. Score planes by size among
+    # those within 25 deg of facing the camera, then prefer the farthest of the big ones.
+    rng = np.random.default_rng(0); planes = []
+    for _ in range(300):
         s = P[rng.choice(len(P), 3, replace=False)]
         n = np.cross(s[1] - s[0], s[2] - s[0]); nn = np.linalg.norm(n)
         if nn < 1e-9: continue
         n /= nn; d = -n @ s[0]
+        if n[2] > 0: n, d = -n, -d
+        if abs(n[2]) < math.cos(math.radians(25)): continue
         inl = np.abs(P @ n + d) < 0.01
-        if inl.sum() > best[0]: best = (inl.sum(), (n, d, inl))
-    n, d, inl = best[1]
+        planes.append((inl.sum(), abs(d), n, d, inl))
+    big = max(c for c, *_ in planes)
+    cand = [pl for pl in planes if pl[0] >= 0.5 * big]           # the large planes
+    cand.sort(key=lambda pl: -pl[1])                              # farthest first
+    _, _, n, d, inl = cand[0]
     Q = P[inl]; c = Q.mean(0); U, S, Vt = np.linalg.svd(Q - c); n = Vt[2]
     if n[2] > 0: n = -n                       # normal toward the camera (camera looks along +z)
     dist = abs(n @ c)                          # height of the camera above the plane along the normal
