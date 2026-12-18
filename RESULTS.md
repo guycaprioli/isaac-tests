@@ -31,7 +31,9 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   exact and RealSense-like depth; step 3, sort-v5 (the loop on the detector
   with the wrist's seen/moved/covered handlers, the detector as a worker
   process, D435/D405 noise on the live depth) and sort-bench-v1
-  PERCEPTION=detector.
+  PERCEPTION=detector; step 5, perception_cloud (point-cloud clustering for
+  touching phones, the fallback for oversize faces in DetectorPerception) and
+  perception-cloud-v1 on the touching cases of both image sets.
 - `results/viam.md`: everything under "Control stack: Viam": viam-server and
   the ufactory module, ViamArm, the sorting loop through Viam (mirror-v2),
   cameras and the vision service through Viam, the motion service, the tool
