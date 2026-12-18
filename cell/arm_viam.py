@@ -112,7 +112,12 @@ class ViamArm(Arm):
         from viam.robot.client import RobotClient
         from viam.rpc.dial import DialOptions, Credentials
         from viam.components.arm import Arm as VArm
-        import viam.components.camera  # noqa: F401  the SDK builds a client per resource only for subtypes imported before the connect
+        # The SDK registers a subtype's client class when its package is imported, and the robot
+        # client builds clients only for registered subtypes (and silently skips the rest), so
+        # every subtype used later must be imported before at_address: without these two lines
+        # MotionClient.from_robot and Camera.from_robot raise ResourceNotFoundError.
+        import viam.components.camera  # noqa: F401
+        import viam.services.motion  # noqa: F401
         if self.api_key:
             dial = DialOptions.with_api_key(self.api_key, self.api_key_id)
         else:
@@ -123,7 +128,8 @@ class ViamArm(Arm):
         try:
             from viam.services.motion import MotionClient
             self._motion = MotionClient.from_robot(self._robot, "builtin")
-        except Exception:
+        except Exception as exc:                      # no motion service in the config: moves go through the module's IK
+            self.last_error = f"motion service: {exc}"
             self._motion = None
 
     async def _close(self):
