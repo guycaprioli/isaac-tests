@@ -182,3 +182,66 @@ on it with the arm stanza removed, read the serials from the module's startup lo
 `viam-cam-v2.py` and `viam-cam-v1.py` against it unchanged. To rebuild at a newer tag:
 `git -C ~/viam/src/viam-camera-realsense fetch --tags && git checkout <tag>`, then the
 `docker run` above (the conan cache in `~/viam/src/conan2-home` makes it a 1 to 3 minute build).
+
+# Area 5 step 5: one-command cold start, hardening (2026-12-18)
+
+Branch `area-5-hardening`. Files: `viam/run.sh`, `viam/stop.sh`, `viam/status.py`,
+`viam/VERSIONS.md`, `viam/viam-server.service` (template), `viam/cell-local-real.json` (the
+simulator env flag removed). Test log: the scratch log of this session, numbers copied below.
+
+## What run.sh does, and what it refuses
+- Config by name (`~/viam/config/<name>.json`, copied from the repo if missing; a note if the two
+  differ) or by path. Valid-JSON check, bind address read from the config.
+- Controller: only when the config has a `viam:ufactory:` model. `docker inspect` for the
+  container state (`docker start` if stopped), then a TCP probe of 127.0.0.1:502 and :30002 from
+  the host (the container publishes them); closed ports mean
+  `docker exec -d uf_software /xarm_scripts/xarm_start.sh 6 12` and a wait of up to 40 s.
+  Today the controller had been up since Dec 17 (54 CPU-minutes), so the start path was not
+  exercised; the probe path was.
+- Exchange: for each `isaac:camera:sim` the folder is created if missing and the age of
+  `meta.json` printed against `max_age_s`, with a note that frames older than that make the
+  camera answer stale-frame errors until `viam-cam-pub-v1.py` runs (that needs the GPU lock and
+  is deliberately not started by run.sh).
+- Stop-then-start: the pid file `~/viam/run/viam-server.pid` is trusted only if the pid is alive
+  and its cmdline is a viam-server; the kill goes to the process group (the server is started
+  with `setsid`, so the AppImage runtime, the inner binary and the module processes share one
+  group). Anything else listening on the bind port makes run.sh exit 1 naming the pid; it never
+  kills a process it did not start.
+- Wait: `status.py` polls `get_machine_status` once a second until every component and service in
+  the config is `ready`, prints the table, exits 2 with the names otherwise (server left up).
+
+## Measured (under the controller lock, 13:48:57 to 13:49:19)
+The viam-server started by hand this morning (pids 119290 and 119296, `cell-local-vision.json`,
+up since 08:03) was stopped first with SIGTERM: all of it, modules included, gone in 7 s.
+```
+viam/run.sh cell-local          controller answers on 502 and 30002; arm850 and cup ready at 5.0 s;
+                                exit 0, 5.8 s inside run.sh, 5.9 s wall
+viam/run.sh cell-local-vision   stopped the first server (1 s), 6 resources ready at 6.0 s;
+                                exit 0, 7.3 s inside run.sh, 7.4 s wall
+```
+Both under a minute by a wide margin; the floor is the arm's 5 s (the ufactory module waits
+5 s after the servo-enable register the simulator never answers, then the patch carries on) and
+the YOLO service's torch import (~1.5 s, overlapped). Process tree after the second start: the
+inner viam-server (pid in the pid file), the AppImage wrapper, `sim_camera.py` (`~/env_viam`),
+`viam-xarm`, `vision_yolo.py` (`~/env_gputest`), all in one process group. The stranger path was
+probed with a plain Python socket listening on 8099 and a copy of `cell-local.json` bound to
+8099: `something else already listens on 127.0.0.1:8099 (pid=168124); not started by this
+script, so not killed`, exit 1, and the 8080 server was untouched (6/6 ready afterwards).
+
+## Hardening decisions
+- The patch stays compiled into `bin/viam-xarm` (v1.1.38 + `ufactory-module-sim.patch`), gated by
+  `VIAM_XARM_TOLERATE_ENABLE_TIMEOUT` in the module's `env`. Set in `cell-local.json`,
+  `cell-local-cameras.json`, `cell-local-vision.json`, `cell-local-capture.json`; removed from
+  `cell-local-real.json` this step, so against the real 850 a silent 0x0B is an error, as it
+  should be. One binary serves both.
+- Versions pinned in `viam/VERSIONS.md`: viam-server 1.0.0 (git 97e1c25f, sha256 of the AppImage),
+  ufactory v1.1.38 at 73551eac on rdk v1.12.0 built with Go 1.27.5, realsense 0.23.0 at 83000048
+  (viam-cpp-sdk 0.45.0, librealsense 2.57.7) in the jammy toolchain image by digest, the
+  controller image by digest, viam-sdk 0.86.1 in all three venvs, xarm-python-sdk 1.18.16, torch
+  2.11.0+cu128, ultralytics 8.4.245; build commands for both modules and the venvs.
+- The systemd user unit is a template only (`Type=forking`, `PIDFile=%h/viam/run/viam-server.pid`,
+  `ExecStart=run.sh cell-local-vision`, `ExecStop=stop.sh`); installing it is three user-level
+  commands in its header, and running it while logged out needs `loginctl enable-linger`, which
+  is the owner's call. Nothing was installed.
+- Not done, by design: run.sh does not take the controller lock itself (so one lock can span a
+  run of many commands) and does not start the Isaac publisher (GPU lock, a long-running job).

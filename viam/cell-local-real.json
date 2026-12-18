@@ -6,10 +6,7 @@
     {
       "type": "local",
       "name": "ufactory",
-      "executable_path": "/home/guy/viam/src/viam-ufactory-xarm/bin/viam-xarm",
-      "env": {
-        "VIAM_XARM_TOLERATE_ENABLE_TIMEOUT": "1"
-      }
+      "executable_path": "/home/guy/viam/src/viam-ufactory-xarm/bin/viam-xarm"
     },
     {
       "type": "local",
@@ -57,7 +54,10 @@
       "model": "viam:camera:realsense",
       "attributes": {
         "serial_number": "",
-        "sensors": ["color", "depth"],
+        "sensors": [
+          "color",
+          "depth"
+        ],
         "width_px": 1280,
         "height_px": 720,
         "align_color_depth": true
@@ -69,7 +69,10 @@
       "model": "viam:camera:realsense",
       "attributes": {
         "serial_number": "",
-        "sensors": ["color", "depth"],
+        "sensors": [
+          "color",
+          "depth"
+        ],
         "width_px": 1280,
         "height_px": 720,
         "align_color_depth": true
@@ -81,7 +84,10 @@
       "model": "viam:camera:realsense",
       "attributes": {
         "serial_number": "",
-        "sensors": ["color", "depth"],
+        "sensors": [
+          "color",
+          "depth"
+        ],
         "width_px": 640,
         "height_px": 480,
         "align_color_depth": true

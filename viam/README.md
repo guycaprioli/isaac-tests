@@ -1,9 +1,40 @@
 # Viam layer
 
+## Starting and stopping (one command)
+
+- `run.sh <config-name> [--no-wait] [--timeout S]`: the cold start. `viam/run.sh cell-local-vision`
+  resolves the name to `~/viam/config/<name>.json` (copying the repo file there if it is missing,
+  and saying so if the two differ), checks the `uf_software` container is running and that the 850
+  answers on ports 502 and 30002 (if not, `docker exec -d uf_software /xarm_scripts/xarm_start.sh 6 12`
+  and a wait of up to 40 s), reports the age of the newest frame in each sim camera's exchange
+  folder, stops the viam-server it started earlier (pid file `~/viam/run/viam-server.pid`, the whole
+  process group so the modules die with it; never a server it did not start: a stranger on the bind
+  port makes it exit 1 with the pid named), starts viam-server with `-no-tls` and its log appended to
+  `~/viam/logs/viam-server-<name>.log` (`viam-server-latest.log` is a symlink to it), then runs
+  `status.py` until every component and service in the config reports ready and prints the table.
+  Exit 0 when all are ready, 2 with the names of the ones that are not (the server is left running
+  for inspection), 3 if the server never answered. Measured cold starts: `cell-local` 5.8 s,
+  `cell-local-vision` 7.3 s (results/area-5-viam.md). Hold `~/.cell-locks/controller` around it.
+- `stop.sh`: stops that server (SIGTERM to the group, SIGKILL after 20 s) and removes the pid file;
+  lists any viam-server it did not start and leaves it alone.
+- `status.py CONFIG.json [--once] [--timeout S]` (`~/env_viam`): the machine status through the
+  Python SDK as a table of name, api, model, state and error for every resource the config
+  declares; a resource the server never lists (unregistered model, module that failed to start)
+  shows as `missing`.
+- `VERSIONS.md`: pinned versions (viam-server, module tags and commits, the patch, SDKs per venv,
+  container digests) and the exact build commands.
+- `viam-server.service`: a systemd user unit template (Type=forking over run.sh and the pid file).
+  Not installed; the comments in it say how, no sudo.
+- The simulator patch is in the binary but off unless the module's `env` sets
+  `VIAM_XARM_TOLERATE_ENABLE_TIMEOUT`: the sim configs (`cell-local`, `-cameras`, `-vision`,
+  `-capture`) set it, `cell-local-real.json` does not.
+
+## Configs and the arm module
+
 - `cell-local.json`: a viam-server config with no cloud account: the
   `viam:ufactory:xArm850` arm on the Docker controller at 127.0.0.1:502,
-  served on 127.0.0.1:8080 without TLS. Run it with
-  `~/viam/bin/viam-server.AppImage -config ~/viam/config/cell-local.json -no-tls`.
+  served on 127.0.0.1:8080 without TLS. `viam/run.sh cell-local` starts it (by hand:
+  `~/viam/bin/viam-server.AppImage -config ~/viam/config/cell-local.json -no-tls`).
 - `ufactory-module-sim.patch`: applied to
   github.com/viam-modules/viam-ufactory-xarm at v1.1.38 (built with
   `go build -o bin/viam-xarm .`, Go 1.27 in `~/viam/go`). It adds a debug

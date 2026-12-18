@@ -1,0 +1,40 @@
+# systemd user unit TEMPLATE for the local Viam stack. Not installed; nothing here was run.
+#
+# To use it (no sudo, user session only):
+#   mkdir -p ~/.config/systemd/user
+#   cp ~/code/isaac-tests/viam/viam-server.service ~/.config/systemd/user/viam-server.service
+#   systemctl --user daemon-reload
+#   systemctl --user start viam-server        # or enable --now to start at login
+#   journalctl --user -u viam-server -f
+# For the unit to run while nobody is logged in: `loginctl enable-linger guy` (this one needs
+# the owner's say-so; it is a system setting).
+#
+# Why run.sh and not the AppImage directly: run.sh checks the controller container and the
+# exchange folders, and waits for every resource before it returns. With Type=forking and the
+# pid file, systemd tracks the AppImage process run.sh leaves behind; stop.sh stops the whole
+# process group (the modules too). The unit does not take ~/.cell-locks/controller: starting it
+# is the same as running run.sh by hand, so take the lock around systemctl calls during tests.
+[Unit]
+Description=viam-server on the local cell config (no cloud)
+After=docker.service network.target
+# the controller simulator lives in the uf_software container; run.sh starts the arm software
+# inside it if the ports are closed, but the container itself must be up (docker start)
+
+[Service]
+Type=forking
+PIDFile=%h/viam/run/viam-server.pid
+# change the config name here; the sim configs carry VIAM_XARM_TOLERATE_ENABLE_TIMEOUT themselves
+ExecStart=%h/code/isaac-tests/viam/run.sh cell-local-vision --timeout 120
+ExecStop=%h/code/isaac-tests/viam/stop.sh
+TimeoutStartSec=180
+TimeoutStopSec=40
+Restart=on-failure
+RestartSec=10
+WorkingDirectory=%h/viam
+Environment=HOME=%h
+# viam-server's own log goes to ~/viam/logs/viam-server-<config>.log; run.sh's lines to the journal
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
