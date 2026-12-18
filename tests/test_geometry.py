@@ -37,25 +37,35 @@ def _segment_min_horizontal_distance(p0, p1):
     return math.hypot(ax + t * bx, ay + t * by)
 
 
-# --- drop zones ---------------------------------------------------------------
-def test_drop_zones_one_per_model():
-    zones = G.drop_zones()
-    assert set(zones) == set(G.DROP_ZONE_MODELS)
-    assert len(zones) == len(G.DROP_ZONE_MODELS)
+# --- drop zones (model layout and brand layout share the arc) -----------------
+LAYOUTS = {"model": (G.drop_zones, G.DROP_ZONE_MODELS), "brand": (G.brand_zones, G.BRAND_ZONES)}
+ZONE_CASES = [(layout, name) for layout, (_, names) in LAYOUTS.items() for name in names]
 
 
-@pytest.mark.parametrize("name", G.DROP_ZONE_MODELS)
-def test_drop_zone_inside_reach(name):
-    x, y, yaw = G.drop_zones()[name]
+def _zones(layout):
+    return LAYOUTS[layout][0]()
+
+
+@pytest.mark.parametrize("layout", sorted(LAYOUTS))
+def test_zones_one_per_name(layout):
+    fn, names = LAYOUTS[layout]
+    zones = fn()
+    assert set(zones) == set(names)
+    assert len(zones) == len(names)
+
+
+@pytest.mark.parametrize("layout,name", ZONE_CASES)
+def test_zone_inside_reach(layout, name):
+    x, y, yaw = _zones(layout)[name]
     assert math.hypot(x, y) == pytest.approx(G.DROP_ZONE_RADIUS, abs=1e-9)
     assert math.hypot(x, y) < G.ARM_REACH
     for cx, cy in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):   # the whole pad, not just its centre
         assert math.hypot(cx, cy) < G.ARM_REACH, f"{name} corner at {math.hypot(cx, cy):.3f} m"
 
 
-@pytest.mark.parametrize("name", G.DROP_ZONE_MODELS)
-def test_drop_zone_outside_pile(name):
-    x, y, yaw = G.drop_zones()[name]
+@pytest.mark.parametrize("layout,name", ZONE_CASES)
+def test_zone_outside_pile(layout, name):
+    x, y, yaw = _zones(layout)[name]
     zx0, zx1, zy0, zy1 = _aabb(_rect_corners(x, y, G.DROP_ZONE_SIZE, yaw))
     half = G.PILE_SIZE / 2
     px0, px1 = G.PILE_CENTRE[0] - half, G.PILE_CENTRE[0] + half
@@ -64,8 +74,9 @@ def test_drop_zone_outside_pile(name):
     assert disjoint, f"{name} overlaps the pile"
 
 
-def test_drop_zones_do_not_overlap_each_other():
-    zones = G.drop_zones()
+@pytest.mark.parametrize("layout", sorted(LAYOUTS))
+def test_zones_do_not_overlap_each_other(layout):
+    zones = _zones(layout)
     names = list(zones)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
@@ -75,12 +86,41 @@ def test_drop_zones_do_not_overlap_each_other():
             assert math.dist((ax, ay), (bx, by)) > G.DROP_ZONE_SIZE[0], f"{a} and {b} touch"
 
 
-def test_drop_zone_yaw_is_tangential():
-    for name, (x, y, yaw) in G.drop_zones().items():
+@pytest.mark.parametrize("layout", sorted(LAYOUTS))
+def test_zone_yaw_is_tangential(layout):
+    for name, (x, y, yaw) in _zones(layout).items():
         radial = math.degrees(math.atan2(y, x))
         d = (yaw - (radial + 90.0)) % 180.0
         assert min(d, 180.0 - d) < 1e-6, f"{name} long side not tangential"
         assert 0.0 <= yaw < 180.0
+
+
+@pytest.mark.parametrize("layout", sorted(LAYOUTS))
+def test_zones_span_the_arc_evenly(layout):
+    zones = _zones(layout)
+    angles = [math.degrees(math.atan2(y, x)) % 360.0 for x, y, _ in zones.values()]
+    assert angles[0] == pytest.approx(G.DROP_ZONE_ARC_DEG[0])
+    assert angles[-1] == pytest.approx(G.DROP_ZONE_ARC_DEG[1])
+    steps = [b - a for a, b in zip(angles, angles[1:])]
+    assert all(st == pytest.approx(steps[0]) for st in steps)
+
+
+def test_brand_zones_have_every_brand_and_the_unknown_bin_at_one_end():
+    zones = G.brand_zones()
+    assert set(G.BRAND_ZONES) == {"apple", "samsung", "google", "motorola", "other", "unknown"}
+    assert G.UNKNOWN_ZONE in zones
+    names = list(zones)
+    assert names[-1] == G.UNKNOWN_ZONE or names[0] == G.UNKNOWN_ZONE
+    # Six pads 30 deg apart on the 0.68 m arc: the chord between neighbours is 0.35 m,
+    # a clear 0.13 m more than a pad is long.
+    (ax, ay, _), (bx, by, _) = zones["apple"], zones["samsung"]
+    assert math.dist((ax, ay), (bx, by)) == pytest.approx(2 * G.DROP_ZONE_RADIUS * math.sin(math.radians(15)))
+
+
+def test_arc_zones_single_name_sits_at_the_arc_start():
+    (x, y, yaw), = G.arc_zones(("only",)).values()
+    assert math.degrees(math.atan2(y, x)) % 360.0 == pytest.approx(G.DROP_ZONE_ARC_DEG[0])
+    assert yaw == pytest.approx((G.DROP_ZONE_ARC_DEG[0] + 90.0) % 180.0)
 
 
 def test_pile_inside_reach():

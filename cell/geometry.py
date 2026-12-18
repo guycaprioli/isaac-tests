@@ -158,22 +158,41 @@ if __name__ == "__main__":
 
 # --- Sorting layout (Phase 2) --------------------------------------------------
 # Phones arrive loose in a patch east of the arm; sorted phones go to drop zones
-# on the tabletop, one per model, on an arc to the west, all inside reach.
+# on the tabletop on an arc to the west, all inside reach. Two layouts share the
+# arc: one zone per stand-in model (Phase 2, drop_zones) and one per brand plus
+# an unknown bin (PLAN-v2 area 1, brand_zones). Both use DROP_ZONE_SIZE pads.
 PILE_CENTRE = (0.52, 0.15)       # inside cam1's footprint (y >= -0.18) and within 0.80 m reach at its corners
 PILE_SIZE = 0.36
 PILE_CAMERA = "cam1"             # the overhead camera that watches the pile
 DROP_ZONE_RADIUS = 0.68          # m from the arm centre
 DROP_ZONE_SIZE = (0.22, 0.13)    # m, long side tangential to the arc
+DROP_ZONE_ARC_DEG = (105.0, 255.0)   # the western arc, clear of the pile
 DROP_ZONE_MODELS = ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel")
+# Sort key per the 2026-12-18 decision: brand plus an unknown bin. The order runs
+# north to south along the arc; the unknown bin sits at the southern end so a
+# doubtful phone travels the same arc as any other and the operator finds it at one end.
+BRAND_ZONES = ("apple", "samsung", "google", "motorola", "other", "unknown")
+UNKNOWN_ZONE = "unknown"
+
+
+def arc_zones(names, radius=DROP_ZONE_RADIUS, arc_deg=DROP_ZONE_ARC_DEG):
+    """name -> (x, y, yaw_deg) for pads spaced evenly along an arc about the arm
+    centre, first name at arc_deg[0], last at arc_deg[1]; yaw is the direction of
+    the pad's long side (tangential), folded into [0, 180)."""
+    zones = {}
+    n = len(names)
+    start, end = arc_deg
+    for i, name in enumerate(names):
+        a = math.radians(start if n == 1 else start + (end - start) * i / (n - 1))
+        zones[name] = (radius * math.cos(a), radius * math.sin(a), (math.degrees(a) + 90.0) % 180.0)
+    return zones
 
 
 def drop_zones():
-    """name -> (x, y, yaw_deg): zone centre and the direction of its long side."""
-    zones = {}
-    n = len(DROP_ZONE_MODELS)
-    start, end = 105.0, 255.0        # degrees, the western arc, clear of the pile
-    for i, name in enumerate(DROP_ZONE_MODELS):
-        a = math.radians(start + (end - start) * i / (n - 1))
-        zones[name] = (DROP_ZONE_RADIUS * math.cos(a), DROP_ZONE_RADIUS * math.sin(a),
-                       (math.degrees(a) + 90.0) % 180.0)
-    return zones
+    """One zone per stand-in model (Phase 2 layout): name -> (x, y, yaw_deg)."""
+    return arc_zones(DROP_ZONE_MODELS)
+
+
+def brand_zones():
+    """One zone per brand plus the unknown bin: name -> (x, y, yaw_deg), 30 deg apart."""
+    return arc_zones(BRAND_ZONES)
