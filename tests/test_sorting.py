@@ -767,3 +767,116 @@ def test_backend_flags_for_auto_recovery():
     assert will_auto_recover(FakeArm(), SortSettings(auto_recover=False)) is False
     assert will_auto_recover(ViamArm(sim=True), SortSettings(auto_recover=False)) is False
     assert will_auto_recover(RealArm("192.0.2.10", dry_run=True), SortSettings(auto_recover=True)) is False
+
+
+# ----- the blended approach and the fast lift (PLAN-v2 area 4 step 2) ----------------------------
+def _set_positions(arm):
+    return [kw for name, kw in arm.calls if name == "set_position"]
+
+
+def _grip_index(arm):
+    """Index in arm.calls of the first vacuum-on call."""
+    return next(i for i, (name, kw) in enumerate(arm.calls) if name == "set_vacuum_gripper" and kw.get("on"))
+
+
+def test_default_approach_is_one_slow_line_with_no_blended_segment():
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+    res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, SortSettings())
+    assert res.ok, res.note
+    sp = _set_positions(arm)
+    assert all(kw.get("radius") is None and kw.get("wait") is not False for kw in sp)
+    descend = sp[1]                                   # hover, descend, lift, ...
+    assert descend["speed"] == SortSettings().slow[0] and abs(descend["z"] - (8.0 + SortSettings().approach_mm)) < 1e-6
+
+
+def test_blended_approach_sends_a_fast_blended_line_then_the_slow_last_stretch():
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+    s = SortSettings(blended_approach=True)
+    res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s)
+    assert res.ok, res.note
+    sp = _set_positions(arm)
+    blended = [kw for kw in sp if kw.get("radius") is not None and kw["radius"] >= 0]
+    assert len(blended) == 1, blended
+    b = blended[0]
+    assert b["wait"] is False and b["radius"] == s.blend_radius_mm
+    assert b["speed"] == s.fast[0] and b["mvacc"] == s.fast[1]
+    assert abs(b["z"] - (8.0 + s.approach_mm + s.blend_slow_mm)) < 1e-6          # ends 20 mm above the grip height
+    nxt = sp[sp.index(b) + 1]
+    assert nxt.get("radius") is None and nxt["speed"] == s.slow[0] and abs(nxt["z"] - (8.0 + s.approach_mm)) < 1e-6
+    assert abs(nxt["x"] - b["x"]) < 1e-9 and abs(nxt["y"] - b["y"]) < 1e-9 and nxt["yaw"] == b["yaw"]   # colinear
+    code, pose = arm.get_position()                   # the pick went on as before: the arm ends at the pad hover
+    assert code == 0 and abs(pose[2] - s.hover_mm) < 1e-6
+
+
+class FlakyCup(FakeArm):
+    """The first grip finds nothing (suction timeout), the second holds."""
+
+    def __init__(self):
+        super().__init__()
+        self.grips = 0
+
+    def set_vacuum_gripper(self, on, wait=False, timeout=3, **kw):
+        if on:
+            self.grips += 1
+            if self.grips == 1:
+                self._record("set_vacuum_gripper", on=on, wait=wait, timeout=timeout)
+                return 41
+        return super().set_vacuum_gripper(on, wait=wait, timeout=timeout, **kw)
+
+
+def test_blended_approach_is_not_used_for_the_short_retry_lower():
+    arm = FlakyCup()
+    arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0)
+    arm.object_under_cup = True
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+    s = SortSettings(blended_approach=True)
+    res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s)
+    assert res.ok, res.note
+    sp = _set_positions(arm)
+    blended = [kw for kw in sp if kw.get("radius") is not None and kw["radius"] >= 0]
+    assert len(blended) == 1                           # the 1.5 mm retry is a plain slow move
+    retry = [kw for kw in sp if kw.get("z") is not None and abs(kw["z"] - (8.0 + s.approach_mm - s.retry_lower_mm)) < 1e-6]
+    assert len(retry) == 1 and retry[0].get("radius") is None and retry[0]["speed"] == s.slow[0]
+
+
+def test_lift_is_slow_by_default_and_fast_with_lift_fast():
+    for lift_fast in (False, True):
+        arm = ready_fake()
+        det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+        s = SortSettings(lift_fast=lift_fast)
+        res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s)
+        assert res.ok, res.note
+        i = _grip_index(arm)
+        lift = next(kw for name, kw in arm.calls[i:] if name == "set_position")
+        assert abs(lift["z"] - s.hover_mm) < 1e-6
+        assert lift["speed"] == (s.fast[0] if lift_fast else s.slow[0])
+
+
+def test_phase_times_are_logged_per_pick():
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+    lines = []
+    res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, SortSettings(blended_approach=True), log=lines.append)
+    assert res.ok, res.note
+    phases = [m.split()[2:-2] for m in lines if m.startswith("RESULT   phase ")]
+    names = [" ".join(p) for p in phases]
+    assert names == ["transit pile", "descend blended", "lift", "transit pad", "setdown"]
+    for m in lines:
+        if m.startswith("RESULT   phase "):
+            assert float(m.split()[-2]) >= 0.0
+
+
+def test_swept_preset_stays_inside_the_sdk_caps_and_takes_overrides():
+    from cell.arm import MAX_JOINT_ACC_DEG_S2, MAX_JOINT_SPEED_DEG_S, MAX_TCP_SPEED_MM_S
+    s = SortSettings.swept()
+    assert s.transit_deg_s == 150.0 and s.transit_deg_s2 == 1100.0 and s.slow == (150.0, 1500.0) and s.fast == (250.0, 2500.0)
+    assert s.transit_deg_s <= MAX_JOINT_SPEED_DEG_S and s.transit_deg_s2 <= MAX_JOINT_ACC_DEG_S2
+    assert s.fast[0] <= MAX_TCP_SPEED_MM_S and s.slow[0] <= MAX_TCP_SPEED_MM_S
+    assert s.blended_approach is False and s.lift_fast is False          # measured apart, not folded in
+    t = SortSettings.swept(blended_approach=True, max_picks=3)
+    assert t.blended_approach is True and t.max_picks == 3 and t.transit_deg_s == 150.0
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+    assert pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s).ok

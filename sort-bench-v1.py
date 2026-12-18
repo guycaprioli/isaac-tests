@@ -42,6 +42,8 @@ NOISE = DEPTH_NOISE not in ("", "none", "0")
 SEED0 = int(os.environ.get("SEED0", "100"))
 CLASSIFIER = os.environ.get("CLASSIFIER", "runs/classify-v1")
 STATION_RULE = os.environ.get("STATION_RULE", "fused")
+BLENDED = os.environ.get("BLENDED", "0") == "1"          # area 4 step 2: the blended approach (SortSettings.blended_approach)
+LIFT_FAST = os.environ.get("LIFT_FAST", "0") == "1"      # and the lift at the fast speed (SortSettings.lift_fast)
 if DETECTOR:
     ZONES, PHONE_SET = "brand", os.environ.get("PHONE_SET", "catalogue")
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
@@ -71,7 +73,8 @@ if DETECTOR:
     clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
 THRESHOLD = clf.threshold if clf is not None else float(os.environ.get("THRESHOLD", "0.8"))
 TAG = os.environ.get("TAG") or "-".join(([os.path.basename(CLASSIFIER.rstrip("/")), "station" if STATION else "nostation"] if DETECTOR else [PERCEPTION])
-                                        + (["noise"] if NOISE else []) + ([f"seed{SEED0}"] if SEED0 != 100 else []))
+                                        + (["noise"] if NOISE else []) + ([f"seed{SEED0}"] if SEED0 != 100 else [])
+                                        + (["blended"] if BLENDED else []) + (["liftfast"] if LIFT_FAST else []))
 
 
 class PickRecorder:
@@ -180,12 +183,24 @@ settings = SortSettings(fast=(float(os.environ.get("FAST_MM_S", "250")), float(o
                         transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
                         station=STATION and DETECTOR, station_threshold=THRESHOLD, station_rule=STATION_RULE,
                         place_yaw_choice=os.environ.get("PLACE_YAW_CHOICE", "1") == "1",     # area 4: the per-pad set-down yaw (0 = the yaw as the pad gives it)
+                        blended_approach=BLENDED, lift_fast=LIFT_FAST,
                         **(loop.settings_kwargs() if loop else {}))
 recorder = None
 if loop is not None:
     recorder = PickRecorder(hooks["identify"], hooks["refine"])
     hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
-print(f"RESULT speeds: transit {settings.fast[0]:.0f} mm/s, approach {settings.slow[0]:.0f} mm/s, joint transit {settings.transit_deg_s:.0f} deg/s", flush=True)
+print(f"RESULT speeds: transit {settings.fast[0]:.0f} mm/s, approach {settings.slow[0]:.0f} mm/s, joint transit {settings.transit_deg_s:.0f} deg/s; "
+      f"approach {'blended (fast to ' + f'{settings.blend_slow_mm:.0f}' + ' mm above, slow below)' if BLENDED else 'one slow line'}, lift {'fast' if LIFT_FAST else 'slow'}", flush=True)
+
+
+def seal_summary(events):
+    """The cup's record over a layout: grips that sealed, grips that timed out, cups opened for
+    overhanging the face, and releases that found no cup sealed (the phone was already gone)."""
+    grips = [e for e in events if e.get("kind") == "grip"]
+    rels = [e for e in events if e.get("kind") == "release"]
+    return (f"grips {len(grips)}: sealed {sum(1 for e in grips if e.get('code') == 0)}, timed out {sum(1 for e in grips if e.get('code') not in (0, None))}, "
+            f"overhang {sum(e.get('overhang', 0) for e in grips)}, on other {sum(e.get('on_other', 0) for e in grips)}; "
+            f"releases {len(rels)}, empty {sum(1 for e in rels if e.get('cups_at_release', 1) == 0)}")
 print(f"RESULT layout: zones {ZONES} {list(zones)}; phones {SET_NAME} ({len(MODELS)} models)" + (f"; threshold {THRESHOLD:.3f}" if ZONES == "brand" else "")
       + (f"; perception detector: {loop.describe()}; station {'on, rule ' + STATION_RULE if settings.station else 'off'}; "
          f"classifier {CLASSIFIER} classes {clf.brands}, temperature {clf.temperature:.2f}" if loop else "; perception ground truth"), flush=True)
@@ -317,13 +332,21 @@ for layout in range(LAYOUTS):
         first = perception.find_phones()
         _, first_line = loop.first_frame_report(first, N_PHONES)
         print(f"{first_line or 'RESULT first frame: no detections'}  [layout {layout}]", flush=True)
+    phases = {}
+    n_events0 = len(sim.grip_events)
+
     def log(m, layout=layout):
         if recorder is not None:
             recorder.on_log(m)
+        if m.startswith("RESULT   phase "):
+            parts = m.split()
+            phases.setdefault(" ".join(parts[2:-2]), []).append(float(parts[-2]))
         if m.startswith(("RESULT pick", "RESULT skip", "RESULT   set-down fault")):
             print(f"{m}  [layout {layout}]", flush=True)
     results = sort_pile(sim, perception, zones, settings, log=log,
                         zone_of=zone_of, station_view=station_view, **hooks)
+    print(f"RESULT phases layout {layout}: " + "; ".join(f"{k} {np.mean(v):.2f} s ({len(v)})" for k, v in sorted(phases.items())), flush=True)
+    print(f"RESULT seals layout {layout}: {seal_summary(sim.grip_events[n_events0:])}", flush=True)
     left = [d for d in truth.find_phones() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE]
     pads = ""
     if DETECTOR:

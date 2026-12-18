@@ -81,6 +81,22 @@ class SortSettings:
     # arrived: the sim's settle wants the drives within 0.57 deg of their targets, which a phone
     # already resting on the stack denies it; the controller's own wait would have returned.
     setdown_arrived_mm: float = 5.0
+    # The approach from the hover (PLAN-v2 area 4 step 2). Default: one straight line at the slow
+    # speed. blended_approach: a line at the fast speed to blend_slow_mm above the end point, sent
+    # as the SDK's blended line (radius blend_radius_mm, wait False) so the controller runs it
+    # into the slow last stretch without a stop (SimArm runs both as one speed profile, see
+    # cell.profile.multi_trapezoid). The landing guard (approach_guard_mm) and everything after
+    # it are unchanged; a short descend (the retry 1.5 mm lower) is never blended. Measured
+    # (results/area-4-motion.md step 2): the descend 1.86 to 0.92 s in the sim, 1.95 to 0.93 s on
+    # the controller (radius 0; radius 5 took 1.13 s, a stop at the via point 1.33 s), landings
+    # and seals unchanged on 8 picks. Off by default until the detector bench at RealSense noise
+    # has run with it; blend-probe-v1.py and sort-bench-v1.py BLENDED=1 are the runs.
+    blended_approach: bool = False
+    blend_slow_mm: float = 20.0
+    blend_radius_mm: float = 0.0
+    # The lift after the grip at the fast speed instead of the slow one (1.84 to 0.73 s in the
+    # sim, 1.95 to 0.94 s on the controller, the cup held on every pick). Off by default, as above.
+    lift_fast: bool = False
     # The error-recovery policy (docs/arm-day.md, section D). A move that comes back with a
     # controller code outside CODES_SOFT (a collision, a speed fault, the reduced-mode boundary,
     # "has error") is either cleared on the spot with arm.recover() and the loop carries on
@@ -90,6 +106,20 @@ class SortSettings:
     # arm.auto_recover_allowed, which is False on RealArm and on ViamArm and MirrorArm unless
     # built with sim=True: against a real controller the loop stops whatever this says.
     auto_recover: bool = True
+
+    @classmethod
+    def swept(cls, **overrides) -> "SortSettings":
+        """The fastest setting of the SDK speed sweep (PLAN-v2 area 4 step 1, speed-v1.py,
+        results/area-4-motion.md): joint transits 150 deg/s at the SDK's 1100 deg/s^2 cap, lines
+        250 mm/s, approach and set-down 150 mm/s. On the controller simulator 32 of 32 picks over
+        two piles with no controller error, set-down fault, drop or fling; the controller's own
+        motion 6.9 s a pick against 11.8 s at the defaults. Every number is the simulator's: the
+        real arm runs in reduced mode first (docs/arm-day.md, section D) and area 6 step 5
+        re-measures. The blended approach and the fast lift were measured at the default speeds
+        and are not switched on here; pass them as overrides."""
+        kw = dict(transit_deg_s=150.0, transit_deg_s2=1100.0, fast=(250.0, 2500.0), slow=(150.0, 1500.0))
+        kw.update(overrides)
+        return cls(**kw)
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -374,10 +404,12 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     def grip_z_mm(d):
         return T.jaw_approach_z(d.z_top, d.thickness, tool) * 1000 if jaws else d.z_top * 1000 + s.approach_mm
 
-    def mv(x, y, z, yaw, fast, transit=False):
+    def mv(x, y, z, yaw, fast, transit=False, radius=None, wait=True):
         sp = s.fast if fast else s.slow
         if transit:        # hover to hover across the table: joint space, so the path arcs round the base
             c = arm.move_joint_space_to_pose_mm(x, y, z, yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+        elif radius is not None:   # the SDK's blended line: runs into the next move without a stop
+            c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1], radius=radius, wait=wait)
         else:
             c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
         if c > 0 and c not in (CODES_SOFT):               # a controller error
@@ -387,8 +419,28 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 ec, ew = arm.get_err_warn_code()
                 raise ControllerError(c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}",
                                       ew[0] if ec == 0 and ew else 0)
+        if not wait:                                      # a blended segment: the next move's record covers both
+            return c
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
+        return c
+
+    def phase(name, t_start):
+        if log is not None:
+            log(f"RESULT   phase {name} {now_s(arm) - t_start:.2f} s")
+
+    def descend(x, y, z_end, yaw):
+        """From where the tool is (the hover) straight down to z_end at the slow speed; with
+        s.blended_approach the first part at the fast speed as a blended line, slow for the last
+        s.blend_slow_mm. A short move (the retry 1.5 mm lower) is never blended."""
+        c0, pos = arm.get_position()
+        z_from = pos[2] if c0 == 0 and pos else s.hover_mm
+        blended = s.blended_approach and z_from - z_end > s.blend_slow_mm + 1.0
+        t_d = now_s(arm)
+        if blended:
+            mv(x, y, z_end + s.blend_slow_mm, yaw, True, radius=s.blend_radius_mm, wait=False)
+        c = mv(x, y, z_end, yaw, False)
+        phase("descend blended" if blended else "descend", t_d)
         return c
 
     # A round cup does not care about yaw: try the phone's own yaw first (so the phone's
@@ -396,11 +448,13 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     # Jaws must close across the width, so they only get the quarter turns.
     yaw_candidates = T.pick_yaw_candidates(det.yaw_deg, tool)
     pick_yaw = yaw_candidates[0]
+    t_tr = now_s(arm)
     for cand in yaw_candidates:
         codes.append(mv(px * 1000, py * 1000, s.hover_mm, cand, True, transit=True))
         if codes[-1] == 0 and (errs[-1][1] is None or errs[-1][1] < 5.0):
             pick_yaw = cand
             break
+    phase("transit pile", t_tr)
     yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
     if refine is not None:                        # the wrist camera looks before the descend
         refined = refine(det)
@@ -444,7 +498,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                               f"{det.width * 1000:.0f} mm phone wider than the {tool.stroke_mm:.0f} mm stroke less clearance", codes, zone_name)
         codes.append(release(det.width))         # open the jaws for this phone before the descend
-    codes.append(mv(px * 1000, py * 1000, grip_z_mm(det), pick_yaw, False))
+    codes.append(descend(px * 1000, py * 1000, grip_z_mm(det), pick_yaw))
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -476,7 +530,9 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         d0 = live(picked.path)
         log(f"RESULT   after grip: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d0.z_centre * 1000 if d0 else float('nan'):.1f} mm, "
             f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}")
-    codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
+    t_l = now_s(arm)
+    codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, bool(s.lift_fast)))
+    phase("lift fast" if s.lift_fast else "lift", t_l)
     hang_m = 0.0          # how far the phone's top hangs below the cup tip once lifted
     sag_m = 0.0           # how far a tilted phone's lowest corner hangs below its centre plane
     carry_live = None     # measured TCP height above the held phone's lowest point
@@ -541,9 +597,13 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     # (or half a turn from it, the same placement for a rectangle: whichever keeps the wrist clear, place_yaw_for)
     place_yaw = place_yaw_for(arm, zx * 1000, zy * 1000, zyaw + yaw_shift, s)
     place_z = stack_height_m + s.place_clearance_m + carry_m   # TCP height at set-down (cup: stack + thickness + clearance + hang)
+    t_tr = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
+    phase("transit pad", t_tr)
     q_hover = arm.get_servo_angle()[1] if log is not None else None
+    t_sd = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
+    phase("setdown", t_sd)
     if codes[-1] == CODE_WAIT_FINISH_TIMEOUT and errs[-1][1] is not None and errs[-1][1] <= s.setdown_arrived_mm:
         if log is not None:
             log(f"RESULT   set-down wait timed out {errs[-1][1]:.1f} mm from the target: arrived (the phone rests on the stack)")
