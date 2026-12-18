@@ -166,14 +166,14 @@ CATALOGUE = [
     _m("droid_razr", "Droid RAZR", "motorola", 2011, _DROID_RAZR, 127, [(0.07, 0.07, 0.08), WHITE, (0.35, 0.20, 0.45)], 0.60,
        single(_DROID_RAZR, 10.0, 34.4, 7.0, flash="right"), "motorola", 7.6, 17.7, "keys"),
     # Moto G, 1st gen (2013): 129.9 x 65.9 x 11.6 mm, 143 g; Motorola spec sheet / GSMArena. Curved plastic shells in many colours.
-    _m("moto_g", "Moto G (2013)", "motorola", 2013, _MOTO_G, 143,
+    _m("moto_g", "Moto G", "motorola", 2013, _MOTO_G, 143,
        [(0.08, 0.08, 0.09), (0.75, 0.12, 0.12), (0.15, 0.60, 0.60), (0.95, 0.80, 0.20)], 0.55,
        single(_MOTO_G, 12.0, 32.9, 7.0, flash="below"), "motorola", 5.0, 15.0, "none"),
     # Moto G5 Plus (2017): 150.2 x 74.0 x 7.7 mm, 155 g; Motorola spec sheet / GSMArena. Metal back, round camera module, pill fingerprint key.
     _m("moto_g5_plus", "Moto G5 Plus", "motorola", 2017, _MOTO_G5_PLUS, 155, [(0.45, 0.46, 0.48), (0.82, 0.70, 0.50)], 0.45,
        single(_MOTO_G5_PLUS, 14.0, 37.0, 8.0, flash="none", module_mm=14.0), "motorola", 4.6, 17.6, "home-pill"),
     # Moto G Power (2020): 159.9 x 75.8 x 9.6 mm, 199 g; Motorola spec sheet / GSMArena. Plastic, triple vertical module top left, hole top left.
-    _m("moto_g_power", "Moto G Power (2020)", "motorola", 2020, _MOTO_G_POWER, 199, [(0.10, 0.10, 0.12)], 0.35,
+    _m("moto_g_power", "Moto G Power", "motorola", 2020, _MOTO_G_POWER, 199, [(0.10, 0.10, 0.12)], 0.35,
        triple(_MOTO_G_POWER, 20.0, 12.0, 30.0, 13.0), "motorola", 3.0, 6.5, "hole-left"),
 
     # ---- Other: one each from Nokia, HTC, LG and OnePlus, with generic marks (no shared logo, on purpose)
