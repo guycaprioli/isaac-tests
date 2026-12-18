@@ -1,0 +1,1 @@
+RESULT propose smoke: brand unlabelled, 1 captures, 1 images (1 with depth), 15 boxes, masks {'box': 13, 'colour': 2}, 1 images for review, 678 ms per image on 0, 5.8 s; 1 sheets, 1 LabelMe files, ../../../data/real/2026-12-18/smoke/annotations.json

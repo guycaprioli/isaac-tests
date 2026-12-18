@@ -1,0 +1,6 @@
+RESULT camera: RealSense D435 serial 244222072115 firmware 5.13.0.55 usb 2.1; mode 1280x720 at 6 fps, depth scale 1.000 mm; colour fx 910.7 fy 911.0 cx 625.0 cy 364.6
+RESULT settle: 14 frames in 3.0 s (4.7 fps); exposure {'depth_exposure': 8500.0, 'depth_gain': 16.0, 'depth_auto': 1.0, 'colour_exposure': 166.0, 'colour_gain': 64.0, 'colour_auto': 1.0}
+/home/guy/code/isaac-tests/.claude/worktrees/agent-af07a8723e29a4899/capture-v1.py:176: RuntimeWarning: All-NaN slice encountered
+  med = np.nanmedian(masked, axis=0)
+RESULT capture 1: ../../../data/real/2026-12-18/smoke/1_room: depth coverage 77.0%, centre 2156.0 mm, p10/p50/p90 1611.0/3101.0/4181.0 mm over 5 frames
+RESULT done.

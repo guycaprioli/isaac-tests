@@ -26,7 +26,7 @@ print(', '.join(parts))" 2>/dev/null)"
   echo "   kernel        $(uname -r); governor $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null) / epp $(cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference 2>/dev/null)"
   echo "   libxml2 compat $( [ -f ~/opt/libxml2-compat/lib/libxml2.so.2 ] && echo "present (source scripts/isaac-env.sh to use)" || echo "absent (scripts/libxml2-compat-setup.sh)")"
   echo "== locks (~/.cell-locks)"
-  for l in gpu controller; do
+  for l in gpu controller camera; do
     if [ -d ~/.cell-locks/$l ]; then echo "   $l: HELD by $(cat ~/.cell-locks/$l/owner 2>/dev/null || echo '(no owner file)')"; else echo "   $l: free"; fi
   done
   echo "== GPU"
