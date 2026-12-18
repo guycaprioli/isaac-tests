@@ -34,3 +34,4 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
 - `results/area-10-hygiene.md`: script inventory and attic, the results split, 70 new tests, the parallel-work protocol and check script.
 - `results/area-2-data.md`: depth noise in the writer (RealSense-like D435 and D405 profiles), later the data-at-scale and sim-to-real work.
 - `results/area-5-viam.md`: the RealSense module built from source and load-tested, the sim camera as its drop-in with the depth framing verified against viam-server.
+- `results/area-8-tools.md`: MuJoCo second opinion on the pile physics and the suction cup against the Isaac figures; later the three-effector measurement.

@@ -618,7 +618,7 @@ Steps:
    (approach from the phone's long side, close, lift), behind the same
    contract. Done: the tool study rerun with fingers against the pile.
 
-4. MuJoCo second opinion on the cup and the pile (added 2026-12-18): the
+4. Done 2026-12-18 (results/area-8-tools.md: landing rates agree within 1 to 4 points, SimArm's grip forces equal a 30 mm cup at 57 kPa, no lifts lost at the loop's accelerations, the flung phones needed the fast drive oscillation). MuJoCo second opinion on the cup and the pile: the
    numbers that depend most on the physics engine are the cup landing on
    97 percent of phones per pass (tool-v1), pile settling and stacking, and
    the drive ringing that flung phones. Rebuild just those in MuJoCo
