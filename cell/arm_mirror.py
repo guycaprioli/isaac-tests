@@ -45,6 +45,7 @@ class MirrorArm(SimArm):
         self.replay = ReplayBuffer(self.MAX_STEP_DEG)
         self.max_backlog_s = 0.0
         self.max_target_step_deg = 0.0
+        self.last_ctrl_s = float("nan")     # the controller's own time for the last move (see _wait_controller)
         super().__init__(app, stage, articulation, link_prim, tool_length=tool_length, calibrate_zero=False, **sim_kwargs)
         self.ip = ip
         self.settle_tol_mm = settle_tol_mm
@@ -129,6 +130,9 @@ class MirrorArm(SimArm):
         self.api.connect(port or self.ip)
         self._connected = bool(self.api.connected)
         self.tune_drives()
+        # Paused (state 3) the controller never answers set_tcp_offset and the SDK waits for ever
+        # (seen after viam-server's module was stopped mid-connection): the motion state first.
+        self.api.set_state(0)
         self.api.set_tcp_offset([0, 0, self.tool_length * 1000, 0, 0, 0])   # controller TCP = cup tip
         self.api.set_state(0)
         q = self._controller_angles()
@@ -198,7 +202,12 @@ class MirrorArm(SimArm):
             self._step()
 
     def _wait_controller(self, target_mm: Optional[List[float]], timeout_s: float) -> int:
+        """Step the sim until the controller reports the move finished (and, for a pose target,
+        the TCP within settle_tol_mm of it), then let the replay catch up. `last_ctrl_s` is the
+        wall time from the send to the controller's finish, without the catch-up: the number
+        the real arm's cycle is made of (the catch-up is Isaac's, see area-4-motion.md)."""
         t0 = time.time()
+        self.last_ctrl_s = float("nan")
         for _ in range(6):                                 # let the command take effect
             self._step()
         while True:
@@ -206,17 +215,21 @@ class MirrorArm(SimArm):
             code, state = self.api.get_state()
             err_code = self.api.error_code
             if err_code:
+                self.last_ctrl_s = time.time() - t0
                 return err_code
             moving = (state == STATE_MOVING) or bool(self.api.get_is_moving())
             if not moving:
                 if target_mm is None:
+                    self.last_ctrl_s = time.time() - t0
                     self._catch_up()
                     return CODE_OK
                 c, pos = self.api.get_position()
                 if c == 0 and math.dist(pos[:3], target_mm[:3]) <= self.settle_tol_mm:
+                    self.last_ctrl_s = time.time() - t0
                     self._catch_up()
                     return CODE_OK
             if time.time() - t0 > timeout_s:
+                self.last_ctrl_s = time.time() - t0
                 return CODE_WAIT_FINISH_TIMEOUT
 
     def inverse_kinematics(self, x, y, z, roll, pitch, yaw):
@@ -259,6 +272,14 @@ class MirrorArm(SimArm):
         for i, v in enumerate((x, y, z, roll, pitch, yaw)):
             if v is not None:
                 target[i] = (target[i] + v) if relative else v
+        if radius is not None and radius >= 0 and not wait:
+            # The SDK's blended line (MoveArcLine): the controller runs it into the next command
+            # it receives, so return at once; the next blocking move's wait covers both.
+            for _ in range(2):
+                self._step()
+            self.moves.append({"kind": "tcp", "target": target, "sim_s": time.time() - t0, "pos_err_mm": float("nan"),
+                               "ang_err_deg": 0.0, "code": code, "blend": True, "ctrl_s": float("nan")})
+            return code
         dist = math.dist(target[:3], start[:3]) if c0 == 0 else 500.0
         sp = speed or self._last_tcp_speed
         budget = timeout if timeout else max(5.0, 3.0 * dist / max(sp, 1.0) + 5.0)
@@ -269,7 +290,8 @@ class MirrorArm(SimArm):
         mirror = math.dist(isaac, pos[:3]) if c == 0 else float("nan")
         self.max_mirror_error_deg = max(self.max_mirror_error_deg, self.mirror_error_deg())
         self.moves.append({"kind": "tcp", "target": target, "sim_s": time.time() - t0, "pos_err_mm": err,
-                           "ang_err_deg": self.max_target_step_deg, "code": code, "mirror_mm": mirror})
+                           "ang_err_deg": self.max_target_step_deg, "code": code, "mirror_mm": mirror,
+                           "ctrl_s": self.last_ctrl_s})
         self.max_target_step_deg = 0.0
         return code
 
@@ -291,7 +313,7 @@ class MirrorArm(SimArm):
             return code
         code = self._wait_controller(None, timeout or 20.0)
         self.moves.append({"kind": "joint", "target": angle, "sim_s": time.time() - t0, "code": code,
-                           "pos_err_mm": 0.0, "ang_err_deg": self.max_target_step_deg})
+                           "pos_err_mm": 0.0, "ang_err_deg": self.max_target_step_deg, "ctrl_s": self.last_ctrl_s})
         self.max_target_step_deg = 0.0
         return code
 
