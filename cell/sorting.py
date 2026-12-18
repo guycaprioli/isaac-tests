@@ -108,7 +108,9 @@ class ControllerError(Exception):
 
 def auto_recover_allowed(arm) -> bool:
     """Whether this backend lets a program clear controller errors unattended (cell.arm.Arm)."""
-    return bool(getattr(arm, "auto_recover_allowed", True))
+    # Fail safe: a backend that does not say is treated like a real arm (the audit of
+    # 2026-12-18 asked for this; FakeArm and SimArm say True through cell.arm.Arm).
+    return bool(getattr(arm, "auto_recover_allowed", False))
 
 
 def will_auto_recover(arm, s: "SortSettings") -> bool:

@@ -298,6 +298,13 @@ class ViamArm(Arm):
             return self._motion.move(self.arm_name, PoseInFrame(reference_frame="world", pose=pose),
                                      world_state=self.world_state(), constraints=c)
         self.n_module += 1
+        if (linear or self.plan_transits) and self._motion is None and not getattr(self, "_warned_degrade", False):
+            import logging
+            logging.getLogger("cell.arm_viam").warning("ViamArm: a %s move was asked for but no motion service is attached; "
+                                                      "falling back to the module's move_to_position (this run is NOT planned)",
+                                                      "linear" if linear else "planned")
+            self._warned_degrade = True
+            self.last_error = "no motion service: moves are the module's own"
         return self._arm.move_to_position(pose)
 
     def motion_summary(self) -> str:
