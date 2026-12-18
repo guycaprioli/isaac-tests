@@ -459,6 +459,8 @@ def main(argv=None):
     ap.add_argument("--duration", type=float, default=None, help="exit after this many seconds (tests)")
     ap.add_argument("--stats", action="store_true", help="print frames per second to stderr")
     ap.add_argument("--check", action="store_true", help="exercise every data path without a window")
+    ap.add_argument("--scale", type=float, default=None,
+                    help="window size as a multiple of 1600x900 (text follows); default 2 on a screen 2000 px or taller, else 1")
     ap.add_argument("--install-launcher", action="store_true")
     a = ap.parse_args(argv)
     clips = list(a.clips) + list(a.playlist or [])
@@ -560,7 +562,12 @@ def main(argv=None):
     root.title(TITLE)
     root.configure(bg=rgb(BG))
     geo = screen_geometry(a.screen) if a.screen is not None else None
-    root.geometry(f"1600x900+{geo[0] + 40}+{geo[1] + 40}" if geo else "1600x900")
+    sc = a.scale
+    if sc is None:   # the 4K office screen: double size so the window and its text read from across the room
+        sh = (geo[3] if geo else None) or (screen_geometry(0) or (0, 0, 0, root.winfo_screenheight()))[3]
+        sc = 2.0 if sh >= 2000 else 1.0
+    W, H = int(1600 * sc), int(900 * sc)
+    root.geometry(f"{W}x{H}+{geo[0] + 40}+{geo[1] + 40}" if geo else f"{W}x{H}")
     root.minsize(1100, 650)
     try:
         icon_path = os.path.join(a.repo, "demo", "phone-sorting-console.png")
