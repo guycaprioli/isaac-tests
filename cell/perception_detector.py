@@ -365,12 +365,16 @@ def planar_sets(pts_all: np.ndarray, cand: np.ndarray, tol: float, min_pixels: i
     return sets
 
 
-def trimmed_plane(pts: np.ndarray, passes: int = 2, k: float = 2.5):
+def trimmed_plane(pts: np.ndarray, passes: int = 2, k: float = 2.5, seed_window: float = 0.05):
     """Least-squares plane with the far residuals dropped: for depth too noisy for RANSAC's
-    millimetre tolerance, where the plane is the average over the whole face. Returns
+    millimetre tolerance, where the plane is the average over the whole face. The first fit
+    is seeded with the points within `seed_window` of the median height, so a tall object in
+    the box (a tool, the arm) cannot pull the plane before the trimming starts. Returns
     (centroid, unit normal, inlier mask)."""
-    keep = np.ones(len(pts), dtype=bool)
-    c, nrm = fit_plane(pts)
+    keep = np.abs(pts[:, 2] - np.median(pts[:, 2])) < seed_window
+    if keep.sum() < 20:
+        keep = np.ones(len(pts), dtype=bool)
+    c, nrm = fit_plane(pts[keep])
     for _ in range(passes):
         if keep.sum() < 20:
             break
@@ -433,7 +437,8 @@ class DetectorPerception(Perception):
                  cover_height: float = 0.003, cover_fraction: float = 0.03,
                  min_face_area: float = MIN_FACE_AREA, mask: str = "auto", noise_fraction: float = 0.6,
                  hull_dilate_px: int = 3, claim_overlap: float = 0.5, noisy_mask: str = "colour",
-                 noisy_policy: str = "full", keep: Optional[Callable] = None, brand_classifier=None):
+                 noisy_policy: str = "full", keep: Optional[Callable] = None, brand_classifier=None,
+                 max_above_border: float = 0.08):
         self.boxes, self.frames, self.table_z = boxes, frames, table_z
         self.min_pixels, self.lift, self.plane_tol = min_pixels, lift, plane_tol
         self.cover_height, self.cover_fraction, self.min_face_area = cover_height, cover_fraction, min_face_area
@@ -441,6 +446,7 @@ class DetectorPerception(Perception):
         self.hull_dilate_px, self.claim_overlap = hull_dilate_px, claim_overlap
         self.noisy_mask, self.noisy_policy, self.keep = noisy_mask, noisy_policy, keep
         self.brand_classifier = brand_classifier
+        self.max_above_border = max_above_border    # noisy masks: nothing this far above the box's border is the box's phone
         self.last: List[dict] = []          # one record per box of the last frame, for diagnostics
         self.last_capture = None
         self.frames_seen, self.noisy_boxes, self.dropped = 0, 0, 0
@@ -539,9 +545,9 @@ class DetectorPerception(Perception):
                 s_["sides"] = sides_touched(s_["extent"], margin)
             sets.sort(key=lambda s: (s["sides"], s["z"], s["area"]), reverse=True)
         else:
-            mask, plane, fill = self._split_by_colour(rgb[v0:v1, u0:u1], pts_all, valid, mode == "box")
+            mask, plane, fill, plane_mask = self._split_by_colour(rgb[v0:v1, u0:u1], pts_all, valid, mode == "box")
             sets = [] if plane is None else [{"mask": mask, "c": plane[0], "n": plane[1], "area": int(mask.sum()),
-                                              "fill": fill, "z": float(np.median(pts_all[mask][:, 2]))}]
+                                              "fill": fill, "z": float(np.median(pts_all[mask][:, 2])), "plane_mask": plane_mask}]
         rec["sets"] = sets
         rec["sets_fill_z"] = [(s.get("sides"), round(s["fill"], 2), round(s["z"] * 1000, 1), s["area"]) for s in sets]
         if not sets:
@@ -549,22 +555,31 @@ class DetectorPerception(Perception):
         return rec
 
     def _split_by_colour(self, rgb_box, pts_all, valid, force_box=False):
+        """The noisy-depth mask of a box: by colour, or the box interior. Returns (mask, plane or
+        None, fill, plane_mask): plane_mask is the subset the trimmed plane was fitted on."""
+        # Nothing standing more than max_above_border over the box's border height belongs to
+        # the box's phone: the arm or the tool over the pile, a phone could not be that high.
+        z = pts_all[..., 2]
+        border_z = border_height(z, valid)
+        usable = valid & (z < border_z + self.max_above_border) if np.isfinite(border_z) else valid
         mask = np.zeros(valid.shape, dtype=bool)
         if not force_box:
-            mask = largest_component(colour_split(rgb_box) & valid)
+            mask = largest_component(colour_split(rgb_box) & usable)
         fill = bbox_fill(mask)
         if force_box or mask.sum() < self.min_pixels or fill < 0.5:
             # the phone's colour is the table's: take the box interior, which gives the centre and
             # the height but not the yaw
-            mask = valid.copy()
+            mask = usable.copy()
             h, w = mask.shape
             sv, su = max(1, h // 10), max(1, w // 10)
             mask[:sv], mask[-sv:], mask[:, :su], mask[:, -su:] = False, False, False, False
             fill = -1.0
         if mask.sum() < self.min_pixels:
-            return mask, None, fill
+            return mask, None, fill, mask
         c, n, inl = trimmed_plane(pts_all[mask])
-        return mask, (c, n), fill
+        plane_mask = np.zeros(valid.shape, dtype=bool)
+        plane_mask[mask] = inl
+        return mask, (c, n), fill, plane_mask
 
     def _finish(self, rec, chosen, key) -> Optional[Detection]:
         """The Detection for a box once its face set is chosen: face geometry and the covered test."""
@@ -572,7 +587,9 @@ class DetectorPerception(Perception):
         pts_all, valid, face_mask = rec["pts_all"], rec["valid"], chosen["mask"]
         rec.update(pixels=int(face_mask.sum()), fill=chosen["fill"])
         face_pts = pts_all[face_mask]
-        face = face_geometry(face_pts, self.table_z, plane_points=face_pts)
+        plane_mask = chosen.get("plane_mask")          # noisy masks: the trimmed plane's inliers, not every pixel
+        plane_pts = pts_all[plane_mask] if plane_mask is not None and plane_mask.sum() >= 20 else face_pts
+        face = face_geometry(face_pts, self.table_z, plane_points=plane_pts)
         # Covered: inside the face's outline (convex hull), valid pixels higher than the face
         # plane by more than cover_height (another phone's edge, a corner lying on this one)
         # over more than cover_fraction of the box; or a visible face too small for a whole phone.

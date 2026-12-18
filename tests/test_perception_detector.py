@@ -375,3 +375,18 @@ def test_subprocess_boxes_round_trip_through_the_fake_worker():
     finally:
         src.close()
     assert src.proc is None
+
+
+def test_noisy_box_mask_ignores_a_tall_object_in_the_box():
+    # The arm's tool hanging over a phone after a skipped pick: a 25 x 25 mm block 150 mm up inside
+    # the phone's box. The box-interior mask gates it away by the border height and the plane
+    # is seeded at the median, so the height stays the phone's.
+    phone = Phone(0.50, 0.15, 0.0085, 30.0)
+    tool = Phone(0.52, 0.15, 0.150, 0.0, length=0.025, width=0.025, colour=(200, 200, 200))
+    camera = overhead_camera()
+    depth, rgb, masks = render(camera, [phone, tool], noise_m=0.011)
+    per = DetectorPerception(FixedBoxes([loose_box(masks[0] | masks[1])]), noisy_policy="locate", noisy_mask="box")
+    dets = per.find_phones_in(rgb, depth, camera, "test")
+    assert len(dets) == 1
+    assert dets[0].z_top == pytest.approx(phone.z_top, abs=0.004)
+    assert dets[0].z_max < 0.05

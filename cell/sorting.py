@@ -59,6 +59,10 @@ class SortSettings:
     # phone until the pile has changed (sort_pile holds it until the next successful pick).
     reimage: int = 1
     moved_mm: float = 15.0
+    # After a skipped pick the arm would stay at the hover over the pile, in the overhead
+    # camera's view; with park_mm set ((x, y, z) mm) it moves there first, so the next overhead
+    # frame sees the pile and not the arm. The real cell has the same constraint.
+    park_mm: Optional[tuple] = None
     # How phones are told apart between frames: by path (0, the default: stage paths or mask
     # ids are stable), or by position within this many millimetres when the perception numbers
     # its detections per frame (detector boxes).
@@ -459,6 +463,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             if "covered" not in res.note:
                 ledger.miss(det)
             ledger.hold(det, n_ok)                # not before the pile has changed
+            if s.park_mm is not None:             # clear the overhead camera's view of the pile
+                t_park = now_s(arm)
+                arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+                res.cycle_s += now_s(arm) - t_park
             results.append(res)
             log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")
             continue

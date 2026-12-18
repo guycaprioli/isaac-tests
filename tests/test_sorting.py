@@ -507,3 +507,26 @@ def test_identify_hook_maps_the_held_prim_to_a_detection():
     results = sort_pile(arm, One(), zones, SortSettings(max_picks=1), log=lambda m: None, identify=identify)
     assert calls == ["/World/phones/p0"] * len(calls) and calls
     assert results[0].ok and results[0].path == "cam1:box0"
+
+
+def test_park_after_a_skip_moves_the_arm_clear_of_the_pile():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.5, 0.0, 0.008, 0.004, 0.0, None)
+
+    class One(Perception):
+        def find_phones(self):
+            return [det]
+
+        def classify(self, d):
+            return "alpha"
+
+    def refine(d):
+        d = copy.copy(d)
+        d.wrist_seen, d.covered = True, True
+        return d
+
+    s = SortSettings(max_picks=1, park_mm=(-286.0, -165.0, 350.0))
+    results = sort_pile(arm, One(), G.drop_zones(), s, log=lambda m: None, refine=refine)
+    assert results and results[0].skipped
+    code, pos = arm.get_position()
+    assert code == 0 and abs(pos[0] + 286.0) < 1e-3 and abs(pos[1] + 165.0) < 1e-3 and abs(pos[2] - 350.0) < 1e-3
