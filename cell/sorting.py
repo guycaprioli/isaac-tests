@@ -18,6 +18,11 @@ class PickResult:
     note: str = ""
     codes: List[int] = field(default_factory=list)
     zone: str = ""                     # the zone the phone went to (its model unless a zone_of says otherwise)
+    detour_s: float = 0.0              # simulated seconds spent on the under-view station detour (0 = none)
+    station_used: bool = False
+    brand: str = ""                    # the brand the phone was routed by, "" when sorting by model
+    brand_confidence: Optional[float] = None
+    brand_views: str = ""              # e.g. "cam1+wrist+station"
 
 
 @dataclass
@@ -35,6 +40,14 @@ class SortSettings:
     max_misses: int = 2                # give up on a phone after this many failed attempts
     transit_deg_s: float = 60.0        # joint-space transit speed and acceleration
     transit_deg_s2: float = 600.0
+    # The under-view station (PLAN-v2 area 1 step 6): after the lift, a phone whose fused brand
+    # confidence is below station_threshold is carried over the station for a frame of its
+    # underside before the pad is chosen. Needs a station_view callback; fires only on
+    # detections a classifier has scored (brand_probs set), never on ground truth.
+    station: bool = False
+    station_threshold: float = 0.826   # classify-v1's calibrated threshold (brand-calibration.json)
+    station_pause_s: float = 0.3       # let the held phone stop swinging before the frame
+    station_hover: Optional[tuple] = None   # (x, y, z) m; None = cell.geometry.station_hover()
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -77,14 +90,33 @@ def brand_lookup(models) -> Dict[str, str]:
     return {m.name: getattr(m, "brand", "other") for m in models}
 
 
+def wants_station(det, threshold: float) -> bool:
+    """A scored detection whose fused brand confidence is below the threshold."""
+    if getattr(det, "brand_probs", None) is None:
+        return False
+    conf = getattr(det, "brand_confidence", None)
+    return conf is None or conf < threshold
+
+
+def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False):
+    conf = getattr(det, "brand_confidence", None)
+    return PickResult(det.path, det.model or "?", ok, t, note, codes, zone_name, detour_s, station_used,
+                      getattr(det, "brand", None) or "", conf, "+".join(getattr(det, "brand_views", None) or []))
+
+
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
-                   stacks=None, live=None, log=None, refine=None, zone_of=None) -> PickResult:
-    """One phone: hover, descend, grip (one retry), lift, carry, set down, release, retreat.
+                   stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None) -> PickResult:
+    """One phone: hover, descend, grip (one retry), lift, [station detour,] carry, set down,
+    release, retreat.
 
     If the cup comes up with a different phone than intended (a neighbour in the
     pile), that phone is sorted instead (`lookup(path)` gives its Detection and
     `zones` its zone). A hold on anything that is not a phone is released at once.
-    `zone_of(det)` names the zone a detection belongs to (default: its model)."""
+    `zone_of(det)` names the zone a detection belongs to (default: its model).
+    With `s.station` and a `station_view(det, pose)` callback, a phone whose brand is
+    still in doubt after the lift is carried over the under-view station; the callback
+    captures the station camera, adds that view to the detection and returns it, and
+    the pad is chosen again from the fused answer."""
     zone_of = zone_of or model_zone_of
     zone_name = zone_of(det)
     px, py, ptop = det.pick_point()
@@ -168,6 +200,34 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes, zone_name)
     det = picked
+    detour_s, station_used = 0.0, False
+    if s.station and station_view is not None and wants_station(det, s.station_threshold):
+        t_st = now_s(arm)
+        hx, hy, hz = s.station_hover or G.station_hover()
+        codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True))
+        if hasattr(arm, "run"):
+            arm.run(s.station_pause_s)
+        c_tcp, tcp = arm.get_position()
+        if c_tcp == 0:
+            # The phone hangs hang_m under the cup with its long axis where the pick left it
+            # (the tool yaw at the station is the pick yaw, so the phone's yaw is unchanged).
+            pose = {"x": tcp[0] / 1000, "y": tcp[1] / 1000, "z_top": tcp[2] / 1000 - hang_m,
+                    "z_bottom": tcp[2] / 1000 - hang_m - det.thickness, "yaw_deg": det.yaw_deg}
+            seen = station_view(det, pose)
+            if seen is not None:
+                det = seen
+        station_used = True
+        detour_s = now_s(arm) - t_st
+        if zones is not None:
+            new_zone = zone_of(det)
+            if new_zone in zones:
+                zone_name, zone = new_zone, zones[new_zone]
+                zx, zy, zyaw = zone
+                stack_height_m = (stacks or {}).get(new_zone, 0) * det.thickness
+        if log is not None:
+            conf = det.brand_confidence
+            log(f"RESULT   station: {'+'.join(det.brand_views or [])} -> {det.brand} "
+                f"{'?' if conf is None else f'{conf:.2f}'} -> {zone_name}, detour {detour_s:.1f} s")
     # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
     place_yaw = zyaw + yaw_shift
     place_z = stack_height_m + det.thickness + s.place_clearance_m + hang_m   # cup height at set-down
@@ -188,13 +248,13 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
     ok = all(c == 0 for c in codes[:-1])
     note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
-    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, note, codes, zone_name)
+    return _result(det, ok, now_s(arm) - t0, note, codes, zone_name, detour_s, station_used)
 
 
 
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
               log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008,
-              refine=None, zone_of=None) -> List[PickResult]:
+              refine=None, zone_of=None, station_view=None) -> List[PickResult]:
     """Pick until perception offers nothing more or max_picks is reached. Verifies each
     placement through perception when it can see the phone afterwards.
 
@@ -237,7 +297,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lambda path: current.get(path), stacks=stacks,
                              live=lambda path: next((d for d in perception.find_phones() if d.path == path), None), log=log,
-                             refine=refine, zone_of=zone_of)
+                             refine=refine, zone_of=zone_of, station_view=station_view)
         placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
         if res.ok:
             after = next((d for d in perception.find_phones() if d.path == res.path), None)
@@ -255,8 +315,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             misses[det.path] = misses.get(det.path, 0) + 1
         results.append(res)
         swapped = f" (aimed at {det.path})" if res.path != det.path else ""
+        detour = f", station detour {res.detour_s:.1f} s" if res.station_used else ""
         log(f"RESULT pick {len(results)}: {res.path} ({res.model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
-            f"{res.cycle_s:.1f} s, {res.note}, stack {stacks.get(placed_model, 0)}")
+            f"{res.cycle_s:.1f} s{detour}, {res.note}, stack {stacks.get(placed_model, 0)}")
         if getattr(arm, "wall_clock", False) and getattr(arm, "moves", None):
             recent = arm.moves[-9:]
             log("RESULT   moves (kind, code, s, max target step deg): " + "; ".join(
@@ -270,5 +331,8 @@ def summarize(results: List[PickResult]) -> str:
     if not results:
         return "no picks"
     mean = sum(cycles) / len(cycles) if cycles else float("nan")
+    detours = [r.detour_s for r in results if r.station_used]
+    station = f"; station detours {len(detours)}" + (f", mean {sum(detours) / len(detours):.1f} s" if detours else "")
     return (f"{len(done)} of {len(results)} picks succeeded; mean cycle {mean:.1f} s"
-            + (f" (min {min(cycles):.1f}, max {max(cycles):.1f}), {3600 / mean:.0f} phones/hour" if cycles else ""))
+            + (f" (min {min(cycles):.1f}, max {max(cycles):.1f}), {3600 / mean:.0f} phones/hour" if cycles else "")
+            + (station if detours else ""))

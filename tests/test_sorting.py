@@ -158,3 +158,109 @@ def test_pick_and_place_default_zone_name_is_the_model():
     det = Detection("/World/phones/p0", "echo", 0.5, 0.0, 0.008, 0.004, 0.0, True)
     res = pick_and_place(arm, det, G.drop_zones()["echo"], 0.0, SortSettings())
     assert res.ok and res.zone == "echo"
+
+
+# --- the under-view station detour (PLAN-v2 area 1 step 6) -----------------------
+from cell.brand import fuse as _fuse  # noqa: E402
+from cell.sorting import wants_station  # noqa: E402
+import pytest  # noqa: E402
+
+T = 0.826
+SCREEN = [0.55, 0.25, 0.10, 0.05, 0.05]       # a face-up phone from above: apple-ish, not sure
+BACK = [0.97, 0.01, 0.01, 0.005, 0.005]       # the station sees the logo
+
+
+def _scored(path, model, probs, x=0.5, y=0.0):
+    d = Detection(path, model, x, y, 0.008, 0.004, 20.0, True)
+    d.brand_probs, d.brand_views = [list(probs)], ["cam1"]
+    brand, conf, fused = _fuse(d.brand_probs, T)
+    d.brand, d.brand_confidence = brand or G.BRAND_ZONES[int(max(range(5), key=lambda i: fused[i]))], conf
+    return d
+
+
+class FakeStation:
+    """The station_view callback: records the pose it was given and adds one view."""
+    def __init__(self, answer):
+        self.answer, self.poses = answer, []
+
+    def __call__(self, det, pose):
+        self.poses.append(pose)
+        det.brand_probs.append(list(self.answer)); det.brand_views.append("station")
+        brand, conf, fused = _fuse(det.brand_probs, T)
+        det.brand = brand or G.BRAND_ZONES[int(max(range(5), key=lambda i: fused[i]))]
+        det.brand_confidence = conf
+        return det
+
+
+def test_wants_station_only_for_scored_unsure_detections():
+    assert wants_station(_scored("/p", "m", SCREEN), T)
+    assert not wants_station(_scored("/p", "m", BACK), T)
+    assert not wants_station(Detection("/p", "m", 0.5, 0, 0.008, 0.004, 0, True, brand="apple"), T)   # ground truth
+
+
+def test_station_detour_reroutes_an_unsure_phone_to_its_brand():
+    arm = ready_fake()
+    zones = G.brand_zones()
+    zone_of = partial(brand_zone_of, threshold=T)
+    det = _scored("/World/phones/p0", "iphone_6", SCREEN)
+    assert zone_of(det) == G.UNKNOWN_ZONE                      # before the station it would go to unknown
+    station = FakeStation(BACK)
+    stacks = {k: 0 for k in zones}
+    res = pick_and_place(arm, det, zones[zone_of(det)], 0.0, SortSettings(station=True, station_threshold=T),
+                         zones=zones, stacks=stacks, zone_of=zone_of, station_view=station)
+    assert res.ok, res.note
+    assert res.station_used and res.detour_s > 0.0
+    assert res.zone == "apple" and res.brand == "apple" and res.brand_confidence > T
+    assert res.brand_views == "cam1+station"
+    hx, hy, hz = G.station_hover()
+    pose = station.poses[0]
+    assert pose["x"] == pytest.approx(hx, abs=1e-6) and pose["y"] == pytest.approx(hy, abs=1e-6)
+    assert pose["z_bottom"] == pytest.approx(hz - det.thickness, abs=1e-6) and pose["yaw_deg"] == 20.0
+    code, pos = arm.get_position()
+    assert code == 0 and abs(pos[0] - zones["apple"][0] * 1000) < 1e-3 and abs(pos[1] - zones["apple"][1] * 1000) < 1e-3
+
+
+def test_station_detour_that_stays_unsure_goes_to_unknown():
+    arm = ready_fake()
+    zones = G.brand_zones()
+    zone_of = partial(brand_zone_of, threshold=T)
+    det = _scored("/World/phones/p0", "iphone_6", SCREEN)
+    station = FakeStation([0.2, 0.2, 0.2, 0.2, 0.2])
+    res = pick_and_place(arm, det, zones[G.UNKNOWN_ZONE], 0.0, SortSettings(station=True, station_threshold=T),
+                         zones=zones, zone_of=zone_of, station_view=station)
+    assert res.ok and res.station_used and res.zone == G.UNKNOWN_ZONE
+    assert res.brand_confidence < T
+
+
+def test_station_off_or_sure_phone_means_no_detour():
+    zones = G.brand_zones()
+    zone_of = partial(brand_zone_of, threshold=T)
+    station = FakeStation(BACK)
+    arm = ready_fake()
+    res = pick_and_place(arm, _scored("/World/phones/p0", "iphone_6", SCREEN), zones[G.UNKNOWN_ZONE], 0.0,
+                         SortSettings(station=False), zones=zones, zone_of=zone_of, station_view=station)
+    assert res.ok and not res.station_used and res.detour_s == 0.0 and res.zone == G.UNKNOWN_ZONE
+    arm = ready_fake()
+    res = pick_and_place(arm, _scored("/World/phones/p0", "iphone_6", BACK), zones["apple"], 0.0,
+                         SortSettings(station=True), zones=zones, zone_of=zone_of, station_view=station)
+    assert res.ok and not res.station_used and res.zone == "apple"
+    assert station.poses == []
+
+
+def test_sort_pile_with_the_station_counts_detours_and_stacks_by_fused_brand():
+    arm = ready_fake()
+    zones = G.brand_zones()
+    zone_of = partial(brand_zone_of, threshold=T)
+    dets = [_scored("/World/phones/p0", "iphone_6", SCREEN, 0.50, 0.0),      # unsure -> station -> apple
+            _scored("/World/phones/p1", "galaxy_s5", [0.01, 0.95, 0.02, 0.01, 0.01], 0.52, -0.1),   # sure, no detour
+            _scored("/World/phones/p2", "pixel_3", SCREEN, 0.54, -0.2)]      # unsure -> station -> apple (the station's answer)
+    per = ScriptedPerception(dets, zones, arm, zone_of)
+    station = FakeStation(BACK)
+    stacks = {}
+    results = sort_pile(arm, per, zones, SortSettings(station=True, station_threshold=T), log=lambda m: None,
+                        stacks=stacks, zone_of=zone_of, station_view=station)
+    assert len(results) == 3 and all(r.ok for r in results), [r.note for r in results]
+    assert [r.station_used for r in results] == [True, False, True]
+    assert stacks == {"apple": 2, "samsung": 1}
+    assert len(station.poses) == 2
+    assert "station detours 2" in summarize(results)
