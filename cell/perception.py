@@ -46,6 +46,10 @@ class Detection:
     brand_views: Optional[list] = None      # the camera names those vectors came from, in order
     wrist_seen: Optional[bool] = None       # the wrist camera found the face at the hover (None: not looked)
     wrist_shift_mm: float = 0.0             # how far the wrist's centre sat from the overhead's (the phone moved?)
+    wrist_split_applied: bool = False       # the wrist split re-centred the pick on the piece under the cup (a coplanar neighbour was in reach)
+    wrist_neighbour: Optional[tuple] = None # (x, y) of the nearest coplanar neighbour's visible centre when the split applied
+    wrist_seam_straddle: bool = False       # the cup at the pick point would have straddled a seam with a neighbour
+    wrist_pick_shift_mm: float = 0.0        # how far the pick point was moved into the kept piece off that seam
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""

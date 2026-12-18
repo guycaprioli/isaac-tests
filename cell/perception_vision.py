@@ -247,6 +247,75 @@ class SegmentationPerception(Perception):
         return det.model
 
 
+def _face_frame(face: np.ndarray) -> dict:
+    """A face's plane and footprint frame: plane (c, n), long-axis yaw with its cosine and sine,
+    the half-extents along and across (1st to 99th percentile), the extents' midpoint (mid_a,
+    mid_c in the face's axes; cx, cy in the world). The cup hides part of the face, so the mean
+    of the visible points is lopsided; the midpoint of the extents is not."""
+    c, n = fit_plane(face)
+    _, yaw, _, _ = mask_pose(face[:, :2])
+    ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    along = face[:, 0] * ca + face[:, 1] * sa
+    across = -face[:, 0] * sa + face[:, 1] * ca
+    a0, a1 = np.percentile(along, 1), np.percentile(along, 99)
+    c0_, c1_ = np.percentile(across, 1), np.percentile(across, 99)
+    mid_a, mid_c = (a0 + a1) / 2, (c0_ + c1_) / 2
+    return {"c": c, "n": n, "yaw": float(yaw), "ca": ca, "sa": sa, "along": along, "across": across,
+            "mid_a": float(mid_a), "mid_c": float(mid_c), "half_a": float((a1 - a0) / 2), "half_c": float((c1_ - c0_) / 2),
+            "cx": float(mid_a * ca - mid_c * sa), "cy": float(mid_a * sa + mid_c * ca)}
+
+
+def _same_phone_across_a_blind_gap(model: CameraModel, kept: np.ndarray, piece: np.ndarray, depth: np.ndarray, expect: float,
+                                   min_gap: float = 0.008, max_gap: float = 0.08, samples: int = 7) -> bool:
+    """Whether `piece` is a strip of the kept phone's face that the tool hides a band of: the two
+    together fit one phone's footprint, the piece lies in line with the kept piece along one of
+    its axes, there is a gap between them (touching pieces are two phones that a cut parted) and
+    that gap is blind: the depth along the segment between their nearest points shows the tool
+    (far above the face) or nothing, never the table or another face."""
+    from cell.perception_cloud import PHONE_MAX_LENGTH, PHONE_MAX_WIDTH, min_rect
+    kf = _face_frame(kept)
+    ca, sa = kf["ca"], kf["sa"]
+    along = piece[:, 0] * ca + piece[:, 1] * sa - kf["mid_a"]
+    across = -piece[:, 0] * sa + piece[:, 1] * ca - kf["mid_c"]
+    in_lane_along = np.percentile(np.abs(across), 90) <= kf["half_c"] + 0.004
+    in_lane_across = np.percentile(np.abs(along), 90) <= kf["half_a"] + 0.004
+    if not (in_lane_along or in_lane_across):
+        return False
+    both = np.vstack([kept[:, :2], piece[:, :2]])
+    (long, short), _, _ = min_rect(both[np.random.default_rng(0).choice(len(both), min(len(both), 1500), replace=False)])
+    if long > 1.1 * PHONE_MAX_LENGTH or short > 1.1 * PHONE_MAX_WIDTH:
+        return False
+    rng = np.random.default_rng(1)
+    A = kept[rng.choice(len(kept), min(len(kept), 500), replace=False)]
+    B = piece[rng.choice(len(piece), min(len(piece), 500), replace=False)]
+    dm = np.hypot(A[:, None, 0] - B[None, :, 0], A[:, None, 1] - B[None, :, 1])
+    i, j = np.unravel_index(np.argmin(dm), dm.shape)
+    gap = float(dm[i, j])
+    if gap < min_gap or gap > max_gap:
+        return False
+    pa, pb = A[i], B[j]
+    H, W = depth.shape[:2]
+    blind = 0
+    for t in np.linspace(0.15, 0.85, samples):
+        x, y = pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1])
+        z = kf["c"][2] - (kf["n"][0] * (x - kf["c"][0]) + kf["n"][1] * (y - kf["c"][1])) / max(kf["n"][2], 1e-6)
+        proj = model.world_to_pixel((x, y, z))
+        if proj is None:
+            blind += 1
+            continue
+        u, v = int(round(proj[0])), int(round(proj[1]))
+        if not (0 <= u < W and 0 <= v < H):
+            blind += 1
+            continue
+        d = depth[v, u]
+        if not np.isfinite(d) or d <= 0.05:
+            blind += 1
+            continue
+        if model.pixels_to_world(u, v, d)[2] > expect + 0.03:
+            blind += 1                                           # the stalk or the cup
+    return blind >= samples - 2
+
+
 class WristDepthRefiner:
     """At the hover over a phone, fit a plane to the wrist camera's central depth patch:
     face height and tilt at the pick point, in the base frame.
@@ -261,12 +330,29 @@ class WristDepthRefiner:
     from under it (sort-v5 did, results/area-3-perception.md). The loop treats covered as
     "not this phone yet". The detection's
     wrist_seen says whether a face was found at all (False: no detection at the hover) and
-    wrist_shift_mm how far the wrist's centre sat from the overhead's (the phone moved)."""
+    wrist_shift_mm how far the wrist's centre sat from the overhead's (the phone moved).
+
+    `split` (PLAN-v2 Area 3 step 5 at the wrist): the face the plain fit gathers is every point
+    on the face plane within 90 mm of the aim, so a coplanar touching neighbour (which the
+    overhead at D435 noise cannot tell from the target, and may have boxed with it) pulls the
+    centre and the yaw. With split on, the region round the aim goes through the point-cloud
+    split of cell.perception_cloud on the wrist depth (D405, under a millimetre at the hover,
+    where the height grid tells the pieces apart): the pieces coplanar with the face plane are
+    found, the one under the aimed point is kept (a strip of it the tool stalk hides is merged
+    back across the blind gap), and when another coplanar piece lies within the plain face's
+    reach, or the plain face is bigger than any phone, the pick is re-centred on the kept piece
+    (wrist_split_applied, the nearest neighbour's centre in wrist_neighbour). If the cup's
+    footprint at the pick point would still straddle a seam (a neighbour's points within
+    `cup_radius_mm`), wrist_seam_straddle is set and the pick point moves up to `seam_shift_mm`
+    into the kept piece along its long axis (across it when the seam runs along that axis),
+    wrist_pick_shift_mm saying how far. A phone alone takes the plain path, unchanged."""
 
     def __init__(self, stage, rig, step, camera_name="wrist", hfov_deg=G.D405_HFOV_DEG, patch_px: int = 120,
                  depth_noise: str = "none", seed: int = 0, check_covered: bool = True,
                  cover_height: float = 0.003, cover_fraction: float = 0.15, cover_near_mm: float = 40.0,
-                 cover_near_fraction: float = 0.02, model: Optional[CameraModel] = None, source=None):
+                 cover_near_fraction: float = 0.02, model: Optional[CameraModel] = None, source=None,
+                 split: bool = False, split_reach_m: float = 0.17, split_step: int = 2,
+                 cup_radius_mm: float = 15.0, seam_shift_mm: float = 15.0, split_settings=None):
         """`model` and `source` (a callable returning {"distance_to_image_plane": depth_m, ...})
         replace the stage and rig for a camera outside USD (tests, a Viam camera later)."""
         self.rig, self.step, self.cam_name = rig, step, camera_name
@@ -276,9 +362,14 @@ class WristDepthRefiner:
         self.depth_noise, self.rng = depth_noise, np.random.default_rng(seed)
         self.check_covered, self.cover_height, self.cover_fraction = check_covered, cover_height, cover_fraction
         self.cover_near_m, self.cover_near_fraction = cover_near_mm / 1000.0, cover_near_fraction
+        self.split, self.split_reach_m, self.split_step = split, split_reach_m, max(1, int(split_step))
+        self.cup_radius_m, self.seam_shift_m = cup_radius_mm / 1000.0, seam_shift_mm / 1000.0
+        self.split_settings = split_settings
         self.captures = 0
         self.last_reason = ""
         self.last_cover = (0, 0, 0, 0)      # (above, inside, above near the centre, near the centre)
+        self.last_split: dict = {}          # what the split saw on the last refine (see _split_faces)
+        self.splits, self.split_looks, self.split_ms = 0, 0, 0.0
 
     def capture(self):
         data = dict(self.source() if self.source is not None else self.rig.capture(self.step, [self.cam_name])[self.cam_name])
@@ -294,15 +385,19 @@ class WristDepthRefiner:
         self.last_reason = reason
         return det
 
-    def refine(self, det: Detection, table_z: float = 0.0, data=None) -> Detection:
+    def refine(self, det: Detection, table_z: float = 0.0, data=None, split: Optional[bool] = None) -> Detection:
         """The wrist camera sits 60 mm off the tool axis, so the phone is not at the image
         centre: start from where the overhead estimate of its centre projects, fit the face
         plane there, then take every point on that plane within the phone's half-diagonal of
         the estimate for the centre, and read height and tilt from the plane. `data` is a
-        capture of this camera already taken (shared with the brand refiner); else one is taken."""
+        capture of this camera already taken (shared with the brand refiner); else one is taken.
+        `split` overrides the refiner's own split setting for this look."""
         data = self.capture() if data is None else data
         depth = np.asarray(data["distance_to_image_plane"], dtype=float)
         H, W = depth.shape[:2]
+        use_split = self.split if split is None else bool(split)
+        det.wrist_split_applied, det.wrist_neighbour, det.wrist_seam_straddle, det.wrist_pick_shift_mm = False, None, False, 0.0
+        self.last_split = {}
         proj = self.model.world_to_pixel((det.x, det.y, det.z_top + table_z))
         if proj is None:
             return self._not_seen(det, "estimate behind the camera")
@@ -337,38 +432,52 @@ class WristDepthRefiner:
         face = allp[near]
         if len(face) < 50:
             face = seed
-        c, n = fit_plane(face)
-        # The cup hides the middle of the face, so the mean of the visible points is lopsided;
-        # the midpoint of the face's extents along its own axes is not.
-        _, yaw, _, _ = mask_pose(face[:, :2])
-        ca, sa = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-        along = face[:, 0] * ca + face[:, 1] * sa
-        across = -face[:, 0] * sa + face[:, 1] * ca
-        mid_a = (np.percentile(along, 1) + np.percentile(along, 99)) / 2
-        mid_c = (np.percentile(across, 1) + np.percentile(across, 99)) / 2
-        cx, cy = float(mid_a * ca - mid_c * sa), float(mid_a * sa + mid_c * ca)
+        frame = _face_frame(face)
+        applied, info = False, {}
+        if use_split:
+            info = self._split_faces(depth, data.get("rgb"), det, expect, table_z, c0, n0, frame)
+            self.last_split = info
+            self.split_looks += 1
+            self.split_ms += info.get("ms", 0.0)
+            applied = bool(info.get("applied"))
+            if applied:
+                self.splits += 1
+                face = info["face"]
+                frame = _face_frame(face)
+        c, n, yaw, ca, sa = frame["c"], frame["n"], frame["yaw"], frame["ca"], frame["sa"]
+        mid_a, mid_c, cx, cy = frame["mid_a"], frame["mid_c"], frame["cx"], frame["cy"]
         z_at_centre = c[2] - (n[0] * (cx - c[0]) + n[1] * (cy - c[1])) / max(n[2], 1e-6)
         if z_at_centre - table_z < 0.004:
             # The face found is the table (nothing stands where the overhead said): no phone here.
             return self._not_seen(det, f"the face at the hover is the table ({1000 * (z_at_centre - table_z):.1f} mm)")
         det.yaw_deg = float(yaw)
         # Height and tilt come from the wrist; the centre only if the overhead estimate is
-        # clearly wrong (the phone moved, or was partly hidden): the cup's shadow limits the
-        # wrist centre to a few millimetres, the overhead on an uncovered phone is within one.
+        # clearly wrong (the phone moved, or was partly hidden) or the split re-centred the pick
+        # on the piece under the cup: the cup's shadow limits the wrist centre to a few
+        # millimetres, the overhead on an uncovered phone is within one.
         det.wrist_shift_mm = 1000.0 * math.hypot(cx - det.x, cy - det.y)
-        if det.covered or det.wrist_shift_mm > 10.0:
+        if det.covered or det.wrist_shift_mm > 10.0 or applied:
             det.x, det.y = cx, cy
         det.z_top = float(z_at_centre - table_z)
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)
         det.wrist_seen = True
         self.last_reason = ""
+        if applied:
+            det.wrist_split_applied = True
+            det.wrist_neighbour = info.get("neighbour")
+            straddle, clearance, shift = self._seam_check(info["neighbour_pts"], frame)
+            info.update(straddle=straddle, clearance_mm=1000.0 * clearance, shift_mm=1000.0 * math.hypot(*shift))
+            det.wrist_seam_straddle = bool(straddle)
+            if straddle and (shift[0] or shift[1]):
+                det.x, det.y = det.x + shift[0], det.y + shift[1]
+                det.z_top = float(c[2] - (n[0] * (det.x - c[0]) + n[1] * (det.y - c[1])) / max(n[2], 1e-6) - table_z)
+                det.wrist_pick_shift_mm = 1000.0 * math.hypot(*shift)
         if self.check_covered:
             # Something on the face: points inside the footprint (the face's own extents along its
             # axes, so a neighbour beside the phone does not count) that stand above the face plane
             # by more than cover_height; the stalk and the cup are far above the expect window.
-            half_a = (np.percentile(along, 99) - np.percentile(along, 1)) / 2 + 0.003
-            half_c = (np.percentile(across, 99) - np.percentile(across, 1)) / 2 + 0.003
+            half_a, half_c = frame["half_a"] + 0.003, frame["half_c"] + 0.003
             all_along = allp[:, 0] * ca + allp[:, 1] * sa - mid_a
             all_across = -allp[:, 0] * sa + allp[:, 1] * ca - mid_c
             inside = (np.abs(all_along) <= half_a) & (np.abs(all_across) <= half_c)
@@ -381,6 +490,133 @@ class WristDepthRefiner:
                                             or (n_near > 0 and n_near_above > self.cover_near_fraction * n_near))
             self.last_cover = (n_above, n_inside, n_near_above, n_near)
         return det
+
+    # --- the split at the wrist -------------------------------------------------------------
+    def _split_faces(self, depth, rgb, det: Detection, expect: float, table_z: float, c0, n0, frame) -> dict:
+        """The region round the aim through cell.perception_cloud.split_points; the pieces
+        coplanar with the face plane; the piece under the aimed point, with the strips of it the
+        tool hides merged back; the coplanar neighbours in the plain face's reach. Returns a dict
+        (applied, face, neighbour, neighbour_pts, pieces, reason, ms, ...)."""
+        import time
+        from cell.perception_cloud import CloudSettings, PHONE_MIN_AREA, face_is_oversize, split_points
+        t0 = time.time()
+        H, W = depth.shape[:2]
+        proj = self.model.world_to_pixel((det.x, det.y, expect))
+        pu, pv, dist = proj
+        px_per_m = self.model.f / max(dist, 0.05)
+        r = int(self.split_reach_m * px_per_m)
+        u0, u1 = max(0, int(pu) - r), min(W, int(pu) + r + 1)
+        v0, v1 = max(0, int(pv) - r), min(H, int(pv) + r + 1)
+        st = self.split_step
+        vv, uu = np.mgrid[v0:v1:st, u0:u1:st]
+        d = depth[v0:v1:st, u0:u1:st]
+        valid = np.isfinite(d) & (d > 0.05) & (d < 1.0)
+        pts = self.model.pixels_to_world(uu, vv, np.where(valid, d, 1.0))
+        # the stalk, the cup and anything far above the face are not candidates; what lies below
+        # (the table, lower phones) stays, so a cell on the face is told from one beside it
+        valid &= ~(pts[..., 2] > expect + 0.03)
+        rgb_sub = None if rgb is None else np.asarray(rgb)[v0:v1:st, u0:u1:st, :3]
+        settings = self.split_settings or CloudSettings()
+        res = split_points(pts, valid, rgb_sub, table_z, settings, prior_xy=(det.x, det.y))
+        info = {"region": (u0, u1, v0, v1), "candidates": len(res.candidates), "cuts": res.cuts, "notes": res.notes,
+                "applied": False, "reason": "", "coplanar": 0, "merged": 0, "neighbours": 0, "pieces": []}
+        # Every candidate: how much of it lies on the face plane found at the aim (the plane comes
+        # from a narrow top band of the patch, so a tilted face agrees to 5 mm, not 3), and how
+        # close it comes to the aimed point.
+        aim = (det.x, det.y)
+        pieces = []
+        for cand in res.candidates:
+            P = pts[cand.mask]
+            if len(P) < 10:
+                continue
+            pieces.append({"pts": P, "area": float(cand.area), "z": float(cand.z),
+                           "frac": float(np.mean(np.abs((P - c0) @ n0) < 0.005)),
+                           "gap": float(np.min(np.hypot(P[:, 0] - aim[0], P[:, 1] - aim[1]))),
+                           "pix": np.column_stack([vv[cand.mask], uu[cand.mask]])})      # image rows and columns, for scoring
+        info["coplanar"] = sum(1 for p in pieces if p["frac"] >= 0.5)
+        # The piece under the aimed point: a phone-sized piece near the expected height that the
+        # aim falls on (within 5 mm); failing that (the cup's shadow is a hole), one within 30 mm
+        # that lies on the face plane. The plane from the patch is not trusted to pick it: on two
+        # tilted phones meeting at a ridge its top band can be the neighbour's.
+        under = [p for p in pieces if p["area"] >= 0.25 * PHONE_MIN_AREA and abs(p["z"] - (expect - table_z)) < 0.02
+                 and (p["gap"] < 0.005 or (p["gap"] < 0.03 and p["frac"] >= 0.5))]
+        if not under:
+            info.update(reason="no piece of phone size under the aim", ms=1000 * (time.time() - t0),
+                        pieces=[(_face_frame(p["pts"])["cx"], _face_frame(p["pts"])["cy"], p["area"], False, p["frac"], p["z"], p["pix"]) for p in pieces])
+            return info
+        kept = min(under, key=lambda p: (p["gap"] >= 0.005, p["gap"] if p["gap"] >= 0.005 else -p["frac"], -p["area"]))
+        others = [p for p in pieces if p is not kept]
+        # a strip of the kept phone beyond the band the tool hides is put back
+        merged, changed = 0, True
+        while changed:
+            changed = False
+            for p in list(others):
+                if p["frac"] >= 0.5 and _same_phone_across_a_blind_gap(self.model, kept["pts"], p["pts"], depth, expect):
+                    kept = dict(kept, pts=np.vstack([kept["pts"], p["pts"]]), area=kept["area"] + p["area"],
+                                pix=np.vstack([kept["pix"], p["pix"]]))
+                    others = [q for q in others if q is not p]
+                    merged += 1
+                    changed = True
+        kf = _face_frame(kept["pts"])
+        # in reach: a piece with points on the kept piece's plane within 90 mm of the aim, which the
+        # plain face would have swallowed (a coplanar touching neighbour)
+        near = []
+        for p in others:
+            on_plane = np.abs((p["pts"] - kf["c"]) @ kf["n"]) < 0.003
+            in_disc = np.hypot(p["pts"][:, 0] - aim[0], p["pts"][:, 1] - aim[1]) < 0.09
+            if int((on_plane & in_disc).sum()) >= 10:
+                near.append(p)
+        oversize = face_is_oversize(2 * frame["half_a"], 2 * frame["half_c"])
+        # (x, y, area, kept, fraction on the face plane, height, image pixels) per piece, for the logs and the scoring scripts
+        info["pieces"] = [(kf["cx"], kf["cy"], kept["area"], True, kept["frac"], kept["z"], kept["pix"])]
+        centres = []
+        for p in others:
+            pf = _face_frame(p["pts"])
+            centres.append((pf["cx"], pf["cy"]))
+            info["pieces"].append((pf["cx"], pf["cy"], p["area"], False, p["frac"], p["z"], p["pix"]))
+        info.update(merged=merged, neighbours=len(near), oversize_face=bool(oversize),
+                    kept_area_cm2=1e4 * kept["area"], kept_size_mm=(2000 * kf["half_a"], 2000 * kf["half_c"]))
+        if not near and not oversize:
+            info.update(reason="one phone under the cup", ms=1000 * (time.time() - t0))
+            return info
+        nearest = min(near, key=lambda p: p["gap"]) if near else None
+        info.update(applied=True, face=kept["pts"], neighbour_pts=[p["pts"] for p in near],
+                    neighbour=None if nearest is None else next(c for c, p in zip(centres, others) if p is nearest),
+                    reason="oversize face" if not near else f"{len(near)} coplanar neighbour(s) in reach",
+                    ms=1000 * (time.time() - t0))
+        return info
+
+    def _seam_check(self, neighbour_pts, frame):
+        """Whether the cup at the pick point (the kept piece's centre) would straddle a seam: a
+        coplanar neighbour's points within cup_radius of it (what lies higher is the covered
+        check's business, what lies lower is clear of the cup). Returns (straddle, clearance_m, (dx, dy)): the
+        move that takes the pick up to seam_shift into the kept piece along its long axis, or
+        across it when the seam runs along that axis, bounded so the cup stays on the piece;
+        (0, 0) when no move helps."""
+        cx, cy = frame["cx"], frame["cy"]
+        if not neighbour_pts:
+            return False, float("inf"), (0.0, 0.0)
+        npts = np.vstack(neighbour_pts)
+        dists = np.hypot(npts[:, 0] - cx, npts[:, 1] - cy)
+        clearance = float(dists.min())
+        if clearance >= self.cup_radius_m:
+            return False, clearance, (0.0, 0.0)
+        ca, sa = frame["ca"], frame["sa"]
+        axes = [(ca, sa, frame["half_a"]), (-sa, ca, frame["half_c"])]          # along, then across
+        best = (clearance, (0.0, 0.0))
+        for ax, ay, half in axes:
+            room = max(0.0, half - self.cup_radius_m)                           # the cup must stay on the piece
+            step = min(self.seam_shift_m, room)
+            if step <= 0.0:
+                continue
+            seam = npts[np.argmin(dists)]
+            sign = 1.0 if (cx - seam[0]) * ax + (cy - seam[1]) * ay >= 0 else -1.0
+            px, py = cx + sign * step * ax, cy + sign * step * ay
+            cl = float(np.hypot(npts[:, 0] - px, npts[:, 1] - py).min())
+            if cl > best[0] + 0.002:
+                best = (cl, (sign * step * ax, sign * step * ay))
+                break                                                           # along the long axis when it helps
+        return True, clearance, best[1]
 
     def held_phone(self, tcp_mm, thickness: float = G.PHONE_SIZE[2], table_z: float = 0.0, data=None) -> Optional[Detection]:
         """The phone hanging under the cup, seen by the wrist camera after the grip or the lift:

@@ -372,8 +372,24 @@ def wrist_scene(phones, cam=(0.06, 0.0, 0.35), res=WRIST_RES, noise_m=0.0003, se
     return model, depth
 
 
-def refiner_over(model, depth, **kw):
-    return WristDepthRefiner(None, None, None, model=model, source=lambda: {"distance_to_image_plane": depth}, **kw)
+def refiner_over(model, depth, rgb=None, **kw):
+    data = {"distance_to_image_plane": depth} if rgb is None else {"distance_to_image_plane": depth, "rgb": rgb}
+    return WristDepthRefiner(None, None, None, model=model, source=lambda: data, **kw)
+
+
+def wrist_rgb(model, phones, colours, cam_z=0.35, table=(205, 182, 150)):
+    """An RGB image to go with wrist_scene: each phone's footprint in its colour, the table elsewhere."""
+    W, H = model.W, model.H
+    vv, uu = np.mgrid[0:H, 0:W]
+    rgb = np.empty((H, W, 3), dtype=np.uint8)
+    rgb[:] = table
+    for (x, y, z, yaw, length, width), colour in zip(phones, colours):
+        pts = model.pixels_to_world(uu, vv, np.full((H, W), cam_z - z))
+        c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        dx, dy = pts[..., 0] - x, pts[..., 1] - y
+        inside = (np.abs(dx * c + dy * s) <= length / 2) & (np.abs(-dx * s + dy * c) <= width / 2)
+        rgb[inside] = colour
+    return rgb
 
 
 def _estimate(x, y, z_top=0.008, yaw=0.0):
@@ -482,3 +498,128 @@ def test_held_phone_gives_the_top_under_the_cup():
 def test_held_phone_is_none_with_nothing_under_the_cup():
     model, depth = wrist_scene([], cam=(0.06, 0.0, 0.35))
     assert refiner_over(model, depth).held_phone((0.0, 0.0, 150.0)) is None
+
+
+# --- the split at the wrist (Area 3 step 5 at the hover) ----------------------------------
+def tool_shadow(model, depth, cup_xy=(0.0, 0.0), cup_r=0.015, stalk_half=0.010, cam_z=0.35, tool_z=0.15):
+    """Paint the tool into a wrist depth image: a cup of radius cup_r at cup_xy (the TCP, over the
+    target), tool_z above the table, with the stalk running from it towards the flange, which sits
+    beside the camera on its -x side, so the stalk leaves the image on that side; both are 200 mm
+    under the camera. On the face the cup's shadow lands about 45 mm off the target towards -x and
+    the stalk's shadow runs on from there, 17 mm wide (what the real view shows at the hover)."""
+    H, W = depth.shape
+    vv, uu = np.mgrid[0:H, 0:W]
+    w = model.pixels_to_world(uu, vv, np.full((H, W), cam_z - tool_z))
+    cup = np.hypot(w[..., 0] - cup_xy[0], w[..., 1] - cup_xy[1]) < cup_r
+    stalk = (np.abs(w[..., 1] - cup_xy[1]) < stalk_half) & (w[..., 0] < cup_xy[0])
+    out = depth.copy()
+    out[cup | stalk] = cam_z - tool_z
+    return out
+
+
+SIDE_A = (0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
+SIDE_B = (0.0, 0.075, 0.008, 0.0, 0.15, 0.075)          # long sides touching: the seam at y = 37.5 mm
+END_C = (0.15, 0.0, 0.008, 0.0, 0.15, 0.075)             # end to end with A: the seam at x = 75 mm
+
+
+def test_wrist_split_two_touching_phones_under_the_cup_keeps_the_aimed_one():
+    # Two coplanar phones side by side (a dark one and a white one, as the sim's phones differ),
+    # aimed at A's centre as the overhead would (2 mm off): the plain face is pulled towards B by
+    # over 20 mm; the split keeps A and reports B's centre.
+    model, depth = wrist_scene([SIDE_A, SIDE_B])
+    rgb = wrist_rgb(model, [SIDE_A, SIDE_B], [(40, 40, 45), (230, 230, 225)])
+    plain = refiner_over(model, depth, rgb).refine(_estimate(0.002, 0.001))
+    assert plain.wrist_shift_mm > 15.0 and abs(plain.y) > 0.015            # the pull
+    ref = refiner_over(model, depth, rgb, split=True)
+    det = ref.refine(_estimate(0.002, 0.001))
+    assert det.wrist_seen is True and det.wrist_split_applied is True
+    assert math.hypot(det.x, det.y) < 0.003 and det.z_top == pytest.approx(0.008, abs=0.001)
+    assert abs((det.yaw_deg + 90) % 180 - 90) < 2.0
+    assert det.wrist_neighbour is not None and det.wrist_neighbour[1] == pytest.approx(0.075, abs=0.004)
+    assert det.wrist_seam_straddle is False and det.wrist_pick_shift_mm == 0.0 and det.covered is False
+    assert ref.last_split["neighbours"] == 1 and ref.splits == 1
+    # aimed at B, with the tool in view and D405 noise, the kept piece is B
+    from cell.depth_noise import realsense_like
+    noisy = realsense_like(tool_shadow(model, depth, cup_xy=(-0.003, 0.072)), "D405", np.random.default_rng(4))
+    det = refiner_over(model, noisy, rgb, split=True).refine(_estimate(-0.003, 0.072))
+    assert det.wrist_split_applied is True and det.y == pytest.approx(0.075, abs=0.005) and abs(det.x) < 0.003   # the noise's edge holes erode the far edge
+    assert det.wrist_neighbour[1] == pytest.approx(0.0, abs=0.005)
+    # the same pair in one colour on exact depth: the shape, the aim and the 5 mm cells place the seam
+    det = refiner_over(model, depth, split=True).refine(_estimate(-0.003, 0.072))
+    assert det.wrist_split_applied is True and det.y == pytest.approx(0.075, abs=0.003)
+
+
+def test_wrist_split_at_the_seam_recentres_on_one_phone():
+    # The overhead boxed both phones as one and aimed at the seam (the merged-box case): the
+    # pick lands on one whole phone, not on the seam, and the other is the neighbour.
+    model, depth = wrist_scene([SIDE_A, END_C])
+    det = refiner_over(model, depth, split=True).refine(_estimate(0.075, 0.0))
+    assert det.wrist_split_applied is True
+    assert min(abs(det.x), abs(det.x - 0.15)) < 0.003 and abs(det.y) < 0.003
+    assert det.wrist_shift_mm > 70.0                      # the loop's moved handler re-hovers over it
+    other = 0.15 if abs(det.x) < 0.01 else 0.0
+    assert det.wrist_neighbour[0] == pytest.approx(other, abs=0.03)
+
+
+def test_wrist_split_leaves_one_phone_alone_unchanged():
+    model, depth = wrist_scene([(0.0, 0.0, 0.008, 20.0, 0.15, 0.075)])
+    plain = refiner_over(model, depth).refine(_estimate(0.002, -0.001))
+    ref = refiner_over(model, depth, split=True)
+    det = ref.refine(_estimate(0.002, -0.001))
+    assert det.wrist_split_applied is False and det.wrist_neighbour is None
+    assert ref.last_split["reason"] == "one phone under the cup" and ref.splits == 0 and ref.split_looks == 1
+    assert (det.x, det.y, det.z_top, det.yaw_deg, det.tilt_deg) == (plain.x, plain.y, plain.z_top, plain.yaw_deg, plain.tilt_deg)
+    # a phone the tool hides a band of is still one phone: the strip beyond the cup is merged back
+    shadow = tool_shadow(model, depth)
+    det = refiner_over(model, shadow, split=True).refine(_estimate(0.002, -0.001))
+    assert det.wrist_split_applied is False and math.hypot(det.x - 0.002, det.y + 0.001) < 0.004
+
+
+def test_wrist_split_merges_the_strip_the_tool_hides_but_not_two_phones_with_a_gap():
+    # The stalk's shadow crossing A lengthwise (a tool parked beyond A's end; at the hover the
+    # shadow only bites the side) cuts A into two strips. Aimed at the lower strip: the upper one
+    # comes back to A, because the gap between them is blind (under the tool), and A's centre holds.
+    model, depth = wrist_scene([SIDE_A])
+    shadow = tool_shadow(model, depth, cup_xy=(0.13, 0.0))
+    ref = refiner_over(model, shadow, split=True)
+    det = ref.refine(_estimate(0.002, -0.026))
+    assert math.hypot(det.x, det.y) < 0.004, (det.x, det.y)
+    assert ref.last_split["merged"] == 1 and det.wrist_split_applied is False
+    assert ref.last_split["kept_size_mm"][1] == pytest.approx(75.0, abs=6.0)
+    # the same two strips with the table showing between them are two phones, not one
+    model, depth = wrist_scene([(0.0, -0.028, 0.008, 0.0, 0.15, 0.019), (0.0, 0.028, 0.008, 0.0, 0.15, 0.019)])
+    ref = refiner_over(model, depth, split=True)
+    det = ref.refine(_estimate(0.002, -0.026))
+    assert ref.last_split.get("merged", 0) == 0 and det.y == pytest.approx(-0.028, abs=0.003)
+
+
+def test_wrist_split_can_be_asked_per_look_and_is_off_by_default():
+    model, depth = wrist_scene([SIDE_A, SIDE_B])
+    ref = refiner_over(model, depth)
+    assert ref.refine(_estimate(0.002, 0.001)).wrist_split_applied is False
+    assert ref.refine(_estimate(0.002, 0.001), split=True).wrist_split_applied is True
+    assert refiner_over(model, depth, split=True).refine(_estimate(0.002, 0.001), split=False).wrist_split_applied is False
+
+
+def test_wrist_seam_check_flags_a_cup_over_a_seam_and_moves_along_the_long_axis():
+    from cell.perception_vision import _face_frame
+    model, depth = wrist_scene([SIDE_A])
+    ref = refiner_over(model, depth, split=True)
+    # a whole phone's frame, and a neighbour whose points reach to 8 mm from the pick point
+    rng = np.random.default_rng(0)
+    face = np.column_stack([rng.uniform(-0.075, 0.075, 4000), rng.uniform(-0.0375, 0.0375, 4000), np.full(4000, 0.008)])
+    frame = _face_frame(face)
+    far = np.column_stack([rng.uniform(0.09, 0.12, 500), rng.uniform(-0.03, 0.03, 500), np.full(500, 0.008)])
+    assert ref._seam_check([far], frame)[0] is False
+    near = np.column_stack([rng.uniform(0.008, 0.03, 500), rng.uniform(-0.01, 0.01, 500), np.full(500, 0.008)])
+    straddle, clearance, (dx, dy) = ref._seam_check([near], frame)
+    assert straddle is True and clearance < 0.015
+    assert dx == pytest.approx(-0.015, abs=2e-4) and dy == pytest.approx(0.0, abs=2e-4)   # 15 mm along the long axis, away from the seam
+    # a seam running along the long axis: the move goes across, as far as the cup still fits
+    beside = np.column_stack([rng.uniform(-0.02, 0.02, 500), rng.uniform(0.008, 0.03, 500), np.full(500, 0.008)])
+    straddle, clearance, (dx, dy) = ref._seam_check([beside], frame)
+    assert straddle is True and abs(dx) < 2e-4 and dy == pytest.approx(-0.015, abs=2e-4)
+    # a narrow kept piece: nothing fits, no move
+    strip = _face_frame(np.column_stack([rng.uniform(0.05, 0.075, 2000), rng.uniform(-0.0375, 0.0375, 2000), np.full(2000, 0.008)]))
+    straddle, clearance, shift = ref._seam_check([np.column_stack([rng.uniform(0.076, 0.1, 500), rng.uniform(-0.03, 0.03, 500), np.full(500, 0.008)])], strip)
+    assert straddle is True and shift == (0.0, 0.0)
