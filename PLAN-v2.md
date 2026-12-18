@@ -77,9 +77,12 @@ camera verified, cold start, data capture); Area 8 steps 4 and 5 (MuJoCo
 agrees; all three effectors measured, single-cup vacuum gripper the
 default); Area 9 (libxml2 fixed in user space, PCIe and governor
 explained); docs/camera-day.md, docs/arm-day.md, docs/cell-decisions.md,
-docs/photo-protocol.md, docs/labelling.md. Area 6's scripts
-(calib-table-v1, the camera-only config, real-v1, the auto-recover switch)
-were in progress in the last agent at the time of writing.
+docs/photo-protocol.md, docs/labelling.md. Area 6's scripts are in too (results/area-6-hardware.md): calib-table-v1 with file, LIVE and
+SIM modes (sim check 1.0 to 1.5 mm against truth, a second detector pass for the 17 px markers, a
+SCALE=2 poster print recommended), viam/cell-local-cameras-real.json live-tested on both D435s at
+1280 x 720 and 30 fps through Viam (16 ms a frame, point cloud 82 ms), real-v1 against the Docker
+controller (every read matches; the controller carries a 200 mm TCP offset), and the stop-on-error
+switch that is forced off on any real arm.
 
 Hardware on agent1 (results/hardware-log.md): two D435s (serials
 244222072115 and 243322071016) and one D405 (261122272404), all on USB 3,
@@ -94,8 +97,7 @@ present):
    each adjustment; bring the lower one up toward the other's height.
 2. Print calib-a4-board.png at 100 percent, measure a square (40 mm), tape
    it to something stiff.
-3. Run the table-frame calibration live (`calib-table-v1.py`, LIVE mode
-   with both D435 serials, BOARD=a4) at four or five placements across the
+3. Run the table-frame calibration live (`LIVE=1 CAMERAS=244222072115,243322071016 RES=1280x720 FPS=15 BOARD=a4 ~/env_viam/bin/python calib-table-v1.py`; a SCALE=2 poster print if the first pass reads under half the corners) at four or five placements across the
    overlap; acceptance in docs/camera-day.md (2 mm and 0.2 deg between
    cameras, 0.5 px reprojection).
 4. Textures: one phone at a time under the D405 at 0.35 to 0.50 m, display
