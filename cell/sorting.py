@@ -17,6 +17,7 @@ class PickResult:
     cycle_s: float
     note: str = ""
     codes: List[int] = field(default_factory=list)
+    zone: str = ""                     # the zone the phone went to (its model unless a zone_of says otherwise)
 
 
 @dataclass
@@ -37,6 +38,31 @@ class SortSettings:
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
+BRAND_THRESHOLD = 0.8                  # below this brand confidence a phone goes to the unknown bin
+
+
+def model_zone_of(det) -> str:
+    """The Phase 2 sort key: one zone per model name."""
+    return det.model or G.UNKNOWN_ZONE
+
+
+def brand_zone_of(det, lookup: Optional[Dict[str, str]] = None, threshold: float = BRAND_THRESHOLD) -> str:
+    """The sort key of PLAN-v2 area 1: the brand zone, or the unknown bin.
+
+    det.brand wins when set; a brand_confidence below `threshold` sends the phone to
+    the unknown bin, None (not scored, as from ground truth) counts as sure. With no
+    brand on the detection the model name is looked up in `lookup` (model -> brand).
+    A brand without a zone of its own lands in "other"; nothing known -> "unknown"."""
+    brand = getattr(det, "brand", None)
+    if brand:
+        conf = getattr(det, "brand_confidence", None)
+        if conf is not None and conf < threshold:
+            return G.UNKNOWN_ZONE
+    elif lookup and det.model in lookup:
+        brand = lookup[det.model]
+    if not brand:
+        return G.UNKNOWN_ZONE
+    return brand if brand in G.BRAND_ZONES else "other"
 
 
 def now_s(arm) -> float:
@@ -47,12 +73,15 @@ def now_s(arm) -> float:
 
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
-                   stacks=None, live=None, log=None, refine=None) -> PickResult:
+                   stacks=None, live=None, log=None, refine=None, zone_of=None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, carry, set down, release, retreat.
 
     If the cup comes up with a different phone than intended (a neighbour in the
     pile), that phone is sorted instead (`lookup(path)` gives its Detection and
-    `zones` its zone). A hold on anything that is not a phone is released at once."""
+    `zones` its zone). A hold on anything that is not a phone is released at once.
+    `zone_of(det)` names the zone a detection belongs to (default: its model)."""
+    zone_of = zone_of or model_zone_of
+    zone_name = zone_of(det)
     px, py, ptop = det.pick_point()
     t0 = now_s(arm)
     codes = []
@@ -91,7 +120,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
-                          f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes)
+                          f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes, zone_name)
     grip = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
     held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):
@@ -108,11 +137,12 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             arm.set_vacuum_gripper(False)
             codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
             return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
-                              f"cup closed on {held}; moves (code, mm, deg) {errs}", codes)
+                              f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
         picked = other                              # sort the phone we actually have
-        if zones is not None and (picked.model in zones):
-            zone = zones[picked.model]
-            stack_height_m = (stacks or {}).get(picked.model, 0) * picked.thickness
+        if zones is not None and (zone_of(picked) in zones):
+            zone_name = zone_of(picked)
+            zone = zones[zone_name]
+            stack_height_m = (stacks or {}).get(zone_name, 0) * picked.thickness
     zx, zy, zyaw = zone
     if live is not None and log is not None and grip == 0:
         d0 = live(picked.path)
@@ -131,7 +161,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     if grip != 0:
         arm.set_vacuum_gripper(False)
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
-                          f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes)
+                          f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes, zone_name)
     det = picked
     # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
     place_yaw = zyaw + yaw_shift
@@ -153,16 +183,22 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
     ok = all(c == 0 for c in codes[:-1])
     note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
-    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, note, codes)
+    return PickResult(det.path, det.model or "?", ok, now_s(arm) - t0, note, codes, zone_name)
 
 
 
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
               log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008,
-              refine=None) -> List[PickResult]:
+              refine=None, zone_of=None) -> List[PickResult]:
     """Pick until perception offers nothing more or max_picks is reached. Verifies each
-    placement through perception when it can see the phone afterwards."""
+    placement through perception when it can see the phone afterwards.
+
+    `zone_of(det)` names the zone for a detection. Default: the model name from
+    perception.classify (the Phase 2 layout); pass brand_zone_of (or a partial of it)
+    with G.brand_zones() to sort by brand with an unknown bin."""
     s = settings or SortSettings()
+    if zone_of is None:
+        zone_of = lambda d: perception.classify(d) or G.UNKNOWN_ZONE   # noqa: E731
     stacks = stacks if stacks is not None else {k: 0 for k in zones}
     results: List[PickResult] = []
     misses: Dict[str, int] = {}
@@ -182,21 +218,22 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         if not order:
             break
         det = order[0]
-        model = perception.classify(det) or "unknown"
+        model = zone_of(det)
         if model not in zones:
-            log(f"RESULT skip {det.path}: no zone for model {model}")
+            log(f"RESULT skip {det.path}: no zone for {model}")
             misses[det.path] = s.max_misses
             continue
         zone = zones[model]
         current = {d.path: d for d in perception.find_phones()}
-        log(f"RESULT try {len(results) + 1}: {det.path} ({model}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
+        label = model if model == det.model else f"{det.model} -> {model}"
+        log(f"RESULT try {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
             f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
             f"{'face up' if det.face_up else 'face down'}, {len(order)} candidates")
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lambda path: current.get(path), stacks=stacks,
                              live=lambda path: next((d for d in perception.find_phones() if d.path == path), None), log=log,
-                             refine=refine)
-        placed_model = res.model
+                             refine=refine, zone_of=zone_of)
+        placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
         if res.ok:
             after = next((d for d in perception.find_phones() if d.path == res.path), None)
             zone_used = zones.get(placed_model, zone)
@@ -213,7 +250,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             misses[det.path] = misses.get(det.path, 0) + 1
         results.append(res)
         swapped = f" (aimed at {det.path})" if res.path != det.path else ""
-        log(f"RESULT pick {len(results)}: {res.path} ({placed_model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
+        log(f"RESULT pick {len(results)}: {res.path} ({res.model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
             f"{res.cycle_s:.1f} s, {res.note}, stack {stacks.get(placed_model, 0)}")
         if getattr(arm, "wall_clock", False) and getattr(arm, "moves", None):
             recent = arm.moves[-9:]

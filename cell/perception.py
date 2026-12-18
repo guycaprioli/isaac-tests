@@ -37,6 +37,8 @@ class Detection:
     covered: bool = False     # another phone lies on it
     confidence: float = 1.0
     z_max: float = 0.0        # highest point of the phone (a corner when tilted)
+    brand: Optional[str] = None             # one of cell.geometry.BRAND_ZONES[:-1], None when unknown
+    brand_confidence: Optional[float] = None   # the brand classifier's calibrated probability; None = not scored
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""
@@ -55,6 +57,26 @@ class Perception:
         found = self.find_phones()
         free = [d for d in found if not d.covered]
         return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, -round(d.z_top, 3), d.tilt_deg))
+
+
+def brand_of_model(model_name: Optional[str]) -> Optional[str]:
+    """The brand a stand-in model belongs to, from cell.phones (the eight original
+    stand-ins carry no brand and count as "other"), else from cell.catalogue when
+    it exists, else None (nothing is known about that name)."""
+    if not model_name:
+        return None
+    try:
+        from cell import phones as P
+        return getattr(P.get_model(model_name), "brand", "other")
+    except (KeyError, ImportError):
+        pass
+    try:
+        from cell import catalogue as C
+    except ImportError:
+        return None
+    by_name = getattr(C, "MODEL_BY_NAME", None) or {m.name: m for m in getattr(C, "MODELS", ())}
+    m = by_name.get(model_name)
+    return None if m is None else getattr(m, "brand", "other")
 
 
 class GroundTruthPerception(Perception):
@@ -83,8 +105,11 @@ class GroundTruthPerception(Perception):
             rng = cache.ComputeWorldBound(prim).ComputeAlignedRange()
             face_up_attr = prim.GetAttribute("phone:faceUp")
             tilt = math.degrees(math.acos(max(-1.0, min(1.0, abs(zaxis[2])))))
+            model = prim.GetAttribute("phone:model").Get()
+            brand_attr = prim.GetAttribute("phone:brand")
+            brand = brand_attr.Get() if brand_attr else None      # an asset may carry its brand outright
             dets.append(Detection(
-                path=str(prim.GetPath()), model=prim.GetAttribute("phone:model").Get(),
+                path=str(prim.GetPath()), model=model, brand=brand or brand_of_model(model),
                 x=t[0], y=t[1], z_top=t[2] - self.table_z + (T / 2) * abs(zaxis[2]), z_centre=t[2] - self.table_z,
                 z_max=rng.GetMax()[2] - self.table_z,
                 yaw_deg=math.degrees(math.atan2(xaxis[1], xaxis[0])) % 180.0,

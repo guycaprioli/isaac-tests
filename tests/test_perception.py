@@ -59,3 +59,27 @@ def test_pick_point_is_top_centre():
     d = GroundTruthPerception(stage).find_phones()[0]
     x, y, z = d.pick_point()
     assert (x, y) == (d.x, d.y) and z == d.z_top
+
+
+def test_ground_truth_brand_defaults_to_other_for_the_stand_ins():
+    stage = make_stage()
+    P.spawn_phone(stage, "/World/phones/a", "bravo", (0.40, -0.20, 0.004), yaw_deg=0, face_up=True, seed=0)
+    d = GroundTruthPerception(stage).find_phones()[0]
+    assert d.brand == ("other" if not hasattr(P.get_model("bravo"), "brand") else P.get_model("bravo").brand)
+    assert d.brand_confidence is None      # ground truth is not scored
+
+
+def test_ground_truth_brand_prefers_the_prim_attribute():
+    from pxr import Sdf
+    stage = make_stage()
+    prim = P.spawn_phone(stage, "/World/phones/a", "alpha", (0.0, 0.0, 0.004), yaw_deg=0, face_up=True, seed=0)
+    prim.CreateAttribute("phone:brand", Sdf.ValueTypeNames.String).Set("google")
+    d = GroundTruthPerception(stage).find_phones()[0]
+    assert d.brand == "google"
+
+
+def test_brand_of_model_unknown_name_is_none():
+    from cell.perception import brand_of_model
+    assert brand_of_model("no_such_phone") is None
+    assert brand_of_model(None) is None
+    assert brand_of_model("alpha") == getattr(P.get_model("alpha"), "brand", "other")
