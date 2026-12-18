@@ -64,6 +64,22 @@ after.
 
 ## Status 2026-12-18, end of day, and the first steps for the next session
 
+### Evening addendum (20:15), the stopping point for the owner's review
+
+Merged since the status below was written (487 tests, `scripts/check.sh --smoke`
+run with a log, `check-smoke.log`): the audit (`results/audit-2026-12-18.md`,
+71 claims, 9 wrong ones corrected in place, 11 of 13 silent fallbacks made
+loud); the Viam SDK client-registration fix, after which the first genuinely
+planned sorting loop ran: 8 of 8 at 40 deg/s with live obstacles, 4 of 9 at
+60 deg/s on the controller's Cartesian limit (Area 5 steps 6 and 7, station
+camera through Viam, undeclared box found within 1 mm and routed over);
+Area 4 steps 1, 2 and 4 (SDK speed sweep clean across its caps, blended
+approach 12.1 to 10.1 s, `docs/sdk-vs-viam.md` for the owner's decision);
+Area 3 step 5 at the wrist (touching phones parted at the hover, 10 of 10
+with 0 wrong-phone grips); the demo console and recording (`docs/demo.md`,
+`demo/phone-sort-full.mp4`, desktop launcher). The review starts at
+`docs/review-guide.md`. The next session's steps below stand.
+
 Done today, all merged on `fix/wrist-cam-tilt` (433 tests, scripts/check.sh green):
 Area 10 (hygiene, results split, protocol); Area 1 steps 1 to 4 and 6 plus
 classify-v2 and the 5 x 10 benchmark (48 of 50 picks, 4 percent unknown, 0
