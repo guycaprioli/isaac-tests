@@ -13,16 +13,33 @@ both cameras, how far apart the two solved poses put that board (the camera-to-c
 consistency, the day's acceptance: within 2 mm and 0.2 degrees).
 
 Usage
-    python calib-table-v1.py <placements.json | folder>      real images (a folder means folder/placements.json)
+    python calib-table-v1.py <placements.json | folder>      saved images (a folder means folder/placements.json)
     SIM=1 HEADLESS=1 python calib-table-v1.py                 render the placements in Isaac Sim, then solve them
                                                               the same way and compare with the stage truth
                                                               (GPU lock: scripts/with-gpu-lock.sh)
-Environment: MIN_CORNERS (default 12: a view with fewer ChArUco corners is dropped),
-OUT_DIR (where the table-frame JSONs go; default calib/ for real images, the sim folder for
-SIM=1), SIM_DIR (default calib-table-v1-sim, the render folder, gitignored).
+    LIVE=1 CAMERAS=serial1,serial2 ~/env_viam/bin/python calib-table-v1.py
+                                                              capture from the real cameras through pyrealsense2:
+                                                              for each placement type the board centre x y (m) and
+                                                              yaw (deg) and press Enter, FRAMES colour frames per
+                                                              camera are saved into LIVE_DIR in the layout the file
+                                                              mode reads; a blank line ends the capture and the
+                                                              solve runs (in this interpreter when it has OpenCV,
+                                                              else in ~/env_isaacsim as a subprocess). Holds
+                                                              ~/.cell-locks/camera while streaming.
+Environment: BOARD=a3 (default: the 10 x 7 of 40 mm, calib-v1-board.png) or a4 (7 x 5 of 40 mm,
+calib-a4-board.png; same 30 mm markers and dictionary) for SIM and LIVE (a placements file
+names its own board); MIN_CORNERS (default 12: a view with fewer ChArUco corners is dropped);
+OUT_DIR (where the table-frame JSONs go; default calib/ for real images, the capture folder
+for SIM=1 and LIVE=1); SIM_DIR (default calib-table-v1-sim, gitignored); LIVE_DIR (default
+calib-live-<date>, gitignored); NAMES=cam1,cam2 (names for the serials, in order; default
+cam1, cam2, ...; the names pick the design position for the tape check); RES=1280x720 (640x480
+on a USB 2 link); FPS=15; FRAMES=5 per placement; DEPTH=1 also saves the depth aligned to the
+colour frame as 16-bit mm PNGs (off by default: not needed for the solve, unreliable on USB 2).
 
 The placements file (JSON, paths relative to its folder)
     {
+      "board": "a4",                optional: a3 (default) or a4, or a dict {squares_x, squares_y, square_m,
+                                    marker_m, page_m, dpi} for another board
       "square_m": 0.040,            optional: the measured square (marker scales in proportion)
       "board_thickness_m": 0.005,   optional: height of the printed face above the tabletop (foam core)
       "cameras": {
@@ -57,25 +74,54 @@ import glob
 import json
 import math
 import os
+import subprocess
 import sys
+import time
 
-import cv2
 import numpy as np
 
-from cell import calibration as C
+try:
+    import cv2
+    from cell import calibration as C
+except ImportError:          # ~/env_viam: pyrealsense2 but no OpenCV; LIVE=1 captures here and solves in ~/env_isaacsim
+    cv2 = None
+    C = None
 from cell import geometry as G
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get("SIM") == "1"
+LIVE = os.environ.get("LIVE") == "1"
+BOARD = os.environ.get("BOARD", "a3").lower()
+BOARDS = {   # name -> make_charuco_board arguments and the printed file
+    "a3": {"squares_x": 10, "squares_y": 7, "square_m": 0.040, "marker_m": 0.030, "page_m": [0.420, 0.297], "dpi": 300.0, "png": "calib-v1-board.png"},
+    "a4": {"squares_x": 7, "squares_y": 5, "square_m": 0.040, "marker_m": 0.030, "page_m": [0.297, 0.210], "dpi": 300.0, "png": "calib-a4-board.png"},
+}
 MIN_CORNERS = int(os.environ.get("MIN_CORNERS", "12"))
 TARGET_MM, TARGET_DEG = 2.0, 0.2          # the day's acceptance (camera-day.md section 7.5a)
 TAPE_MM = 10.0                            # solved position against the plumb line (7.5b)
 RMS_PX = 0.5                              # reprojection rms per view (7.5d)
-FULL_BOARD_CORNERS = 40                   # a shared placement counts for 7.5a when both views have this many of the 54 corners
+FULL_BOARD_FRACTION = 0.75                # a shared placement counts for 7.5a when both views have this share of the board's corners
 
 
 def say(msg):
     print("RESULT " + msg, flush=True)
+
+
+def board_args(board):
+    """The BOARDS entry for a name, or a dict with the board's own numbers."""
+    if isinstance(board, dict):
+        d = dict(BOARDS["a3"]); d.update(board); return d
+    if board not in BOARDS:
+        raise SystemExit(f"unknown board {board!r}; BOARD=a3 or a4, or a dict in the placements file")
+    return dict(BOARDS[board])
+
+
+def spec_from(board, square_m=None):
+    """CharucoSpec for a board name or dict; square_m (the measured square) overrides, the marker in proportion."""
+    b = board_args(board)
+    sq = float(square_m if square_m else b["square_m"])
+    mk = float(b["marker_m"]) * sq / float(b["square_m"])
+    return C.make_charuco_board(b["squares_x"], b["squares_y"], sq, mk, page_m=tuple(b["page_m"]), dpi=b["dpi"])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -124,10 +170,10 @@ def detect_frames(paths, K, dist, spec):
 def solve_job(job_path, out_dir, truth=None):
     folder = os.path.dirname(os.path.abspath(job_path))
     job = json.load(open(job_path))
-    square = float(job.get("square_m", 0.040))
-    spec = C.make_charuco_board(square_m=square, marker_m=square * 0.75)
+    spec = spec_from(job.get("board", "a3"), job.get("square_m"))
     thick = float(job.get("board_thickness_m", 0.0))
-    say(f"board: {spec.describe()}; printed face {thick * 1000:.1f} mm above the tabletop")
+    say(f"board {job.get('board', 'a3') if not isinstance(job.get('board'), dict) else 'custom'}: {spec.describe()}; "
+        f"printed face {thick * 1000:.1f} mm above the tabletop")
     cams = job.get("cameras", {})
     os.makedirs(out_dir, exist_ok=True)
     solved, seen = {}, {}          # name -> TableCameraResult; placement -> name -> (det, T_base_board)
@@ -207,14 +253,23 @@ def solve_job(job_path, out_dir, truth=None):
                 a, b = have[i], have[j]
                 via_a = solved[a].X_refined @ per_cam[a][0].T_cam_board
                 via_b = solved[b].X_refined @ per_cam[b][0].T_cam_board
-                dt, dr = C.pose_error(via_a, via_b)
-                ok = dt * 1000 < TARGET_MM and dr < TARGET_DEG
+                _, dr = C.pose_error(via_a, via_b)
+                # the distance is taken at the board centre, the best-determined point of a planar
+                # PnP (a tilt error about the centre moves the origin corner by up to a millimetre)
+                c_b = np.append(spec.centre_board, 1.0)
+                dt = float(np.linalg.norm((via_a @ c_b)[:3] - (via_b @ c_b)[:3]))
                 na, nb = len(per_cam[a][0].ids), len(per_cam[b][0].ids)
-                # The check counts when both cameras see most of the board; a board cut by the
-                # image edge keeps its position but its single-view tilt is loose (planar PnP).
-                counts = min(na, nb) >= FULL_BOARD_CORNERS
-                say(f"shared placement {lab} through {a} and {b}: boards {dt * 1000:.2f} mm, {dr:.3f} deg apart "
-                    f"({na} and {nb} corners; {('ok' if ok else 'FAIL') if counts else 'info only, partial board'}, 7.5a)")
+                # The pass/fail is on the board's position (well determined by one view); the
+                # rotation is reported: a flat board's single-view tilt is loose by 0.1 to 0.3 deg
+                # at this range (planar PnP), more so for the small board and a board cut by the
+                # image edge, so it says little about the cameras. A placement counts when both
+                # cameras see most of the board.
+                n_all = len(spec.corners_board())
+                counts = min(na, nb) >= FULL_BOARD_FRACTION * n_all
+                ok = dt * 1000 < TARGET_MM
+                say(f"shared placement {lab} through {a} and {b}: board centres {dt * 1000:.2f} mm apart ({'ok' if ok else 'FAIL'} at {TARGET_MM} mm), "
+                    f"{dr:.3f} deg (single-view tilt, information) "
+                    f"({na} and {nb} of {n_all} corners{'' if counts else '; partial board, not scored'}; 7.5a)")
                 if counts:
                     passed &= ok
     if len(names) >= 2:
@@ -245,10 +300,21 @@ def render_sim(folder):
     from cell import build as B
 
     os.makedirs(folder, exist_ok=True)
-    spec = C.make_charuco_board()
-    board_png = os.path.join(HERE, "calib-v1-board.png")
+    spec = spec_from(BOARD)
+    board_png = os.path.join(HERE, board_args(BOARD)["png"])
     if not os.path.exists(board_png):
         spec.save_png(board_png)
+    # The 300 dpi page (4961 px wide) on a quad that covers about 240 px of the image aliases
+    # badly in the renderer (grainy grey squares, 3 markers found of 35 in the first pass): the
+    # texture is pre-shrunk to about three texels per image pixel, which is also what a real
+    # lens and sensor do to a printed page at 1.64 m. TEX_OVERSAMPLE changes the three.
+    K0, _ = C.camera_matrix_from_fov(*G.CAMERA_RES, G.D435_HFOV_DEG)
+    on_screen_px = K0[0, 0] * spec.page_m[0] / (G.OVERHEAD_CAMERA_Z - SIM_BOARD_THICK)
+    tex_w = int(round(on_screen_px * float(os.environ.get("TEX_OVERSAMPLE", "3"))))
+    tex_img = cv2.resize(spec.image, (tex_w, int(round(tex_w * spec.image.shape[0] / spec.image.shape[1]))), interpolation=cv2.INTER_AREA)
+    tex_png = os.path.join(folder, "board-texture.png")
+    cv2.imwrite(tex_png, tex_img)
+    say(f"board texture for the renderer: {tex_img.shape[1]} x {tex_img.shape[0]} px for about {on_screen_px:.0f} px on screen")
     stage = omni.usd.get_context().get_stage()
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
@@ -280,7 +346,7 @@ def render_sim(folder):
     sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
     tex = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Tex")
     tex.CreateIdAttr("UsdUVTexture")
-    tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(board_png)
+    tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(tex_png)
     tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("clamp")
     tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("clamp")
     rd = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Reader")
@@ -310,9 +376,9 @@ def render_sim(folder):
     K, _ = C.camera_matrix_from_fov(*G.CAMERA_RES, G.D435_HFOV_DEG)
     intr = {"width": G.CAMERA_RES[0], "height": G.CAMERA_RES[1], "fx": K[0, 0], "fy": K[1, 1], "ppx": K[0, 2], "ppy": K[1, 2],
             "coeffs": [0.0] * 5, "model": "inverse_brown_conrady"}       # what a D435 colour stream reports, zero coefficients
-    job = {"square_m": spec.square_m, "board_thickness_m": SIM_BOARD_THICK,
+    job = {"board": BOARD, "square_m": spec.square_m, "board_thickness_m": SIM_BOARD_THICK,
            "cameras": {n: {"serial": f"sim-{n}", "intrinsics": intr, "nominal_xyz": list(G.OVERHEAD_CAMERAS[n])} for n in cams},
-           "placements": [], "truth": truth, "note": "rendered by calib-table-v1.py SIM=1"}
+           "placements": [], "truth": truth, "note": f"rendered by calib-table-v1.py SIM=1 BOARD={BOARD}"}
     for pname, centre, yaw in SIM_PLACEMENTS:
         T_bb = C.nominal_board_on_table(spec, centre, yaw)
         T_bb[2, 3] += SIM_BOARD_THICK
@@ -329,25 +395,187 @@ def render_sim(folder):
             cv2.imwrite(os.path.join(folder, fn), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
             images[name] = [fn]
             if pname == "S0":
-                cv2.imwrite(os.path.join(HERE, f"calib-table-v1-{name}.png"), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
+                cv2.imwrite(os.path.join(HERE, f"calib-table-v1-{BOARD}-{name}.png"), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
         job["placements"].append({"name": pname, "centre_xy": list(centre), "yaw_deg": yaw, "images": images})
         say(f"rendered {pname}: board centre {centre} yaw {yaw:.0f}")
     job_path = os.path.join(folder, "placements.json")
     json.dump(job, open(job_path, "w"), indent=1)
     say(f"wrote {job_path} ({len(job['placements'])} placements, {len(cams)} cameras)")
-    app.close()
+    return job_path, app          # app.close() ends the process, so the solve runs before it (main)
+
+
+# ---------------------------------------------------------------------------------------------
+# LIVE=1: the real cameras through pyrealsense2, one placement per Enter
+# ---------------------------------------------------------------------------------------------
+
+CAMERA_LOCK = os.path.expanduser("~/.cell-locks/camera")
+
+
+def take_camera_lock(owner):
+    os.makedirs(os.path.dirname(CAMERA_LOCK), exist_ok=True)
+    waited = 0
+    while True:
+        try:
+            os.mkdir(CAMERA_LOCK)
+            break
+        except FileExistsError:
+            try:
+                holder = open(os.path.join(CAMERA_LOCK, "owner")).read().strip()
+            except OSError:
+                holder = "?"
+            if waited % 300 == 0:
+                print(f"waiting for {CAMERA_LOCK} (held by {holder})", flush=True)
+            if waited >= 7200:
+                raise SystemExit(f"gave up on {CAMERA_LOCK} after 2 h (held by {holder})")
+            time.sleep(30); waited += 30
+    with open(os.path.join(CAMERA_LOCK, "owner"), "w") as fh:
+        fh.write(f"{owner} {time.strftime('%Y-%m-%dT%H:%M:%S%z')}\n")
+
+
+def release_camera_lock():
+    import shutil
+    shutil.rmtree(CAMERA_LOCK, ignore_errors=True)
+
+
+def rs_intrinsics_dict(intr):
+    model = str(intr.model).split(".")[-1]
+    return {"width": intr.width, "height": intr.height, "fx": intr.fx, "fy": intr.fy, "ppx": intr.ppx, "ppy": intr.ppy,
+            "model": model, "coeffs": list(intr.coeffs)}
+
+
+def capture_live(folder):
+    import pyrealsense2 as rs
+    from PIL import Image
+    serials = [c for c in os.environ.get("CAMERAS", "").split(",") if c]
+    ctx = rs.context()
+    found = {d.get_info(rs.camera_info.serial_number): d for d in ctx.query_devices()}
+    say(f"RealSense devices: {[(sn, d.get_info(rs.camera_info.name), 'fw ' + d.get_info(rs.camera_info.firmware_version), 'usb ' + d.get_info(rs.camera_info.usb_type_descriptor)) for sn, d in found.items()]}")
+    if not serials:
+        serials = sorted(found)
+        say(f"CAMERAS not given: using every device found, {serials}")
+    missing = [sn for sn in serials if sn not in found]
+    if missing:
+        raise SystemExit(f"cameras not connected: {missing}")
+    names = [n for n in os.environ.get("NAMES", "").split(",") if n] or [f"cam{i + 1}" for i in range(len(serials))]
+    if len(names) != len(serials):
+        raise SystemExit("NAMES must have one name per serial")
+    w, h = (int(v) for v in os.environ.get("RES", "1280x720").lower().split("x"))
+    fps = int(os.environ.get("FPS", "15"))
+    n_frames = int(os.environ.get("FRAMES", "5"))
+    depth = os.environ.get("DEPTH") == "1"
+    os.makedirs(folder, exist_ok=True)
+    job = {"board": BOARD, "square_m": float(os.environ.get("SQUARE_M", BOARDS[BOARD]["square_m"])),
+           "board_thickness_m": float(os.environ.get("BOARD_THICKNESS_M", "0.0")),
+           "cameras": {}, "placements": [], "note": f"captured by calib-table-v1.py LIVE=1 {time.strftime('%Y-%m-%d %H:%M')}"}
+    pipes, aligners = {}, {}
+    take_camera_lock("calib-table-v1 LIVE")
+    try:
+        for name, sn in zip(names, serials):
+            pipe = rs.pipeline(ctx)
+            cfg = rs.config()
+            cfg.enable_device(sn)
+            cfg.enable_stream(rs.stream.color, w, h, rs.format.rgb8, fps)
+            if depth:
+                cfg.enable_stream(rs.stream.depth, w, h, rs.format.z16, fps)
+            try:
+                profile = pipe.start(cfg)
+            except Exception as exc:
+                raise SystemExit(f"{name} {sn}: cannot start {w}x{h} at {fps} fps colour{' + depth' if depth else ''}: {exc}; "
+                                 f"on a USB 2 link try RES=640x480 FPS=30 (and DEPTH=0)")
+            dev = profile.get_device()
+            intr = profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+            d = rs_intrinsics_dict(intr)
+            d.update({"serial": sn, "name": name, "firmware": dev.get_info(rs.camera_info.firmware_version),
+                      "usb": dev.get_info(rs.camera_info.usb_type_descriptor), "fps": fps, "stream": "color"})
+            ip = os.path.join(folder, f"{sn}-intrinsics.json")
+            json.dump(d, open(ip, "w"), indent=1)
+            nominal = list(G.OVERHEAD_CAMERAS.get(name, (0.0, 0.0, G.OVERHEAD_CAMERA_Z)))
+            job["cameras"][name] = {"serial": sn, "intrinsics": os.path.basename(ip), "nominal_xyz": nominal}
+            pipes[name] = pipe
+            aligners[name] = rs.align(rs.stream.color) if depth else None
+            say(f"{name} = {sn}: {w}x{h} at {fps} fps, fx {intr.fx:.2f} fy {intr.fy:.2f} pp ({intr.ppx:.2f}, {intr.ppy:.2f}) {d['model']} "
+                f"{[round(c, 5) for c in intr.coeffs]}, fw {d['firmware']}, USB {d['usb']}; intrinsics -> {ip}")
+        for name, pipe in pipes.items():          # let the exposure settle
+            for _ in range(15):
+                pipe.wait_for_frames(5000)
+        say(f"capture: {n_frames} frames per camera per placement into {folder}; board {BOARD}, square {job['square_m'] * 1000:.1f} mm, "
+            f"printed face {job['board_thickness_m'] * 1000:.1f} mm up")
+        k = 0
+        while True:
+            try:
+                line = input(f"placement {k + 1}: board centre x y (m) and yaw (deg), e.g. '0.5 0.15 0'; Enter alone to finish > ").strip()
+            except EOFError:
+                line = ""
+            if not line:
+                break
+            parts = line.replace(",", " ").split()
+            try:
+                x, y = float(parts[0]), float(parts[1])
+                yaw = float(parts[2]) if len(parts) > 2 else 0.0
+            except (ValueError, IndexError):
+                print("  could not read that; three numbers please"); continue
+            pname = f"P{k + 1}"
+            images = {}
+            for name, pipe in pipes.items():
+                files = []
+                for i in range(n_frames):
+                    frames = pipe.wait_for_frames(5000)
+                    if aligners[name] is not None:
+                        frames = aligners[name].process(frames)
+                    color = np.asanyarray(frames.get_color_frame().get_data())
+                    fn = f"{pname}-{name}-{i}.png"
+                    Image.fromarray(color).save(os.path.join(folder, fn))
+                    files.append(fn)
+                    if aligners[name] is not None:
+                        dep = np.asanyarray(frames.get_depth_frame().get_data()).astype(np.uint16)
+                        Image.fromarray(dep).save(os.path.join(folder, f"{pname}-{name}-{i}-depth.png"))
+                images[name] = files
+                say(f"{pname} {name}: {len(files)} frames, last mean {color.mean():.1f}")
+            job["placements"].append({"name": pname, "centre_xy": [x, y], "yaw_deg": yaw, "images": images})
+            json.dump(job, open(os.path.join(folder, "placements.json"), "w"), indent=1)   # saved after every placement
+            k += 1
+    finally:
+        for pipe in pipes.values():
+            try:
+                pipe.stop()
+            except Exception:
+                pass
+        release_camera_lock()
+        say("cameras stopped, camera lock released")
+    job_path = os.path.join(folder, "placements.json")
+    json.dump(job, open(job_path, "w"), indent=1)
+    say(f"wrote {job_path} ({len(job['placements'])} placements, {len(pipes)} cameras)")
     return job_path
 
 
+def solve_here_or_in_isaac_venv(job_path, out_dir):
+    """The solve needs OpenCV's aruco module and scipy (the Isaac venv); ~/env_viam has neither."""
+    if cv2 is not None and C is not None:
+        return solve_job(job_path, out_dir, json.load(open(job_path)).get("truth"))
+    py = os.path.expanduser("~/env_isaacsim/bin/python")
+    say(f"no OpenCV in this interpreter: solving in {py}")
+    env = dict(os.environ, OUT_DIR=out_dir)
+    env.pop("LIVE", None); env.pop("SIM", None)
+    return subprocess.call([py, os.path.abspath(__file__), job_path], env=env, cwd=HERE)
+
+
 if __name__ == "__main__":
-    if SIM:
+    if LIVE:
+        live_dir = os.environ.get("LIVE_DIR", os.path.join(HERE, f"calib-live-{time.strftime('%Y%m%d-%H%M')}"))
+        job_path = capture_live(live_dir)
+        solve_here_or_in_isaac_venv(job_path, os.environ.get("OUT_DIR", live_dir))
+    elif SIM:
         sim_dir = os.environ.get("SIM_DIR", os.path.join(HERE, "calib-table-v1-sim"))
-        job_path = render_sim(sim_dir)
+        job_path, app = render_sim(sim_dir)
         truth = json.load(open(job_path)).get("truth")
         solve_job(job_path, os.environ.get("OUT_DIR", sim_dir), truth)
+        say("done.")
+        app.close()
     else:
         if len(sys.argv) < 2:
             print(__doc__); sys.exit(2)
+        if cv2 is None:
+            raise SystemExit("the solve needs OpenCV (aruco) and scipy: run in ~/env_isaacsim")
         arg = sys.argv[1]
         job_path = os.path.join(arg, "placements.json") if os.path.isdir(arg) else arg
         truth = json.load(open(job_path)).get("truth")

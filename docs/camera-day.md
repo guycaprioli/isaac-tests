@@ -206,20 +206,29 @@ one PnP per board placement and a tape measurement of where the board lies
 in the table frame: T_base_cam = T_base_board @ inv(T_cam_board). The table
 plane from depth is the independent check.
 
-1. The script exists: `calib-table-v1.py <placements.json | folder>` (its
-   docstring has the file format). It reads saved PNGs, not viam-server:
-   capture each placement with `viam-realsense-v1.py` (`SAVE_DIR` per
-   placement, several frames) or any PNG writer, and list them per camera in
-   `placements.json` together with the measured `centre_xy`, `yaw_deg`, the
-   intrinsics file per camera, the measured `square_m` and
-   `board_thickness_m`, the height of the printed face above the tabletop
-   (foam core or MDF; a 5 mm plate forgotten here lifts every solved camera
-   by 5 mm, which check 5b would not catch). The board pose in the table
-   frame comes from `nominal_board_on_table(spec, centre_xy, yaw_deg)`
-   (printed face up, the board's x axis along +x of the table) with that
-   thickness added to z. Verified in the sim (`SIM=1 HEADLESS=1`, renders the
-   nine placements below under cam1 and cam2 and solves them the same way;
-   numbers in results/area-6-hardware.md).
+1. The script exists, three ways in (its docstring has the details):
+   `LIVE=1 CAMERAS=<serial1>,<serial2> ~/env_viam/bin/python calib-table-v1.py`
+   streams the real cameras through pyrealsense2 (holding
+   `~/.cell-locks/camera`), asks for the board centre x y and yaw per
+   placement, saves `FRAMES` colour frames per camera on Enter into
+   `calib-live-<date>/` with the intrinsics per serial and a
+   `placements.json`, then solves (in `~/env_isaacsim` as a subprocess, since
+   `~/env_viam` has no OpenCV); `RES=640x480 FPS=30` on a USB 2 link.
+   `python calib-table-v1.py <placements.json | folder>` solves saved PNGs
+   from any source (the file format is in the docstring: per placement the
+   measured `centre_xy`, `yaw_deg` and the image list per camera; per camera
+   the intrinsics file; the `board`, the measured `square_m`, and
+   `board_thickness_m`, the height of the printed face above the tabletop:
+   foam core or MDF; a 5 mm plate forgotten here lifts every solved camera
+   by 5 mm, which check 5b would not catch). `SIM=1 HEADLESS=1` renders the
+   placements in Isaac Sim and solves them the same way against the stage
+   truth. `BOARD=a3` (this section's 10 x 7, `calib-v1-board.png`) or
+   `BOARD=a4` (7 x 5 of 40 mm on A4, `calib-a4-board.png`, 24 corners
+   instead of 54, for the rehearsal with the two D435s on the boom stand at
+   1.2 to 1.6 m). The board pose in the table frame comes from
+   `nominal_board_on_table(spec, centre_xy, yaw_deg)` (printed face up, the
+   board's x axis along +x of the table, from the id-0 marker corner) with
+   the thickness added to z. Numbers in results/area-6-hardware.md.
 2. Place the board so its long edge lies along a chalk line parallel to the
    seam at a measured y (the straight edge against the seam sets the line),
    and its outer corner at a measured x from the base mark. Measure both
@@ -261,9 +270,13 @@ plane from depth is the independent check.
    the reprojection rms, the per-placement spreads, the tape error and
    `camera_world_rowvec`, the USD camera-to-world in the row-vector layout
    `cell/perception_vision.py`'s `CameraModel.from_intrinsics` takes. Check
-   5a (the shared board through both cameras) is scored only on placements
-   where both cameras see at least 40 of the 54 corners; a board cut by an
-   image edge is reported for information. Check 5c (the depth plane) is
+   5a (the shared board through both cameras) is scored on the board's
+   position, 2 mm, for placements where both cameras see at least three
+   quarters of the corners; the rotation difference is printed for
+   information only, because a flat board's single-view tilt is loose by
+   0.1 to 0.3 degrees at this range (planar PnP; synthetic A4 views at 1.3 m
+   gave 0.03 to 0.31 degrees between two perfectly calibrated cameras), so it
+   measures the board views, not the cameras. Check 5c (the depth plane) is
    not in the script: run `viam-cam-v1.py`'s plane fit and compare by hand.
    Arm day's hand-eye solve must agree with these within 2 mm.
 
