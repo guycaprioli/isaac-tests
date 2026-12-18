@@ -24,6 +24,18 @@ the "Decisions needed" list at the end, not into guesses.
 | Controller in development | UFACTORY's Docker controller simulator is the motion authority; the sorting program uses the real SDK against it and Isaac mirrors its joints for physics, suction and cameras. Viam is evaluated later as a separate step (decided 2026-12-17 evening) |
 | Unattended | May install into the Isaac venv, download NVIDIA assets, try a no-sudo libxml2 fix, run long GPU jobs. Still no sudo, nothing about the dock or kernel, commit after each working step |
 
+## Decisions added 2026-12-18 (from the owner, in the order asked)
+
+| Topic | Decision |
+|---|---|
+| What gets sorted | A recycling stream: any brand and type. Start the catalogue with 20 different historic models. |
+| Hardware order | RealSense cameras and the frame first; the 850 arm months later. Real photos, overhead calibration on the frame and the detector on real images come before arm bring-up. |
+| Sort key | Brand plus an unknown bin: a zone per major brand (Apple, Samsung, Google, Motorola, other) and unknown. The classifier is brand recognition with a confidence threshold, not model identity. The model-based zones in `cell/geometry.py` become brand zones. |
+| Tool | Suction cup; a finger gripper only as a fallback study. |
+| Viam | Stays local with no account; registry modules (RealSense next) are compiled from source like the arm module. |
+| Lighting | Bars aimed up at a white diffusing cover (the sim's canopy light), not the lower-ring bars as drawn. |
+| Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
+
 ## The cell, as the sim will build it
 
 Units are metres in the sim. World origin is the arm centre mark on the seam,
