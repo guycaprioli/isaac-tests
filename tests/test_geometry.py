@@ -297,11 +297,16 @@ def test_station_view_covers_a_200_mm_square_at_the_hover():
     assert G.STATION_CAMERA_Z > 0.0
 
 
-def test_station_on_a_table_and_under_cam1():
+def test_station_on_one_table_and_out_of_the_carries():
     x0, x1, y0, y1 = _station_aabb()
     assert -G.TABLE_HALF_LENGTH < x0 and x1 < G.TABLE_HALF_LENGTH
     assert -G.TABLE_HALF_SPAN < y0 and y1 < G.TABLE_HALF_SPAN
-    assert abs(y0) > 0.01 or abs(y1) > 0.01                  # not astride the seam gap region on purpose
-    cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
-    fw, fh = G.footprint(G.D435_HFOV_DEG, cz - G.STATION_SIZE[2])
-    assert abs(G.STATION[0] - cx) < fw / 2 and abs(G.STATION[1] - cy) < fh / 2   # cam1 sees the rim
+    assert y1 < -0.01 or y0 > 0.01                            # on one table, not astride the seam
+    # Carries from the pile to the pads sweep azimuths -105 to 195 deg (see the comment in
+    # cell/geometry.py); every corner of the box must lie outside that sweep.
+    for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0):
+        az = math.degrees(math.atan2(cy, cx)) % 360.0
+        r = math.hypot(cx, cy)
+        if not 195.0 < az < 255.0:
+            # within 20 deg of the motorola pad a carry is in its last stretch, 0.6 m out or more
+            assert 175.0 <= az <= 195.0 and r < 0.5, f"station corner at azimuth {az:.0f} deg, {r:.2f} m is in the carry sweep"

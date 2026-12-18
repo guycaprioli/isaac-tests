@@ -202,14 +202,19 @@ def brand_zones():
 # A box on the table, open at the top, matte dark inside, with a camera at the
 # bottom looking up and its own light. A picked phone whose brand is still in
 # doubt is carried over it at STATION_HOVER_M above the rim for one frame of
-# its underside. The plan says "about 0.45 m from the base on the pads' side";
-# it sits nearer, at 0.33 m, because the joint-space transits from the pile to
-# the pads sweep the band 0.5 to 0.7 m from the base at the 0.15 m hover height
-# and the box is 0.20 m tall: inside that band it would be in the way of every
-# carry. At 0.33 m and azimuth 80 deg it lies between the pile (east) and the
-# first pads (north-west), clear of both, within the tool-down reach measured
-# in reach-v2 (0.15 to 0.80 m), and under cam1, which it does not block.
-STATION = (0.06, 0.32)                 # box centre on the table, m
+# its underside. The plan says "about 0.45 m from the base on the pads' side".
+# Where it may stand is set by the carries: a joint-space transit from a pick
+# in the pile (0.34 to 0.70 m from the base, azimuth -5 to 45 deg) to a pad
+# (0.68 m, 105 to 255 deg) runs at the 0.15 m hover, below the 0.20 m rim,
+# and sweeps every azimuth from -105 deg through 0 to 195 deg at 0.34 to
+# 0.68 m. sort-brand-v2's first run had the box at azimuth 80 deg, 0.33 m,
+# and the first carry knocked its phone 1.1 m away on the box. The one sector
+# no carry crosses at small radius is between the motorola and other pads:
+# a carry ends there at 0.6 m or more. So the station sits at azimuth 210 deg,
+# 0.33 m out, inside the pad arc, 0.5 m short of the carries' ends, within
+# the tool-down reach measured in reach-v2 (0.15 to 0.80 m); the second leg
+# of the detour to any pad is then 15 to 105 deg of joint 1.
+STATION = (-0.286, -0.165)             # box centre on the table, m: 0.33 m at azimuth 210 deg
 STATION_SIZE = (0.25, 0.20, 0.20)      # outer x, y, height, m (area 7 step 4)
 STATION_WALL = 0.006                   # wall thickness, m
 STATION_CAMERA_Z = 0.02                # the lens, above the tabletop inside the box, looking up

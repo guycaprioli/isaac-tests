@@ -264,3 +264,34 @@ def test_sort_pile_with_the_station_counts_detours_and_stacks_by_fused_brand():
     assert stacks == {"apple": 2, "samsung": 1}
     assert len(station.poses) == 2
     assert "station detours 2" in summarize(results)
+
+
+def test_wants_station_any_view_rule_fires_on_one_unsure_view():
+    det = _scored("/p", "m", [0.42, 0.2, 0.2, 0.1, 0.08])
+    det.brand_probs.append([0.01, 0.01, 0.005, 0.005, 0.97]); det.brand_views.append("wrist")
+    brand, conf, _ = _fuse(det.brand_probs, T, weights=[0.5, 0.5])
+    det.brand, det.brand_confidence = brand, conf
+    assert wants_station(det, T, "any_view")
+    assert wants_station(det, T, "fused") == (conf < T)
+    sure = _scored("/p", "m", BACK)
+    sure.brand_probs.append(BACK); sure.brand_views.append("wrist")
+    assert not wants_station(sure, T, "any_view")
+
+
+def test_wrist_view_reroutes_the_pick_before_the_descend():
+    arm = ready_fake()
+    zones = G.brand_zones()
+    zone_of = partial(brand_zone_of, threshold=T)
+    det = _scored("/World/phones/p0", "galaxy_s5", SCREEN)
+
+    def refine(d):                                   # the wrist sees the Samsung wordmark
+        d.brand_probs.append([0.01, 0.97, 0.01, 0.005, 0.005]); d.brand_views.append("wrist")
+        brand, conf, _ = _fuse(d.brand_probs, T)
+        d.brand, d.brand_confidence = brand, conf
+        return d
+
+    res = pick_and_place(arm, det, zones[G.UNKNOWN_ZONE], 0.0, SortSettings(station=False), zones=zones,
+                         zone_of=zone_of, refine=refine, station_view=FakeStation(BACK))
+    assert res.ok and res.zone == "samsung" and res.brand == "samsung" and not res.station_used
+    code, pos = arm.get_position()
+    assert abs(pos[0] - zones["samsung"][0] * 1000) < 1e-3 and abs(pos[1] - zones["samsung"][1] * 1000) < 1e-3

@@ -12,7 +12,8 @@ detours fired and their mean seconds, phones on the wrong pad against truth, and
 each split by face up and face down in the pile.
 
 PHONE_SET=catalogue N_PHONES=10 MAX_PICKS=30 SEED=5 STATION=1 HEADLESS=1 LIGHT=4000
-THRESHOLD=<calibration json> WRIST_WEIGHT=1.0 (exponent of the wrist view in the fusion).
+THRESHOLD=<calibration json> STATION_RULE=any_view|fused (when the detour fires, see
+cell.sorting.wants_station). View weights in the fusion: cell.brand.VIEW_WEIGHTS.
 """
 import os
 from isaacsim import SimulationApp
@@ -22,6 +23,7 @@ N_PHONES = int(os.environ.get("N_PHONES", "10"))
 MAX_PICKS = int(os.environ.get("MAX_PICKS", "30"))
 PHONE_SET = os.environ.get("PHONE_SET", "catalogue")
 STATION = os.environ.get("STATION", "1") == "1"
+STATION_RULE = os.environ.get("STATION_RULE", "any_view")
 LIGHT = float(os.environ.get("LIGHT", "4000"))
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
@@ -115,7 +117,8 @@ for d in truth_by_path.values():
 n_up = sum(1 for d in truth_by_path.values() if d.face_up)
 first = perception.find_phones()
 print(f"RESULT start: {N_PHONES} phones ({SET_NAME}, {len(MODELS)} models) at {G.PILE_CENTRE}, by brand {piled}, {n_up} face up; "
-      f"zones {list(zones)}; station {'on' if STATION else 'off'}; threshold {THRESHOLD:.3f}, temperature {clf.temperature:.2f}; "
+      f"zones {list(zones)}; station {'on, rule ' + STATION_RULE if STATION else 'off'}; threshold {THRESHOLD:.3f}, temperature {clf.temperature:.2f}, "
+      f"view weights {clf.view_weights}; "
       f"cameras {list(rig.rps)} rendered on demand", flush=True)
 for d in sorted(first, key=lambda d: d.path):
     t = truth_by_path.get(d.path)
@@ -123,7 +126,7 @@ for d in sorted(first, key=lambda d: d.path):
           f"{' covered' if d.covered else ''}: {d.brand} {d.brand_confidence if d.brand_confidence is None else round(d.brand_confidence, 2)}", flush=True)
 zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
 stacks = {name: 0 for name in zones}
-settings = SortSettings(max_picks=MAX_PICKS, station=STATION, station_threshold=THRESHOLD)
+settings = SortSettings(max_picks=MAX_PICKS, station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE)
 results = sort_pile(sim, perception, zones, settings, log=lambda m: print(m, flush=True), stacks=stacks,
                     refine=refine, zone_of=zone_of, station_view=station_view.view)
 rig.save(sim._step, OUT, f"sort-{TAG}-after", names=[G.PILE_CAMERA])

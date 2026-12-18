@@ -24,6 +24,11 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_WEIGHTS = os.path.join(HERE, "runs", "classify-v1", "brand-resnet18.pt")
 DEFAULT_CALIBRATION = os.path.join(HERE, "runs", "classify-v1", "brand-calibration.json")
 BRANDS = ["apple", "samsung", "google", "motorola", "other"]
+# Exponent per view in the product of experts. The overhead and wrist cameras see the same
+# face of the phone, so their readings are not independent witnesses: together they carry
+# one vote (0.5 each); the station sees the other face and carries a full vote. A view not
+# named here counts 1.0.
+VIEW_WEIGHTS = {"cam1": 0.5, "cam2": 0.5, "wrist": 0.5, "station": 1.0}
 PAD_FRACTION = 0.15                     # classify-v1.py: pad = int(0.15 * max(w, h))
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -107,6 +112,7 @@ class BrandClassifier:
         self.threshold = float(self.cal["threshold"])
         self.crop_px = int(self.cal["crop"])
         self.device_name = device
+        self.view_weights = dict(VIEW_WEIGHTS)
         self._net = None
         self.calls = 0
 
@@ -153,5 +159,9 @@ class BrandClassifier:
         k = int(np.argmax(p))
         return (self.brands[k] if p[k] >= self.threshold else None), float(p[k])
 
-    def fuse(self, views: Sequence[Sequence[float]], weights: Optional[Sequence[float]] = None):
+    def fuse(self, views: Sequence[Sequence[float]], weights: Optional[Sequence[float]] = None,
+             view_names: Optional[Sequence[str]] = None):
+        """Fuse with explicit weights, or with VIEW_WEIGHTS looked up by view name."""
+        if weights is None and view_names is not None:
+            weights = [self.view_weights.get(n, 1.0) for n in view_names]
         return fuse(views, self.threshold, self.brands, weights)

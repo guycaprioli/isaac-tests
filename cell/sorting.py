@@ -48,6 +48,7 @@ class SortSettings:
     station_threshold: float = 0.826   # classify-v1's calibrated threshold (brand-calibration.json)
     station_pause_s: float = 0.3       # let the held phone stop swinging before the frame
     station_hover: Optional[tuple] = None   # (x, y, z) m; None = cell.geometry.station_hover()
+    station_rule: str = "any_view"          # see wants_station
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -90,12 +91,19 @@ def brand_lookup(models) -> Dict[str, str]:
     return {m.name: getattr(m, "brand", "other") for m in models}
 
 
-def wants_station(det, threshold: float) -> bool:
-    """A scored detection whose fused brand confidence is below the threshold."""
-    if getattr(det, "brand_probs", None) is None:
+def wants_station(det, threshold: float, rule: str = "any_view") -> bool:
+    """A scored detection that still needs the under-view frame. rule "fused": the fused
+    confidence is below the threshold. rule "any_view" (default): that, or any single view
+    on its own is below it. The overhead and wrist views show the same face, so when one of
+    them is unsure the other's certainty is not independent evidence; sort-brand-v2's first
+    run had a face-up iPhone read "other" at 0.97 from the wrist and 0.42 overhead."""
+    probs = getattr(det, "brand_probs", None)
+    if probs is None:
         return False
     conf = getattr(det, "brand_confidence", None)
-    return conf is None or conf < threshold
+    if conf is None or conf < threshold:
+        return True
+    return rule == "any_view" and any(max(p) < threshold for p in probs)
 
 
 def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False):
@@ -153,6 +161,13 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             px, py, ptop = det.pick_point()
             if log is not None:
                 log(f"RESULT   wrist refine: centre ({px:.3f}, {py:.3f}), top {ptop * 1000:.1f} mm, tilt {det.tilt_deg:.1f} deg, yaw {det.yaw_deg:.0f}")
+            if zones is not None:                 # the wrist view may have changed the brand answer
+                new_zone = zone_of(det)
+                if new_zone in zones and new_zone != zone_name:
+                    if log is not None:
+                        log(f"RESULT   re-routed after the wrist view: {zone_name} -> {new_zone}")
+                    zone_name, zone = new_zone, zones[new_zone]
+                    stack_height_m = (stacks or {}).get(new_zone, 0) * det.thickness
     codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm, pick_yaw, False))
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
@@ -201,7 +216,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
                           f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes, zone_name)
     det = picked
     detour_s, station_used = 0.0, False
-    if s.station and station_view is not None and wants_station(det, s.station_threshold):
+    if s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
         t_st = now_s(arm)
         hx, hy, hz = s.station_hover or G.station_hover()
         codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True))
@@ -293,7 +308,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         label = model if model == det.model else f"{det.model} -> {model}"
         log(f"RESULT try {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
             f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
-            f"{'face up' if det.face_up else 'face down'}, {len(order)} candidates")
+            f"{'face ?' if det.face_up is None else ('face up' if det.face_up else 'face down')}, {len(order)} candidates")
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lambda path: current.get(path), stacks=stacks,
                              live=lambda path: next((d for d in perception.find_phones() if d.path == path), None), log=log,

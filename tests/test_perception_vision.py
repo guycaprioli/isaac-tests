@@ -275,9 +275,9 @@ class _FakeClassifier:
             out.append(self.vectors[min(self.calls, len(self.vectors) - 1)]); self.calls += 1
         return np.asarray(out, dtype=float)
 
-    def fuse(self, views):
+    def fuse(self, views, weights=None, view_names=None):
         from cell.brand import fuse
-        return fuse(views, self.threshold, self.brands)
+        return fuse(views, self.threshold, self.brands, weights)
 
 
 def test_footprint_box_of_a_phone_under_the_overhead_camera(overhead):

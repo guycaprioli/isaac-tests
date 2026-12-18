@@ -107,3 +107,18 @@ def test_fuse_threshold_is_inclusive_and_names_the_argmax():
     assert fuse([p], 0.5)[0] == "other"
     assert fuse([p], 0.501)[0] is None
     assert fuse([p], 0.5, brands=["a", "s", "g", "m", "o"])[0] == "o"
+
+
+def test_view_weights_make_the_same_face_one_witness():
+    from cell.brand import VIEW_WEIGHTS
+    assert VIEW_WEIGHTS["cam1"] + VIEW_WEIGHTS["wrist"] == pytest.approx(1.0)
+    assert VIEW_WEIGHTS["station"] == 1.0
+    screen = vec(other=0.42, apple=0.3)
+    wrist = vec(other=0.97)
+    back = vec(apple=0.97)
+    same_face = fuse([screen, wrist], T, weights=[0.5, 0.5])
+    assert same_face[0] in (None, "other")
+    three = fuse([screen, wrist, back], T, weights=[0.5, 0.5, 1.0])
+    assert three[0] == "apple"                         # the independent back view decides
+    plain = fuse([screen, wrist, back], T)
+    assert plain[0] is None                           # with full votes the two screen views cancel it
