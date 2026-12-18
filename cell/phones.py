@@ -784,9 +784,10 @@ def model_list(n, names, rng):
 
 
 PILE_KINDS = ("default", "each", "high", "scattered", "dumped")
-# Patch and centre per kind. The scattered patch is the largest square around (0.50, 0.12) whose corners
-# stay within 0.80 m of the arm base (farthest corner (0.72, 0.34) = 0.796 m) and inside cam1's view.
-SCATTER_CENTRE, SCATTER_SIZE = (0.50, 0.12), 0.44
+# The scattered patch is a square around the pile centre (directly under cam1, layout of 2026-12-18, so
+# (0, 0.457)): half 0.23 m keeps its near edge 0.227 m from the base (outside the 0.20 m keep-out), its
+# farthest corner at 0.724 m (within the 0.80 m reach) and the whole patch inside cam1's footprint.
+SCATTER_SIZE = 0.46
 HIGH_SIZE = 0.18
 
 
@@ -796,7 +797,7 @@ def pile_by_kind(stage, kind, n, rng, models, centre, patch_m, prefix="/World/ph
       default    random models (with replacement) over patch_m, small drops (the original pile)
       each       the models in shuffled order (cycled for n > len), over patch_m
       high       a small patch (0.18 m), phones released one above the other every 25 mm: a mound
-      scattered  spread over the largest in-reach patch with centres at least 0.12 m apart
+      scattered  spread over a 0.46 m in-reach patch around `centre` with centres at least 0.12 m apart
       dumped     a loose column 0.25 m and up above a point near the centre, random 3D orientations"""
     names = list(models)
     if kind == "default":
@@ -810,7 +811,7 @@ def pile_by_kind(stage, kind, n, rng, models, centre, patch_m, prefix="/World/ph
     stage.DefinePrim(prefix, "Xform")
     prims = []
     if kind == "scattered":
-        c, half = SCATTER_CENTRE, SCATTER_SIZE / 2
+        c, half = tuple(centre), SCATTER_SIZE / 2
         pts, min_d = [], 0.12
         for i in range(n):
             for attempt in range(400):

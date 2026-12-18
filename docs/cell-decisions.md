@@ -74,9 +74,10 @@ would let the overhead do more and drop the covered logic, at the cost of
 a feeder nobody has planned.
 
 ### 8. Destinations: pads on the tabletop, no containers
-Decision (2026-12-17). Evidence: six pads of 0.22 x 0.13 m on the 0.68 m arc
-from 105 to 255 degrees, 30 degrees apart (`brand_zones()`), all inside
-reach; set-downs land 1 to 3 mm from the pad centre (the overhead sees 2 to
+Decision (2026-12-17). Evidence: six pads of 0.22 x 0.13 m on the 0.65 m arc
+from 200 to 340 degrees on the south half, 28 degrees apart and 70 mm clear of
+each other (`pad_layout()`, re-laid 2026-12-18 under cam2, decision 22), all
+inside reach; set-downs land 1 to 3 mm from the pad centre (the overhead sees 2 to
 11 mm); the stacks grow by the measured hang. Reversal: bins or trays would
 need a drop height (the drop itself is safe from 20 mm, MuJoCo) and stop the
 overhead from checking placements; the arc has room for them.
@@ -166,8 +167,10 @@ face-up phones are the unknowns (74 percent); one frame of the underside at
 the station read 4 of 5 backs confidently; in the loop the unknown bin went
 from 4 of 9 to 0 of 9 at 0 wrong pads, costing 1.6 s per sorted phone (the
 detour 3.2 to 4.3 s, three quarters of it joint-1 transit at 60 deg/s; the
-850 is rated 180). Placement at azimuth 210 degrees, 0.33 m, the only sector
-the carries do not sweep (the first placement at 80 degrees was knocked).
+850 is rated 180). Placement (layout of 2026-12-18) at (0, -0.33), azimuth 270 degrees,
+0.33 m, between the google and motorola pads, the sector the carries do
+not sweep at small radius (before: azimuth 210 degrees; the first placement
+at 80 degrees was knocked).
 Reversal: without it the unknown bin holds about a third of the phones and
 the operator sorts them by hand.
 
@@ -209,22 +212,26 @@ the table clear under a phone's long edges to 1 mm below its bottom
 (results/area-8-tools.md), so a wide gap under a phone across the seam
 defeats fingers, and a step between the tops tilts phones the cup must
 follow. If the gap is large: a filler strip, or the pile and pads kept off
-the seam (the pile at (0.52, 0.15) already is; pads at 105 and 255 degrees
-straddle it). The owner says: the measured gap and step.
+the seam (the pile at (0, 0.457) is 0.277 m clear of it; the pads' inner
+corners are at y = -0.15 or lower, also clear). The owner says: the measured gap and step.
 
 ### 22. Pickup area and pad positions (PLAN decision 3)
-Recommendation: keep the sim's layout. Pile: a 0.36 to 0.45 m patch centred
-at (0.52, 0.15) under cam1 (+y side), inside its footprint and within 0.80 m
-at its corners; six brand pads at 0.68 m on the western arc from 105 to 255
-degrees (apple at the north end, unknown at the south); the station at
-(-0.286, -0.165). Evidence: reach-v2 (everything inside 0.15 to 0.80 m),
-cell-v2 (cam1 sees the pile, cam2 the pads for placement checks), the carry
-sweep analysis for the station (results/area-1-brands.md), the sim's 23 of
-24 picks on this layout. If reversed (pile on the other side, pads east):
-mirror in y and swap the camera roles; `tests/test_geometry.py` checks reach,
-footprint and the carry sweep for any new numbers. The owner says: which
-side the phones are dumped on and how big a dump is (sets the patch size;
-beyond 0.45 m the pile leaves cam1's reach circle).
+Decision (owner, 2026-12-18; supersedes the earlier "keep the sim's layout"):
+the original design. Two overhead D435s, cam1 centred over the pick area
+and cam2 over the drop area, footprints overlapping a little in the middle
+of the table. Pile: the 0.36 m patch directly under cam1 at (0, 0.457)
+(near edge 0.277 m from the base, farthest corner 0.662 m, inside cam1's
+1.28 m deep footprint); six brand pads at 0.65 m on the south arc from 200
+to 340 degrees (apple at the west end, unknown at the east end), 70 mm
+between neighbours, farthest corner 0.723 m, all inside cam2's footprint;
+the station at (0, -0.33) under cam2. The footprints overlap for y = -0.182
+to +0.182 m at table height (363 mm). Evidence: layout-v1.py and
+layout-v1.png, results/area-7-layout.md (the sim benchmark on this layout),
+tests/test_geometry.py (reach, footprints, spacing, columns, the carry
+sweep). Reversal: mirror in y and swap the camera roles; the numbers live in
+`cell/geometry.py` (`PILE_CENTRE`, `PAD_RADIUS`, `PAD_ARC_DEG`, `STATION`).
+The owner says: how big a dump is (beyond 0.45 m the pile leaves cam1's
+reach circle).
 
 ### 23. Unknown-bin size (PLAN-v2 question 2)
 Recommendation: accept up to 15 percent unknown with the station, hold the

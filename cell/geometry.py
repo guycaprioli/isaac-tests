@@ -156,21 +156,32 @@ if __name__ == "__main__":
         print(f"{name:22s} {L:.3f} m  {p0} -> {p1}")
 
 
-# --- Sorting layout (Phase 2) --------------------------------------------------
-# Phones arrive loose in a patch east of the arm; sorted phones go to drop zones
-# on the tabletop on an arc to the west, all inside reach. Two layouts share the
-# arc: one zone per stand-in model (Phase 2, drop_zones) and one per brand plus
-# an unknown bin (PLAN-v2 area 1, brand_zones). Both use DROP_ZONE_SIZE pads.
-PILE_CENTRE = (0.52, 0.15)       # inside cam1's footprint (y >= -0.18) and within 0.80 m reach at its corners
+# --- Sorting layout ------------------------------------------------------------
+# Owner's decision of 2026-12-18 (the original design): two overhead D435s, cam1
+# centred over the PICK area (the pile, north table) and cam2 over the DROP area
+# (the pads, south table); their footprints overlap a little in the middle of the
+# table. The pile sits directly under cam1; the six brand pads sit on an arc on the
+# south half under cam2. The model layout (eight pads, Phase 2) is kept for the old
+# scripts and tests, on a wider arc across the south and west.
+PILE_CENTRE = (OVERHEAD_CAMERA_X, CAMERA_PIPE_Y)   # directly below cam1: (0, 0.457); near edge 0.277 m from the base, far corner 0.662 m
 PILE_SIZE = 0.36
 PILE_CAMERA = "cam1"             # the overhead camera that watches the pile
-DROP_ZONE_RADIUS = 0.68          # m from the arm centre
+DROP_CAMERA = "cam2"             # the overhead camera that watches the drop pads
 DROP_ZONE_SIZE = (0.22, 0.13)    # m, long side tangential to the arc
-DROP_ZONE_ARC_DEG = (105.0, 255.0)   # the western arc, clear of the pile
+# Brand pads (pad_layout): on an arc about the arm centre on the south half, under cam2.
+# 0.65 m and 200 to 340 deg give 70 mm between neighbouring pads (0.60 m would need
+# 195 to 345 deg for 60 mm), the farthest pad corner at 0.72 m, inside the 0.80 m
+# tool-down reach.
+PAD_RADIUS = 0.65
+PAD_ARC_DEG = (200.0, 340.0)
+# Model layout (drop_zones, the 2026-12-17 Phase 2 stand-in sort): eight pads, wider arc.
+DROP_ZONE_RADIUS = 0.68          # m from the arm centre
+DROP_ZONE_ARC_DEG = (160.0, 340.0)   # west round to the south-east, clear of the pile
 DROP_ZONE_MODELS = ("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel")
 # Sort key per the 2026-12-18 decision: brand plus an unknown bin. The order runs
-# north to south along the arc; the unknown bin sits at the southern end so a
-# doubtful phone travels the same arc as any other and the operator finds it at one end.
+# west to east along the arc (increasing azimuth, so from the west past the south);
+# the unknown bin sits at the eastern end so a doubtful phone travels the same arc
+# as any other and the operator finds it at one end.
 BRAND_ZONES = ("apple", "samsung", "google", "motorola", "other", "unknown")
 UNKNOWN_ZONE = "unknown"
 
@@ -193,28 +204,29 @@ def drop_zones():
     return arc_zones(DROP_ZONE_MODELS)
 
 
-def brand_zones():
-    """One zone per brand plus the unknown bin: name -> (x, y, yaw_deg), 30 deg apart."""
-    return arc_zones(BRAND_ZONES)
+def pad_layout():
+    """The six brand pads, the single source of their positions: name -> (x, y, yaw_deg),
+    on the PAD_RADIUS arc over PAD_ARC_DEG about the arm centre, long side tangential."""
+    return arc_zones(BRAND_ZONES, radius=PAD_RADIUS, arc_deg=PAD_ARC_DEG)
 
 
 # --- The under-view station (PLAN-v2 area 1 step 6, area 7 step 4) -------------
 # A box on the table, open at the top, matte dark inside, with a camera at the
 # bottom looking up and its own light. A picked phone whose brand is still in
 # doubt is carried over it at STATION_HOVER_M above the rim for one frame of
-# its underside. The plan says "about 0.45 m from the base on the pads' side".
-# Where it may stand is set by the carries: a joint-space transit from a pick
-# in the pile (0.34 to 0.70 m from the base, azimuth -5 to 45 deg) to a pad
-# (0.68 m, 105 to 255 deg) runs at the 0.15 m hover, below the 0.20 m rim,
-# and sweeps every azimuth from -105 deg through 0 to 195 deg at 0.34 to
-# 0.68 m. sort-brand-v2's first run had the box at azimuth 80 deg, 0.33 m,
-# and the first carry knocked its phone 1.1 m away on the box. The one sector
-# no carry crosses at small radius is between the motorola and other pads:
-# a carry ends there at 0.6 m or more. So the station sits at azimuth 210 deg,
-# 0.33 m out, inside the pad arc, 0.5 m short of the carries' ends, within
-# the tool-down reach measured in reach-v2 (0.15 to 0.80 m); the second leg
-# of the detour to any pad is then 15 to 105 deg of joint 1.
-STATION = (-0.286, -0.165)             # box centre on the table, m: 0.33 m at azimuth 210 deg
+# its underside. Where it may stand is set by the carries (layout of 2026-12-18:
+# pile at azimuth 90 deg under cam1, pads at 200 to 340 deg under cam2): a
+# joint-space transit from a pick in the pile (0.33 to 0.66 m from the base,
+# azimuth 57 to 123 deg) to a pad (0.65 m) runs at the 0.15 m hover, below the
+# 0.20 m rim, west round to the pad if it is at 256 deg or less, east round
+# otherwise, and ends at 0.6 m or more from the base. The sector no carry
+# crosses at small radius is between the google (256 deg) and motorola (284 deg)
+# pads, so the station sits at azimuth 270 deg, 0.33 m out (far corner 0.45 m),
+# 0.12 m short of the pads' inner edges, under cam2, within the tool-down reach
+# measured in reach-v2 (0.15 to 0.80 m). (Before: azimuth 210 deg, between the
+# old motorola and other pads on the 0.68 m arc; the first run of sort-brand-v2
+# had it at azimuth 80 deg and the first carry knocked a phone off the box.)
+STATION = (0.0, -0.33)                 # box centre on the table, m: 0.33 m from the base at azimuth 270 deg, between the google and motorola pads
 STATION_SIZE = (0.25, 0.20, 0.20)      # outer x, y, height, m (area 7 step 4)
 STATION_WALL = 0.006                   # wall thickness, m
 STATION_ENVELOPE = (0.20, 0.13, 0.078)  # outer x, y, height of the station's style="slr" dressing (demo only, not used by benchmarks); STATION_SIZE and STATION_WALL stay the inner box the camera footprint maths use

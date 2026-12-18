@@ -118,7 +118,7 @@ async def main():
             code = await error_code()
         return code
 
-    pads = G.brand_zones()
+    pads = G.pad_layout()
     stops = [("pile", PILE)] + [(name, (zx * 1000, zy * 1000, zyaw)) for name, (zx, zy, zyaw) in pads.items()]
     legs = []
     frm_of = {}
