@@ -457,7 +457,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")
             continue
         if res.ok:
-            after = next((d for d in perception.find_phones() if d.path == res.path), None)
+            # Placement check by path: only when paths are stable (detector boxes are numbered per
+            # frame, so a box of the same name is another phone); the script scores against truth.
+            after = None if s.match_mm > 0 else next((d for d in perception.find_phones() if d.path == res.path), None)
             zone_used = zones.get(placed_model, zone)
             if after is not None:
                 err = math.hypot(after.x - zone_used[0], after.y - zone_used[1]) * 1000

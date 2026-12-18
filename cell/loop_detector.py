@@ -49,7 +49,8 @@ class DetectorLoop:
                                              noisy_mask=noisy_mask, noisy_policy="locate")
         self.depth_refiner = WristDepthRefiner(stage, rig, step, depth_noise="D405" if noise else "none", seed=seed + 1)
         self.brand_refiner = WristBrandRefiner(stage, rig, step, classifier) if classifier is not None else None
-        self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "identify_far": 0, "hang_unseen": 0}
+        self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "wrong_phone": 0,
+                                       "identify_far": 0, "hang_unseen": 0}
         self.before_refine: Optional[Callable] = None     # test hook, called with the detection before the wrist looks
 
     # --- hooks for cell.sorting.sort_pile ---------------------------------------------------
@@ -85,12 +86,17 @@ class DetectorLoop:
         t = next((d for d in self.truth.find_phones() if d.path == held), None)
         if t is None:
             return None
+        # The intended detection carries the wrist's view and refinements: when the held phone is
+        # the one aimed at (within the match radius), keep it rather than the frame's own record.
+        if math.hypot(intended.x - t.x, intended.y - t.y) < 0.025:
+            return intended
         best, bd = None, 1e9
         for d in current.values():
             dd = math.hypot(d.x - t.x, d.y - t.y)
             if dd < bd:
                 best, bd = d, dd
         if best is not None and bd < 0.05:
+            self.events["wrong_phone"] += 1
             return best
         self.events["identify_far"] += 1
         return intended
