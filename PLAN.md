@@ -78,7 +78,9 @@ mask and the model label are still synthetic. The calibration board rendered
 in the sim on the flange solves the overhead camera to 0.4 mm and 0.03 deg
 (calib-v3); twice the motion speeds give 23 of 24 at 6.9 s per cycle, about
 520 phones/hour (sort-bench-fast.log). Next: the Phase 3 training-image writer and a first detector to replace the mask
-stand-in, and the Viam evaluation.
+stand-in, and the Viam evaluation, now started: viam-server 1.0.0 runs locally from a hand-written config with no account,
+the Python SDK connects, and the UFACTORY module (which has an xArm850 model) must be built from source because a
+local config cannot fetch registry modules (RESULTS.md, Control stack: Viam).
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's

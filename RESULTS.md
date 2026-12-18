@@ -780,3 +780,33 @@ CPU governor was on powersave.
   (3300 images per hour headless; physics settle is 2 s of sim per layout
   and dominates). Boxes and masks overlaid on the images line up with the
   phones, back and front labelled from the truth.
+
+## Control stack: Viam, first pass (viam-v1.py, ~/viam)
+
+- viam-server 1.0.0 (the stable x86_64 AppImage) runs as the user from a
+  hand-written local config with no Viam account: `~/viam/config/cell-local.json`,
+  started with `-config ... -no-tls`, serving gRPC on 127.0.0.1:8080. The
+  Python SDK (viam-sdk 0.86.1 in `~/env_viam`) connects to it insecurely
+  with no auth section and lists its resources.
+- The UFACTORY arm driver is the registry module `viam:ufactory`
+  (github.com/viam-modules/viam-ufactory-xarm, Go, v1.1.38), with models
+  xArm6, xArm7, lite6 and xArm850, plus gripper, vacuum_gripper and
+  ft_sensor; attributes host, port 502, speed_degs_per_sec (0.25-180),
+  acceleration_degs_per_sec_per_sec (up to 1145), collision_sensitivity,
+  and do_command for set_speed, set_acceleration, clear_error, get_state,
+  get_error and manual mode; it reads mode and state from report port
+  30002 and move telemetry from 30000 (firmware 2.1.0+), both of which the
+  Docker controller exposes.
+- A machine running from a local config does not fetch registry modules:
+  viam-server logs "expected ExePath to be absolute path, got ''" and the
+  arm stays in "model viam:ufactory:xArm850 not registered". The module
+  has no prebuilt GitHub release, so it must be built from source (Go
+  1.26+; a user-space Go 1.27.5 is in `~/viam/go`, the source in
+  `~/viam/src/viam-ufactory-xarm`) and declared as a local module with
+  `executable_path`. The build is the next step.
+- Where Viam fits: a machine-level API (arm, camera, vision, motion
+  service with planning and collision geometry) in front of the same
+  controller the SDK talks to. Our `cell/arm.py` contract maps onto the
+  Viam arm API directly (joint and pose moves, stop, is_moving,
+  do_command for the vacuum and errors), so a `ViamArm` backend is a
+  small file once the module runs.
