@@ -1,0 +1,182 @@
+#usda 1.0
+(
+    defaultPrim = "phone"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "phone" (
+    prepend apiSchemas = ["SemanticsLabelsAPI:class", "SemanticsLabelsAPI:model", "PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+)
+{
+    custom string phone:model = "iphone_11"
+    custom int phone:seed = 2
+    custom float3 phone:size = (0.1509, 0.0757, 0.0083)
+    float physics:mass = 0.194
+    token[] semantics:labels:class = ["phone"]
+    token[] semantics:labels:model = ["iphone_11"]
+
+    def Mesh "body" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+    )
+    {
+        uniform bool doubleSided = 0
+        float3[] extent = [(-0.07545, -0.03785, -0.00415), (0.07545, 0.03785, 0.00415)]
+        int[] faceVertexCounts = [4, 4, 4, 4, 4, 4]
+        int[] faceVertexIndices = [4, 5, 6, 7, 0, 3, 2, 1, 1, 2, 6, 5, 0, 4, 7, 3, 2, 3, 7, 6, 0, 1, 5, 4]
+        rel material:binding:physics = </phone/Looks/physics>
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, 1), (0, 0, -1), (0, 0, -1), (0, 0, -1), (0, 0, -1), (1, 0, 0), (1, 0, 0), (1, 0, 0), (1, 0, 0), (-1, 0, 0), (-1, 0, 0), (-1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, 1, 0), (0, -1, 0), (0, -1, 0), (0, -1, 0), (0, -1, 0)] (
+            interpolation = "faceVarying"
+        )
+        uniform token physics:approximation = "boundingCube"
+        point3f[] points = [(-0.07545, -0.03785, -0.00415), (0.07545, -0.03785, -0.00415), (0.07545, 0.03785, -0.00415), (-0.07545, 0.03785, -0.00415), (-0.07545, -0.03785, 0.00415), (0.07545, -0.03785, 0.00415), (0.07545, 0.03785, 0.00415), (-0.07545, 0.03785, 0.00415)]
+        color3f[] primvars:displayColor = [(0.06, 0.06, 0.07)]
+        texCoord2f[] primvars:st = [(-2.0855701e-8, 4.724279e-10), (1, 4.724279e-10), (1, 1), (-2.0855701e-8, 1), (-2.0855701e-8, 1), (-2.0855701e-8, 4.724279e-10), (1, 4.724279e-10), (1, 1), (4.724279e-10, 7.8096445e-9), (1, 7.8096445e-9), (1, 1), (4.724279e-10, 1), (1, 7.8096445e-9), (1, 1), (4.724279e-10, 1), (4.724279e-10, 7.8096445e-9), (-2.0855701e-8, 7.8096445e-9), (1, 7.8096445e-9), (1, 1), (-2.0855701e-8, 1), (-2.0855701e-8, 7.8096445e-9), (1, 7.8096445e-9), (1, 1), (-2.0855701e-8, 1)] (
+            interpolation = "faceVarying"
+        )
+        uniform token subdivisionScheme = "none"
+        uniform token subsetFamily:materialBind:familyType = "partition"
+
+        def GeomSubset "screen" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0]
+            rel material:binding = </phone/Looks/screen>
+        }
+
+        def GeomSubset "back" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1]
+            rel material:binding = </phone/Looks/back>
+        }
+
+        def GeomSubset "sides" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
+        {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [2, 3, 4, 5]
+            rel material:binding = </phone/Looks/sides>
+        }
+    }
+
+    def "Looks"
+    {
+        def Material "screen"
+        {
+            token outputs:surface.connect = </phone/Looks/screen/surface.outputs:surface>
+
+            def Shader "surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </phone/Looks/screen/texture.outputs:rgb>
+                float inputs:metallic = 0
+                float inputs:roughness = 0.1
+                float inputs:specular = 0.5
+                token outputs:surface
+            }
+
+            def Shader "st_reader"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "texture"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./screen.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </phone/Looks/screen/st_reader.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "back"
+        {
+            token outputs:surface.connect = </phone/Looks/back/surface.outputs:surface>
+
+            def Shader "surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </phone/Looks/back/texture.outputs:rgb>
+                float inputs:metallic = 0
+                float inputs:roughness = 0.25
+                float inputs:specular = 0.5
+                token outputs:surface
+            }
+
+            def Shader "st_reader"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "texture"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./back.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </phone/Looks/back/st_reader.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "sides"
+        {
+            token outputs:surface.connect = </phone/Looks/sides/surface.outputs:surface>
+
+            def Shader "surface"
+            {
+                uniform token info:id = "UsdPreviewSurface"
+                color3f inputs:diffuseColor.connect = </phone/Looks/sides/texture.outputs:rgb>
+                float inputs:metallic = 0
+                float inputs:roughness = 0.7
+                float inputs:specular = 0.5
+                token outputs:surface
+            }
+
+            def Shader "st_reader"
+            {
+                uniform token info:id = "UsdPrimvarReader_float2"
+                token inputs:varname = "st"
+                float2 outputs:result
+            }
+
+            def Shader "texture"
+            {
+                uniform token info:id = "UsdUVTexture"
+                asset inputs:file = @./sides.png@
+                token inputs:sourceColorSpace = "sRGB"
+                float2 inputs:st.connect = </phone/Looks/sides/st_reader.outputs:result>
+                token inputs:wrapS = "clamp"
+                token inputs:wrapT = "clamp"
+                float3 outputs:rgb
+            }
+        }
+
+        def Material "physics" (
+            prepend apiSchemas = ["PhysicsMaterialAPI"]
+        )
+        {
+            float physics:dynamicFriction = 0.4
+            float physics:restitution = 0.05
+            float physics:staticFriction = 0.5
+        }
+    }
+}
+

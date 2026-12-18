@@ -1,10 +1,13 @@
-"""Phone stand-ins: textured USD boxes of phone size, one look per fake model.
+"""Phone stand-ins: textured USD boxes of phone size, one look per model.
 
-No real phone models exist yet, so the sim uses eight invented ones
-(`MODELS`): each has a body size, a back colour and finish, a camera bump
-layout, a logo mark and a bezel width, so a detector has something per model
-to learn. Small per-instance variation (colour shift, wear marks, wallpaper
-or an off screen) comes from a seed.
+Two catalogues share the `PhoneModel` type. `MODELS` here holds the eight
+invented stand-ins from phase 3 (brand "other"); `cell/catalogue.py` holds
+20 historic models across five brands with public dimensions, brand logos
+and camera layouts (PLAN-v2 area 1). Each model has a body size, back colour
+options and finish, a camera bump layout, a logo mark and bezel widths, so a
+detector has something per model, and a classifier something per brand, to
+learn. Small per-instance variation (colour choice and shift, wear marks,
+wallpaper or an off screen) comes from a seed.
 
 Each generated phone is a USD file with a 6-face `UsdGeom.Mesh` box, per-face
 UVs, three `UsdPreviewSurface` materials (screen, back, sides) reading PNG
@@ -47,8 +50,10 @@ class CameraBump:
     du: float
     dv: float
     lenses: int
-    layout: str  # "row", "column", "grid", "triangle", "single"
+    layout: str  # "row" (along the length), "column" (across the width), "grid", "triangle", "diagonal", "single"
     radius: float = 0.35  # corner radius as a fraction of the shorter side
+    flash: str = "none"  # a small flash dot beside the bump: "none", "right" (across the width), "below" (toward the bottom end)
+    lens_scale: float = 1.0  # multiplies the lens radius (pills and modules have larger lenses than the default)
 
 
 @dataclass(frozen=True)
@@ -58,15 +63,31 @@ class PhoneModel:
     back_colour: tuple  # linear-ish RGB 0..1
     back_roughness: float
     bump: CameraBump
-    logo: str  # "ring", "triangle", "bar", "diamond", "dot", "hexagon", "square", "chevron"
-    logo_light: bool  # light mark on the back (else dark)
-    bezel_mm: float
-    notch: str  # "hole", "notch", "none", "hole-left"
+    logo: str  # generic: "ring", "triangle", "bar", "diamond", "dot", "hexagon", "square", "chevron";
+    #            brand marks: "apple" (bitten apple), "samsung" (wordmark bar), "google" (ring G), "motorola" (batwing)
+    logo_light: bool  # light mark on the back (else dark); with back_colours the body luminance decides instead
+    bezel_mm: float  # side bezel (and end bezel unless end_bezel_mm is set)
+    notch: str  # "hole", "notch", "none", "hole-left", "home-round" (round home button), "home-pill", "keys" (capacitive keys)
     mass_kg: float
+    # Fields with defaults, added for the brand catalogue; the eight stand-ins above use the defaults.
+    brand: str = "other"  # the sort key: one of cell.catalogue.BRANDS
+    year: int = 0  # release year, 0 for an invented stand-in
+    label: str = ""  # display name ("iPhone 4"); empty means the name
+    back_colours: tuple = ()  # colour options; the seed picks one (empty: back_colour only)
+    end_bezel_mm: float = None  # bezel at the top and bottom ends (None: same as bezel_mm)
+    top_panel: float = 0.0  # fraction of the length at the top end in a darker glossy panel (Pixel-style two-tone)
 
     @property
     def size_m(self):
         return tuple(s / 1000.0 for s in self.size_mm)
+
+    @property
+    def display_name(self):
+        return self.label or self.name
+
+    @property
+    def end_bezel(self):
+        return self.bezel_mm if self.end_bezel_mm is None else self.end_bezel_mm
 
 
 MODELS = [
@@ -91,7 +112,31 @@ MODEL_BY_NAME = {m.name: m for m in MODELS}
 
 
 def get_model(model):
-    return model if isinstance(model, PhoneModel) else MODEL_BY_NAME[model]
+    """A PhoneModel from a PhoneModel or a name, looked up in MODELS then cell.catalogue.CATALOGUE."""
+    if isinstance(model, PhoneModel):
+        return model
+    if model in MODEL_BY_NAME:
+        return MODEL_BY_NAME[model]
+    from cell import catalogue  # the catalogue imports PhoneModel from here, so import lazily
+    if model in catalogue.CATALOGUE_BY_NAME:
+        return catalogue.CATALOGUE_BY_NAME[model]
+    raise KeyError(f"no phone model named {model!r}")
+
+
+def all_models():
+    """The eight stand-ins followed by the 20 catalogue models."""
+    from cell import catalogue
+    return list(MODELS) + list(catalogue.CATALOGUE)
+
+
+def models_by_brand(models=None):
+    """{brand: [PhoneModel, ...]} over the catalogue (default) or the given models, brands in BRANDS order."""
+    from cell import catalogue
+    models = list(catalogue.CATALOGUE) if models is None else [get_model(m) for m in models]
+    out = {b: [] for b in catalogue.BRANDS}
+    for m in models:
+        out.setdefault(m.brand, []).append(m)
+    return out
 
 
 # --- Textures -------------------------------------------------------------------
@@ -155,12 +200,17 @@ def _draw_screen(model, rng):
     w, h = _texture_size(model)
     ppm = _px_per_mm(model)
     bezel = max(2, int(round(model.bezel_mm * ppm)))
+    end = max(2, int(round(model.end_bezel * ppm)))
     img = Image.new("RGB", (w, h), (6, 6, 8))
     draw = ImageDraw.Draw(img)
-    # bezel ring in a near-black that varies a little per model
+    # bezel ring in a near-black that varies a little per model; a light-bodied phone with
+    # home-button era bezels had a white front, so follow the body there
     frame_col = _rgb8(tuple(min(1.0, c * 0.25 + 0.02) for c in model.back_colour))
+    light_front = model.notch in ("home-round", "home-pill") and sum(model.back_colour) > 2.2
+    if light_front:
+        frame_col = _rgb8(tuple(min(1.0, c * 0.9 + 0.05) for c in model.back_colour))
     draw.rectangle((0, 0, w - 1, h - 1), fill=frame_col)
-    inner = (bezel, bezel, w - 1 - bezel, h - 1 - bezel)
+    inner = (end, bezel, w - 1 - end, h - 1 - bezel)
     screen_on = rng.random() < 0.6
     if screen_on:
         wall = _wallpaper((inner[2] - inner[0] + 1, inner[3] - inner[1] + 1), rng)
@@ -181,6 +231,30 @@ def _draw_screen(model, rng):
         nw, nh = int(5 * ppm), int(26 * ppm)
         draw.rounded_rectangle((w - bezel - nw, h // 2 - nh // 2, w - 1, h // 2 + nh // 2),
                                radius=nw // 2, fill=frame_col + (255,))
+    elif model.notch in ("home-round", "home-pill", "keys"):
+        # home-button era: an earpiece slot in the top bezel and a button or keys in the bottom one
+        dark = (20, 20, 22, 255) if light_front else (70, 70, 74, 255)
+        sw, sh = int(1.5 * ppm), int(12 * ppm)
+        draw.rounded_rectangle((w - end // 2 - sw // 2, h // 2 - sh // 2, w - end // 2 + sw // 2, h // 2 + sh // 2),
+                               radius=sw // 2, fill=dark)
+        bx = end // 2
+        if model.notch == "home-round":
+            r = int(5.5 * ppm)
+            draw.ellipse((bx - r, h // 2 - r, bx + r, h // 2 + r), fill=dark, outline=(120, 120, 124, 255), width=1)
+            r2 = int(2.6 * ppm)
+            draw.rounded_rectangle((bx - r2, h // 2 - r2, bx + r2, h // 2 + r2), radius=r2 // 3,
+                                   outline=(120, 120, 124, 255), width=1)
+        elif model.notch == "home-pill":
+            pw, ph = int(3.2 * ppm), int(10 * ppm)
+            draw.rounded_rectangle((bx - pw // 2, h // 2 - ph // 2, bx + pw // 2, h // 2 + ph // 2),
+                                   radius=pw // 2, fill=dark, outline=(120, 120, 124, 255), width=1)
+            for ky in (h // 2 - int(16 * ppm), h // 2 + int(16 * ppm)):  # capacitive keys either side
+                kr = int(1.2 * ppm)
+                draw.ellipse((bx - kr, ky - kr, bx + kr, ky + kr), fill=(110, 110, 114, 255))
+        else:
+            for ky in (h // 2 - int(14 * ppm), h // 2, h // 2 + int(14 * ppm)):
+                kr = int(1.4 * ppm)
+                draw.ellipse((bx - kr, ky - kr, bx + kr, ky + kr), fill=(110, 110, 114, 255))
     # a faint smudge or two on glossy glass
     for _ in range(rng.randint(0, 3)):
         cx, cy = rng.randint(bezel, w - bezel), rng.randint(bezel, h - bezel)
@@ -208,11 +282,53 @@ def _lens_centres(bump, box, lens_r):
     if bump.layout == "grid":
         d = lens_r * 1.5
         return [(cx - d, cy - d), (cx + d, cy - d), (cx - d, cy + d), (cx + d, cy + d)][:n]
+    if bump.layout == "diagonal":
+        d = lens_r * 1.3
+        return [(cx - d, cy + d), (cx + d, cy - d)][:n]
     raise ValueError(bump.layout)
 
 
-def _draw_logo(draw, kind, cx, cy, r, col):
-    if kind == "ring":
+def _glyph(cx, cy, r, up, right):
+    """Image point of a glyph coordinate given in the phone's upright frame (seen from the back,
+    top end up): up runs to the phone's top end (+x, image right), right to image +y."""
+    return (cx + up * r, cy + right * r)
+
+
+def _draw_logo(draw, kind, cx, cy, r, col, bg=None):
+    """A logo mark centred on (cx, cy) with half-size r. `bg` is the body colour the
+    brand marks cut into (the apple's bite, the letter gaps, the batwing)."""
+    bg = bg if bg is not None else (0, 0, 0, 255)
+    if kind == "apple":
+        # a bitten apple: round body, dent at the top, bite on the right, leaf over the dent
+        draw.ellipse((cx - r * 0.95, cy - r * 0.95, cx + r * 0.95, cy + r * 0.95), fill=col)
+        dx, dy = _glyph(cx, cy, r, 0.95, 0.0)
+        draw.ellipse((dx - r * 0.3, dy - r * 0.3, dx + r * 0.3, dy + r * 0.3), fill=bg)
+        bx, by = _glyph(cx, cy, r, 0.15, 1.05)
+        draw.ellipse((bx - r * 0.42, by - r * 0.42, bx + r * 0.42, by + r * 0.42), fill=bg)
+        lx, ly = _glyph(cx, cy, r, 1.15, -0.25)
+        draw.ellipse((lx - r * 0.22, ly - r * 0.4, lx + r * 0.22, ly + r * 0.4), fill=col)
+    elif kind == "samsung":
+        # a wordmark: a bar across the width with gaps that read as seven letters
+        half_len, half_th = r * 1.9, r * 0.32
+        draw.rounded_rectangle((cx - half_th, cy - half_len, cx + half_th, cy + half_len),
+                               radius=int(half_th), fill=col)
+        gap = max(1, int(r * 0.12))
+        for i in range(1, 7):
+            gy = cy - half_len + 2 * half_len * i / 7
+            draw.rectangle((cx - half_th, gy - gap / 2, cx + half_th, gy + gap / 2), fill=bg)
+    elif kind == "google":
+        # a ring G: a ring open toward the phone's right, with a bar from the opening to the centre
+        wdt = max(2, int(r * 0.3))
+        draw.arc((cx - r, cy - r, cx + r, cy + r), start=120, end=60, fill=col, width=wdt)
+        ex, ey = _glyph(cx, cy, r, math.cos(math.radians(60)), math.sin(math.radians(60)))
+        draw.line([(ex, ey), (ex, cy)], fill=col, width=wdt)
+    elif kind == "motorola":
+        # a batwing in a circle: filled disc with an M cut out
+        draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col)
+        m = [(-0.6, -0.42), (0.35, -0.42), (0.0, 0.0), (0.35, 0.42), (-0.6, 0.42),
+             (-0.6, 0.2), (0.0, 0.2), (-0.32, 0.0), (0.0, -0.2), (-0.6, -0.2)]
+        draw.polygon([_glyph(cx, cy, r, u, v) for u, v in m], fill=bg)
+    elif kind == "ring":
         draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=col, width=max(2, r // 4))
     elif kind == "dot":
         draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col)
@@ -241,9 +357,17 @@ def _draw_back(model, rng):
     """Back face: body colour (shifted a little), camera bump with lenses, logo, wear."""
     w, h = _texture_size(model)
     ppm = _px_per_mm(model)
-    body = _rgb8(_shift(model.back_colour, rng, 0.04))
+    base = rng.choice(model.back_colours) if model.back_colours else model.back_colour
+    body = _rgb8(_shift(base, rng, 0.04))
     img = Image.new("RGB", (w, h), body)
     draw = ImageDraw.Draw(img, "RGBA")
+    if model.top_panel > 0:  # two-tone back: a darker glossy panel at the top end
+        px0 = int(w * (1.0 - model.top_panel))
+        panel = tuple(int(c * 0.72) for c in body)
+        draw.rectangle((px0, 0, w - 1, h - 1), fill=panel + (255,))
+        draw.line([(px0, 0), (px0, h - 1)], fill=(255, 255, 255, 50), width=1)
+        draw.line([(px0 + int(2 * ppm), int(2 * ppm)), (w - int(2 * ppm), int(2 * ppm))],
+                  fill=(255, 255, 255, 28), width=max(1, int(0.8 * ppm)))
     # faint edge darkening so the back is not a flat fill
     edge = int(1.5 * ppm)
     draw.rectangle((0, 0, w - 1, h - 1), outline=(0, 0, 0, 60), width=edge)
@@ -255,7 +379,14 @@ def _draw_back(model, rng):
     rad = int(b.radius * min(bw, bh) / 2)
     dark = tuple(int(c * 0.3) for c in body[:3])
     draw.rounded_rectangle(box, radius=rad, fill=dark + (255,), outline=(255, 255, 255, 40), width=2)
-    lens_r = int(min(bw, bh) * (0.3 if b.lenses == 1 else 0.19))
+    lens_r = int(min(bw, bh) * (0.3 if b.lenses == 1 else 0.19) * b.lens_scale)
+    if b.flash != "none":  # a small flash window beside the bump
+        fr = int(1.8 * ppm)
+        if b.flash == "right":
+            fx, fy = cx, box[3] + fr + int(1.5 * ppm)
+        else:
+            fx, fy = box[0] - fr - int(1.5 * ppm), cy
+        draw.ellipse((fx - fr, fy - fr, fx + fr, fy + fr), fill=(235, 225, 190, 255), outline=(60, 60, 60, 255), width=1)
     for lx, ly in _lens_centres(b, box, lens_r):
         draw.ellipse((lx - lens_r, ly - lens_r, lx + lens_r, ly + lens_r), fill=(12, 12, 16, 255),
                      outline=(170, 170, 180, 255), width=max(1, lens_r // 5))
@@ -263,10 +394,11 @@ def _draw_back(model, rng):
         draw.ellipse((lx - gr, ly - gr, lx + gr, ly + gr), fill=(60, 70, 110, 255))
     # logo at the centre of the length, slightly below the bump
     lum = 0.299 * body[0] + 0.587 * body[1] + 0.114 * body[2]
-    logo_col = (235, 235, 235, 255) if model.logo_light else (25, 25, 28, 255)
-    if model.logo_light and lum > 200:
+    logo_light = (lum < 140) if model.back_colours else model.logo_light
+    logo_col = (235, 235, 235, 255) if logo_light else (25, 25, 28, 255)
+    if logo_light and lum > 200:
         logo_col = (120, 120, 125, 255)
-    _draw_logo(draw, model.logo, int(w * 0.5), int(h * 0.5), int(6 * ppm), logo_col)
+    _draw_logo(draw, model.logo, int(w * 0.5), int(h * 0.5), int(6 * ppm), logo_col, bg=body + (255,))
     # wear: a few thin light scratches and corner scuffs
     for _ in range(rng.randint(0, 8)):
         x, y = rng.randint(0, w), rng.randint(0, h)

@@ -1,0 +1,12 @@
+RESULT built 0 of 60 catalogue assets (60 were cached) under /home/guy/code/isaac-tests/.claude/worktrees/agent-a316f7117433a3c83/assets/phones in 0.0 s, 0.82 MB on disk
+RESULT apple: 4 models: iPhone 4, iPhone 6, iPhone X, iPhone 11
+RESULT samsung: 4 models: Galaxy S II, Galaxy S5, Galaxy S8, Galaxy S20
+RESULT google: 4 models: Nexus 5, Pixel, Pixel 3, Pixel 4a
+RESULT motorola: 4 models: Droid RAZR, Moto G, Moto G5 Plus, Moto G Power
+RESULT other: 4 models: Lumia 920, HTC One M8, LG G4, OnePlus 7T
+RESULT 20 models, 20 across 5 brands; unknown bin label: 'unknown'
+RESULT size range: length 115.2 to 160.9 mm, width 58.6 to 76.1 mm, thickness 6.9 to 11.6 mm, mass 116 to 199 g, years 2010 to 2020
+RESULT smallest footprint iPhone 4 (115.2 x 58.6), largest Moto G Power (159.9 x 75.8)
+RESULT logo kinds ['apple', 'bar', 'chevron', 'google', 'motorola', 'ring', 'samsung', 'square']; camera layouts ['1xsingle', '2xdiagonal', '2xrow', '3xcolumn', '3xrow']
+RESULT contact sheet catalogue-v1-sheet.png 1160x2660 px
+RESULT done.
