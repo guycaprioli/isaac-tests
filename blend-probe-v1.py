@@ -47,6 +47,20 @@ def to_hover(speed=250.0):
     api.set_position(x=X, y=Y, z=HOVER, roll=180, pitch=0, yaw=0, speed=speed, mvacc=2500, wait=True)
 
 
+def to_hover_joint_space():
+    """The first move: wherever the last run left the arm, a straight line to the hover may cross
+    the base (controller self-collision error 22), so go in joint space."""
+    code, q = api.get_inverse_kinematics([X, Y, HOVER, 180, 0, 0], input_is_radian=False, return_is_radian=False)
+    if code != 0:
+        print(f"RESULT no IK for the hover: code {code}", flush=True)
+        return
+    c = api.set_servo_angle(angle=list(q[:6]), speed=60, mvacc=600, wait=True)
+    print(f"RESULT joint-space move to the hover: code {c}, err/warn {api.get_err_warn_code()}, tcp {[round(v, 1) for v in api.get_position()[1][:3]]}", flush=True)
+
+
+to_hover_joint_space()
+
+
 def descend(way):
     to_hover()
     time.sleep(0.3)

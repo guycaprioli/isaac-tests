@@ -1,0 +1,26 @@
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+RESULT controller: err/warn (0, [0, 0]), state (0, 0), firmware 6,12, ,XX0000,v2.4.0
+RESULT joint-space move to the hover: code 0, err/warn (0, [0, 0]), tcp [500.0, -0.0, 150.0]
+RESULT descend slow #1: first call returned in 1 ms, still at the target after 1.95 s, codes [0], controller error 0, z 12.0 mm
+RESULT descend slow #2: first call returned in 0 ms, still at the target after 1.95 s, codes [0], controller error 0, z 12.0 mm
+RESULT descend slow #3: first call returned in 0 ms, still at the target after 1.94 s, codes [0], controller error 0, z 12.0 mm
+RESULT descend blend 0 #1: first call returned in 0 ms, still at the target after 0.94 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend blend 0 #2: first call returned in 1 ms, still at the target after 0.93 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend blend 0 #3: first call returned in 1 ms, still at the target after 0.94 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend blend 5 #1: first call returned in 1 ms, still at the target after 1.14 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend blend 5 #2: first call returned in 1 ms, still at the target after 1.13 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend blend 5 #3: first call returned in 1 ms, still at the target after 1.13 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend two-move #1: first call returned in 856 ms, still at the target after 1.32 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend two-move #2: first call returned in 857 ms, still at the target after 1.32 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend two-move #3: first call returned in 855 ms, still at the target after 1.33 s, codes [0, 0], controller error 0, z 12.0 mm
+RESULT descend slow: mean 1.95 s over 3 (1.94 to 1.95)
+RESULT descend blend 0: mean 0.93 s over 3 (0.93 to 0.94)
+RESULT descend blend 5: mean 1.13 s over 3 (1.13 to 1.14)
+RESULT descend two-move: mean 1.33 s over 3 (1.32 to 1.33)
+RESULT lift at 80 mm/s: mean 1.95 s over 3; controller error 0
+RESULT lift at 250 mm/s: mean 0.94 s over 3; controller error 0
+RESULT controller at the end: err/warn (0, [0, 0]), state (0, 2)
+RESULT done.
