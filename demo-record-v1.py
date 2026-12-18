@@ -42,7 +42,8 @@ from isaacsim import SimulationApp
 HEADLESS = os.environ.get("HEADLESS", "1") == "1"
 PREVIEW = os.environ.get("PREVIEW") == "1"
 N_PHONES = int(os.environ.get("N_PHONES", "10"))
-MAX_PICKS = int(os.environ.get("MAX_PICKS", "30"))
+MAX_PICKS = int(os.environ.get("MAX_PICKS", str(3 * N_PHONES)))   # at least three tries per phone
+PILE = os.environ.get("PILE", "default")        # default | each | high | scattered | dumped
 STATION_RULE = os.environ.get("STATION_RULE", "fused")
 LIGHT = float(os.environ.get("LIGHT", "4000"))
 EVERY = int(os.environ.get("EVERY", "3"))
@@ -298,7 +299,7 @@ class Recorder:
                 conf = "" if c["conf"] is None else f" ({c['conf']:.2f})"
                 c["action"] = f"pick {c['pick']}: {c['brand'] or '?'}{conf}, carrying to the {name} pad"
                 return
-        if math.hypot(x_mm / 1000 - G.PILE_CENTRE[0], y_mm / 1000 - G.PILE_CENTRE[1]) < G.PILE_SIZE and c["pick"]:
+        if math.hypot(x_mm / 1000 - PILE_AT[0], y_mm / 1000 - PILE_AT[1]) < G.PILE_SIZE and c["pick"]:
             c["action"] = f"pick {c['pick']}: moving over the {c['model']} for a wrist view"
 
     def on_vacuum(self, on, code):
@@ -362,8 +363,8 @@ oracle = sim.attach_ik_oracle()
 print(f"RESULT IK oracle (UFACTORY controller at 127.0.0.1): {'attached' if oracle else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
 rng = np.random.default_rng(int(os.environ.get("SEED", "5")))
-P.random_pile(stage, N_PHONES, G.PILE_SIZE, rng, centre=G.PILE_CENTRE, models=MODELS)
-sim.run(3.0)
+_prims, PILE_AT = P.pile_by_kind(stage, PILE, N_PHONES, rng, MODELS, G.PILE_CENTRE, G.PILE_SIZE)
+sim.run(6.0 if PILE in ("high", "dumped") else 3.0)    # the heap settles before the first frame
 
 frames_dir = os.path.join(DEMO, f"frames-{TAG}")
 if os.path.isdir(frames_dir):
@@ -438,14 +439,29 @@ station_view = StationView(stage, rig, sim._step, clf, save_dir=None)
 _view = station_view.view
 
 
+DWELL_BEFORE_S, DWELL_FLASH_S, DWELL_AFTER_S = 0.6, 0.25, 0.5
+
+
+def _hold(seconds):
+    """Step the simulation for `seconds` of simulated time; the arm's drives hold the pose and the recorder keeps capturing."""
+    t_end = sim.sim_time + seconds
+    while sim.sim_time < t_end:
+        sim._step()
+
+
 def indicated_view(det, pose, data=None):
-    """The station frame with the indicator light on: lit before the capture, held for INDICATOR_HOLD_S simulated seconds."""
-    _indicator(True, light=False)
-    for _ in range(2):
-        sim._step()                      # the flash window, strip and LED are lit before the frame is taken
-    out = _view(det, pose, data)
+    """Arm over the up-facing camera: hold still, fire the flash, take the station frame a moment later, keep the
+    indicator lit while the arm still holds, then switch it off and let the loop carry on."""
+    rec.cap["action"] = f"pick {rec.cap['pick']}: holding still for the underside picture"
+    _hold(DWELL_BEFORE_S)
+    rec.cap["action"] = f"pick {rec.cap['pick']}: flash, underside picture"
+    _ind["off_at"] = None
+    _indicator(True, light=False)        # the flash window, strip and LED come on
+    _hold(DWELL_FLASH_S)
+    out = _view(det, pose, data)         # the frame is taken without the table glow
     _indicator(True)                     # the flash's glow on the table comes on after the frame, so the read is not lit by it
-    _ind["off_at"] = sim.sim_time + INDICATOR_HOLD_S
+    _hold(DWELL_AFTER_S)
+    _indicator(False)
     return out
 
 
@@ -464,7 +480,7 @@ rec.start()
 sim.run(1.0)                                   # a second of the still pile before the first pick
 t_s0 = sim.sim_time
 truth_by_path = {d.path: d for d in truth.find_phones()}
-print(f"RESULT start: {N_PHONES} phones (catalogue) at {G.PILE_CENTRE}; station on, rule {STATION_RULE}; classifier {CLASSIFIER} "
+print(f"RESULT start: {N_PHONES} phones (catalogue, pile {PILE}) at {PILE_AT}; station on, rule {STATION_RULE}; classifier {CLASSIFIER} "
       f"threshold {THRESHOLD:.3f}; capture every {EVERY} steps ({SIM_FPS:.1f} frames per simulated second), warm {WARM}, mode {rec.mode}; "
       f"showcase eye {EYE} target {TARGET} hfov {HFOV}", flush=True)
 zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
@@ -556,7 +572,7 @@ print(f"RESULT video: {clip} {duration:.1f} s ({n_frames} frames at {VIDEO_FPS} 
 
 # poster: the first station view (or lift), under 300 kB
 poster_idx = min(n_frames - 1, rec.marks.get("poster", rec.marks.get("lift", int(20 * SIM_FPS))) + int(2.5 * SIM_FPS))
-poster = os.path.join(DEMO, "poster.jpg")
+poster = os.path.join(DEMO, "poster.jpg" if TAG == "full" else f"poster-{TAG}.jpg")
 src = Image.open(os.path.join(frames_dir, f"{poster_idx:06d}.png")).convert("RGB")
 for size, q in (((1920, 1080), 85), ((1920, 1080), 70), ((1280, 720), 85), ((1280, 720), 70), ((960, 540), 75)):
     src.resize(size, Image.LANCZOS).save(poster, quality=q, optimize=True)
@@ -566,9 +582,10 @@ print(f"RESULT poster: {poster} from frame {poster_idx}, {os.path.getsize(poster
 
 # highlight: the first three picks when the full cut is over 3 minutes
 highlight = None
-if duration > 180 and "pick3" in rec.marks and encoder.startswith("ffmpeg"):
-    end_s = (rec.marks["pick3"] + int(1.5 * SIM_FPS)) / VIDEO_FPS
-    highlight = os.path.join(DEMO, f"phone-sort-highlight.mp4")
+_pick_marks = sorted(v for k, v in rec.marks.items() if k.startswith("pick"))   # skipped picks leave no mark
+if duration > 180 and len(_pick_marks) >= 3 and encoder.startswith("ffmpeg"):
+    end_s = (_pick_marks[2] + int(1.5 * SIM_FPS)) / VIDEO_FPS
+    highlight = os.path.join(DEMO, ("phone-sort-highlight.mp4" if TAG == "full" else f"phone-sort-highlight-{TAG}.mp4"))
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", clip, "-t", f"{end_s:.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
                         "-movflags", "+faststart", highlight], capture_output=True, text=True)
     if r.returncode == 0:
