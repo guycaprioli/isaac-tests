@@ -116,7 +116,7 @@ and `TAG`. Same pile (SEED 5, 8 phones) as the Phase 2 passes.
   same one-time start-up cost; here it took two moves. Picks 3 to 8 ran clean.
 - Direct 120: every pick succeeded (the controller's planner, no C60) but at 30 s a cycle, and
   the module's log says why: 36 "servo enable (0x0B) timed out" lines in the 5 minutes, one per
-  switch between mode 0 (the direct transit) and mode 1 (the planned lines), each a 5 s wait on
+  switch between mode 0 (the direct transit) and mode 1 (the servo-mode lines; the audit found these were module moves, not planned), each a 5 s wait on
   this simulator (`VIAM_XARM_TOLERATE_ENABLE_TIMEOUT` lets the module carry on). The loop
   switches three times a pick. The speed sweep hid this because its direct legs ran back to back
   (only the first, 8.51 s, paid it). On the real controller the enable write answers, so the

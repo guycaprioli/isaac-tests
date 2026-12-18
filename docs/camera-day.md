@@ -267,7 +267,7 @@ plane from depth is the independent check.
    that range), largest for the board straight under the camera, and the
    tape adds its millimetre. The average cancels most of it when the
    placements mix yaw 0 and 180; the refinement is better still (sim: the
-   average 1.2 mm, the refinement 0.7 mm on rendered views whose detector
+   average 1.2 mm, the refinement 0.7 mm on the synthetic warped-page check; on the Isaac renders at the plain A3 size the per-placement average missed the 2 mm target and only the refinement passed, and the SCALE=2 poster render gave 1.32 and 0.97 mm (results/area-6-hardware.md), on rendered views whose detector
    noise is 0.06 px). The acceptance is on the refined pose.
 5. Checks: (a) the board seen by both cameras at (0, 0) must land at the
    same place in the table frame through both solved poses, within 2 mm and

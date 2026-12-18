@@ -23,9 +23,10 @@ docs/camera-day.md and docs/arm-day.md; this file holds what was observed.
   (normal for the D435 colour stream). Scaled to 1280 x 720 that is fx
   about 910, against the 924 the sim assumed from the 69.4 deg datasheet
   field of view: 1.5 percent narrower, within the calibration's job.
-- First aligned frame saved under data/real/first-light/ (colour.png,
-  depth.png in millimetres, meta.json); see the RESULT lines in this
-  session for the mode and depth coverage.
+- First aligned frame saved under data/real/first-light/ (colour.png and
+  depth.png in millimetres; the meta.json the capture was meant to write
+  is absent, per the audit). Mode 1280 x 720 at 6 fps, depth valid on 73
+  percent of pixels, median range 3.06 m.
 
 ## 2026-12-18 evening: both D435s on the boom stand, USB 3
 
