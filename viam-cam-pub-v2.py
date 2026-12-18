@@ -7,7 +7,8 @@ never sees a half-written frame.
 HEADLESS=1 EXCHANGE=~/viam/exchange RATE_HZ=5 DURATION=600 N_PHONES=8
 STATION=1        build cell.build.station and publish its camera as `station` (Area 5 step 7)
 BOX=x,y,sx,sy,sz an undeclared box on the table (m, world frame, standing on the top) for the
-                 live-obstacle test (Area 5 step 6, viam-motion-v3.py), e.g. 0.45,-0.30,0.20,0.20,0.18
+                 live-obstacle test (Area 5 step 6, viam-motion-v3.py), e.g. 0.325,0.50,0.20,0.20,0.18
+                 (cam1 sees y >= -0.18 on the table; the pile square is excluded, so put it elsewhere)
 v1 is the two-camera publisher this one extends; its behaviour is unchanged with STATION=0 and no BOX.
 """
 import os, json, time, math

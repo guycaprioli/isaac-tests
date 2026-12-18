@@ -112,6 +112,7 @@ class ViamArm(Arm):
         from viam.robot.client import RobotClient
         from viam.rpc.dial import DialOptions, Credentials
         from viam.components.arm import Arm as VArm
+        import viam.components.camera  # noqa: F401  the SDK builds a client per resource only for subtypes imported before the connect
         if self.api_key:
             dial = DialOptions.with_api_key(self.api_key, self.api_key_id)
         else:
@@ -213,7 +214,11 @@ class ViamArm(Arm):
         from viam.components.camera import Camera
         from cell import obstacles as O
         if self._cam is None:
-            self._cam = Camera.from_robot(self._robot, self.live_camera)
+            try:
+                self._cam = Camera.from_robot(self._robot, self.live_camera)
+            except Exception:                                   # a client connected before the camera subtype was imported
+                await self._robot.refresh()
+                self._cam = Camera.from_robot(self._robot, self.live_camera)
         if self.live_camera_world is None:                      # the sim module publishes its pose; a real camera is calibrated
             meta = await self._cam.do_command({"meta": True})
             self.live_camera_world = [float(v) for v in meta["camera_world_usd_rowvector"]]

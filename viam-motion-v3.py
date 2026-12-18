@@ -1,7 +1,8 @@
 """Live obstacles from the overhead point cloud (PLAN-v2 Area 5 step 6): an undeclared box stands
-on the table in the Isaac publisher's scene (viam-cam-pub-v2.py BOX=0.45,-0.30,0.20,0.20,0.18);
-nothing in the Viam config knows it. A 500 mm lateral at flange z 350 (cup tip at 150, box top
-at 180) is planned twice: with ViamArm.live_obstacles off the planner sees only the declared cell
+on the table in the Isaac publisher's scene (viam-cam-pub-v2.py BOX=0.325,0.50,0.20,0.20,0.18:
+inside cam1's footprint, which ends at y = -0.18 on the table, and north of the pile square);
+nothing in the Viam config knows it. A 550 mm lateral along x at flange z 350 (cup tip at 150,
+box top at 180) is planned twice: with ViamArm.live_obstacles off the planner sees only the declared cell
 and the flange stays at 350 (the cup would go through the box); with it on, the cloud puts the
 box in the WorldState and the planner lifts or swings round. Also times the refresh (fetch,
 cluster) and checks the box's size against the truth.
@@ -18,8 +19,8 @@ from cell.arm_viam import ViamArm
 from cell import obstacles as O
 
 ARM = "arm850"
-BOX = [float(v) for v in os.environ.get("BOX", "0.45,-0.30,0.20,0.20,0.18").split(",")]
-START, END = (450, -550, 350), (450, -50, 350)
+BOX = [float(v) for v in os.environ.get("BOX", "0.325,0.50,0.20,0.20,0.18").split(",")]
+START, END = (50, 500, 350), (600, 500, 350)          # along x over the box; the TCP disc at the start (r 140) clears the box
 CUP_MM = 200.0
 
 
@@ -58,9 +59,9 @@ async def main():
         res, samples, dt = await sample_during(arm, motion.move(ARM, PoseInFrame(reference_frame="world", pose=pose), world_state=world_state, constraints=constraints))
         end = await arm.get_end_position()
         miss = math.dist((end.x, end.y, end.z), (pose.x, pose.y, pose.z))
-        near = [p for p in samples if abs(p[1] - BOX[1] * 1000) < 120]
+        near = [p for p in samples if abs(p[0] - BOX[0] * 1000) < 120]
         zlo = min((p[2] for p in near), default=float("nan"))
-        xdev = max((abs(p[0] - BOX[0] * 1000) for p in near), default=float("nan"))
+        xdev = max((abs(p[1] - BOX[1] * 1000) for p in near), default=float("nan"))   # sideways: off the line in y
         print(f"RESULT {label}: {res} in {dt:.2f} s, landed {miss:.1f} mm off; over the box the flange's lowest z was {zlo:.0f} mm "
               f"(cup tip {zlo - CUP_MM:.0f}, box top {BOX[4] * 1000:.0f}) and it went {xdev:.0f} mm sideways", flush=True)
         return res, zlo, xdev
@@ -92,14 +93,14 @@ async def main():
     res, _, _ = await go(tool_down(*START), "back along the line, linear constraint, live ON (must fail: the line goes through the box)", constraints=linear, world_state=ws_live)
     if "failed" in str(res):
         await go(tool_down(*START), "back to the start, unconstrained, live ON", world_state=ws_live)
-    clear = (z_on - CUP_MM) >= BOX[4] * 1000 or x_on > BOX[2] * 1000 / 2 + 15
-    print(f"RESULT verdict: live OFF lowest cup tip {z_off - CUP_MM:.0f} mm (box top {BOX[4] * 1000:.0f}): {'THROUGH the box' if z_off - CUP_MM < BOX[4] * 1000 and x_off < BOX[2] * 1000 / 2 else 'clear'}; "
+    clear = (z_on - CUP_MM) >= BOX[4] * 1000 or x_on > BOX[3] * 1000 / 2 + 15
+    print(f"RESULT verdict: live OFF lowest cup tip {z_off - CUP_MM:.0f} mm (box top {BOX[4] * 1000:.0f}): {'THROUGH the box' if z_off - CUP_MM < BOX[4] * 1000 and x_off < BOX[3] * 1000 / 2 else 'clear'}; "
           f"live ON lowest cup tip {z_on - CUP_MM:.0f} mm, {x_on:.0f} mm sideways: {'CLEAR' if clear else 'NOT clear'}", flush=True)
 
     # 3. the cost of a refresh, repeated
     for _ in range(10):
         helper.refresh_live_obstacles()
-    ok = [x for x in helper.live_log if x["error"] is None]
+    ok = [x for x in helper.live_log if x["error"] is None] or [{"total_ms": float("nan"), "fetch_ms": float("nan"), "cluster_ms": float("nan"), "over_budget": False}]
     tot = sorted(x["total_ms"] for x in ok); fetch = sorted(x["fetch_ms"] for x in ok); clus = sorted(x["cluster_ms"] for x in ok)
     print(f"RESULT refresh cost over {len(ok)}: total median {tot[len(tot) // 2]:.0f} ms, max {tot[-1]:.0f}; fetch median {fetch[len(fetch) // 2]:.0f}, cluster median {clus[len(clus) // 2]:.0f}; "
           f"budget {helper.live_budget_s * 1000:.0f} ms, {sum(x['over_budget'] for x in ok)} over", flush=True)
