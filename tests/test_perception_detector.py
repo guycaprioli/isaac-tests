@@ -390,3 +390,30 @@ def test_noisy_box_mask_ignores_a_tall_object_in_the_box():
     assert len(dets) == 1
     assert dets[0].z_top == pytest.approx(phone.z_top, abs=0.004)
     assert dets[0].z_max < 0.05
+
+
+def test_a_box_on_the_arm_does_not_claim_a_phone_s_pixels():
+    # sort-v5-exact.log (run of 2026-12-18 15:20): the last phone's box (conf 0.93) was dropped as a
+    # duplicate because a large box round the parked arm, resolved first (higher), had claimed
+    # the region. A set higher than a phone stack claims nothing; a box far larger than a phone
+    # is not looked at.
+    phone = Phone(0.50, 0.15, 0.0085, 0.0)
+    link = Phone(0.10, 0.15, 0.30, 0.0, length=0.30, width=0.05, colour=(230, 230, 230))     # an arm link 300 mm up, beside the phone (perspective spreads it)
+    camera = overhead_camera()
+    depth, rgb, masks = render(camera, [phone, link], noise_m=0.0)
+    arm_box = loose_box(masks[1] | masks[0], loose_px=4, conf=0.4)                            # the detector's box round the arm, spanning the phone
+    per = DetectorPerception(FixedBoxes([arm_box, loose_box(masks[0])]))
+    dets = per.find_phones_in(rgb, depth, camera, "test")
+    assert per.last[0]["reason"] in ("box too big", "too few pixels")      # the link's set is too high, the phone's part does not fill it
+    assert len(dets) == 1 and math.hypot(dets[0].x - phone.x, dets[0].y - phone.y) < 0.003
+    # a box several phones wide (the whole arm) is not looked at
+    wide = Box(0, 0, 300, 120, 0.4)
+    per = DetectorPerception(FixedBoxes([wide, loose_box(masks[0])]))
+    dets = per.find_phones_in(rgb, depth, camera, "test")
+    assert per.last[0]["reason"] == "box too big" and len(dets) == 1
+    # a box of plausible size whose planar set is the link alone still makes no detection
+    link_only = Phone(0.30, 0.15, 0.30, 0.0, length=0.08, width=0.04, colour=(230, 230, 230))
+    depth, rgb, masks = render(camera, [phone, link_only], noise_m=0.0)
+    per = DetectorPerception(FixedBoxes([loose_box(masks[1]), loose_box(masks[0])]))
+    dets = per.find_phones_in(rgb, depth, camera, "test")
+    assert len(dets) == 1 and per.last[0]["reason"] == "too few pixels"

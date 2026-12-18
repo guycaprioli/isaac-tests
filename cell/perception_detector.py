@@ -438,7 +438,7 @@ class DetectorPerception(Perception):
                  min_face_area: float = MIN_FACE_AREA, mask: str = "auto", noise_fraction: float = 0.6,
                  hull_dilate_px: int = 3, claim_overlap: float = 0.5, noisy_mask: str = "colour",
                  noisy_policy: str = "full", keep: Optional[Callable] = None, brand_classifier=None,
-                 max_above_border: float = 0.08):
+                 max_above_border: float = 0.08, max_height: float = 0.10, max_box_scale: float = 8.0):
         self.boxes, self.frames, self.table_z = boxes, frames, table_z
         self.min_pixels, self.lift, self.plane_tol = min_pixels, lift, plane_tol
         self.cover_height, self.cover_fraction, self.min_face_area = cover_height, cover_fraction, min_face_area
@@ -447,6 +447,10 @@ class DetectorPerception(Perception):
         self.noisy_mask, self.noisy_policy, self.keep = noisy_mask, noisy_policy, keep
         self.brand_classifier = brand_classifier
         self.max_above_border = max_above_border    # noisy masks: nothing this far above the box's border is the box's phone
+        # Not a phone, so it claims no pixels and makes no detection: a planar set higher than
+        # max_height above the table (the arm or the tool in the view), or a box more than
+        # max_box_scale times a phone's footprint at table height (a box drawn round the arm).
+        self.max_height, self.max_box_scale = max_height, max_box_scale
         self.last: List[dict] = []          # one record per box of the last frame, for diagnostics
         self.last_capture = None
         self.frames_seen, self.noisy_boxes, self.dropped = 0, 0, 0
@@ -514,6 +518,13 @@ class DetectorPerception(Perception):
         if u1 - u0 < 4 or v1 - v0 < 4:
             rec["reason"] = "tiny box"
             return rec
+        try:
+            scale = camera.f / max(float(camera.position()[2]) - self.table_z, 0.1)      # px per m at table height
+            if (u1 - u0) * (v1 - v0) > self.max_box_scale * G.PHONE_SIZE[0] * G.PHONE_SIZE[1] * scale * scale:
+                rec["reason"] = "box too big"
+                return rec
+        except Exception:                        # a camera model without a pose: no size check
+            pass
         d = depth[v0:v1, u0:u1]
         valid = np.isfinite(d) & (d > 0.01)
         if valid.sum() < self.min_pixels:
@@ -533,6 +544,7 @@ class DetectorPerception(Perception):
             raw = planar_sets(pts_all, cand, self.plane_tol, self.min_pixels) if cand.sum() >= self.min_pixels else []
             sets = [{"mask": m, "c": c, "n": n, "area": int(m.sum()), "fill": bbox_fill(ext), "extent": ext,
                      "z": float(np.median(pts_all[m][:, 2]))} for m, c, n, ext in raw]
+            sets = [s_ for s_ in sets if s_["z"] - self.table_z < self.max_height]      # the arm is not a phone
             # substantial: at least a quarter of the largest set, spanning at least half the box
             if sets:
                 biggest = max(s["area"] for s in sets)
@@ -548,6 +560,7 @@ class DetectorPerception(Perception):
             mask, plane, fill, plane_mask = self._split_by_colour(rgb[v0:v1, u0:u1], pts_all, valid, mode == "box")
             sets = [] if plane is None else [{"mask": mask, "c": plane[0], "n": plane[1], "area": int(mask.sum()),
                                               "fill": fill, "z": float(np.median(pts_all[mask][:, 2])), "plane_mask": plane_mask}]
+            sets = [s_ for s_ in sets if s_["z"] - self.table_z < self.max_height]
         rec["sets"] = sets
         rec["sets_fill_z"] = [(s.get("sides"), round(s["fill"], 2), round(s["z"] * 1000, 1), s["area"]) for s in sets]
         if not sets:
