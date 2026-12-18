@@ -916,3 +916,27 @@ CPU governor was on powersave.
   either a speed cap or the motion service's planning in front of it to
   stay inside the controller's Cartesian limits, where the SDK's mode 0
   moves get that from the controller for free.
+
+### Cameras through Viam (viam/sim_camera, viam-cam-pub-v1.py, viam-cam-v1.py)
+- Isaac cannot live inside a Viam module process, so an Isaac script renders
+  cam1 and a wrist-height camera and publishes colour PNG, 16-bit depth and
+  intrinsics plus pose to `~/viam/exchange/<camera>/` with atomic renames;
+  a Python Viam module (`isaac:camera:sim`) serves them as a standard camera
+  component. viam-server loads it next to the arm from
+  viam/cell-local-cameras.json.
+- Through the SDK: a 1280x720 colour frame in 2 ms, colour plus depth in
+  15 to 29 ms, a 230k-point cloud (every second pixel, 2.8 MB PCD) in 18 to
+  24 ms; frames 0.25 s old at a 5 Hz publish rate (render plus write
+  144 ms per round for both cameras, so up to about 7 Hz).
+- Geometry check: the point clouds put back into the world through the
+  published camera pose give the table at z +0.6 mm (cam1, 97% of points,
+  sd 0.5 mm) and +1.0 mm (wrist, sd 0.1 mm), the millimetre rounding of the
+  depth image, with the phones as 5.8k (overhead) and 85k (wrist) points 6
+  to 44 mm up. So Viam's vision services (detections-to-segments,
+  obstacles_pointcloud, an ML detector on the colour frame) can be run on
+  the simulated cell with the same calls the RealSense module answers.
+- Two SDK notes: the Python client has get_images only (no get_image), and
+  the module's depth goes out as image/vnd.viam.dep ("DEPTHMAP", two
+  big-endian uint64 sizes, big-endian uint16 millimetres), which the probe
+  decodes with the same layout; a Viam-side consumer has not yet confirmed
+  that framing, so it is self-consistent rather than verified.

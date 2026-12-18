@@ -84,8 +84,10 @@ Viam with joint reads in 0.6 ms and moves landing within 0.06 deg (RESULTS.md, C
 config and patch under viam/). ViamArm (`cell/arm_viam.py`) runs the arm contract over Viam against the same controller with
 moves landing within 0.2 mm. The sorting loop runs through Viam with the Isaac mirror following (mirror-v2: 8 of 8 at 14.0 s,
 against 12.7 s through the SDK; transits capped at 40 deg/s because the module's servo streaming
-trusts the client's speed). Next there: a small Python Viam camera module serving Isaac's colour and
-depth so Viam's vision services see the sim, and the motion service for straight-line moves.
+trusts the client's speed). A Python Viam camera module now serves Isaac's colour, depth and point clouds (viam/sim_camera,
+2 to 30 ms per fetch, table plane recovered within 1 mm). Next there: Viam's vision services on
+those frames (an ML detector from the Phase 3 model, detections-to-segments) and the motion service
+for straight-line moves.
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's

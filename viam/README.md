@@ -12,3 +12,17 @@
   simulator never answering the servo-enable register 0x0B. A real
   controller answers it, so the flag is for the simulator only.
 - `../viam-v1.py`: the probe (run with `~/env_viam/bin/python`).
+
+## Cameras from the simulator
+
+- `sim_camera/`: a Python Viam module, model `isaac:camera:sim`, that serves
+  frames an Isaac process publishes to an exchange folder (`dir` attribute):
+  colour PNG, 16-bit depth in millimetres, intrinsics and camera pose. It
+  answers get_images (colour as PNG, depth as Viam raw depth), get_point_cloud
+  (binary PCD from depth and intrinsics) and get_properties. Started by
+  viam-server through `run.sh` (the `~/env_viam` interpreter).
+- `cell-local-cameras.json`: the arm config plus this module and two cameras,
+  `cam1` and `wrist`, reading `~/viam/exchange/<name>/`.
+- `../viam-cam-pub-v1.py` (Isaac venv) renders and publishes both cameras at a
+  set rate; `../viam-cam-v1.py` (`~/env_viam`) fetches images, depth and point
+  clouds through the SDK and checks the point cloud against the table.
