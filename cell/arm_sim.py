@@ -857,9 +857,10 @@ class SimArm(FakeArm):
             now = self.jaw_opening_mm()
         self._jaw_cmd_mm = cmd
         self._gripper_pos = now * spec.pulses_per_mm
-        self.grip_events.append({"kind": "close" if direction < 0 else "open", "t": self.sim_time, "target_mm": target,
-                                 "opening_mm": now, "blocked": blocked, "holding": T.jaw_holding(now, spec) if direction < 0 else False,
-                                 "object": self._jaw_object() if direction < 0 else None})
+        closing = target <= spec.hold_threshold_mm          # a close aims below the hold threshold; anything else sets the opening
+        self.grip_events.append({"kind": "close" if closing else "open", "t": self.sim_time, "target_mm": target,
+                                 "opening_mm": now, "blocked": blocked, "holding": T.jaw_holding(now, spec) if closing else False,
+                                 "object": self._jaw_object() if closing else None})
         return CODE_OK
 
     def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
