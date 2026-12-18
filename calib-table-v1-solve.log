@@ -1,0 +1,25 @@
+RESULT board: ChArUco 10x7, square 40.0 mm, marker 30.0 mm, DICT_5X5_100, printed area 400 x 280 mm on a 420 x 297 mm page at 300 dpi; printed face 3.0 mm above the tabletop
+RESULT cam1: RealSense intrinsics fx 924.3 fy 924.3 pp (640.0, 360.0) inverse_brown_conrady coeffs [0.0, 0.0, 0.0, 0.0, 0.0]
+RESULT cam1 S0: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 A1: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 A2: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 A3: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 A4: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 B1: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 B2: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 B3: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1 B4: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam1: no usable placement, no solve
+RESULT cam2: RealSense intrinsics fx 924.3 fy 924.3 pp (640.0, 360.0) inverse_brown_conrady coeffs [0.0, 0.0, 0.0, 0.0, 0.0]
+RESULT cam2 S0: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 A1: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 A2: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 A3: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 A4: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 B1: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 B2: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 B3: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2 B4: board not found in 1 image(s) (fewer than 12 corners)
+RESULT cam2: no usable placement, no solve
+RESULT table-frame calibration: FAIL (0 cameras)
+RESULT done.

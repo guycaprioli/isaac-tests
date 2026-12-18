@@ -325,3 +325,22 @@ def test_solve_table_camera_rejects_bad_input(spec, k435):
     det = C.detect_board(C.render_board_view(spec, C.invert(C.nominal_overhead_camera()) @ Tb, K, G.CAMERA_RES), K, dist, spec)
     with pytest.raises(ValueError):
         C.solve_table_camera([Tb, Tb], [det], spec, K, dist)
+
+
+def test_detect_board_upsample_pass_maps_corners_back_exactly(spec, k435):
+    """The small-marker pass (image enlarged twice) must give the same pose as the direct pass on
+    a view both can read: the corner mapping back to the original pixels is the thing under test."""
+    K, dist = k435
+    T_cam_board = C.invert(C.nominal_overhead_camera("cam1")) @ C.nominal_board_on_table(spec, (0.3, 0.3), 0.0)
+    img = C.render_board_view(spec, T_cam_board, K, G.CAMERA_RES)
+    direct = C.detect_board(img, K, dist, spec, upsample_if_fewer=0)
+    forced = C.detect_board(img, K, dist, spec, upsample_if_fewer=10 ** 6)      # always take the second pass
+    assert direct.ok and forced.ok and len(forced.ids) >= len(direct.ids) - 2
+    dt, dr = C.pose_error(forced.T_cam_board, direct.T_cam_board)
+    assert dt * 1000 < 0.5 and dr < 0.15, (dt * 1000, dr)      # the planar tilt ambiguity moves with sub-pixel noise; the pixel check below is the mapping test
+    dt, dr = C.pose_error(forced.T_cam_board, T_cam_board)
+    assert dt * 1000 < 2.0 and dr < 0.2
+    common = sorted(set(direct.ids) & set(forced.ids))
+    a = np.array([direct.corners[list(direct.ids).index(i)] for i in common])
+    b = np.array([forced.corners[list(forced.ids).index(i)] for i in common])
+    assert np.abs(a - b).max() < 0.3          # same pixels, no half-pixel shift

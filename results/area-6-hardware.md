@@ -165,3 +165,106 @@ the simulator's answer from arm-docker-v1 (results/control-stack.md) with `match
   arm.
 - Not covered here, by design: the Cartesian move and the timing against the simulator's
   1.9 s (the doc's next line, by hand), the reduced-mode writes of section D.
+
+## 4. `calib-table-v1.py`: the table-frame calibration without an arm, verified in the sim (camera-day section 7)
+
+What it is: `cell.calibration.solve_table_camera` (new) plus the script. Per placement the board's
+PnP pose (`detect_board`) and the tape's `nominal_board_on_table(centre, yaw)` with the printed
+face's height above the table give `T_base_cam_i = T_base_board_i @ inv(T_cam_board_i)`; the
+answer is `average_transform` over the placements (the doc's method) and, saved as the result,
+the joint refinement: the one camera pose that minimises the reprojection error of every corner
+of every placement through the tape-measured board poses (6 parameters). Three ways in: a folder
+of saved PNGs plus `placements.json` (format in the docstring), `LIVE=1 CAMERAS=<serials>`
+through pyrealsense2 in `~/env_viam` (one Enter per placement, the camera lock held while
+streaming; the solve runs in `~/env_isaacsim` as a subprocess since `~/env_viam` has no OpenCV;
+tested on the D435 on hand, `calib-live-*` folders are gitignored), and `SIM=1` (Isaac renders
+the nine placements under cam1 and cam2 from `cell.geometry`, then the same solve against the
+stage truth). `BOARD=a3` (10 x 7 of 40 mm) or `a4` (7 x 5 of 40 mm, `calib-a4-board.png`, 24
+corners), `SCALE=n` for a poster print of the same layout. Unit tests: `solve_table_camera` on
+rendered placements under a camera 1 mm and 0.3 degrees off design (refined within 2 mm and 0.2
+degrees, rms under 0.5 px), the bad-input cases, and the small-marker detector pass below (suite
+388).
+
+Two bugs found on the way, both in code older than this work:
+- `render_board_view` (the test helper that warps the page into a synthetic view) placed every
+  rendered corner about 0.43 px off: its pre-shrink step mapped shrunk pixels back with a plain
+  scale instead of OpenCV's pixel-centre convention ((i + 0.5) / s - 0.5). The per-view PnP
+  turned that into a board shift of the same sign in every view, which an average over mixed
+  yaws hid and the joint refinement exposed (it fitted 4.4 mm from the truth at 0.27 px rms
+  with the bias, 0.68 mm at 0.054 px without). Fixed in `cell/calibration.py`; the earlier
+  "rendered path" figures in results/calibration.md (0.7 mm single-view PnP) carried it.
+- The sim's textured page: three render passes produced grey speckle instead of squares (3
+  markers found of 35): a textured quad with a 4961 px page over 240 px of image, with and
+  without a pre-shrunk texture, and with and without a coplanar backing plate (z-fighting was
+  also real: the plate's top face sat exactly on the page). The board is now rendered as
+  geometry, one mesh of black faces for every square and marker bit read off the page image
+  through `H_px_from_board` (`board_ink_quads`, self-checked by rasterising: 54 of 54 corners,
+  35 of 35 markers; 24 of 24 for A4), on a white quad, and the renders are crisp (black 30,
+  white 220 of 255).
+
+The finding that matters for the day: at 1.64 m and 1280x720 a 30 mm marker is 17 px across,
+2.4 px per bit, and OpenCV's default ChArUco detector reads 10 to 15 of 35 markers and 0 to 11
+of 54 corners on the crisp renders (`calib-table-v1.log` of the third pass; the plan's "22 px
+squares, detected at 0.10 to 0.17 px" came from the warped-page helper, which is sharper than a
+rendered or a real image). `detect_board` therefore gained a second pass: when the first finds
+fewer than half the board's corners it runs again on the image enlarged twice (cubic) with
+parameters for small markers (finer adaptive-threshold windows, smaller perimeters allowed, 8
+samples per bit cell), keeps the pass with more corners and maps the corners back with the
+pixel-centre convention (the test checks the mapping to 0.3 px and the pose to 0.5 mm); the PnP
+runs in the original camera matrix. On the same renders that gave 45 to 54 of 54 corners for a
+whole board in view (A4: 22 to 24 of 24) and 12 to 25 for a board cut by the image edge.
+
+Sim numbers (`SIM=1 HEADLESS=1`, renders in `calib-table-v1-sim/` and `-sim-a4/`, solve logs
+`calib-table-v1-solve.log` is the first pass; the figures below are from re-solving the third
+pass's renders with the final detector, which is what the script now does in one go; example
+frames `calib-table-v1-a3-cam1.png`, `-a4-cam1.png`). Cameras at the design poses, truth from
+the stage, board 3 mm up on its plate, placements S0 (0, 0), A1 to A4 (+-0.5, 0.15 / 0.75) for
+cam1 and B1 to B4 mirrored for cam2, yaw 0 or 180; MIN_CORNERS 12, so each camera also used the
+other side's two near placements cut by its image edge (7 placements per camera, 6 for cam2 on A4).
+- A3 board, cam1: per-view reprojection 0.16 to 0.24 px; single placements 1 to 12 mm from the
+  average (the 12 mm is a 24-corner partial board); average 3.73 mm, 0.139 deg off the truth
+  (FAIL); refined 0.99 mm, 0.013 deg (ok), rms 0.136 px, solved (0.8, 456.7, 1639.8) mm against
+  (0, 457.2, 1640), 1.0 mm from the tape, optical axis 0.013 deg off vertical.
+- A3 board, cam2: average 3.07 mm, 0.054 deg (FAIL); refined 1.39 mm, 0.006 deg (ok), rms
+  0.149 px, 1.4 mm from the tape. Shared placement S0 through both: board centres 0.20 mm apart
+  (0.114 deg of single-view tilt); the partial shared boards 1 to 6 mm, not scored. cam1 to cam2
+  915.0 mm against 914.4. Verdict PASS.
+- A4 board, cam1: refined 1.50 mm, 0.009 deg (average 7.11 mm, 0.241 deg); cam2 refined 0.66 mm,
+  0.019 deg (average 4.85 mm); S0 centres 1.22 mm apart; distance 913.6 mm. Verdict PASS, but the
+  single placements scatter to 22 mm and the 12-corner partial views are poor: with the A4
+  board every placement should be wholly in view.
+- Synthetic file-mode checks (the warped-page helper, two frames per placement, 2 px noise;
+  scratch folders, not kept): A3 at 1.64 m refined 0.19 and 0.10 mm, 0.006 and 0.003 deg, rms
+  0.05 to 0.06 px, frame spread 0.02 to 0.44 mm; A4 at 1.3 m with cameras 0.3 m apart and up to
+  1 degree off square (the boom-stand rehearsal) refined 0.17 and 0.27 mm, S0 centres 0.53 mm
+  apart, and the single-view tilt between two perfectly calibrated cameras 0.03 to 0.31 degrees,
+  which is why check 5a scores the board centre's position and only reports the rotation.
+- Against the plan's targets: the refined pose meets 2 mm and 0.2 degrees on every run; the
+  plain per-placement average does not at this marker size (3 to 7 mm), so the script saves the
+  refined pose and the doc now says so. A poster board (`SCALE=2`: 80 mm squares, 60 mm markers,
+  34 px at 1.64 m) is the way to get the first pass to read the board outright; its sim run
+  is queued as `calib-table-v1-x2.log` (the GPU lock was held by other agents all evening).
+
+## Hand-over
+
+Done, on this branch: the policy switch with tests (section 1); `viam/cell-local-cameras-real.json`
+with both D435 serials, live-tested on USB 2 and USB 3 with `viam-realsense-v1.py` as the
+first-frames probe (section 2); `real-v1.py` dry, read-only and with the 5 degree move against
+the Docker controller, with the TCP-offset and report-stream lessons in the script (section 3);
+`calib-table-v1.py` with file, live and sim modes, the A4 board, `solve_table_camera`, the
+small-marker detector pass, and two fixes in `cell/calibration.py` (section 4). Suite 388, all
+green. The numbers: refined table-frame calibration 0.99 and 1.39 mm, 0.013 and 0.006 degrees
+(A3 board at 1.64 m in the sim), 1.50 and 0.66 mm (A4); the first D435 opened without udev rules
+over USB 2 at 640x480 (fx 607.13) and both at 1280x720 over USB 3 (fx 910.69 and 910.01, point
+clouds in 67 to 82 ms); the controller simulator's flange at zero [150, 0, 238] and the plan's
+IK joints reproduced once the 200 mm TCP offset it carries is taken off. Not done: a controller
+error provoked through the sorting loop against the Docker simulator (mirror-v1 without
+`sim=True`); the `SCALE=2` sim run (queued); the D405 (serial 261122272404) is not yet in the
+cameras config and `viam-cam-v1.py`'s plane fit was not run on the real frames (check 5c). Next
+step starts at the rehearsal: hang the two D435s, `LIVE=1 CAMERAS=244222072115,243322071016
+RES=1280x720 FPS=15 BOARD=a4` (or `a3`, better) with the board wholly in view at four or five
+places each and one shared, measure the centres to the millimetre and the foam-core thickness,
+and read the refined poses, the reprojection rms (expect 0.3 to 0.5 px on real images) and the
+shared-board distance against the 2 mm of check 5a; if the first pass reads under half the
+corners at the rehearsal height, print the board at `SCALE=2`. One hygiene item for whoever
+starts viam-server by hand: kill the AppImage's own process group (section 2's correction).

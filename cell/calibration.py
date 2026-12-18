@@ -398,25 +398,59 @@ def board_pose_from_points(obj_points, img_points, camera_matrix, dist_coeffs):
     return from_rvec_tvec(rvec, tvec), rms
 
 
-def detect_board(image, camera_matrix, dist_coeffs, board, min_corners=6):
+def _small_marker_params():
+    """Detector parameters for markers of 15 to 25 px: a finer adaptive-threshold window sweep,
+    smaller markers allowed, more samples per bit cell."""
+    p = cv2.aruco.DetectorParameters()
+    p.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+    p.minMarkerPerimeterRate = 0.01
+    p.adaptiveThreshWinSizeMin = 3
+    p.adaptiveThreshWinSizeStep = 2
+    p.perspectiveRemovePixelPerCell = 8
+    return p
+
+
+def _detect_once(cb, grey, params):
+    detector = cv2.aruco.CharucoDetector(cb, cv2.aruco.CharucoParameters(), params)
+    ch_corners, ch_ids, m_corners, m_ids = detector.detectBoard(grey)
+    n_markers = 0 if m_ids is None else len(m_ids)
+    if ch_corners is None or ch_ids is None or len(ch_ids) == 0:
+        return np.zeros((0, 2)), np.zeros((0,), dtype=int), n_markers
+    return ch_corners.reshape(-1, 2).astype(float), ch_ids.reshape(-1).astype(int), n_markers
+
+
+def detect_board(image, camera_matrix, dist_coeffs, board, min_corners=6, upsample_if_fewer=None, upsample=2.0):
     """Find the ChArUco board in an image and return its corners, ids and pose.
 
     `board` is a CharucoSpec or a cv2.aruco.CharucoBoard. The image may be grey
     or BGR. The pose is None when fewer than `min_corners` corners are found or
     they are collinear. The board frame is OpenCV's (see the module docstring).
+
+    Small boards: when the first pass finds fewer than `upsample_if_fewer`
+    corners (default half the board's), a second pass runs on the image enlarged
+    `upsample` times (cubic) with parameters for small markers, and the pass with
+    more corners is kept, its corners mapped back to the original pixels with
+    OpenCV's pixel-centre convention. A 30 mm marker 17 px across (the D435 at
+    1.64 m, 1280x720) went from 10 to 47 corners on the sim's renders this way;
+    the PnP always runs in the original camera matrix. Pass `upsample_if_fewer=0`
+    to switch the second pass off.
     """
     cb = board.board if isinstance(board, CharucoSpec) else board
     grey = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     det_params = cv2.aruco.DetectorParameters()
     det_params.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
-    detector = cv2.aruco.CharucoDetector(cb, cv2.aruco.CharucoParameters(), det_params)
-    ch_corners, ch_ids, m_corners, m_ids = detector.detectBoard(grey)
-    n_markers = 0 if m_ids is None else len(m_ids)
-    if ch_corners is None or ch_ids is None or len(ch_ids) == 0:
-        return BoardDetection(np.zeros((0, 2)), np.zeros((0,), dtype=int), None, marker_count=n_markers)
-    corners = ch_corners.reshape(-1, 2).astype(float)
-    ids = ch_ids.reshape(-1).astype(int)
-    if len(ids) < min_corners or cb.checkCharucoCornersCollinear(ch_ids):
+    corners, ids, n_markers = _detect_once(cb, grey, det_params)
+    n_all = len(np.asarray(cb.getChessboardCorners()).reshape(-1, 3))
+    need = n_all // 2 if upsample_if_fewer is None else int(upsample_if_fewer)
+    if len(ids) < need and upsample and upsample > 1.0:
+        f = float(upsample)
+        up = cv2.resize(grey, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC)
+        c2, i2, m2 = _detect_once(cb, up, _small_marker_params())
+        if len(i2) > len(ids):
+            corners, ids, n_markers = (c2 + 0.5) / f - 0.5, i2, m2
+    if len(ids) == 0:
+        return BoardDetection(corners, ids, None, marker_count=n_markers)
+    if len(ids) < min_corners or cb.checkCharucoCornersCollinear(ids.reshape(-1, 1).astype(np.int32)):
         return BoardDetection(corners, ids, None, marker_count=n_markers)
     obj = np.asarray(cb.getChessboardCorners(), dtype=float).reshape(-1, 3)[ids]
     T, rms = board_pose_from_points(obj, corners, camera_matrix, dist_coeffs)

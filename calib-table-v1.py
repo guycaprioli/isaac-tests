@@ -92,6 +92,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.environ.get("SIM") == "1"
 LIVE = os.environ.get("LIVE") == "1"
 BOARD = os.environ.get("BOARD", "a3").lower()
+SCALE = float(os.environ.get("SCALE", "1"))     # board enlargement for SIM and LIVE: SCALE=2 is the same layout at 80 mm squares
 BOARDS = {   # name -> make_charuco_board arguments and the printed file
     "a3": {"squares_x": 10, "squares_y": 7, "square_m": 0.040, "marker_m": 0.030, "page_m": [0.420, 0.297], "dpi": 300.0, "png": "calib-v1-board.png"},
     "a4": {"squares_x": 7, "squares_y": 5, "square_m": 0.040, "marker_m": 0.030, "page_m": [0.297, 0.210], "dpi": 300.0, "png": "calib-a4-board.png"},
@@ -116,12 +117,23 @@ def board_args(board):
     return dict(BOARDS[board])
 
 
-def spec_from(board, square_m=None):
-    """CharucoSpec for a board name or dict; square_m (the measured square) overrides, the marker in proportion."""
+def spec_from(board, square_m=None, scale=1.0):
+    """CharucoSpec for a board name or dict; square_m (the measured square) overrides, the marker in
+    proportion; scale enlarges squares, markers and page together (a poster print of the same layout)."""
     b = board_args(board)
-    sq = float(square_m if square_m else b["square_m"])
+    sq = float(square_m if square_m else b["square_m"]) * scale
     mk = float(b["marker_m"]) * sq / float(b["square_m"])
-    return C.make_charuco_board(b["squares_x"], b["squares_y"], sq, mk, page_m=tuple(b["page_m"]), dpi=b["dpi"])
+    page = (float(b["page_m"][0]) * scale, float(b["page_m"][1]) * scale)
+    return C.make_charuco_board(b["squares_x"], b["squares_y"], sq, mk, page_m=page, dpi=b["dpi"])
+
+
+def board_record(board, scale=1.0):
+    """What a placements file stores for its board: the dict form when scaled, else the name."""
+    if scale == 1.0:
+        return board
+    b = board_args(board)
+    return {"squares_x": b["squares_x"], "squares_y": b["squares_y"], "square_m": b["square_m"] * scale,
+            "marker_m": b["marker_m"] * scale, "page_m": [v * scale for v in b["page_m"]], "dpi": b["dpi"], "name": f"{board} x{scale:g}"}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -172,7 +184,8 @@ def solve_job(job_path, out_dir, truth=None):
     job = json.load(open(job_path))
     spec = spec_from(job.get("board", "a3"), job.get("square_m"))
     thick = float(job.get("board_thickness_m", 0.0))
-    say(f"board {job.get('board', 'a3') if not isinstance(job.get('board'), dict) else 'custom'}: {spec.describe()}; "
+    bname = job.get("board", "a3"); bname = bname.get("name", "custom") if isinstance(bname, dict) else bname
+    say(f"board {bname}: {spec.describe()}; "
         f"printed face {thick * 1000:.1f} mm above the tabletop")
     cams = job.get("cameras", {})
     os.makedirs(out_dir, exist_ok=True)
@@ -289,6 +302,54 @@ SIM_PLACEMENTS = [          # name, centre (x, y), yaw: the doc's five for cam1,
     ("B1", (0.5, -0.15), 0.0), ("B2", (-0.5, -0.15), 180.0), ("B3", (0.5, -0.75), 0.0), ("B4", (-0.5, -0.75), 180.0),
 ]
 SIM_BOARD_THICK = 0.003     # the quad sits on the table like a page on a thin plate (and off the table's z-fighting)
+INK_LIFT_M = 0.0002         # the black cells float this far off the white page (board -z is out of the page)
+
+
+def board_ink_quads(spec):
+    """The board's black cells as quads in the board frame (metres, z = 0): every chessboard
+    square and every marker bit that is black on the printed page. Read off spec.image through
+    H_px_from_board, so it follows OpenCV's layout whatever the convention. Rendering the board
+    as geometry rather than as a texture: the renderer sampled the textured page as grey
+    speckle at 22 px squares (three passes, 3 markers found of 35), while flat-coloured faces
+    come out crisp, as the phones do."""
+    def black_at(xm, ym):
+        px = cv2.perspectiveTransform(np.array([[[xm, ym]]], dtype=np.float64), spec.H_px_from_board)[0, 0]
+        u, v = int(round(px[0])), int(round(px[1]))
+        if 0 <= v < spec.image.shape[0] and 0 <= u < spec.image.shape[1]:
+            return spec.image[v, u] < 128
+        return False
+
+    quads = []
+    sq = spec.square_m
+    for j in range(spec.squares_y):
+        for i in range(spec.squares_x):
+            # sample in the square's margin, not its centre: a white square's centre is inside
+            # its marker, whose middle bit may be black
+            if black_at((i + 0.05) * sq, (j + 0.05) * sq):
+                quads.append([(i * sq, j * sq), ((i + 1) * sq, j * sq), ((i + 1) * sq, (j + 1) * sq), (i * sq, (j + 1) * sq)])
+    bits = 7                                                  # 5x5 dictionary plus a one-bit border
+    cell = spec.marker_m / bits
+    for corners in spec.board.getObjPoints():
+        c = np.asarray(corners, dtype=float).reshape(-1, 3)
+        x0, y0 = float(c[:, 0].min()), float(c[:, 1].min())
+        for r in range(bits):
+            for q in range(bits):
+                if black_at(x0 + (q + 0.5) * cell, y0 + (r + 0.5) * cell):
+                    quads.append([(x0 + q * cell, y0 + r * cell), (x0 + (q + 1) * cell, y0 + r * cell),
+                                  (x0 + (q + 1) * cell, y0 + (r + 1) * cell), (x0 + q * cell, y0 + (r + 1) * cell)])
+    return quads
+
+
+def ink_self_check(spec, quads, px_per_m=2500.0):
+    """Rasterise the ink quads on a white page and detect the board: how many corners come back."""
+    w, h = int(spec.page_m[0] * px_per_m), int(spec.page_m[1] * px_per_m)
+    img = np.full((h, w), 255, np.uint8)
+    for q in quads:
+        pts = np.array([[int(round(x * px_per_m)), int(round(y * px_per_m))] for x, y in q], np.int32)
+        cv2.fillPoly(img, [pts], 0)
+    K = np.array([[px_per_m, 0, w / 2], [0, px_per_m, h / 2], [0, 0, 1.0]])
+    det = C.detect_board(img, K, np.zeros(5), spec)
+    return len(det.ids), det.marker_count, img
 
 
 def render_sim(folder):
@@ -300,21 +361,8 @@ def render_sim(folder):
     from cell import build as B
 
     os.makedirs(folder, exist_ok=True)
-    spec = spec_from(BOARD)
-    board_png = os.path.join(HERE, board_args(BOARD)["png"])
-    if not os.path.exists(board_png):
-        spec.save_png(board_png)
-    # The 300 dpi page (4961 px wide) on a quad that covers about 240 px of the image aliases
-    # badly in the renderer (grainy grey squares, 3 markers found of 35 in the first pass): the
-    # texture is pre-shrunk to about three texels per image pixel, which is also what a real
-    # lens and sensor do to a printed page at 1.64 m. TEX_OVERSAMPLE changes the three.
-    K0, _ = C.camera_matrix_from_fov(*G.CAMERA_RES, G.D435_HFOV_DEG)
-    on_screen_px = K0[0, 0] * spec.page_m[0] / (G.OVERHEAD_CAMERA_Z - SIM_BOARD_THICK)
-    tex_w = int(round(on_screen_px * float(os.environ.get("TEX_OVERSAMPLE", "3"))))
-    tex_img = cv2.resize(spec.image, (tex_w, int(round(tex_w * spec.image.shape[0] / spec.image.shape[1]))), interpolation=cv2.INTER_AREA)
-    tex_png = os.path.join(folder, "board-texture.png")
-    cv2.imwrite(tex_png, tex_img)
-    say(f"board texture for the renderer: {tex_img.shape[1]} x {tex_img.shape[0]} px for about {on_screen_px:.0f} px on screen")
+    spec = spec_from(BOARD, scale=SCALE)
+    say(f"sim board {BOARD} x{SCALE:g}: {spec.describe()}")
     stage = omni.usd.get_context().get_stage()
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.0)
@@ -323,7 +371,12 @@ def render_sim(folder):
     for name, (cx, cy, cz) in G.OVERHEAD_CAMERAS.items():
         B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
         cams[name] = f"/World/{name}"
-    # The page as a textured quad in the board frame (z into the page), as calib-v4 placed it.
+    # The page as geometry: a white matte quad (the paper, outline from H_px_from_board, z into
+    # the page) and one mesh of black faces for every black square and marker bit, lifted
+    # INK_LIFT_M off the paper. No texture: see board_ink_quads.
+    quads = board_ink_quads(spec)
+    n_c, n_m, _ = ink_self_check(spec, quads)
+    say(f"board geometry: {len(quads)} black faces; rasterised self-check finds {n_c} corners, {n_m} markers")
     Hinv = np.linalg.inv(spec.H_px_from_board)
     Hpx, Wpx = spec.image.shape[:2]
     page_px = np.array([[0, 0, 1], [Wpx, 0, 1], [Wpx, Hpx, 1], [0, Hpx, 1]], dtype=float)
@@ -331,34 +384,30 @@ def render_sim(folder):
     page_b = page_b[:, :2] / page_b[:, 2:3]
     xf = UsdGeom.Xform.Define(stage, "/World/calib_board")
     board_op = UsdGeom.Xformable(xf.GetPrim()).AddTransformOp()
-    mesh = UsdGeom.Mesh.Define(stage, "/World/calib_board/page")
-    mesh.CreatePointsAttr([Gf.Vec3f(float(x), float(y), 0.0) for x, y in page_b])
-    mesh.CreateFaceVertexCountsAttr([4])
-    mesh.CreateFaceVertexIndicesAttr([0, 3, 2, 1])
-    mesh.CreateNormalsAttr([Gf.Vec3f(0, 0, -1)] * 4)
-    mesh.CreateDoubleSidedAttr(True)
-    st = UsdGeom.PrimvarsAPI(mesh.GetPrim()).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.faceVarying)
-    st.Set(Vt.Vec2fArray([Gf.Vec2f(0, 1), Gf.Vec2f(0, 0), Gf.Vec2f(1, 0), Gf.Vec2f(1, 1)]))
-    mat = UsdShade.Material.Define(stage, "/World/Looks/calib_board")
-    sh = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Shader")
-    sh.CreateIdAttr("UsdPreviewSurface")
-    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.9)
-    sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
-    tex = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Tex")
-    tex.CreateIdAttr("UsdUVTexture")
-    tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(tex_png)
-    tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("clamp")
-    tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("clamp")
-    rd = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Reader")
-    rd.CreateIdAttr("UsdPrimvarReader_float2")
-    rd.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
-    tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(rd.ConnectableAPI(), "result")
-    sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(tex.ConnectableAPI(), "rgb")
-    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
-    UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mat)
-    # a thin plate under the page so the board casts the shadow a real one would
-    B.box(stage, "/World/calib_board/plate", (spec.page_m[0], spec.page_m[1], SIM_BOARD_THICK),
-          (float(page_b[:, 0].mean()), float(page_b[:, 1].mean()), SIM_BOARD_THICK / 2), (0.3, 0.3, 0.3))
+    paper = UsdGeom.Mesh.Define(stage, "/World/calib_board/paper")
+    paper.CreatePointsAttr([Gf.Vec3f(float(x), float(y), 0.0) for x, y in page_b])
+    paper.CreateFaceVertexCountsAttr([4])
+    paper.CreateFaceVertexIndicesAttr([0, 3, 2, 1])
+    paper.CreateNormalsAttr([Gf.Vec3f(0, 0, -1)] * 4)
+    paper.CreateDoubleSidedAttr(True)
+    UsdShade.MaterialBindingAPI.Apply(paper.GetPrim()).Bind(B.matte_material(stage, "/World/Looks/calib_paper", (0.92, 0.92, 0.92), 0.9))
+    ink = UsdGeom.Mesh.Define(stage, "/World/calib_board/ink")
+    pts, counts, idx = [], [], []
+    for q in quads:
+        base = len(pts)
+        pts.extend(Gf.Vec3f(float(x), float(y), -INK_LIFT_M) for x, y in q)
+        counts.append(4)
+        idx.extend([base, base + 3, base + 2, base + 1])
+    ink.CreatePointsAttr(pts)
+    ink.CreateFaceVertexCountsAttr(counts)
+    ink.CreateFaceVertexIndicesAttr(idx)
+    ink.CreateNormalsAttr([Gf.Vec3f(0, 0, -1)] * len(pts))
+    ink.CreateDoubleSidedAttr(True)
+    UsdShade.MaterialBindingAPI.Apply(ink.GetPrim()).Bind(B.matte_material(stage, "/World/Looks/calib_ink", (0.02, 0.02, 0.02), 0.9))
+    # a thin plate under the page (board +z is into the page) so the board casts the shadow a
+    # real one would; its top face sits 0.5 mm behind the page, never coplanar with it.
+    B.box(stage, "/World/calib_board/plate", (spec.page_m[0], spec.page_m[1], SIM_BOARD_THICK - 0.001),
+          (float(page_b[:, 0].mean()), float(page_b[:, 1].mean()), 0.0005 + (SIM_BOARD_THICK - 0.001) / 2), (0.3, 0.3, 0.3))
 
     omni.timeline.get_timeline_interface().play()
     for _ in range(30):
@@ -376,9 +425,9 @@ def render_sim(folder):
     K, _ = C.camera_matrix_from_fov(*G.CAMERA_RES, G.D435_HFOV_DEG)
     intr = {"width": G.CAMERA_RES[0], "height": G.CAMERA_RES[1], "fx": K[0, 0], "fy": K[1, 1], "ppx": K[0, 2], "ppy": K[1, 2],
             "coeffs": [0.0] * 5, "model": "inverse_brown_conrady"}       # what a D435 colour stream reports, zero coefficients
-    job = {"board": BOARD, "square_m": spec.square_m, "board_thickness_m": SIM_BOARD_THICK,
+    job = {"board": board_record(BOARD, SCALE), "square_m": spec.square_m, "board_thickness_m": SIM_BOARD_THICK,
            "cameras": {n: {"serial": f"sim-{n}", "intrinsics": intr, "nominal_xyz": list(G.OVERHEAD_CAMERAS[n])} for n in cams},
-           "placements": [], "truth": truth, "note": f"rendered by calib-table-v1.py SIM=1 BOARD={BOARD}"}
+           "placements": [], "truth": truth, "note": f"rendered by calib-table-v1.py SIM=1 BOARD={BOARD} SCALE={SCALE:g}"}
     for pname, centre, yaw in SIM_PLACEMENTS:
         T_bb = C.nominal_board_on_table(spec, centre, yaw)
         T_bb[2, 3] += SIM_BOARD_THICK
@@ -395,7 +444,7 @@ def render_sim(folder):
             cv2.imwrite(os.path.join(folder, fn), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
             images[name] = [fn]
             if pname == "S0":
-                cv2.imwrite(os.path.join(HERE, f"calib-table-v1-{BOARD}-{name}.png"), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
+                cv2.imwrite(os.path.join(HERE, f"calib-table-v1-{BOARD}{'' if SCALE == 1.0 else f'x{SCALE:g}'}-{name}.png"), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
         job["placements"].append({"name": pname, "centre_xy": list(centre), "yaw_deg": yaw, "images": images})
         say(f"rendered {pname}: board centre {centre} yaw {yaw:.0f}")
     job_path = os.path.join(folder, "placements.json")
@@ -464,7 +513,7 @@ def capture_live(folder):
     n_frames = int(os.environ.get("FRAMES", "5"))
     depth = os.environ.get("DEPTH") == "1"
     os.makedirs(folder, exist_ok=True)
-    job = {"board": BOARD, "square_m": float(os.environ.get("SQUARE_M", BOARDS[BOARD]["square_m"])),
+    job = {"board": board_record(BOARD, SCALE), "square_m": float(os.environ.get("SQUARE_M", BOARDS[BOARD]["square_m"] * SCALE)),
            "board_thickness_m": float(os.environ.get("BOARD_THICKNESS_M", "0.0")),
            "cameras": {}, "placements": [], "note": f"captured by calib-table-v1.py LIVE=1 {time.strftime('%Y-%m-%d %H:%M')}"}
     pipes, aligners = {}, {}
@@ -565,7 +614,7 @@ if __name__ == "__main__":
         job_path = capture_live(live_dir)
         solve_here_or_in_isaac_venv(job_path, os.environ.get("OUT_DIR", live_dir))
     elif SIM:
-        sim_dir = os.environ.get("SIM_DIR", os.path.join(HERE, "calib-table-v1-sim"))
+        sim_dir = os.environ.get("SIM_DIR", os.path.join(HERE, "calib-table-v1-sim" + ("" if SCALE == 1.0 else f"-x{SCALE:g}")))
         job_path, app = render_sim(sim_dir)
         truth = json.load(open(job_path)).get("truth")
         solve_job(job_path, os.environ.get("OUT_DIR", sim_dir), truth)

@@ -198,11 +198,21 @@ over the table by hand or on a stand; its real work waits for the arm.
 The board: `calib-v1-board.png`, a ChArUco board of 10 x 7 squares of 40 mm
 with 30 mm markers, DICT_5X5_100, printed area 400 x 280 mm on a landscape
 A3 page at 300 dpi. Print at 100 percent (the PNG carries the dpi), measure
-one square with calipers, and if it is not 40.0 mm pass the measured value as
-`square_m` to `make_charuco_board` (and the marker in proportion). Glue the
-page to a flat board (foam core or MDF) so it lies flat; the sim saw its
-squares at 22 px from the table, which `detect_board` reads at 0.10 to 0.17 px
-reprojection (calib-v3).
+one square with calipers, and if it is not 40.0 mm put the measured value in
+the placements file as `square_m` (the marker scales in proportion). Glue the
+page to a flat board (foam core or MDF) so it lies flat, and measure that
+plate's thickness: it goes in as `board_thickness_m`. Marker size matters at
+this height: from 1.64 m a 30 mm marker is 17 px across at 1280x720 (2.4 px
+per bit), and the default detector read 10 to 15 of the 35 markers on the
+sim's crisp renders; `detect_board` now has a second pass (the image enlarged
+twice, small-marker parameters) that brought a whole board in view to 45 to 54
+of 54 corners, and the refined solve then met the targets (results/
+area-6-hardware.md section 4). Real lenses blur more than the sim: if the
+first pass reads under half the corners, print the same layout at twice the
+size (`SCALE=2`: 80 mm squares, 60 mm markers, 34 px, on a plotter or four
+A3 sheets glued to one board) rather than trust the second pass alone. Keep
+every placement wholly inside both images; boards cut by an image edge gave
+single-view poses 5 to 16 mm off.
 
 Why a different solve: the hand-eye solvers in `cell/calibration.py` need
 flange poses, and there is no arm. Without it each camera's pose comes from
