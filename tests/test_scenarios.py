@@ -27,37 +27,39 @@ def _layout(name, n=None, seed=100):
 
 
 def test_every_scenario_builds_and_is_named():
-    assert len(S.ORDER) == 19
+    assert len(S.ORDER) == 21
     for name in S.ORDER:
         sc = S.SCENARIOS[name]
         L = sc.layout(sc.default_n, 100, S.models_for(sc))
-        assert len(L.phones) == sc.default_n, name
+        assert L.n_phones == sc.default_n, name
         assert sc.summary and sc.expect
         names = [p.name for p in L.phones]
+        assert bool(L.pile) == (name in ("heap_covered", "dumped_spill"))
         assert len(set(names)) == len(names)
         for p in L.phones:
             assert p.z > 0 and math.isfinite(p.x) and math.isfinite(p.y)
 
 
-def test_standard_pile_is_random_pile_as_data():
-    """The same seed gives random_pile's positions, models and faces."""
+def test_standard_pile_is_random_pile_as_data(tmp_path):
+    """The same seed gives random_pile's positions, models, yaws and faces (checked against the real function)."""
     stage = _new_stage()
-    rng = np.random.default_rng(100)
-    prims = P.random_pile(stage, 10, G.PILE_SIZE, rng, centre=G.PILE_CENTRE, models=CATALOGUE, asset_dir=None) if False else None
-    specs = S.standard(10, 100, CATALOGUE).phones
-    rng = np.random.default_rng(100)
-    models = list(CATALOGUE)
-    for i, s in enumerate(specs):
-        m = models[int(rng.integers(0, len(models) - 1 + 1))]
-        seed = (0, 1, 2)[int(rng.integers(0, 3))]
-        x = G.PILE_CENTRE[0] + float(rng.uniform(-G.PILE_SIZE / 2, G.PILE_SIZE / 2))
-        y = G.PILE_CENTRE[1] + float(rng.uniform(-G.PILE_SIZE / 2, G.PILE_SIZE / 2))
-        yaw = float(rng.uniform(0, 360))
-        face_up = bool(rng.uniform(0, 1) < 0.5)
-        assert (s.model, s.seed) == (m.name, seed)
-        assert (s.x, s.y, s.yaw) == (x, y, yaw)
-        assert s.face_up == face_up
-        assert s.z == pytest.approx(m.size_m[2] / 2 + 0.03 + i * 0.012)
+    prims = P.random_pile(stage, 6, G.PILE_SIZE, np.random.default_rng(100), centre=G.PILE_CENTRE, models=CATALOGUE, asset_dir=tmp_path)
+    specs = S.standard(6, 100, CATALOGUE).phones
+    for prim, s in zip(prims, specs):
+        m = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+        t = m.ExtractTranslation()
+        assert (t[0], t[1], t[2]) == pytest.approx((s.x, s.y, s.z), abs=1e-6)
+        assert prim.GetAttribute("phone:model").Get() == s.model and prim.GetAttribute("phone:seed").Get() == s.seed
+        assert prim.GetAttribute("phone:faceUp").Get() == s.face_up
+        assert prim.GetAttribute("phone:yaw").Get() == pytest.approx(s.yaw)
+
+
+def test_the_pile_is_under_cam1_in_the_new_layout():
+    assert G.PILE_CENTRE == (0.0, G.OVERHEAD_CAMERAS["cam1"][1])
+    L = S.standard(20, 100, CATALOGUE)
+    assert all(abs(p.x - G.PILE_CENTRE[0]) <= G.PILE_SIZE / 2 and abs(p.y - G.PILE_CENTRE[1]) <= G.PILE_SIZE / 2 for p in L.phones)
+    lo, hi = S.CAM1_Y_RANGE
+    assert lo == pytest.approx(-0.182, abs=0.002) and hi == pytest.approx(1.096, abs=0.002)
 
 
 def test_screens_up_and_backs_up_keep_the_benchmark_positions():
@@ -101,31 +103,34 @@ def test_reach_edge_has_phones_inside_at_and_outside_the_reach():
     # every one is on a table, and none sits on a pad or the station
     for p in L.phones:
         assert abs(p.x) < G.TABLE_HALF_LENGTH and abs(p.y) < G.TABLE_HALF_SPAN
-        assert p.x > -0.10
-    fx, fh = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
-    cy = G.OVERHEAD_CAMERAS["cam1"][1]
-    assert all(cy - fh / 2 + 0.05 < p.y < cy + fh / 2 - 0.05 for p in L.phones)   # in the overhead's view
+        assert p.y > -0.10                                                        # north table, clear of the south pads and the station
+    lo, hi = S.CAM1_Y_RANGE
+    fx, _ = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    assert all(lo + 0.05 < p.y < hi - 0.05 and abs(p.x) < fx / 2 - 0.05 for p in L.phones)   # in the overhead's view
     for i, a in enumerate(L.phones):
         for b in L.phones[i + 1:]:
             assert math.hypot(a.x - b.x, a.y - b.y) > 0.15                       # none touching
 
 
-def test_off_camera_phones_are_outside_the_footprint_and_inside_reach():
+def test_off_camera_phones_are_south_of_cam1_inside_reach_and_clear_of_the_pads():
     L = S.off_camera(9, 100, CATALOGUE)
     off = [p for p in L.phones if p.tag == "off camera"]
     assert len(off) == 3 and len(L.phones) == 9
-    fx, fh = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
-    ymin = G.OVERHEAD_CAMERAS["cam1"][1] - fh / 2                           # about -0.18 m
+    lo, hi = S.CAM1_Y_RANGE
     for p in off:
-        assert p.y < ymin - 0.10                                              # clear of the straight-down footprint's edge, phone width included
+        assert p.y < lo - 0.08                                                # outside cam1's footprint, phone width included
         assert math.hypot(p.x, p.y) < S.REACH_FAR_M
         assert pad_clear(p.x, p.y)
-    others = [p for p in L.phones if p.tag != "off camera"]
-    assert all(ymin < p.y - 0.03 for p in others)
+        assert math.hypot(p.x - G.STATION[0], p.y - G.STATION[1]) > 0.2       # not on the station
+    assert all(lo < p.y for p in L.phones if p.tag != "off camera")
+    # no point inside reach is outside both cameras: that is why the scenario says only cam1 is simulated
+    cam2 = G.OVERHEAD_CAMERAS["cam2"][1]
+    _, fh = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    assert all(cam2 - fh / 2 < p.y < cam2 + fh / 2 for p in off)
 
 
 def pad_clear(x, y):
-    zones = G.brand_zones()
+    zones = G.pad_layout()
     return all(math.hypot(x - zx, y - zy) > 0.2 for zx, zy, _ in zones.values())
 
 
@@ -306,7 +311,7 @@ def test_noise_scaling_multiplies_sigma_and_restores():
 
 
 def test_classify_final_states():
-    zones = G.brand_zones()
+    zones = G.pad_layout()
     ax, ay, _ = zones["apple"]
     assert S.classify_final(ax, ay, 0.01, (0.5, 0.15), zones) == "pad:apple"
     assert S.classify_final(0.5, 0.15, 0.004, (0.5, 0.15), zones) == "left"
@@ -319,7 +324,7 @@ def test_classify_final_states():
 
 
 def test_summarize_outcome_counts_what_an_operator_has_to_handle():
-    zones = G.brand_zones()
+    zones = G.pad_layout()
     rows = [S.PickRow(1, "a", "m", "apple", "ok", 12.0), S.PickRow(2, "b", "m", "samsung", "ok", 14.0),
             S.PickRow(3, "c", "m", "", "skipped", 3.0, "skipped: covered"), S.PickRow(4, "d", "m", "apple", "failed", 10.0, "grip")]
     finals = {"a": {"state": "pad:apple", "brand": "apple", "model": "iphone_x"},
@@ -384,3 +389,41 @@ def test_sim_arm_seal_leak_draws_only_for_a_grip_that_holds_something():
     arm.set_seal_failures(0.25, seed=3)
     again = sum(arm._maybe_leak() for _ in range(2000))
     assert again == n                                                      # seeded
+
+
+def test_pile_kind_scenarios_build_through_pile_by_kind(tmp_path):
+    for name, n in (("heap_covered", 20), ("dumped_spill", 40)):
+        sc = S.SCENARIOS[name]
+        assert sc.default_n == n
+        L = sc.layout(n, 100, S.models_for(sc))
+        assert L.pile == ({"heap_covered": "high", "dumped_spill": "dumped"}[name], n) and L.phones == []
+        stage = _new_stage()
+        prims = S.spawn_layout(stage, L, asset_root=tmp_path, seed=100, models=S.models_for(sc))
+        assert len(prims) == n
+        zs = sorted(UsdGeom.Xformable(p).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()[2] for p in prims)
+        assert zs[-1] > zs[0] + 0.2                                           # released in a column: high drops
+        xs = [UsdGeom.Xformable(p).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation() for p in prims]
+        assert all(abs(t[1] - G.PILE_CENTRE[1]) < 0.5 for t in xs)
+
+
+def test_loop_report_and_cover_stats_read_sort_results():
+    from cell.sorting import SortResults
+    r = SortResults()
+    r.drops = [{"phone": "a"}, {"phone": "b"}]
+    r.cleanup_ran, r.strays_found, r.strays_sorted, r.operator_items = True, 3, 2, ["phone_04 off the table"]
+    lr = S.loop_report(r)
+    assert lr["drops"] == 2 and lr["strays_found"] == 3 and lr["strays_sorted"] == 2 and lr["operator_items"] == ["phone_04 off the table"] and lr["cleanup_ran"]
+    assert S.loop_report([])["drops"] == 0 and S.loop_report(None)["operator_items"] == []
+    rows = [S.PickRow(1, "a", "m", "apple", "ok", 10.0), S.PickRow(2, "b", "m", "", "skipped", 3.0, "skipped: covered"),
+            S.PickRow(3, "c", "m", "", "skipped", 3.0, "skipped: covered"), S.PickRow(4, "d", "m", "", "skipped", 3.0, "skipped: not seen")]
+    c = S.cover_stats(rows, ["x", "RESULT   free phones all held: trying the highest of 4 covered ones", "y"])
+    assert c == {"covered_skips": 2, "hovers": 4, "fallback_rounds": 1}
+
+
+def test_drop_scenario_uses_the_arm_knobs_that_exist():
+    from cell.arm_sim import SimArm
+    assert hasattr(SimArm, "set_drops") and hasattr(SimArm, "set_seal_failures")
+    from cell.sorting import SortSettings
+    s = SortSettings()
+    assert hasattr(s, "expected_phones") and hasattr(s, "on_cleanup_start") and hasattr(s, "auto_recover")
+    assert S.SCENARIOS["drop_30"].drop_rate == 0.3

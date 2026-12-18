@@ -1,9 +1,9 @@
 """PLAN-v2 area 11: one edge-case scenario through the same pipeline as the headline benchmark.
 
-SCENARIO=<name> picks it (cell/scenarios.py SCENARIOS lists them: screens_up backs_up on_edge tight_stack
+SCENARIO=<name> picks it (cell/scenarios.py SCENARIOS lists all 21: screens_up backs_up on_edge tight_stack
 reach_edge off_camera clutter dark_backs glare dim noise_x2 noise_x4 calib_off drop_30 suction_leak
-controller_error stuck_pair pads_full sixty). Every scenario runs sort-bench-v1's PERCEPTION=detector
-ZONES=brand configuration: catalogue phones, the YOLO detector on the overhead with D435 depth noise,
+controller_error stuck_pair heap_covered dumped_spill pads_full sixty). Every scenario runs sort-bench-v1's PERCEPTION=detector
+ZONES=brand configuration (pads from cell.geometry.pad_layout, pile under cam1): catalogue phones, the YOLO detector on the overhead with D435 depth noise,
 the wrist refiner at D405 noise, the brand classifier (CLASSIFIER, default runs/classify-v2), the
 under-view station, brand pads plus the unknown bin. No ground truth reaches the loop; truth is read
 from the stage only to score the end state. What a scenario changes is data in cell/scenarios.py: the
@@ -113,7 +113,7 @@ arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
 if "drops" in scn.needs or DROP_RATE > 0:
-    if not hasattr(sim, "set_drops"):
+    if not hasattr(sim, "set_drops"):                 # an older checkout without the drop-recovery merge
         msg = "SimArm has no set_drops (the drop-recovery branch is not merged here)"
         print(f"RESULT scenario: {SCENARIO} seed {SEED}: SKIPPED, {msg}", flush=True)
         write_row({"skipped_reason": msg, "wall_min": (time.time() - t_wall) / 60})
@@ -132,7 +132,7 @@ for _ in range(60):
 B.build_cell(stage, even_light=scn.even_light, dome_intensity=scn.dome_intensity)
 if scn.lamp:
     S.add_lamp(stage, **scn.lamp)
-zones = G.brand_zones()
+zones = G.pad_layout()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
@@ -178,10 +178,10 @@ for k, v in scn.settings.items():
     if not hasattr(settings, k):
         raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
     setattr(settings, k, v)
-if hasattr(settings, "expected_phones"):             # the drop-recovery branch's clean-up pass looks for this many
-    settings.expected_phones = N_PHONES
-if hasattr(loop, "scan_hooks"):
-    hooks.update(loop.scan_hooks())
+settings.expected_phones = N_PHONES               # the clean-up pass counts "not seen" as the shortfall against this
+hooks.update(loop.scan_hooks())                   # the clean-up pass's wrist scan and overhead frame
+if DROP_RATE > 0:                                 # the clean-up's own carries can drop too, at the same rate (CLEANUP_DROP_RATE)
+    settings.on_cleanup_start = lambda: setattr(sim, "drop_rate", float(os.environ.get("CLEANUP_DROP_RATE", DROP_RATE)))
 
 # the controller error: injected after the Kth sealed grip, left standing
 if scn.error_after_grips:
@@ -230,8 +230,9 @@ print(f"RESULT layout: zones brand {list(zones)}; phones catalogue; threshold {T
       f"station {'on, rule ' + STATION_RULE if STATION else 'off'}; git {git_sha}", flush=True)
 
 # --- the pile ---
-layout = scn.layout(N_PHONES, SEED, S.models_for(scn))
-prims = S.spawn_layout(stage, layout, asset_root=os.path.join(OUT, "assets", "scenario-dark"))
+model_list = S.models_for(scn)
+layout = scn.layout(N_PHONES, SEED, model_list)
+prims = S.spawn_layout(stage, layout, asset_root=os.path.join(OUT, "assets", "scenario-dark"), seed=SEED, models=model_list)
 sim.run(scn.settle_s)
 t0 = sim.sim_time
 truth_before = {d.path: d for d in truth.find_phones()}
@@ -243,17 +244,18 @@ first = perception.find_phones()
 _, first_line = loop.first_frame_report(first, N_PHONES)
 print(first_line or "RESULT first frame: no detections", flush=True)
 
-pick_lines = []
+pick_lines, all_lines = [], []
 phases = {}
 n_grip0 = len(sim.grip_events)
 
 
 def log(m):
     recorder.on_log(m)
+    all_lines.append(m)
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
-                     "RESULT   stray", "RESULT operator", "RESULT   drop injected")):
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered")):
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
@@ -334,13 +336,17 @@ if clutter_gripped:
     extra.append(f"gripped {clutter_gripped} non-phone object(s)")
 if leaks:
     extra.append(f"seal leaks injected {leaks}")
-drop_events = getattr(sim, "drop_events", None)
+drop_events = getattr(sim, "drop_events", None) or []
 if drop_events:
     extra.append(f"drops injected {len(drop_events)}")
-for attr in ("operator_items",):
-    v = getattr(results, attr, None)
-    if v:
-        extra.append(f"loop reports {len(v)} operator item(s)")
+lr = S.loop_report(results) if results is not None else {}
+if lr.get("operator_items"):
+    extra.append(f"loop reports {len(lr['operator_items'])} operator item(s)")
+if lr.get("strays_found") or lr.get("cleanup_ran"):
+    extra.append(f"clean-up found {lr['strays_found']} strays, re-sorted {lr['strays_sorted']}")
+cov = S.cover_stats(rows, all_lines)
+if cov["covered_skips"] or cov["fallback_rounds"]:
+    extra.append(f"covered skips {cov['covered_skips']} of {cov['hovers']} hovers, fallback rounds {cov['fallback_rounds']}")
 causes = S.failure_causes(rows, summ, extra)
 wall_min = (time.time() - t_wall) / 60
 
@@ -350,12 +356,13 @@ print(f"RESULT pads: by truth {summ['placed']} placed on a pad, {summ['unknown']
 print(f"RESULT final states: {summ['states']}; left {[p.rsplit('/', 1)[-1] for p in summ['left_paths']]}; clutter {cl_finals}", flush=True)
 print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get('code') == 0)}, timed out {sum(1 for e in grips if e.get('code') not in (0, None))}, "
       f"leaks {leaks}, on a non-phone {sum(1 for e in grips if e.get('on_other'))}", flush=True)
+print(f"RESULT loop report: {lr}; cover {cov}", flush=True)
 print(f"RESULT perception: {loop.stats()}", flush=True)
 print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
 write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
-           "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+           "loop_report": lr, "cover": cov, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)

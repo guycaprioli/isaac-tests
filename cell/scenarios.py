@@ -42,7 +42,8 @@ except ImportError:                     # the planning helpers also run where px
 # --- Constants ---------------------------------------------------------------------
 REACH_NEAR_M = 0.14                  # tool 0.20 m, tool down, results of reach-v2.py: nearest pickable point
 REACH_FAR_M = 0.84                   # and the farthest
-OFF_CAMERA_Y = -0.32                 # cam1 (y = 0.457 m) looking straight down sees y from -0.18 to 1.10 m; these are 0.14 m clear of that edge, phone half-width included
+CAM1_Y_RANGE = (G.OVERHEAD_CAMERAS["cam1"][1] - G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)[1] / 2,
+                G.OVERHEAD_CAMERAS["cam1"][1] + G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)[1] / 2)   # about (-0.18, 1.10)
 CLEARANCE_DROP_M = 0.03              # phones start this high, as random_pile
 Z_STEP_M = 0.012                     # each later phone starts this much higher
 LEFT_RADIUS_M = G.PILE_SIZE          # a phone still within this of the pile centre has been left in the pile
@@ -89,6 +90,11 @@ class Layout:
     phones: List[PhoneSpec]
     clutter: List[ClutterSpec] = field(default_factory=list)
     notes: str = ""
+    pile: Optional[tuple] = None         # (kind, n): a pile cell.phones.pile_by_kind builds at spawn time (high, dumped), no specs
+
+    @property
+    def n_phones(self) -> int:
+        return self.pile[1] if self.pile else len(self.phones)
 
 
 def model_of(name):
@@ -175,15 +181,16 @@ def tight_stack(n, seed, models) -> Layout:
 
 
 # Where the reach-edge phones go: (radius from the arm base, azimuth) in metres and degrees, at least 0.17 m
-# apart. Azimuths keep every phone inside cam1's footprint (the straight-down camera of the benchmark, y from
-# -0.18 to 1.10 m), so the overhead sees them; the loop's pile filter is widened for this scenario (WIDE_KEEP).
+# apart, on the north table under cam1 (layout of 2026-12-18: pile and cam1 at azimuth 90 deg, pads on the south
+# half under cam2). Every phone is inside cam1's straight-down footprint (y from -0.18 to 1.10 m, x +-1.14 m),
+# so the overhead sees them; the loop's pile filter is widened for this scenario (wide_keep).
 REACH_SPOTS = [
-    (0.78, -6.0, "inside reach"), (0.90, 3.0, "outside reach"), (0.78, 12.0, "inside reach"),
-    (0.90, 21.0, "outside reach"), (0.78, 30.0, "inside reach"), (0.90, 39.0, "outside reach"),
-    (0.78, 48.0, "inside reach"), (0.84, 75.0, "at the reach limit"), (0.20, 30.0, "near the base"),
-    (0.22, 80.0, "near the base"), (0.90, 57.0, "outside reach"), (0.60, 25.0, "inside reach"),
+    (0.78, 12.0, "inside reach"), (0.90, 31.0, "outside reach"), (0.78, 50.0, "inside reach"),
+    (0.90, 70.0, "outside reach"), (0.78, 90.0, "inside reach"), (0.90, 110.0, "outside reach"),
+    (0.78, 130.0, "inside reach"), (0.90, 150.0, "outside reach"), (0.84, 172.0, "at the reach limit"),
+    (0.60, 95.0, "inside reach"), (0.20, 60.0, "near the base"), (0.22, 135.0, "near the base"),
 ]
-UPRIGHT_SPOT = (1.05, 0.70)           # the far corner by the frame's upright: 1.26 m from the base, in cam1's view
+UPRIGHT_SPOT = (1.05, 0.70)           # the far corner by the frame's upright (columns at 1.117, 1.117): 1.26 m from the base, in cam1's view
 
 
 def reach_edge(n, seed, models) -> Layout:
@@ -203,20 +210,29 @@ def reach_edge(n, seed, models) -> Layout:
     return Layout(specs, notes=f"{sum(1 for s in specs if 'outside' in s.tag or 'beyond' in s.tag)} placed outside the reach")
 
 
+# Only cam1 is simulated by the benchmark, and in the real cell cam1 (y from -0.18 to 1.10 m) and cam2 (y from
+# -1.10 to 0.18 m) together cover every point inside the arm's reach, so nothing inside reach is outside both
+# cameras. These spots are outside cam1's footprint and inside reach, on the south side but clear of the pads
+# (arc radius 0.65 m, 200 to 340 deg) and the station (0, -0.33): the loop's overhead never sees them. In the
+# real cell cam2 would; here they test what the loop does with a phone its one camera cannot see.
+OFF_CAMERA_SPOTS = [(0.38, -0.28), (-0.38, -0.28), (0.30, -0.43), (-0.30, -0.43)]
+
+
 def off_camera(n, seed, models) -> Layout:
-    """n - 3 phones in the standard pile and three below the overhead camera's footprint but inside reach."""
+    """n - 3 phones in the standard pile and three below cam1's footprint (south of y = -0.18), inside reach."""
     n_off = min(3, n)
     specs = pile_specs(n - n_off, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
     aux = _aux(seed)
     ms = [P.get_model(m) for m in models]
     for k in range(n_off):
-        x = 0.15 + 0.12 * k + float(aux.uniform(-0.02, 0.02))
-        y = OFF_CAMERA_Y - float(aux.uniform(0.0, 0.06))
+        x = OFF_CAMERA_SPOTS[k][0] + float(aux.uniform(-0.015, 0.015))
+        y = OFF_CAMERA_SPOTS[k][1] + float(aux.uniform(-0.015, 0.015))
         model = ms[_randint(aux, 0, len(ms) - 1)]
         roll = 0.0 if aux.uniform() < 0.5 else 180.0
         specs.append(PhoneSpec(f"phone_{n - n_off + k:02d}", model.name, _randint(aux, 0, 2), x, y,
                                phone_z(model, roll, 0, drop_m=0.005), float(aux.uniform(0.0, 360.0)), roll, tag="off camera"))
-    return Layout(specs, notes=f"{n_off} phones at y {OFF_CAMERA_Y:.2f} m or below, radius {max(math.hypot(s.x, s.y) for s in specs[-n_off:]) if n_off else 0:.2f} m at most")
+    return Layout(specs, notes=f"{n_off} phones south of cam1's footprint (cam2 would see them in the real cell), "
+                               f"radius {max(math.hypot(s.x, s.y) for s in specs[-n_off:]) if n_off else 0:.2f} m at most")
 
 
 CLUTTER_ORDER = ("flat_box", "cable_coil", "charger", "phone_case", "coin")
@@ -273,6 +289,17 @@ def stuck_pair(n, seed, models) -> Layout:
     return Layout(specs, notes=f"{n_pair // 2} welded pairs among {n} phones")
 
 
+def heap_covered(n, seed, models) -> Layout:
+    """A mound: phones released one above the other every 25 mm over a 0.18 m patch (pile kind `high`), so most
+    are covered by another at the overhead and the wrist."""
+    return Layout([], pile=("high", n), notes=f"{n} phones in a mound (pile kind high, patch {P.HIGH_SIZE} m)")
+
+
+def dumped_spill(n, seed, models) -> Layout:
+    """A loose column of phones released 0.25 m up in random 3D orientations (pile kind `dumped`), as out of a bucket."""
+    return Layout([], pile=("dumped", n), notes=f"{n} phones dumped from 0.25 m up in random orientations (pile kind dumped)")
+
+
 def pads_full(n, seed, models) -> Layout:
     """n phones, every one of the same brand: the one pad's stack grows to n."""
     return Layout(pile_specs(n, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models),
@@ -307,10 +334,16 @@ def _set_orient(prim, roll_deg: float, yaw_deg: float):
     ops[1].Set(Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary())))
 
 
-def spawn_layout(stage, layout: Layout, prefix: str = "/World/phones", asset_root=None) -> list:
-    """Spawn every phone and clutter object of a layout; returns the phone prims in spec order."""
+def spawn_layout(stage, layout: Layout, prefix: str = "/World/phones", asset_root=None, seed: int = 100, models=None) -> list:
+    """Spawn every phone and clutter object of a layout; returns the phone prims in spec order. A pile-kind layout
+    (heap_covered, dumped_spill) is built by cell.phones.pile_by_kind from default_rng(seed) over `models`."""
     stage.DefinePrim(prefix, "Xform")
     prims = []
+    if layout.pile:
+        kind, n = layout.pile
+        rng = np.random.default_rng(seed)
+        prims, _ = P.pile_by_kind(stage, kind, n, rng, [m.name for m in models], G.PILE_CENTRE, G.PILE_SIZE, prefix=prefix)
+        return prims
     for spec in layout.phones:
         kwargs = {}
         if spec.dark_back:
@@ -498,9 +531,10 @@ def scale_noise_profiles(factor: float, names=("D435", "D405")) -> Callable[[], 
 
 
 def wide_keep(det) -> bool:
-    """The detection filter for scenarios whose phones lie outside the pile patch: anything on the east side of the
-    table that is low enough to be a phone. (The default keeps only the 0.36 m patch.)"""
-    return det.x > -0.10 and det.z_top < 0.10
+    """The detection filter for scenarios whose phones lie outside the pile patch: anything on the north table (cam1's
+    side, clear of the pads and the station on the south) that is low enough to be a phone. (The default keeps only
+    the 0.36 m patch.)"""
+    return det.y > -0.10 and det.z_top < 0.10
 
 
 # --- Scenarios ---------------------------------------------------------------------
@@ -562,6 +596,12 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
        "the loop stops at once, reports the code, leaves the error standing, no further moves", default_n=6, error_after_grips=3, settings={"auto_recover": False}),
     _s("stuck_pair", "two welded pairs of phones: one rigid footprint 0.15 m wide",
        "oversize check flags the pair; picks one phone off it or leaves it, reported", layout=stuck_pair, default_n=8),
+    _s("heap_covered", "20 phones in a mound (pile kind high): most are covered at the hover",
+       "free phones are picked first; once all free ones are held or out of tries the loop tries the highest covered one; reports how many hovers were skipped as covered (the demo saw 26 of 46)",
+       layout=heap_covered, default_n=20, settle_s=6.0),
+    _s("dumped_spill", "40 phones dumped from 0.25 m up in random orientations (pile kind dumped)",
+       "some land off the patch or off the table; the clean-up scan finds the strays and re-sorts the reachable ones; the rest are reported to the operator",
+       layout=dumped_spill, default_n=40, settle_s=6.0),
     _s("pads_full", "24 phones of one brand: one pad's stack grows to 24",
        "the set-down height rises with the stack; shows where it fails (reach in z, cap, instability)", layout=pads_full, default_n=24, models="apple"),
     _s("sixty", "60 phones on the standard patch", "throughput and the pile's heap behaviour; many covered phones held back", default_n=60, settle_s=6.0),
@@ -693,6 +733,27 @@ def summarize_outcome(rows: Sequence[PickRow], finals: Dict[str, dict], zones: d
         "operator_items": len(unknown) + len(strays) + len(held) + len(left) + len(clutter_loose),
         "cycle_s": float(np.mean(cycle)) if cycle else None,
     }
+
+
+def loop_report(results) -> dict:
+    """What a cell.sorting.SortResults says about itself: drops it detected, the clean-up's strays found and re-sorted,
+    the operator items it reports. A plain list (an older loop) gives zeros."""
+    return {"drops": len(getattr(results, "drops", []) or []), "cleanup_ran": bool(getattr(results, "cleanup_ran", False)),
+            "strays_found": int(getattr(results, "strays_found", 0) or 0), "strays_sorted": int(getattr(results, "strays_sorted", 0) or 0),
+            "operator_items": list(getattr(results, "operator_items", []) or []),
+            "cleanup_log": dict(getattr(results, "cleanup_log", {}) or {})}
+
+
+FALLBACK_LINE = "free phones all held: trying the highest"
+
+
+def cover_stats(rows: Sequence[PickRow], log_lines: Sequence[str]) -> dict:
+    """How the covered-phone handling went: hovers skipped as covered, picks made by the highest-covered fallback
+    (the loop logs a line before each fallback round), and how many of those picks succeeded is not separable from
+    the rows, so only the count of rounds is kept."""
+    return {"covered_skips": sum(1 for r in rows if r.fault == "skipped: covered"),
+            "hovers": sum(1 for r in rows if r.status in ("ok", "failed", "skipped", "stopped")),
+            "fallback_rounds": sum(1 for l in log_lines if FALLBACK_LINE in l)}
 
 
 def failure_causes(rows: Sequence[PickRow], summary: dict, extra: Sequence[str] = ()) -> str:
