@@ -39,6 +39,7 @@ firmware but an idealised motion model and several quirks
 | Full pipeline at RealSense noise: detector, wrist refiner, classifier v2, station | 48 of 50 picks, 2 unknown, 0 wrong pads, 13.7 s | sort-bench-v1 5 x 10 (results/area-1-brands.md) | Verified; truth used only for scoring |
 | Brand classifier on held-out sim crops | backs 1.000 at full coverage; screens read as a brand 0 of 140 | classify-v2 (results/area-1-brands.md) | Verified; closed 20-model set, synthetic textures |
 | Overhead geometry at exact depth | 3.1 mm, 1.2 deg; at D435 noise centre only | results/area-3-perception.md | Verified |
+| Touching-phone split at the wrist (D405 noise) | 15 of 16 aimed trials, 8 of 9 pairs; kept piece 2.5 mm from the visible face against 14.8 mm for the plain refiner; sort-v5 touching layout 10 of 10 with 0 wrong-phone grips (2 without the split) | wrist-split-v1, sort-v5 seeds 5, 9, 16 (results/area-3-perception.md) | Verified in sim; like phones with no seam cue remain the weak case |
 | Hand-eye calibration on rendered images | 0.40 mm / 0.03 deg overhead, 0.27 mm / 0.03 deg wrist | calib-v3, calib-v4 (results/calibration.md) | Verified on renders; distortion zero |
 | Table-frame calibration without an arm | 1.3 and 1.0 mm on a SCALE=2 render; plain A3 average missed 2 mm | calib-table-v1 (results/area-6-hardware.md) | Partly: the A3 and A4 re-solve logs are missing (audit, unverified) |
 | Viam motion service: straight lines, obstacle avoidance, tool geometry | 0.4 mm on the line; cup lifted over a block | viam-motion-v1, v2 | Code path right; logs not committed (audit, unverified: rerun with tee) |
@@ -88,8 +89,8 @@ firmware but an idealised motion model and several quirks
   phone, problem).
 - Real overhead masks at D435 noise are colour or box quality only; no
   segmentation head should be trained on them.
-- The touching-phone split works on exact depth and the wrist, not on the
-  noisy overhead.
+- The touching-phone split works on exact depth and on the wrist at D405
+  noise (on by default in the loop), not on the noisy overhead.
 - Of the thirteen silent-fallback patterns in the audit, eleven are now
   loud or counted (A to K); the vacuum `wait` flag in the Viam mirror (E,
   second half) and the committed-log rule (M) remain.
