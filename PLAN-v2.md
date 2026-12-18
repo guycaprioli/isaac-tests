@@ -341,7 +341,7 @@ Steps:
    detector vision service (`viam/sim_vision`) at them. Done: live
    detections from the real overhead camera through Viam, and the
    publisher-based sim module swapped out by a config change only.
-3. Data capture, local: the data manager capturing the overhead image and,
+3. Done 2026-12-18 (colour at 0.2 Hz plus joints at 1 Hz: 16 MB/h; with depth 1.3 GB/h; viam/data-README.md). Data capture, local: the data manager capturing the overhead image and,
    later, joint positions at a low rate during runs into `~/viam/data`,
    sync off. Done: a run leaves captured images on disk; sizes per hour
    recorded; a `viam/data-README.md` says how to prune.
@@ -350,7 +350,7 @@ Steps:
    verified against a Viam consumer such as the `transform` camera, the
    point-cloud units), so swapping modules is the only change on hardware
    day. Done: `viam-cam-v1.py` passes unchanged against both modules.
-5. Hardening, all local: the ufactory module's simulator patch kept as a
+5. Done 2026-12-18 (viam/run.sh cold start in 6 to 7 s, stop.sh, status.py, VERSIONS.md, the simulator flag off in the real config, a systemd user unit template). Hardening, all local: the ufactory module's simulator patch kept as a
    documented diff against each new module version and off by default
    against a real controller; a `viam/run.sh` that starts the chosen config
    and checks the container, the exchange and the ports; the sorting loop
