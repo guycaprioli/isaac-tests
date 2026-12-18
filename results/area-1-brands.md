@@ -420,47 +420,136 @@ runs/classify-v2` on sort-brand-v2 and sort-bench-v1 for the loop, and
 `STATION_VIEWS=1` on the writer for more station crops (new seeds, the
 ghost check on).
 
-## Multi-pile benchmark with classify-v2 (sort-bench-v1, 5 x 10 catalogue phones, seeds 300 to 304)
+## Multi-pile benchmark with classify-v2: sort-bench-v1, 5 layouts x 10 catalogue phones (2026-12-18, branch worktree-agent-ac44e3523c8101628)
 
-Full pipeline: detector perception, wrist refiner, classify-v2 in the loop
-(truth only for scoring), RealSense depth noise, brand zones; station on
-against off. Logs sort-bench-classify-v2-station.log and
-sort-bench-classify-v2-nostation.log; per-pick records in the two
-sort-bench-v1-classify-v2-*-picks.json files.
+The hand-over item above: the full pipeline over several piles. `sort-bench-v1.py`
+with `PERCEPTION=detector STATION=1 DEPTH_NOISE=realsense CLASSIFIER=runs/classify-v2
+LAYOUTS=5 N_PHONES=10 SEED0=300` (detector perception from phone-detector-v2 on the
+noisy overhead, the wrist refiner at the hover with the D405 noise, classify-v2 in the
+loop on the overhead, wrist and station crops, threshold 0.950, the station detour on
+the fused rule, brand zones; ground truth only for scoring), seeds 300 to 304, and the
+same five piles with `STATION=0` (the box stands, only the detour is off). 50 phones:
+apple 4, samsung 10, google 11, motorola 14, other 11; 20 lay face up, 30 face down.
+Logs sort-bench-classify-v2-station.log and sort-bench-classify-v2-nostation.log; the
+per-pick records (truth brand and face from the prim the cup held, views used, fused
+confidence, detour and its seconds, pad chosen, right, wrong or unknown, fault class)
+in sort-bench-v1-classify-v2-{station,nostation}-noise-seed300-picks.json. 14.1 and
+12.7 min wall.
 
-| run | detours | unknown | wrong pad | picks OK | cycle s | detoured pick s | plain pick s | detour s | set-down faults |
-|---|---|---|---|---|---|---|---|---|---|
-| station on | 21 of 50 | 2 of 50 (4%) | 0 | 48 of 50 | 13.7 | 14.7 | 13.1 | 3.6 | 2 |
-| station off | 0 of 52 | 24 of 50 (48%) | 0 | 50 of 52 | 12.3 | - | 12.3 | - | 0 |
+Changes to the bench for this (`sort-bench-v1.py`): `CLASSIFIER=dir` (the threshold
+and classes from its calibration file), `SEED0`, `STATION_RULE`, a `PickRecorder`
+round the loop's identify and refine hooks so each record carries the truth of the
+phone the cup held, the "RESULT record" line per pick and the end-of-run lines
+(picks, pads chosen and pads by truth, per-brand unknown and wrong-pad rates, detour
+rate face up against face down, mean detour seconds, cycle with and without a detour,
+failures with set-down faults counted apart from the rest). Smoke run 1 x 4 phones in
+sort-bench-smoke.log.
 
-- Station on: every face-up phone detoured (20 of 20) and one face-down
-  phone (1 of 30); no phone on a wrong pad in 50; the two unknowns were a
-  face-down nexus_5 (its back is drawn with a plain bar for the wordmark
-  and read "screen" from overhead and wrist, 0.86 fused after the detour
-  showed the station its real screen: a classifier error on that one
-  stand-in texture, not a station fault) and a face-up iphone_x at 0.88,
-  just under the 0.95 threshold. Per brand: apple 1 of 4 unknown, the other
-  four brands 0 of 46. Confidence on every other pick 0.95 to 1.00.
-- Station off: 24 of 50 unknown, all 20 face-up phones plus 4 face-down
-  ones; the face-up unknowns sit at 0.20, which is the classifier's even
-  spread over the five brands for a screen, now logged as "screen".
-- Cost of the station: 1.4 s per sorted phone over the run (13.7 against
-  12.3 s), 3.6 s per detour; three quarters of a detour is joint-1 travel
-  at the 60 deg/s setting.
-- Failures: two set-down faults with the station on (both the known
-  wrist-singularity set-down, Area 4), and with it off two picks where the
-  cup closed on the table top after a covered-phone skip (perception's
-  all-covered fallback choosing a bad target; noted for Area 3). Three
-  phones skipped as covered at the hover across the runs.
-- Against the earlier 3 x 8 run with classify-v1 (23 of 24 picks, 3 of 24
-  unknown, 10 detours, 13.6 s): the unknown rate with the station is down
-  from 12 to 4 percent on a larger set, at the same cycle time, with no
-  wrong pads in either.
+| run | detours | unknown | wrong pad | picks OK | skipped at hover | cycle s | detoured pick s | plain pick s | detour s | set-down faults | other faults | phones/h |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| station on, fused rule | 21 of 50 | 2 of 50 (4%) | 0 | 48 of 50 | 3 | 13.7 | 14.7 (20) | 13.1 (28) | 3.6 (3.0 to 6.6) | 2 | 0 | 262 |
+| station off | 0 | 24 of 50 (48%) | 0 | 50 of 52 | 1 | 12.3 | - | 12.3 (50) | - | 0 | 2 | 293 |
 
-Hand-over: the brand pipeline is at 96 percent picks, 4 percent unknown
-and 0 percent wrong pads on 50 catalogue phones at RealSense noise, with
-the station firing on exactly the face-up phones. What is left in this
-area needs real phones: the presorted-lot photos, classify-v2 fine-tuned
-on real crops (docs/camera-day.md), the nexus_5-style plain back checked
-against a real Nexus. The set-down faults are Area 4's; the cup-on-table
-after a skip is Area 3's.
+Per brand (truth), unknown and wrong-pad rates over the picks that gripped a phone:
+
+| brand | picks (face up) | station on: unknown | wrong | detours | station off: unknown | wrong |
+|---|---|---|---|---|---|---|
+| apple | 4 (1) | 1 (25%) | 0 | 1 | 1 (25%) | 0 |
+| samsung | 10 (5) | 0 | 0 | 5 | 7 (70%) | 0 |
+| google | 11 (4) | 1 (9%) | 0 | 5 | 6 (55%) | 0 |
+| motorola | 14 (6) | 0 | 0 | 6 | 6 (43%) | 0 |
+| other | 11 (4) | 0 | 0 | 4 | 4 (36%) | 0 |
+| all | 50 (20) | 2 (4%) | 0 | 21 | 24 (48%) | 0 |
+
+By face in the pile:
+
+| face | picks | station on: detours | unknown | station off: unknown |
+|---|---|---|---|---|
+| up (screen to the cameras) | 20 | 20 (100%) | 1 | 20 (100%) |
+| down (back to the cameras) | 30 | 1 (3%) | 1 | 4 (13%) |
+
+What the records say:
+- Wrong pad: 0 of 50 in both runs; every phone that reached a brand pad was on its
+  own brand's pad (the pads by truth agree: 49 and 50 phones within a pad radius, 0
+  wrong). The confident-but-wrong case classify-v1 had on screens did not occur.
+- Station off: every face-up phone (20 of 20) went to the unknown bin, by construction
+  of classify-v2: the screen is a class, the screen views fuse to 0.20 and the fused
+  rule has nowhere else to send them. That is the unknown rate the station exists to
+  remove, and it did: with the station 20 of 20 face-up phones detoured and 19 came
+  back at 1.00 on their brand's pad. Face down, 4 of 30 were unknown without the
+  station: nexus_5 twice (its back read google 0.90 and 0.93, under 0.950; the plain
+  bar that stands in for the wordmark, see step 1), galaxy_s2 at 0.70 and galaxy_s8
+  at 0.54, both after a re-hover (views cam1+wrist+wrist).
+- Station on, the two unknowns: (1) layout 0, nexus_5 face down: the back read google
+  under the threshold from the overhead and wrist (the same phone reads 0.90 to 0.93
+  in the other run), the detour fired, and the station saw the phone's screen, which
+  adds nothing (its mass is spread over the brands), fused 0.86, unknown. A face-down
+  phone's detour can only ever show the station its screen, so this is the one case the
+  station cannot help: a weak back reading. It happened on 1 of 30 face-down phones,
+  and on the one model whose back mark is a placeholder. (2) layout 4, iphone_x face
+  up: screen from the overhead and twice from the wrist (it moved and was re-hovered),
+  then the station's back view at 0.88, under 0.950; detour 6.6 s (joint 1 took the
+  long way, as in the earlier outlier), so the phone may still have been swinging at
+  the frame. The record names it "screen 0.88" because the first label rule counted
+  views; the rule now keeps the brand name when it has an even chance (below).
+- Detours: 21 of 50 picks, 20 on face-up phones and 1 on a face-down one; 3.6 s mean,
+  3.0 to 4.0 s except the one 6.6 s outlier. The cost: 14.7 s for a detoured pick
+  against 13.1 s without (1.6 s), 13.7 s mean over the run against 12.3 s with the
+  station off (1.4 s per sorted phone, 262 against 293 phones per hour). The pile
+  mix sets the detour rate: 40 percent of the phones lay face up here.
+- Failures. Station on: 2 of 50, both set-down faults after a right brand answer
+  (layout 0 pixel google 1.00; layout 3 moto_g5_plus motorola 1.00; a code 100 on the
+  set-down descend, 6 to 8 mm short; the Area 4 set-down issue, not the classifier's),
+  plus 3 picks skipped at the hover as covered (not counted as picks). Station off: 2
+  of 52, both in layout 1, "cup closed on the table": a detector box with no phone
+  under it (the noisy overhead; the wrist refiner did not flag it), and 1 skip. The
+  station run of the same pile had 2 covered skips there instead: the noise draws
+  differ per run, so the piles are the same but the frames are not.
+- Views per pick with the station: cam1+wrist 25, cam1+wrist+station 17,
+  cam1+wrist+wrist 4 (re-hovers), cam1+station 2 (the wrist box was cut by the frame
+  edge at the hover, so the overhead alone sent the phone on a detour),
+  cam1+wrist+wrist+station 2. Classifier confidences on the 48 scored brand answers
+  with the station: 46 at 0.95 to 1.00, the two unknowns at 0.86 and 0.88.
+
+Against the earlier 3 x 8 run with classify-v1 (sort-bench-detector-noise.log,
+threshold 0.826, same perception and noise): 23 of 24 picks, 3 unknown of 24 (12
+percent), 0 wrong, 10 detours of 24 (42 percent, on both faces), cycle 13.6 s (14.4
+detoured, 12.9 plain). With classify-v2 the detours are the face-up phones and almost
+nothing else (21 of 50, 42 percent again, but 20 of them face up), the unknown rate is
+4 percent, and the plain pick is unchanged at 13.1 s.
+
+Log fix from the hand-over: `cell/brand.py` `label()` and `screen_mass()`. An unsure
+reading whose views mostly saw the screen face (mean screen mass at least 0.5) and in
+which no brand has an even chance (fused maximum below 0.5) is named "screen" on the
+detection and so in every line that prints it (the overhead lines, "wrist brand",
+"station", PickResult.brand), instead of the 0.20 argmax brand. A reading with a
+brand at an even chance or better keeps its brand name even beside screen views (the
+iphone_x case above would read "apple 0.88"). Routing is untouched: a non-brand name
+only ever comes with a below-threshold confidence, which `brand_zone_of` sends to the
+unknown bin. Tests: tests/test_brand.py and tests/test_perception_vision.py (+2);
+suite 380 -> 382. The benchmark records were written with the first version of the
+rule (view count only), which is why two of them say "screen" with a 0.86 or 0.88
+confidence.
+
+Note: `runs/` is gitignored and absent in a fresh worktree; the bench and the
+classifier load weights relative to the repository root, so a worktree needs
+`ln -s /home/guy/code/isaac-tests/runs runs` (ignored) before a run.
+
+Hand-over (multi-pile benchmark). Done: sort-bench-v1 runs the whole pipeline with the
+classifier in the loop and a per-pick record against truth; 5 piles x 10 catalogue
+phones (seeds 300 to 304) with classify-v2, noise and the station: 48 of 50 picks, 0
+phones on a wrong pad, 2 of 50 unknown (4 percent; one weak back reading on the
+nexus_5, one station back view at 0.88), 21 detours (every face-up phone, one
+face-down) at 3.6 s, cycle 13.7 s (14.7 detoured, 13.1 plain) against 12.3 s and 24
+of 50 unknown (every face-up phone) with the station off; both failures with the
+station were set-down faults (Area 4); the log now says "screen" for a screen reading;
+382 tests green. Not done: the detour transit still runs at 60 deg/s (the 850's 180
+deg/s would cut the 3.6 s to about 1.5), the station crop still carries the forearm
+and the dome sky, the nexus_5 back is a placeholder mark (fix the asset, or accept
+that model as the unknown-bin case), the no-station run's "cup closed on the table"
+picks are a detector false positive the wrist refiner should catch (Area 3), and real
+photos remain the test that counts. Where the next step starts: `sort-bench-v1.py`
+with the switches above is the benchmark to rerun after any classifier, station or
+set-down change (about 3 min per 10-phone layout; `SEED0` for new piles); the records
+JSON is what to diff; `cell/brand.py` `label()` is the log rule, `VIEW_WEIGHTS` and
+`wants_station` the two decision knobs, unchanged here.

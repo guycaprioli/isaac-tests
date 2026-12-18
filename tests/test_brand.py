@@ -219,3 +219,10 @@ def test_label_says_screen_for_a_screen_view_and_the_brand_otherwise():
     five = vec(apple=0.5)
     assert screen_mass([five], BRANDS) == 0.0 and label(None, five, [five], BRANDS) == "apple"
     assert label(None, fused, [], B6) in BRANDS                                    # no views: a brand, never screen
+    # sort-bench with classify-v2: a face-up iphone_x read screen from the overhead and twice from
+    # the wrist, then apple 0.88 from the station (under the 0.95 threshold): the log names apple
+    weak_back = vec6(apple=0.88, screen=0.02)
+    views = [screen, screen, screen, weak_back]
+    brand, conf, fused = fuse(views, 0.95, brands=B6, weights=[0.5, 0.5, 0.5, 1.0])
+    assert brand is None and 0.8 < conf < 0.95 and screen_mass(views, B6) > 0.5
+    assert label(brand, fused, views, B6) == "apple"
