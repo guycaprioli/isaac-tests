@@ -65,7 +65,12 @@ def write_sheets(lot_dir: str, coco: dict) -> int:
             rgb = L.read_rgb(os.path.join(lot_dir, im["file_name"]))
             anns = L.annotations_of(coco, im["id"])
             caption = f"{im['camera']}: {len(anns)} boxes" + (f"  REVIEW: {', '.join(im['review_reasons'])}" if im.get("review") else "")
-            panels.append((caption, L.draw_boxes(rgb, anns, med.get(im["camera"]))))
+            drawn = L.draw_boxes(rgb, anns, med.get(im["camera"]))
+            panels.append((caption, drawn))
+            region = L.boxes_region(anns, im["width"], im["height"])
+            if region:                                        # the overhead pile is small in its frame: show it enlarged too
+                x0, y0, x1, y1 = region
+                panels.append((f"{im['camera']} enlarged ({x1 - x0} x {y1 - y0} px)", drawn[y0:y1, x0:x1]))
         title = f"{coco['info']['lot']} / {cap}   lot brand: {coco['info'].get('lot_brand') or 'unlabelled'}"
         cv2.imwrite(os.path.join(out, f"{cap}.png"), L.contact_sheet(panels, title))
         n += 1
@@ -101,7 +106,7 @@ def propose(lot_dir: str, args, detector) -> dict:
             boxes = [[b.x0, b.y0, b.x1, b.y1, b.conf] for b in detector.boxes(rgb, fr.rgb_path)]
             ms.append(1000 * (time.time() - t1))
             im = L.add_image(coco, lot_dir, cap, fr, rgb.shape[1], rgb.shape[0])
-            proposals_of[im["id"]] = L.propose_image(rgb, depth, boxes, args.lift_mm, use_depth=not args.no_depth)
+            proposals_of[im["id"]] = L.propose_image(rgb, depth, boxes, args.lift_mm, use_depth=not args.no_depth, intrinsics=L.image_intrinsics(im))
             n_boxes += len(boxes)
     # the lot's typical box per camera, then the review flags and the annotations
     med = {}
@@ -145,7 +150,7 @@ def do_import(lot_dir: str, args) -> dict:
         depth = L.read_depth_mm(os.path.join(lot_dir, im["depth_file"])) if use_depth and im.get("depth_file") else None
 
         def remask(bbox, rgb=rgb, depth=depth):
-            mask, (u0, u1, v0, v1), source, sigma = L.propose_mask(rgb, depth, L.xywh_to_xyxy(bbox), lift, use_depth)
+            mask, (u0, u1, v0, v1), source, sigma = L.propose_mask(rgb, depth, L.xywh_to_xyxy(bbox), lift, use_depth, L.image_intrinsics(im))
             polys = L.polygons_from_mask(mask) if source != "box" else []
             if not polys:
                 polys, source = L.box_polygon(bbox), "box"

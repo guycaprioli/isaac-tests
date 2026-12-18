@@ -46,8 +46,6 @@ from typing import List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 
 from cell import geometry as G
 from cell.perception import Detection
@@ -348,6 +346,8 @@ def split_points(pts: np.ndarray, valid: np.ndarray, rgb_region: Optional[np.nda
 
 def _label(a: np.ndarray, b: np.ndarray, ncell: int, occupied: np.ndarray) -> np.ndarray:
     """Connected-component label per cell over the joined pairs (a, b); -1 off the occupied cells."""
+    from scipy.sparse import coo_matrix                      # lazy: the gputest venv has no scipy and never clusters
+    from scipy.sparse.csgraph import connected_components
     adj = coo_matrix((np.ones(len(a)), (a, b)), shape=(ncell, ncell))
     _, labels = connected_components(adj, directed=False)
     return np.where(occupied, labels, -1)

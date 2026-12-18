@@ -11,8 +11,10 @@ the images for a person to correct the boxes in, and contact sheets to scan.
 
 Masks (`propose_mask`): where a depth image exists and its noise is low, the pixels inside
 the box that stand above the box's own border depth by more than `lift_mm` (the depth split
-of cell/perception_detector.py, in image depth here: the table is the far side), split into
-depth levels so a phone lying across the box's phone is not taken with it; where the depth
+of cell/perception_detector.py, in image depth here: the table is the far side), then the
+planar sets among them (the module's sequential RANSAC on camera-frame points, from the
+capture's intrinsics or the D435 field of view) and the plane that reaches most sides of
+the box, then the largest: the box's own phone, not the one lying across it; where the depth
 is too noisy or missing, the pixels whose colour is unlike the box's border ring (the colour
 split of the same module); and when neither gives a plausible phone, the box itself. Every
 annotation records `mask_source` (depth, colour, box, labelme) so the training scripts can
@@ -34,17 +36,21 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
+from cell import geometry as G
 from cell.brand import BRANDS
 from cell.perception_detector import (bbox_fill, border_height, colour_split, iou, largest_component, main_components,
-                                      match_boxes, noise_sigma, polygon_mask, sides_touched, visible_fraction)
+                                      match_boxes, noise_sigma, planar_sets, polygon_mask, sides_touched, visible_fraction)
 
 UNLABELLED = "unlabelled"                       # the category of a box in a mixed or held-out lot
 CATEGORIES = [{"id": i + 1, "name": b, "brand": b} for i, b in enumerate(BRANDS)] + \
              [{"id": len(BRANDS) + 1, "name": UNLABELLED, "brand": None}]
 DEPTH_SUFFIX = "-depth"
 SKIP_STEMS = ("sheet",)                          # files in a capture folder that are not camera frames
+SKIP_DIRS = ("sheets",)                          # folders in a lot that are not captures (label-v1 writes sheets/)
 LOW_SCORE = 0.5                                  # a proposal below this confidence asks for a look
-OVERLAP_IOU = 0.15                               # two proposals overlapping this much: a double or a merge
+OVERLAP_IOU = 0.4                                # two proposals overlapping this much: a double, or a merge beside a single
+PLANE_TOL_M = 0.0025                             # a face's plane-fit tolerance (exact or near-exact depth only)
+MIN_FACE_PIXELS = 30
 OVERSIZE = 1.8                                   # a box this many times the lot's median box area: a merge
 MIN_MASK_FRACTION = 0.25                         # a mask smaller than this share of its box is not a phone
 LABELME_VERSION = "5.5.0"
@@ -92,7 +98,7 @@ def find_captures(lot_dir: str) -> List[Capture]:
     caps = []
     for name in sorted(os.listdir(lot_dir)):
         d = os.path.join(lot_dir, name)
-        if not os.path.isdir(d) or name.startswith("."):
+        if not os.path.isdir(d) or name.startswith(".") or name in SKIP_DIRS:
             continue
         frames = []
         for fn in sorted(os.listdir(d)):
@@ -176,12 +182,46 @@ def depth_levels(depth: np.ndarray, mask: np.ndarray, gap_mm: float = 6.0) -> Li
     return [mask & (depth >= lo) & (depth <= hi) for lo, hi in zip(bounds, tops)]
 
 
-def depth_mask(depth_box: np.ndarray, lift_mm: float = 4.0) -> Tuple[np.ndarray, float]:
+def camera_points(depth_box_mm: np.ndarray, u0: int, v0: int, intrinsics: Optional[dict], image_width: int) -> np.ndarray:
+    """Camera-frame points (h, w, 3) in metres for a box region of a depth image: from the
+    capture's intrinsics (fx, fy, cx, cy) or, without them, a pinhole with the D435's
+    horizontal field of view at the image width and the centre at the image middle (good
+    enough to tell one face's plane from another; not for measuring)."""
+    h, w = depth_box_mm.shape
+    if intrinsics and all(intrinsics.get(k) for k in ("fx", "fy", "cx", "cy")):
+        fx, fy, cx, cy = (float(intrinsics[k]) for k in ("fx", "fy", "cx", "cy"))
+    else:
+        fx = fy = (image_width / 2) / np.tan(np.radians(G.D435_HFOV_DEG) / 2)
+        cx, cy = image_width / 2, None
+    vv, uu = np.mgrid[v0:v0 + h, u0:u0 + w].astype(float)
+    if cy is None:
+        cy = v0 + h / 2                                # unknown image height here: the box's own middle is close enough
+    z = depth_box_mm / 1000.0
+    return np.dstack([(uu - cx) * z / fx, (vv - cy) * z / fy, z])
+
+
+def pick_face(sets: Sequence[Tuple[np.ndarray, np.ndarray]], margin: int) -> np.ndarray:
+    """Among candidate face masks (mask, extent) the one that reaches most sides of the box
+    (the box's own phone: its outline is the box; a phone lying across it reaches two), then
+    the largest."""
+    best, best_key = None, (-1, -1)
+    for mask, extent in sets:
+        key = (sides_touched(extent, margin), int(mask.sum()))
+        if key > best_key:
+            best, best_key = mask, key
+    return best
+
+
+def depth_mask(depth_box: np.ndarray, lift_mm: float = 4.0, points: Optional[np.ndarray] = None,
+               tol_m: float = PLANE_TOL_M) -> Tuple[np.ndarray, float]:
     """The pixels of a box that stand above the box's border depth by more than lift_mm (the
     table is the far side in image depth, so the border is the ring's upper quartile), then
-    the depth level that reaches most sides of the box (the box's own phone; a phone lying
-    across it reaches two). Returns (mask, noise sigma in mm); an empty mask when the ring is
-    unusable or the depth is too noisy to split a phone's thickness (sigma above lift_mm / 2)."""
+    the box's own face among them: with camera-frame `points` the planar sets of those
+    pixels (phones in a pile lie tilted on each other, so their depth ranges overlap and only
+    a plane fit separates the faces), without them the depth levels cut at gaps of 6 mm; in
+    both cases the face that reaches most sides of the box, then the largest. Returns (mask,
+    noise sigma in mm); an empty mask when the ring is unusable or the depth is too noisy to
+    split a phone's thickness (sigma above lift_mm / 2)."""
     valid = depth_box > 0
     empty = np.zeros(depth_box.shape, dtype=bool)
     if valid.sum() < 16:
@@ -193,16 +233,15 @@ def depth_mask(depth_box: np.ndarray, lift_mm: float = 4.0) -> Tuple[np.ndarray,
     if not np.isfinite(border):
         return empty, sigma
     above = valid & (depth_box < border - lift_mm)
-    if not above.any():
+    if above.sum() < MIN_FACE_PIXELS:
         return empty, sigma
-    margin = max(3, int(0.08 * min(depth_box.shape)))
-    best, best_key = empty, (-1, -1)
-    for level in depth_levels(depth_box, above):
-        level = main_components(level)
-        key = (sides_touched(level, margin), int(level.sum()))
-        if key > best_key:
-            best, best_key = level, key
-    return best, sigma
+    margin = max(4, int(0.1 * min(depth_box.shape))) + 1          # the detector's box is loose by a few percent, the region one pixel more
+    if points is not None:
+        faces = [(m, ext) for m, _, _, ext in planar_sets(points, above, tol_m, MIN_FACE_PIXELS)]
+    else:
+        faces = [(m, m) for m in (main_components(level) for level in depth_levels(depth_box, above)) if m.any()]
+    best = pick_face(faces, margin)
+    return (empty if best is None else best), sigma
 
 
 def colour_mask(rgb_box: np.ndarray) -> np.ndarray:
@@ -239,7 +278,7 @@ def plausible(mask: np.ndarray) -> bool:
 
 
 def propose_mask(rgb: np.ndarray, depth_mm: Optional[np.ndarray], box_xyxy: Sequence[float], lift_mm: float = 4.0,
-                 use_depth: bool = True) -> Tuple[np.ndarray, Tuple[int, int, int, int], str, float]:
+                 use_depth: bool = True, intrinsics: Optional[dict] = None) -> Tuple[np.ndarray, Tuple[int, int, int, int], str, float]:
     """The mask for one detector box, as a full-image boolean array. Returns (mask, region
     (u0, u1, v0, v1), mask_source, depth noise sigma in mm or nan)."""
     H, W = rgb.shape[:2]
@@ -253,7 +292,8 @@ def propose_mask(rgb: np.ndarray, depth_mm: Optional[np.ndarray], box_xyxy: Sequ
     sigma = float("nan")
     local, source = None, "box"
     if use_depth and depth_mm is not None:
-        m, sigma = depth_mask(depth_mm[v0:v1, u0:u1], lift_mm)
+        d = depth_mm[v0:v1, u0:u1]
+        m, sigma = depth_mask(d, lift_mm, camera_points(d, u0, v0, intrinsics, W))
         m = fill_holes(m)
         if plausible(m):
             local, source = m, "depth"
@@ -308,13 +348,13 @@ def xywh_to_xyxy(b: Sequence[float]) -> List[float]:
 # ----- proposals per image ------------------------------------------------------------
 
 def propose_image(rgb: np.ndarray, depth_mm: Optional[np.ndarray], boxes: Sequence[Sequence[float]], lift_mm: float = 4.0,
-                  use_depth: bool = True) -> List[dict]:
+                  use_depth: bool = True, intrinsics: Optional[dict] = None) -> List[dict]:
     """One proposal per detector box ([x0, y0, x1, y1, conf]): the detector's box (not the
     mask's: the box is what the person corrects), the mask's polygons and area, mask_source
     and score."""
     out = []
     for b in boxes:
-        mask, (u0, u1, v0, v1), source, sigma = propose_mask(rgb, depth_mm, b, lift_mm, use_depth)
+        mask, (u0, u1, v0, v1), source, sigma = propose_mask(rgb, depth_mm, b, lift_mm, use_depth, intrinsics)
         polys = polygons_from_mask(mask) if source != "box" else []
         bbox = [int(u0), int(v0), int(u1 - u0), int(v1 - v0)]
         if not polys:
@@ -401,6 +441,13 @@ def add_annotation(coco: dict, image: dict, p: dict, brand: Optional[str]) -> di
     return ann
 
 
+def image_intrinsics(image: dict) -> Optional[dict]:
+    """The fx, fy, cx, cy of an image entry when all four are set."""
+    if all(image.get(k) for k in ("fx", "fy", "cx", "cy")):
+        return {k: image[k] for k in ("fx", "fy", "cx", "cy")}
+    return None
+
+
 def annotations_of(coco: dict, image_id: int) -> List[dict]:
     return [a for a in coco["annotations"] if a["image_id"] == image_id]
 
@@ -449,6 +496,21 @@ def draw_boxes(rgb: np.ndarray, anns: Sequence[dict], median_area: Optional[floa
             label += " S" if sv else " B"
         cv2.putText(bgr, label, (x, max(12, y - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, colour, 1, cv2.LINE_AA)
     return bgr
+
+
+def boxes_region(anns: Sequence[dict], width: int, height: int, margin: float = 0.15, max_fraction: float = 0.3) -> Optional[Tuple[int, int, int, int]]:
+    """The region round every box with a margin, as (x0, y0, x1, y1), when it is smaller than
+    `max_fraction` of the frame: the overhead camera's pile is small in its frame, and the
+    sheet shows it enlarged next to the full frame. None when the boxes span the frame."""
+    if not anns:
+        return None
+    x0 = min(a["bbox"][0] for a in anns); y0 = min(a["bbox"][1] for a in anns)
+    x1 = max(a["bbox"][0] + a["bbox"][2] for a in anns); y1 = max(a["bbox"][1] + a["bbox"][3] for a in anns)
+    m = margin * max(x1 - x0, y1 - y0)
+    x0, y0, x1, y1 = int(max(0, x0 - m)), int(max(0, y0 - m)), int(min(width, x1 + m)), int(min(height, y1 + m))
+    if (x1 - x0) * (y1 - y0) > max_fraction * width * height or x1 - x0 < 8 or y1 - y0 < 8:
+        return None
+    return x0, y0, x1, y1
 
 
 def contact_sheet(panels: Sequence[Tuple[str, np.ndarray]], title: str, panel_width: int = 960) -> np.ndarray:

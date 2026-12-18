@@ -76,6 +76,32 @@ def test_fill_holes_fills_small_holes_only():
     assert f[20:23, 30:33].all() and not f[30:40, 45:55].any()
 
 
+def test_planes_separate_a_tilted_phone_lying_across():
+    # phone A flat on the table; phone B across A's right end, tilted so its depth runs from
+    # the table up over A: no depth gap separates them, the plane fit does
+    rgb, depth, (ma, mb) = scene([(40, 60, 100, 40, 8.0, PHONE_RGB), (120, 20, 40, 120, 8.0, (90, 60, 60))])
+    ramp = np.linspace(0.0, 30.0, 120)[:, None] * np.ones((1, 40))              # B slopes 30 mm along its length
+    depth[20:140, 120:160] = TABLE_MM - 8.0 - ramp                              # B at the table at its top end, 38 mm up at the bottom
+    depth[ma & ~mb] = TABLE_MM - 8.0
+    visible_a = ma & ~mb
+    intr = {"fx": 600.0, "fy": 600.0, "cx": 120.0, "cy": 90.0}
+    mask, _, source, _ = L.propose_mask(rgb, depth, loose(40, 60, 100, 40), intrinsics=intr)
+    assert source == "depth"
+    assert (mask & ma & mb).sum() < 0.05 * (ma & mb).sum()
+    assert mask_iou(mask, visible_a) > 0.85
+    # the same scene without intrinsics still works through the default pinhole
+    mask2, _, source2, _ = L.propose_mask(rgb, depth, loose(40, 60, 100, 40))
+    assert source2 == "depth" and mask_iou(mask2, visible_a) > 0.85
+
+
+def test_boxes_region_enlarges_a_small_pile_only():
+    anns = [{"bbox": [600, 300, 60, 30]}, {"bbox": [640, 320, 50, 40]}]
+    x0, y0, x1, y1 = L.boxes_region(anns, 1280, 720)
+    assert x0 < 600 and y0 < 300 and x1 > 690 and y1 > 360 and (x1 - x0) * (y1 - y0) < 0.3 * 1280 * 720
+    assert L.boxes_region([{"bbox": [10, 10, 1200, 600]}], 1280, 720) is None
+    assert L.boxes_region([], 1280, 720) is None
+
+
 def test_noisy_depth_falls_back_to_colour():
     rgb, depth, (m,) = scene([(60, 50, 80, 40, 8.0, PHONE_RGB)])
     depth = depth + np.random.default_rng(0).normal(0, 11.0, depth.shape)      # a D435 at 1.6 m
@@ -137,6 +163,8 @@ def test_find_captures_lot_dirs_and_brand(tmp_path):
     date = tmp_path / "2026-12-18"
     apple = make_lot(str(date), "apple", ["01_full", "02_half", "10_room"])
     mixed = make_lot(str(date), "mixed", ["01_full"], {"held_out": True})
+    os.makedirs(os.path.join(apple, "sheets"))                                 # label-v1's own output is not a capture
+    cv2.imwrite(os.path.join(apple, "sheets", "01_full.png"), np.zeros((4, 4, 3), dtype=np.uint8))
     caps = L.find_captures(apple)
     assert [c.name for c in caps] == ["01_full", "02_half", "10_room"]
     assert [c.arrangement for c in caps] == [1, 2, 10]
@@ -213,7 +241,8 @@ def test_review_reasons():
     assert L.review_reasons([]) == ["no boxes"]
     assert L.review_reasons([ok]) == []
     assert L.review_reasons([dict(ok, score=0.3)]) == ["low confidence"]
-    assert L.review_reasons([ok, dict(ok, bbox=[30, 20, 80, 40])]) == ["overlapping boxes"]
+    assert L.review_reasons([ok, dict(ok, bbox=[20, 15, 80, 40])]) == ["overlapping boxes"]          # IoU 0.52: a double
+    assert L.review_reasons([ok, dict(ok, bbox=[70, 30, 80, 40])]) == []                               # 0.08: touching neighbours
     assert L.review_reasons([dict(ok, bbox=[10, 10, 160, 80])], median_area=80 * 40) == ["oversize box"]
     assert L.review_reasons([dict(ok, mask_source="box")]) == ["box mask"]
     assert L.flag_annotation(dict(ok, mask_source="box")) and not L.flag_annotation(ok)
