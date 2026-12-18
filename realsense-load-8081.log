@@ -1,0 +1,166 @@
+2026-12-18T13:11:04.412Z	INFO	rdk.config	config/logging_level.go:45	Log level initialized: info
+2026-12-18T13:11:04.413Z	INFO	rdk	server/entrypoint.go:86	viam-server	{"version":"1.0.0","git_rev":"97e1c25f771582507d273cd62f498729bcbbf8b3"}
+2026-12-18T13:11:04.414Z	INFO	rdk	utils/env.go:219	Started with the following Viam environment variables	{"environment":["VIAM_HOME=/home/guy/.viam","HOME=/home/guy"]}
+2026-12-18T13:11:04.415Z	INFO	rdk.network-checks	networkcheck/network-check.go:39	Starting network checks
+2026-12-18T13:11:04.415Z	INFO	rdk.config	server/entrypoint.go:566	Processing initial robot config...
+2026-12-18T13:11:04.415Z	INFO	rdk	config/config.go:1230	Noisy log deduplication is now enabled
+2026-12-18T13:11:04.422Z	INFO	rdk	impl/local_robot.go:1930	Reconfiguring robot
+2026-12-18T13:11:04.423Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:service:motion/builtin","model":"rdk:builtin:builtin"}
+2026-12-18T13:11:04.423Z	INFO	rdk.resource_manager	impl/resource_manager.go:872	Successfully constructed resource	{"resource":"rdk:service:motion/builtin","model":"rdk:builtin:builtin"}
+2026-12-18T13:11:04.423Z	INFO	rdk	impl/local_robot.go:1986	Robot reconfigured
+2026-12-18T13:11:04.423Z	INFO	rdk.config	server/entrypoint.go:647	Robot created with minimal config	{"time_to_create":"8.197757ms"}
+2026-12-18T13:11:04.424Z	INFO	rdk.config	server/entrypoint.go:681	Config watcher started
+2026-12-18T13:11:04.424Z	WARN	rdk	web/web.go:455	disabling TLS for web server
+2026-12-18T13:11:04.424Z	WARN	rdk.modmanager.first_run	config/module.go:309	failed to parse meta.json, skipping first run	{"error":"local non-tarball: did not search for meta.json","unpackedModDir":"/home/guy/viam/modules/realsense","firstRunSuccessPath":"/home/guy/viam/modules/realsense.first_run_succeeded","localPackagesDir":"/home/guy/.viam/packages-local","cwd":"/home/guy/viam","envViamModuleRoot":"","module":"realsense"}
+2026-12-18T13:11:04.424Z	INFO	rdk	impl/local_robot.go:1930	Constructing robot
+2026-12-18T13:11:04.424Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:275	Now adding module	{"module":"realsense"}
+2026-12-18T13:11:04.424Z	INFO	rdk.modmanager.realsense	modmanager/module.go:268	Starting module in working directory	{"module":"realsense","dir":"/home/guy/viam/modules/realsense"}
+2026-12-18T13:11:04.425Z	INFO	rdk.modmanager.realsense	modmanager/module.go:330	Starting up module	{"module":"realsense","tcp_mode":false}
+2026-12-18T13:11:04.425Z	INFO	rdk.modmanager.realsense	utils/env.go:219	Starting module with following Viam environment variables	{"environment":["VIAM_HOME=/home/guy/.viam","VIAM_HOME=/home/guy/.viam","VIAM_MODULE_DATA=/home/guy/.viam/module-data/local/realsense","VIAM_MODULE_NAME=realsense","VIAM_MODULE_ROOT=/home/guy/viam/modules/realsense","VIAM_MODULE_ADDRESS=/tmp/viam-module-621773625/realsense-HTINY.sock"]}
+2026-12-18T13:11:04.426Z	INFO	rdk.networking	rpc/server.go:731	Running internal signaling	{"signaling_address":"127.0.0.1:34307","for_hosts":["4cbb7556-f52f-4ce7-81bf-6c1939918f08","127.0.0.1:8081","localhost:8081"]}
+2026-12-18T13:11:04.431Z	INFO	rdk	web/web.go:568	serving	{"url":"http://127.0.0.1:8081"}
+2026-12-18T13:11:04.436Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ Realsense C++ SDK version: 2.57.7
+2026-12-18T13:11:04.437Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 2026--12--18 13:11:04: [Viam C++ SDK] <info> [module/main.cpp:58] [serve] Starting Realsense module
+2026-12-18T13:11:04.447Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 2026--12--18 13:11:04: [Viam C++ SDK] <info> [module/service.cpp:353] Module listening on /tmp/viam-module-621773625/realsense-HTINY.sock
+2026-12-18T13:11:04.447Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 2026--12--18 13:11:04: [Viam C++ SDK] <info> [module/service.cpp:354] Module handles the following API/model pairs:
+2026-12-18T13:11:04.447Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ API: rdk:service:discovery
+2026-12-18T13:11:04.447Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 	Model: viam:realsense:discovery
+2026-12-18T13:11:04.447Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ API: rdk:component:camera
+2026-12-18T13:11:04.447Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 	Model: viam:camera:realsense
+2026-12-18T13:11:04.529Z	INFO	rdk.modmanager.realsense	modmanager/module.go:131	Waiting for module to respond to ready request	{"module":"realsense"}
+2026-12-18T13:11:04.533Z	WARN	rdk.modmanager.realsense	modmanager/module.go:205	Unable to create PeerConnection with module. Ignoring.	{"err":"unexpected end of JSON input"}
+2026-12-18T13:11:04.537Z	INFO	rdk.modmanager.realsense	modmanager/module.go:438	Registering component API and model from module	{"module":"realsense","API":"rdk:component:camera","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.537Z	INFO	rdk.modmanager.realsense	modmanager/module.go:452	Registering service API and model from module	{"module":"realsense","API":"rdk:service:discovery","model":"viam:realsense:discovery"}
+2026-12-18T13:11:04.537Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:402	Module successfully added	{"module":"realsense"}
+2026-12-18T13:11:04.537Z	INFO	rdk.modmanager	modmanager/manager.go:294	Modules successfully added	{"modules":["realsense"]}
+2026-12-18T13:11:04.538Z	INFO	Viam C++ SDK	module/realsense.hpp:1001	[validate] Validating sensors config
+2026-12-18T13:11:04.538Z	INFO	Viam C++ SDK	module/realsense.hpp:1031	[validate] Validating that sensors is a string
+2026-12-18T13:11:04.538Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T13:11:04.538Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T13:11:04.539Z	INFO	Viam C++ SDK	module/realsense.hpp:1001	[validate] Validating sensors config
+2026-12-18T13:11:04.539Z	INFO	Viam C++ SDK	module/realsense.hpp:1031	[validate] Validating that sensors is a string
+2026-12-18T13:11:04.539Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T13:11:04.540Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T13:11:04.540Z	INFO	Viam C++ SDK	module/realsense.hpp:1001	[validate] Validating sensors config
+2026-12-18T13:11:04.540Z	INFO	Viam C++ SDK	module/realsense.hpp:1031	[validate] Validating that sensors is a string
+2026-12-18T13:11:04.540Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T13:11:04.541Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T13:11:04.541Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.541Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.541Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.541Z	INFO	Viam C++ SDK	module/realsense.hpp:1001	Message logged 3 times; suppressing for rest of window (1m0s): [validate] Validating sensors config
+2026-12-18T13:11:04.541Z	INFO	Viam C++ SDK	module/realsense.hpp:1031	Message logged 3 times; suppressing for rest of window (1m0s): [validate] Validating that sensors is a string
+2026-12-18T13:11:04.542Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	Message logged 3 times; suppressing for rest of window (1m0s): [validate] Validating that serial_number is a string
+2026-12-18T13:11:04.542Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	Message logged 3 times; suppressing for rest of window (1m0s): [validate] serial_number is empty, first available device will be used
+2026-12-18T13:11:04.542Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam1","module":"realsense"}
+2026-12-18T13:11:04.543Z	INFO	cam1	module/realsense.hpp:239	[constructor] start for resource cam1 with serial number 
+2026-12-18T13:11:04.544Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"wrist","module":"realsense"}
+2026-12-18T13:11:04.544Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam2","module":"realsense"}
+2026-12-18T13:11:04.552Z	INFO	cam1	module/realsense.hpp:246	[constructor] start for resource cam1 number of devices found: 0
+2026-12-18T13:11:04.552Z	INFO	cam1	module/realsense.hpp:1558	[assign_and_initialize_device] starting device 
+2026-12-18T13:11:04.552Z	INFO	cam1	module/realsense.hpp:1562	[assign_and_initialize_device] Number of connected devices: 0
+
+2026-12-18T13:11:04.553Z	ERROR	cam1	module/realsense.hpp:256	[constructor] failed to start a device
+2026-12-18T13:11:04.553Z	INFO	wrist	module/realsense.hpp:239	[constructor] start for resource wrist with serial number 
+2026-12-18T13:11:04.553Z	ERROR	rdk.resource_manager.rdk:component:camera/cam1	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.563Z	INFO	wrist	module/realsense.hpp:246	[constructor] start for resource wrist number of devices found: 0
+2026-12-18T13:11:04.563Z	INFO	wrist	module/realsense.hpp:1558	[assign_and_initialize_device] starting device 
+2026-12-18T13:11:04.563Z	INFO	wrist	module/realsense.hpp:1562	[assign_and_initialize_device] Number of connected devices: 0
+
+2026-12-18T13:11:04.563Z	ERROR	wrist	module/realsense.hpp:256	[constructor] failed to start a device
+2026-12-18T13:11:04.563Z	ERROR	rdk.resource_manager.rdk:component:camera/wrist	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.564Z	INFO	cam2	module/realsense.hpp:239	[constructor] start for resource cam2 with serial number 
+2026-12-18T13:11:04.573Z	INFO	cam2	module/realsense.hpp:246	[constructor] start for resource cam2 number of devices found: 0
+2026-12-18T13:11:04.573Z	INFO	cam2	module/realsense.hpp:1558	[assign_and_initialize_device] starting device 
+2026-12-18T13:11:04.573Z	INFO	cam2	module/realsense.hpp:1562	[assign_and_initialize_device] Number of connected devices: 0
+
+2026-12-18T13:11:04.573Z	ERROR	cam2	module/realsense.hpp:256	[constructor] failed to start a device
+2026-12-18T13:11:04.574Z	ERROR	rdk.resource_manager.rdk:component:camera/cam2	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:04.574Z	INFO	rdk.modmanager	modmanager/manager.go:865	Removing module data directory	{"dir":"/home/guy/.viam/module-data/local/isaac-sim-camera"}
+2026-12-18T13:11:04.574Z	INFO	rdk.modmanager	modmanager/manager.go:865	Removing module data directory	{"dir":"/home/guy/.viam/module-data/local/isaac-yolo-vision"}
+2026-12-18T13:11:04.574Z	INFO	rdk.modmanager	modmanager/manager.go:865	Removing module data directory	{"dir":"/home/guy/.viam/module-data/local/ufactory"}
+2026-12-18T13:11:04.574Z	INFO	rdk	impl/local_robot.go:1986	Robot constructed
+2026-12-18T13:11:04.574Z	INFO	rdk.config	server/entrypoint.go:401	Robot constructed with full config	{"time_to_construct":"150.778253ms"}
+2026-12-18T13:11:04.597Z	INFO	rdk.network-checks.dns	networkcheck/network-check-types.go:300	4/4 dns connection and 4/4 dns resolution tests succeeded	{"dns_tests":"[{test_type: connection, dns_server: 1.1.1.1:53, connect_time_ms: 1, query_time_ms: 97, response_size: 184},{test_type: connection, dns_server: 8.8.8.8:53, connect_time_ms: 0, query_time_ms: 2, response_size: 184},{test_type: connection, dns_server: 208.67.222.222:53, connect_time_ms: 0, query_time_ms: 2, response_size: 184},{test_type: connection, dns_server: 127.0.0.53:53, connect_time_ms: 0, query_time_ms: 0, response_size: 124},{test_type: resolution, hostname: cloudflare.com, resolution_time_ms: 0, resolved_ips: 104.16.132.229, 104.16.133.229, 2606:4700::6810:85e5, 2606:4700::6810:84e5},{test_type: resolution, hostname: google.com, resolution_time_ms: 34, resolved_ips: 74.125.21.113, 74.125.21.138, 74.125.21.101, 74.125.21.102, 74.125.21.139, 74.125.21.100, 2607:f8b0:4002:c00::8a, 2607:f8b0:4002:c00::66, 2607:f8b0:4002:c00::8b, 2607:f8b0:4002:c00::65},{test_type: resolution, hostname: github.com, resolution_time_ms: 32, resolved_ips: 140.82.114.3},{test_type: resolution, hostname: viam.com, resolution_time_ms: 8, resolved_ips: 64.68.202.16}]"}
+2026-12-18T13:11:05.392Z	INFO	rdk.network-checks.udp	networkcheck/network-check-types.go:389	7/7 udp STUN tests succeeded	{"udp_tests":"[{stun_server_url: global.stun.twilio.com:3478, stun_server_addr: 54.172.60.171:3478, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 35},{stun_server_url: turn.viam.com:443, stun_server_addr: 34.57.11.228:443, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 71},{stun_server_url: turn.viam.com:3478, stun_server_addr: 34.57.11.228:3478, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 49},{stun_server_url: stun.l.google.com:3478, stun_server_addr: 74.125.250.129:3478, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 44},{stun_server_url: stun.l.google.com:19302, stun_server_addr: 74.125.250.129:19302, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 27},{stun_server_url: stun.sipgate.net:3478, stun_server_addr: 3.33.249.248:3478, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 150},{stun_server_url: stun.sipgate.net:3479, stun_server_addr: 3.33.249.248:3479, bind_response_addr: 108.66.208.128:42775, time_to_bind_response_ms: 127}]","udp_source_address":"[::]:42775"}
+2026-12-18T13:11:05.754Z	INFO	rdk.network-checks.tcp	networkcheck/network-check-types.go:389	2/2 tcp STUN tests succeeded	{"tcp_tests":"[{stun_server_url: turn.viam.com:443, tcp_source_address: 192.168.1.84:35258, stun_server_addr: 34.57.11.228:443, bind_response_addr: 108.66.208.128:35258, time_to_bind_response_ms: 45},{stun_server_url: turn.viam.com:3478, tcp_source_address: 192.168.1.84:48828, stun_server_addr: 34.57.11.228:3478, bind_response_addr: 108.66.208.128:48828, time_to_bind_response_ms: 46}]"}
+2026-12-18T13:11:05.985Z	INFO	rdk.network-checks.packet-loss	networkcheck/network-check-types.go:113	packet loss tests complete	{"packet_loss_tests":"[{target: 192.168.1.1, description: router, sent: 10, received: 10, loss_pct: 0%, avg_rtt_ms: 2},{target: 1.1.1.1, description: ISP (1.1.1.1), sent: 10, received: 10, loss_pct: 0%, avg_rtt_ms: 19}]"}
+2026-12-18T13:11:09.419Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:09.419Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:09.419Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:09.420Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam2","module":"realsense"}
+2026-12-18T13:11:09.421Z	INFO	cam2	module/realsense.hpp:239	[constructor] start for resource cam2 with serial number 
+2026-12-18T13:11:09.423Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam1","module":"realsense"}
+2026-12-18T13:11:09.423Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"wrist","module":"realsense"}
+2026-12-18T13:11:09.428Z	INFO	cam2	module/realsense.hpp:246	[constructor] start for resource cam2 number of devices found: 0
+2026-12-18T13:11:09.428Z	INFO	cam2	module/realsense.hpp:1558	Message logged 3 times; suppressing for rest of window (1m0s): [assign_and_initialize_device] starting device 
+2026-12-18T13:11:09.428Z	INFO	cam2	module/realsense.hpp:1562	Message logged 3 times; suppressing for rest of window (1m0s): [assign_and_initialize_device] Number of connected devices: 0
+
+2026-12-18T13:11:09.428Z	ERROR	cam2	module/realsense.hpp:256	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] failed to start a device
+2026-12-18T13:11:09.429Z	ERROR	rdk.resource_manager.rdk:component:camera/cam2	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:09.429Z	INFO	cam1	module/realsense.hpp:239	[constructor] start for resource cam1 with serial number 
+2026-12-18T13:11:09.434Z	INFO	cam1	module/realsense.hpp:246	[constructor] start for resource cam1 number of devices found: 0
+2026-12-18T13:11:09.435Z	ERROR	rdk.resource_manager.rdk:component:camera/cam1	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:09.435Z	INFO	wrist	module/realsense.hpp:239	[constructor] start for resource wrist with serial number 
+2026-12-18T13:11:09.444Z	INFO	wrist	module/realsense.hpp:246	[constructor] start for resource wrist number of devices found: 0
+2026-12-18T13:11:09.445Z	ERROR	rdk.resource_manager.rdk:component:camera/wrist	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:14.418Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:14.418Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:14.418Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:14.421Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam1","module":"realsense"}
+2026-12-18T13:11:14.422Z	INFO	cam1	module/realsense.hpp:239	[constructor] start for resource cam1 with serial number 
+2026-12-18T13:11:14.423Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam2","module":"realsense"}
+2026-12-18T13:11:14.423Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"wrist","module":"realsense"}
+2026-12-18T13:11:14.431Z	INFO	cam1	module/realsense.hpp:246	[constructor] start for resource cam1 number of devices found: 0
+2026-12-18T13:11:14.432Z	ERROR	rdk.resource_manager.rdk:component:camera/cam1	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:14.432Z	INFO	cam2	module/realsense.hpp:239	[constructor] start for resource cam2 with serial number 
+2026-12-18T13:11:14.440Z	INFO	cam2	module/realsense.hpp:246	[constructor] start for resource cam2 number of devices found: 0
+2026-12-18T13:11:14.441Z	ERROR	rdk.resource_manager.rdk:component:camera/cam2	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:14.441Z	INFO	wrist	module/realsense.hpp:239	[constructor] start for resource wrist with serial number 
+2026-12-18T13:11:14.450Z	INFO	wrist	module/realsense.hpp:246	[constructor] start for resource wrist number of devices found: 0
+2026-12-18T13:11:14.451Z	ERROR	rdk.resource_manager.rdk:component:camera/wrist	resource/graph_node.go:333	resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:19.418Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Message logged 3 times; suppressing for rest of window (1m0s): Now constructing resource	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:19.418Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Message logged 3 times; suppressing for rest of window (1m0s): Now constructing resource	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:19.418Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Message logged 3 times; suppressing for rest of window (1m0s): Now constructing resource	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:19.421Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Message logged 3 times; suppressing for rest of window (1m0s): Adding resource to module	{"resource":"cam1","module":"realsense"}
+2026-12-18T13:11:19.421Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Message logged 3 times; suppressing for rest of window (1m0s): Adding resource to module	{"resource":"cam2","module":"realsense"}
+2026-12-18T13:11:19.422Z	INFO	cam1	module/realsense.hpp:239	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] start for resource cam1 with serial number 
+2026-12-18T13:11:19.423Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Message logged 3 times; suppressing for rest of window (1m0s): Adding resource to module	{"resource":"wrist","module":"realsense"}
+2026-12-18T13:11:19.431Z	INFO	cam1	module/realsense.hpp:246	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] start for resource cam1 number of devices found: 0
+2026-12-18T13:11:19.432Z	ERROR	rdk.resource_manager.rdk:component:camera/cam1	resource/graph_node.go:333	Message logged 3 times; suppressing for rest of window (1m0s): resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T13:11:19.433Z	INFO	cam2	module/realsense.hpp:239	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] start for resource cam2 with serial number 
+2026-12-18T13:11:19.442Z	INFO	cam2	module/realsense.hpp:246	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] start for resource cam2 number of devices found: 0
+2026-12-18T13:11:19.445Z	ERROR	rdk.resource_manager.rdk:component:camera/cam2	resource/graph_node.go:333	Message logged 3 times; suppressing for rest of window (1m0s): resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/cam2","model":"viam:camera:realsense"}
+2026-12-18T13:11:19.445Z	INFO	wrist	module/realsense.hpp:239	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] start for resource wrist with serial number 
+2026-12-18T13:11:19.453Z	INFO	wrist	module/realsense.hpp:246	Message logged 3 times; suppressing for rest of window (1m0s): [constructor] start for resource wrist number of devices found: 0
+2026-12-18T13:11:19.454Z	ERROR	rdk.resource_manager.rdk:component:camera/wrist	resource/graph_node.go:333	Message logged 3 times; suppressing for rest of window (1m0s): resource build error: rpc error: code = Internal desc = failed to start a device	{"resource":"rdk:component:camera/wrist","model":"viam:camera:realsense"}
+2026-12-18T13:11:44.661Z	INFO	rdk	web/web.go:199	viam-server shutting down
+2026-12-18T13:11:44.661Z	INFO	rdk.networking	rpc/server.go:936	stopping
+2026-12-18T13:11:44.661Z	INFO	rdk.networking	rpc/wrtc_server.go:120	waiting for handlers to complete
+2026-12-18T13:11:44.661Z	INFO	rdk.networking	rpc/wrtc_server.go:125	handlers complete
+2026-12-18T13:11:44.661Z	INFO	rdk.networking	rpc/wrtc_server.go:126	closing lingering peer connections
+2026-12-18T13:11:44.661Z	INFO	rdk.networking	rpc/wrtc_server.go:144	lingering peer connections closed
+2026-12-18T13:11:44.661Z	INFO	rdk.networking	rpc/server.go:968	stopped cleanly
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk:component:camera/cam1"}
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk:component:camera/cam2"}
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk:component:camera/wrist"}
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk-internal:service:packagemanager/builtin"}
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk-internal:service:cloud_connection/builtin"}
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk:service:motion/builtin"}
+2026-12-18T13:11:44.663Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk-internal:service:frame_system/builtin"}
+2026-12-18T13:11:44.663Z	INFO	rdk.modmanager.realsense	modmanager/module.go:371	Stopping module: realsense process
+2026-12-18T13:11:44.663Z	INFO	rdk.modmanager.realsense.realsense	pexec/managed_process_unix.go:100	stopping process 140992 with signal terminated
+2026-12-18T13:11:44.663Z	INFO	Viam C++ SDK	module/service.cpp:332	Shutting down gracefully.
+2026-12-18T13:11:46.663Z	WARN	rdk.modmanager.realsense	utils/ticker.go:22	Waiting for module to complete shutdown	{"module":"realsense","time_elapsed":"2s"}
+2026-12-18T13:11:47.997Z	INFO	rdk.modmanager.realsense.realsense	pexec/managed_process_unix.go:112	stopping entire process group 140992 with signal terminated
+2026-12-18T13:11:48.000Z	WARN	rdk.modmanager.realsense.realsense	pexec/managed_process.go:539	Stopped module did not exit cleanly	{"err":"signal: terminated"}
+2026-12-18T13:11:48.000Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:543	Module successfully closed	{"module":"realsense"}
+2026-12-18T13:11:48.000Z	INFO	rdk.job_manager	jobmanager/jobmanager.go:164	JobManager is shutting down.

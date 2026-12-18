@@ -18,9 +18,14 @@ def iou(a, b):
 
 
 def parse_pcd(data: bytes):
+    """Binary PCD -> (n, 3) float32 xyz through the header, so x y z and x y z rgb layouts both parse."""
     head, _, body = data.partition(b"DATA binary\n")
-    n = int([l for l in head.decode().splitlines() if l.startswith("POINTS")][0].split()[1])
-    return np.frombuffer(body, dtype="<f4", count=n * 3).reshape(n, 3)
+    h = dict(l.split(None, 1) for l in head.decode().splitlines() if " " in l)
+    fields, sizes, types = h["FIELDS"].split(), h["SIZE"].split(), h["TYPE"].split()
+    n = int(h["POINTS"])
+    dtype = np.dtype([(f, f"<{ {'F': 'f', 'U': 'u', 'I': 'i'}[t] }{s}") for f, s, t in zip(fields, sizes, types)])
+    pts = np.frombuffer(body, dtype=dtype, count=n)
+    return np.stack([pts["x"], pts["y"], pts["z"]], axis=1).astype(np.float32)
 
 
 async def main():

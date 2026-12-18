@@ -1,0 +1,150 @@
+{
+  "network": {
+    "bind_address": "127.0.0.1:8080"
+  },
+  "modules": [
+    {
+      "type": "local",
+      "name": "ufactory",
+      "executable_path": "/home/guy/viam/src/viam-ufactory-xarm/bin/viam-xarm",
+      "env": {
+        "VIAM_XARM_TOLERATE_ENABLE_TIMEOUT": "1"
+      }
+    },
+    {
+      "type": "local",
+      "name": "realsense",
+      "executable_path": "/home/guy/viam/modules/realsense/run.sh"
+    },
+    {
+      "type": "local",
+      "name": "isaac-yolo-vision",
+      "executable_path": "/home/guy/code/isaac-tests/viam/sim_vision/run.sh"
+    }
+  ],
+  "components": [
+    {
+      "name": "arm850",
+      "api": "rdk:component:arm",
+      "model": "viam:ufactory:xArm850",
+      "attributes": {
+        "host": "127.0.0.1",
+        "port": 502,
+        "speed_degs_per_sec": 60,
+        "acceleration_degs_per_sec_per_sec": 600
+      },
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "th": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "cam1",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "",
+        "sensors": ["color", "depth"],
+        "width_px": 1280,
+        "height_px": 720,
+        "align_color_depth": true
+      }
+    },
+    {
+      "name": "cam2",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "",
+        "sensors": ["color", "depth"],
+        "width_px": 1280,
+        "height_px": 720,
+        "align_color_depth": true
+      }
+    },
+    {
+      "name": "wrist",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "",
+        "sensors": ["color", "depth"],
+        "width_px": 640,
+        "height_px": 480,
+        "align_color_depth": true
+      }
+    },
+    {
+      "name": "cup",
+      "api": "rdk:component:generic",
+      "model": "rdk:builtin:fake",
+      "frame": {
+        "parent": "arm850",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 200
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "th": 0
+          }
+        },
+        "geometry": {
+          "type": "capsule",
+          "r": 15,
+          "l": 200,
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": -100
+          },
+          "label": "cup"
+        }
+      }
+    }
+  ],
+  "services": [
+    {
+      "name": "yolo",
+      "api": "rdk:service:vision",
+      "model": "isaac:vision:yolo",
+      "attributes": {
+        "camera_name": "cam1",
+        "weights": "/home/guy/code/isaac-tests/runs/detector-v1/weights/best.pt",
+        "conf": 0.25,
+        "imgsz": 1280,
+        "device": "0"
+      }
+    },
+    {
+      "name": "yolo-wrist",
+      "api": "rdk:service:vision",
+      "model": "isaac:vision:yolo",
+      "attributes": {
+        "camera_name": "wrist",
+        "weights": "/home/guy/code/isaac-tests/runs/detector-v1/weights/best.pt",
+        "conf": 0.25,
+        "imgsz": 1280,
+        "device": "0"
+      }
+    }
+  ]
+}

@@ -18,7 +18,7 @@
 - `sim_camera/`: a Python Viam module, model `isaac:camera:sim`, that serves
   frames an Isaac process publishes to an exchange folder (`dir` attribute):
   colour PNG, 16-bit depth in millimetres, intrinsics and camera pose. It
-  answers get_images (colour as PNG, depth as Viam raw depth), get_point_cloud
+  answers get_images (colour as JPEG, depth as Viam raw depth), get_point_cloud
   (binary PCD from depth and intrinsics) and get_properties. Started by
   viam-server through `run.sh` (the `~/env_viam` interpreter).
 - `cell-local-cameras.json`: the arm config plus this module and two cameras,
@@ -26,6 +26,34 @@
 - `../viam-cam-pub-v1.py` (Isaac venv) renders and publishes both cameras at a
   set rate; `../viam-cam-v1.py` (`~/env_viam`) fetches images, depth and point
   clouds through the SDK and checks the point cloud against the table.
+
+## The RealSense module and the real-camera config
+
+- `viam:camera:realsense` 0.23.0 (github.com/viam-modules/viam-camera-realsense, C++, Conan 2
+  and CMake) is built from source in Viam's toolchain container, since the release has no binary:
+  ```
+  docker run --rm -v ~/viam/src/viam-camera-realsense:/src -v ~/viam/src/conan2-home:/root/.conan2 \
+    -w /src ghcr.io/viamrobotics/cpp-sdk-conan-ubuntu:jammy bash -lc './bin/build.sh'
+  ```
+  then `tar xzf module.tar.gz` into `~/viam/modules/realsense/`. The binary links only system
+  libraries (GLIBC 2.34 needed, the host has 2.43) so `run.sh` there is one `exec` line.
+  `~/viam/src/conan2-home` is the container's conan home copied out once, so profiles, the viam
+  remote and the package cache persist between builds.
+- `cell-local-real.json`: the vision config with the sim camera module swapped for the realsense
+  local module and three `viam:camera:realsense` cameras, `cam1` and `cam2` at 1280 x 720 and
+  `wrist` at 640 x 480, `serial_number` "" until the serials are read from the module's startup
+  log, `sensors` color and depth, `align_color_depth` true. With no camera plugged in each camera
+  logs `[constructor] failed to start a device` and stays a resource build error; the module
+  itself stays up. On hardware day run `sudo ~/viam/modules/realsense/install_udev_rules.sh`
+  once (viam-server skips a local module's `first_run.sh`).
+- `sim_camera` is a drop-in for the real module: source `color` as `image/jpeg`, source `depth` as
+  `image/vnd.viam.dep` (the C++ SDK's `encode_depth_map` layout), a point cloud with
+  `FIELDS x y z rgb` in metres, a `sensors` attribute, and the real module's other attributes
+  accepted and ignored. `../viam-cam-v2.py` checks all of that against Viam-side consumers (the
+  SDK's depth decoder and viam-server's `transform` camera, whose `rotate` step projects our
+  depth bytes into a Go point cloud equal to the depth image pixel for pixel);
+  `realsense-load-test-8081.json` and `sim-dropin-test-8081.json` are the two test configs for a
+  second viam-server on port 8081. Details and numbers in `../results/area-5-viam.md`.
 
 ## The detector as a Viam vision service
 

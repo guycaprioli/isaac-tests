@@ -1,0 +1,8 @@
+RESULT resources: ['camera/depth-crop', 'motion/builtin', 'camera/color-crop', 'camera/cam1', 'camera/wrist', 'camera/cam1-depth']
+RESULT cam1: 1280x720 f 924.3px; image (1280, 720) RGB in 12 ms; colour+depth in 21 ms (depth (720, 1280), 1597..1640 mm); point cloud 230400 pts in 33 ms (3.7 MB); frame age 40383.61 s
+RESULT cam1 world check: table points 224591 (97%) at z +0.6 mm (sd 0.5); 5795 points 6 to 50 mm up (phones); z range 0..43 mm
+RESULT cam1: colour image median 12 ms over 10 (84.2 per s)
+RESULT wrist: 1280x720 f 674.4px; image (1280, 720) RGB in 22 ms; colour+depth in 22 ms (depth (720, 1280), 256..299 mm); point cloud 230400 pts in 32 ms (3.7 MB); frame age 40383.76 s
+RESULT wrist world check: table points 145769 (63%) at z +1.0 mm (sd 0.1); 84539 points 6 to 50 mm up (phones); z range 1..44 mm
+RESULT wrist: colour image median 14 ms over 10 (70.9 per s)
+RESULT done.
