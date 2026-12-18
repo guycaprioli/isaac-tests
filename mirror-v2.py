@@ -6,6 +6,10 @@ checks that the Isaac model lands where the controller says the TCP is, then
 sorts a pile through cell.sorting exactly as the sim-only and fake arms do.
 N_PHONES=8 HEADLESS=1 TRANSIT_DEG_S=60 ORACLE=0; saves mirror-v2-<view>-<stage>.png.
 TAG=v2 names the log and images (area 4 runs: TAG=v2-cap60, TAG=v2-direct120).
+LIVE_OBSTACLES=1 (area 5 step 6): before every transit the sorting loop's ViamArm fetches cam1's
+point cloud through Viam and adds what stands on the table outside the pile and the pads to the
+planner's WorldState (cell/obstacles.py); needs viam-cam-pub-v2.py publishing. The cost per
+refresh is printed at the end.
 """
 import os
 from isaacsim import SimulationApp
@@ -14,6 +18,7 @@ HEADLESS = os.environ.get("HEADLESS") == "1"
 N_PHONES = int(os.environ.get("N_PHONES", "8"))
 TRANSIT_DEG_S = float(os.environ.get("TRANSIT_DEG_S", "60"))      # the loop's joint transit speed (area 4: the Viam cap is 60 in servo mode)
 ORACLE = os.environ.get("ORACLE", "0") == "1"                       # attach the controller as IK oracle: transits as direct (mode 0) joint moves
+LIVE_OBSTACLES = os.environ.get("LIVE_OBSTACLES", "0") == "1"       # area 5 step 6: live boxes from cam1's cloud before each transit
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
 import math, time
@@ -95,7 +100,17 @@ def snapshot(label):
 
 
 snapshot("before")
-print(f"RESULT start: {N_PHONES} phones, {len(zones)} zones; the controller moves, Isaac mirrors", flush=True)
+varm = mirror.api.varm
+if LIVE_OBSTACLES:
+    varm.live_obstacles = True
+    varm.live_zones = zones
+    boxes = varm.refresh_live_obstacles()
+    e = varm.live_log[-1]
+    print(f"RESULT live obstacles on: first refresh {e['n_points']} points -> {e['n_boxes']} boxes in {e['total_ms']:.0f} ms "
+          f"(fetch {e['fetch_ms']:.0f}, cluster {e['cluster_ms']:.0f}){'; error ' + e['error'] if e['error'] else ''}", flush=True)
+    from cell import obstacles as O
+    print(f"RESULT live boxes: {O.describe(boxes)}", flush=True)
+print(f"RESULT start: {N_PHONES} phones, {len(zones)} zones; the controller moves, Isaac mirrors; live obstacles {'on' if LIVE_OBSTACLES else 'off'}", flush=True)
 stacks = {name: 0 for name in zones}
 t_wall = time.time()
 results = sort_pile(mirror, perception, zones, SortSettings(max_picks=int(os.environ.get("MAX_PICKS", "24")), transit_deg_s=TRANSIT_DEG_S, transit_deg_s2=min(10 * TRANSIT_DEG_S, 1100.0)),
@@ -108,6 +123,11 @@ print(f"RESULT summary: {summarize(results)} (wall clock, controller in real tim
 for r in results:
     if not r.ok:
         print(f"RESULT failure detail: {r.path} ({r.model}): {r.note}", flush=True)
+if LIVE_OBSTACLES:
+    print(f"RESULT {varm.live_summary()}", flush=True)
+    bad = [e for e in varm.live_log if e["error"]]
+    if bad:
+        print(f"RESULT live obstacle errors: {bad[0]['error']} (first of {len(bad)})", flush=True)
 mirror.move_to_pose_mm(500, 0, 250, yaw_deg=0, speed=250, mvacc=2500)
 mirror.disconnect()
 print("RESULT done.", flush=True)

@@ -80,6 +80,21 @@ class ViamArm(Arm):
         self._thread = threading.Thread(target=self._loop.run_forever, name="viam-arm", daemon=True)
         self._thread.start()
         self.calls: List[Tuple[str, float]] = []      # (method, seconds) for latency accounting
+        # Live obstacles (PLAN-v2 Area 5 step 6, cell.obstacles): off by default. When on, every
+        # transit (a non-linear planned move) first fetches live_camera's point cloud through Viam,
+        # clusters what stands on the table outside the pile, the pads and the arm into boxes, and
+        # plans against them as well as the declared cell; the linear moves that follow (approach,
+        # descend, lift, retreat) reuse the same boxes. A fetch that fails keeps the previous boxes.
+        self.live_obstacles = False
+        self.live_camera = "cam1"
+        self.live_camera_world = None                 # USD camera-to-world (16 floats or 4x4); None: the sim camera's meta
+        self.live_settings = None                     # cell.obstacles.ObstacleSettings; None: defaults with the pile excluded
+        self.live_zones = None                        # name -> (x, y, yaw) drop pads to exclude (cell.geometry.drop_zones)
+        self.live_budget_s = 0.3
+        self.live_log: List[dict] = []                # one entry per refresh: ms by stage, points, boxes, error
+        self.live_boxes = []
+        self._live_geoms = []
+        self._cam = None
 
     # ----- plumbing ---------------------------------------------------------
     def _run(self, coro, timeout: Optional[float] = None):
@@ -156,10 +171,20 @@ class ViamArm(Arm):
     def world_state(self):
         """The cell as obstacles for the motion service: the two table tops (their top face lowered by
         TABLE_TOP_MARGIN_MM so a pick at 10 mm is not a collision) and every pipe of the frame as a
-        capsule. Built once from cell.geometry."""
-        if getattr(self, "_world_state", None) is not None:
+        capsule, built once from cell.geometry, plus the live boxes of the last refresh_live_obstacles
+        (none unless live_obstacles is on)."""
+        from viam.proto.common import WorldState, GeometriesInFrame
+        static = self._static_geometries()
+        if not self._live_geoms:
+            if getattr(self, "_world_state", None) is None:
+                self._world_state = WorldState(obstacles=[GeometriesInFrame(reference_frame="world", geometries=static)])
             return self._world_state
-        from viam.proto.common import WorldState, GeometriesInFrame, Geometry, RectangularPrism, Capsule, Pose, Vector3
+        return WorldState(obstacles=[GeometriesInFrame(reference_frame="world", geometries=list(static) + list(self._live_geoms))])
+
+    def _static_geometries(self):
+        if getattr(self, "_static_geoms", None) is not None:
+            return self._static_geoms
+        from viam.proto.common import Geometry, RectangularPrism, Capsule, Pose, Vector3
         from cell import geometry as G
         geoms = []
         thick = 60.0
@@ -178,13 +203,75 @@ class ViamArm(Arm):
             geoms.append(Geometry(center=Pose(x=(a[0] + b[0]) / 2, y=(a[1] + b[1]) / 2, z=(a[2] + b[2]) / 2,
                                               o_x=u[0], o_y=u[1], o_z=u[2], theta=0),
                                   capsule=Capsule(radius_mm=G.PIPE_R * 1000, length_mm=L + 2 * G.PIPE_R * 1000), label=name))
-        self._world_state = WorldState(obstacles=[GeometriesInFrame(reference_frame="world", geometries=geoms)])
+        self._static_geoms = geoms
         self.n_obstacles = len(geoms)
-        return self._world_state
+        return geoms
+
+    # ----- live obstacles -----------------------------------------------------
+    async def _fetch_cloud(self):
+        """The overhead camera's point cloud in the world frame and the TCP's xy (m), on the loop."""
+        from viam.components.camera import Camera
+        from cell import obstacles as O
+        if self._cam is None:
+            self._cam = Camera.from_robot(self._robot, self.live_camera)
+        if self.live_camera_world is None:                      # the sim module publishes its pose; a real camera is calibrated
+            meta = await self._cam.do_command({"meta": True})
+            self.live_camera_world = [float(v) for v in meta["camera_world_usd_rowvector"]]
+        p = await self._arm.get_end_position()
+        roll, pitch, yaw = orientation_vector_to_rpy(p.o_x, p.o_y, p.o_z, p.theta)
+        tx, ty, _ = self._tool_shift(p.x, p.y, p.z, roll, pitch, yaw, sign=+1.0)
+        t0 = time.perf_counter()
+        pcd, _mime = await self._cam.get_point_cloud()
+        t_fetch = time.perf_counter() - t0
+        pts = O.camera_to_world(O.parse_pcd(pcd), self.live_camera_world)
+        return pts, (tx / 1000.0, ty / 1000.0), t_fetch
+
+    def refresh_live_obstacles(self) -> List:
+        """Fetch the cloud, cluster it (cell.obstacles) and replace the live boxes; on any error keep
+        the previous boxes. Appends a timing entry to live_log and returns the boxes."""
+        from cell import obstacles as O
+        t0 = time.perf_counter()
+        entry = {"fetch_ms": 0.0, "cluster_ms": 0.0, "total_ms": 0.0, "n_points": 0, "n_boxes": len(self.live_boxes), "error": None}
+        try:
+            pts, tcp_xy, t_fetch = self._run(self._fetch_cloud(), 10.0)
+            t1 = time.perf_counter()
+            s = self.live_settings
+            if s is None:
+                s = O.ObstacleSettings(exclude_rects=O.static_exclusions(self.live_zones))
+                self.live_settings = s
+            boxes = O.cluster_boxes(pts, s, extra_circles=O.arm_exclusions(tcp_xy))
+            self.live_boxes = boxes
+            self._live_geoms = O.viam_geometries(boxes)
+            entry.update(fetch_ms=t_fetch * 1000, cluster_ms=(time.perf_counter() - t1) * 1000, n_points=int(len(pts)), n_boxes=len(boxes))
+        except Exception as exc:
+            self.last_error = str(exc)
+            entry["error"] = str(exc)[:200]
+        entry["total_ms"] = (time.perf_counter() - t0) * 1000
+        entry["over_budget"] = entry["total_ms"] > self.live_budget_s * 1000
+        self.live_log.append(entry)
+        return self.live_boxes
+
+    def live_summary(self) -> str:
+        """One line on the refreshes so far: count, failures, median and worst cost, boxes seen."""
+        ok = [e for e in self.live_log if e["error"] is None]
+        if not self.live_log:
+            return "live obstacles: no refresh"
+        tot = sorted(e["total_ms"] for e in ok) or [0.0]
+        fetch = sorted(e["fetch_ms"] for e in ok) or [0.0]
+        clus = sorted(e["cluster_ms"] for e in ok) or [0.0]
+        return (f"live obstacles: {len(self.live_log)} refreshes, {len(self.live_log) - len(ok)} failed, "
+                f"{sum(e['over_budget'] for e in ok)} over {self.live_budget_s * 1000:.0f} ms; total median {tot[len(tot) // 2]:.0f} ms "
+                f"max {tot[-1]:.0f} (fetch median {fetch[len(fetch) // 2]:.0f}, cluster median {clus[len(clus) // 2]:.0f}); "
+                f"points median {sorted(e['n_points'] for e in ok)[len(ok) // 2] if ok else 0}; boxes per refresh "
+                f"{min(e['n_boxes'] for e in ok) if ok else 0}..{max(e['n_boxes'] for e in ok) if ok else 0}")
 
     def _move_coro(self, pose, linear: bool):
         """A plain move_to_position (the module's IK, joint-interpolated), or a straight line
-        through the motion service under a linear constraint (viam-motion-v1: 0 mm off the line)."""
+        through the motion service under a linear constraint (viam-motion-v1: 0 mm off the line).
+        With live_obstacles on, a transit refreshes the live boxes first (the linear moves that
+        follow it reuse them)."""
+        if self.live_obstacles and not linear and self._motion is not None and self.plan_transits:
+            self.refresh_live_obstacles()
         if self._motion is not None and (linear or self.plan_transits):
             from viam.proto.common import PoseInFrame
             from viam.proto.service.motion import Constraints, LinearConstraint
