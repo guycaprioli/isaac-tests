@@ -99,6 +99,14 @@
 - `../viam-vision-v1.py` (`~/env_viam`) scores the detections and object point
   clouds against the truth the publisher attaches to each frame.
 
+## Local data capture
+
+- `cell-local-capture.json`: the vision config plus a `data_manager` service (sync off, no account)
+  capturing colour JPEGs from `cam1-color` (a colour-only sim camera on cam1's exchange folder) at
+  0.2 Hz and `arm850` joint positions at 1 Hz into `~/viam/data`: 15.8 MB per hour measured
+  (1.34 GB per hour if depth is added). `data-README.md` has the layout, the sizes and how to
+  prune; `capture-read.py` (`~/env_viam`) lists and exports the captured files.
+
 ## The tool and the cell in the planner
 
 - Every config now carries a `cup` component (`rdk:builtin:fake` generic) whose

@@ -245,3 +245,69 @@ script, so not killed`, exit 1, and the 8080 server was untouched (6/6 ready aft
   is the owner's call. Nothing was installed.
 - Not done, by design: run.sh does not take the controller lock itself (so one lock can span a
   run of many commands) and does not start the Isaac publisher (GPU lock, a long-running job).
+
+# Area 5 step 3: local data capture (2026-12-18)
+
+Files: `viam/cell-local-capture.json`, `viam/data-README.md`, `viam/capture-read.py`.
+Two runs, each under both locks (GPU for the Isaac publisher, controller for viam-server),
+started as one script so the locks were held only while the runs went on.
+
+## Config
+`cell-local-vision.json` plus a `data_manager` service (`rdk:builtin:builtin`, `capture_dir`
+`/home/guy/viam/data`, `sync_disabled` true, `tags` ["sim"]) and `service_configs` on two
+components: `GetImages` at 0.2 Hz on a camera and `JointPositions` at 1 Hz on `arm850`.
+The data manager logs `datamanager can't sync as the robot is not cloud managed` once, then
+`Sync Disabled`, and captures anyway. The camera collector had to be `GetImages`: the sim module
+does not implement `GetImage`, which the `ReadImage` collector calls (the real RealSense module
+does; a `get_image` on the sim module would be a small addition, not made here).
+
+## Run 1: cam1 with colour and depth, 2 min (13:50:58 to 13:52:58)
+```
+run.sh cell-local-capture   7/7 ready at 6.0 s (14.3 s incl. stopping the previous server, 7 s of that)
+publisher                   HEADLESS=1 RATE_HZ=5, first fresh frame 14 s after launch
+window                      5 files / 3,728,991 B  ->  53 files / 48,491,905 B
+                            + 48 files, 44,762,914 B in 120 s
+  cam1/GetImages            26 captures (0.2 Hz exactly), 2 files each: JPEG 20,929 B avg,
+                            DEPTHMAP 1,843,339 B avg (1280 x 720 uint16 + 24 B header + protobuf)
+  arm850/JointPositions     one .prog file, 12,345 B at the end of the window; 16,694 B /
+                            127 readings when closed as .capture at stop (131 B per reading)
+per hour                    1.34 GB (depth 1.33 GB, colour 15 MB, joints 0.47 MB)
+```
+The JointPositions collector was initialised 5 s after the service (`datamanager failed to
+lookup resource ... arm850` at the first reconfigure, then `collector initialized` once the arm
+was built); the camera collector at once. `stop.sh` closed the `.prog` as `.capture` (7.6 s).
+
+## Run 2: colour only, 1 min (13:54:39 to 13:55:39)
+Depth at 1.84 MB a frame is 1.3 GB per hour, so the committed config captures from `cam1-color`,
+a second `isaac:camera:sim` on cam1's exchange folder with `sensors: ["color"]` (the real
+module has the same attribute, so the stanza carries over). 8/8 ready at 6.0 s.
+```
+window                      55 files / 48,517,454 B  ->  67 files / 48,780,886 B
+                            + 12 files, 263,432 B in 60 s: 12 JPEG captures (0.2 Hz) of
+                            about 21.1 kB plus 7.9 kB of joint readings
+per hour                    15.8 MB (colour 15.2 MB, joints 0.47 MB); 0.38 GB a day, 2.7 GB a week
+```
+`capture-read.py` parses every file (length-delimited `DataCaptureMetadata` then `SensorData`):
+the JPEGs open as 1280 x 720 RGB, the joint readings export as JSON lines with six values in
+degrees at 1.0 s spacing. The folder was left as it was after the runs (67 files, 48.8 MB) as a
+sample; `rm -rf ~/viam/data` clears it.
+
+## Hand-over (steps 3 and 5)
+Done: `viam/run.sh <config>` is the one-command cold start (container and ports checked, the 850
+started inside the container if its ports are closed, exchange folders reported, the previous
+run.sh server stopped by pid file and process group, never a stranger's, viam-server started
+with its log under `~/viam/logs`, every resource waited for and tabled, non-zero exit naming
+what is not ready); `cell-local` came up in 5.8 s and `cell-local-vision` in 7.3 s from a
+stopped server, well under the minute asked for. `viam/stop.sh`, `viam/status.py`,
+`viam/VERSIONS.md` (every version, tag, commit, digest and build command), a systemd user unit
+template (not installed), the simulator patch flag removed from `cell-local-real.json` so it is
+off against the real controller. Local capture works with no account:
+`viam/cell-local-capture.json` writes colour JPEGs at 0.2 Hz and joint positions at 1 Hz into
+`~/viam/data` at 15.8 MB per hour (1.34 GB per hour with depth), read back by
+`viam/capture-read.py`; `viam/data-README.md` says where it goes and how to prune. Not done: a
+`get_image` on the sim camera module (would let the `ReadImage` collector work as on the real
+module), the wrist camera is not captured, nothing prunes automatically, and the systemd unit
+has not been started (three user-level commands in its header when wanted). viam-server was left
+running on `cell-local-vision.json` (pid in `~/viam/run/viam-server.pid`, started by run.sh, so
+the next `viam/run.sh <config>` replaces it) and both locks are released. The next step in Area 5
+is step 2 (the real D435s through `cell-local-real.json`) or step 6 (live obstacles).

@@ -71,6 +71,18 @@
       "attributes": {
         "dir": "/home/guy/viam/exchange/cam1",
         "max_age_s": 5
+      }
+    },
+    {
+      "name": "cam1-color",
+      "api": "rdk:component:camera",
+      "model": "isaac:camera:sim",
+      "attributes": {
+        "dir": "/home/guy/viam/exchange/cam1",
+        "max_age_s": 5,
+        "sensors": [
+          "color"
+        ]
       },
       "service_configs": [
         {
