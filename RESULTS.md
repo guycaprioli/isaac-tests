@@ -30,3 +30,4 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   and the cell in Viam's planner.
 - `results/control-stack.md`: arm-docker-v1, the xArm SDK against UFACTORY's
   Docker controller simulator (the control-stack material that is not Viam).
+- `results/area-10-hygiene.md`: script inventory and attic, the results split, 70 new tests, the parallel-work protocol and check script.
