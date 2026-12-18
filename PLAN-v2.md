@@ -677,6 +677,8 @@ powersave; the test suite at 130 passed and 1 skipped in the Isaac venv;
 three venvs (`~/env_isaacsim`, `~/env_gputest` with torch and ultralytics,
 `~/env_viam`).
 
+Status 2026-12-18 (results/area-9-machine.md): libxml2 fixed in user space (the mesa snap's libxml2 2.9 copied to ~/opt, opt-in through scripts/isaac-env.sh; the asset converter and importer load and an OBJ converts; the URDF importer never needed it). PCIe Gen2 is deliberate: the owner's own egpu-cap service holds the dock bridge at Gen2 because Gen3 and Gen4 were unstable; the ceiling over this dock is about twice today's copy rate. The governor does not cap the clocks (5.15 GHz peaks seen under powersave). Isaac Sim 6.3.0 was released 2026-12-18; upgrade notes written, no upgrade done. check.sh --env added.
+
 Steps:
 1. libxml2 without system packages: build libxml2 from source into
    `~/.local/lib` (or take the wheel-bundled copy from a PyPI package such
