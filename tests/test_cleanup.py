@@ -255,3 +255,19 @@ def test_merge_and_placement_rules():
     assert not CL.is_placement(d(0.03, 0.5, z=3 * THICK), sd, 60, top)       # one more on it: a stray
     assert CL.is_placement(d(0.03, 0.5, z=3 * THICK, scan="overhead"), sd, 60, top)   # overhead height is not trusted
     assert not CL.is_placement(d(0.2, 0.5), sd, 60, top)                     # 200 mm away
+
+
+def test_things_that_are_not_loose_phones_are_ignored():
+    zones = G.drop_zones()
+    zx, zy, _ = zones["alpha"]
+
+    def d(x, y, z, scan):
+        det = Detection("p", None, x, y, z, z / 2, 0.0, None)
+        det._scan = scan
+        return det
+    assert CL.not_a_phone_why(d(0.03, 0.05, 0.01, "wrist"), zones) == "at the base"
+    assert CL.not_a_phone_why(d(G.STATION[0], G.STATION[1], 0.05, "wrist"), zones) == "in the station"
+    assert CL.not_a_phone_why(d(0.0, 0.4, 0.001, "wrist"), zones) == "too flat"
+    assert CL.not_a_phone_why(d(zx, zy, 0.0, "overhead"), zones) == "overhead only, on a pad"
+    assert CL.not_a_phone_why(d(zx, zy, 0.008, "wrist"), zones) == ""          # the wrist sees a phone on a pad
+    assert CL.not_a_phone_why(d(0.0, 0.4, 0.008, "overhead"), zones) == ""

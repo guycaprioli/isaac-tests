@@ -122,3 +122,30 @@ def is_placement(d, setdowns: Sequence[dict], radius_mm: float = PLACED_MM,
 def strays_of(dets: Sequence, setdowns: Sequence[dict], stack_top_m: Optional[Callable[[dict], float]] = None,
               radius_mm: float = PLACED_MM) -> List:
     return [d for d in dets if not is_placement(d, setdowns, radius_mm, stack_top_m, getattr(d, "thickness", 0.008))]
+
+
+MIN_PHONE_TOP_M = 0.004          # a wrist detection lower than this is a pad plate or the table, not a phone
+
+
+def not_a_phone_why(d, zones, margin: float = 0.03, station_margin: float = 0.02,
+                    min_radius: float = SCAN_MIN_RADIUS_M) -> str:
+    """"" when detection d may be a phone; else why it is not one: under the arm's base column,
+    inside the under-view station, a wrist reading too low to be a phone (a pad plate, the
+    table), or an overhead-only reading on a pad plate (the pads are drawn on the table; a
+    phone on a pad is the wrist's to see, with its height)."""
+    if math.hypot(d.x, d.y) < min_radius:
+        return "at the base"
+    sx, sy = G.STATION
+    if abs(d.x - sx) <= G.STATION_SIZE[0] / 2 + station_margin and abs(d.y - sy) <= G.STATION_SIZE[1] / 2 + station_margin:
+        return "in the station"
+    scan = getattr(d, "_scan", "")
+    if scan == "wrist" and d.z_top < MIN_PHONE_TOP_M:
+        return "too flat"
+    if scan != "wrist":
+        hx, hy = G.DROP_ZONE_SIZE[0] / 2 + margin, G.DROP_ZONE_SIZE[1] / 2 + margin
+        for zx, zy, zyaw in zones.values():
+            c, sn = math.cos(math.radians(zyaw)), math.sin(math.radians(zyaw))
+            dx, dy = d.x - zx, d.y - zy
+            if abs(c * dx + sn * dy) <= hx and abs(-sn * dx + c * dy) <= hy:
+                return "overhead only, on a pad"
+    return ""

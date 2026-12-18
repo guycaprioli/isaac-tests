@@ -195,6 +195,8 @@ if loop is not None:
     hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
     hooks.update(loop.scan_hooks())        # the clean-up pass after drops (cell.sorting, PLAN.md 2026-12-18)
 settings.expected_phones = N_PHONES
+if DROP_RATE > 0:       # the clean-up's own carries can drop too; CLEANUP_DROP_RATE sets how often (default: the same rate)
+    settings.on_cleanup_start = lambda: setattr(sim, "drop_rate", float(os.environ.get("CLEANUP_DROP_RATE", DROP_RATE)))
 print(f"RESULT speeds: transit {settings.fast[0]:.0f} mm/s, approach {settings.slow[0]:.0f} mm/s, joint transit {settings.transit_deg_s:.0f} deg/s; "
       f"approach {'blended (fast to ' + f'{settings.blend_slow_mm:.0f}' + ' mm above, slow below)' if BLENDED else 'one slow line'}, lift {'fast' if LIFT_FAST else 'slow'}", flush=True)
 

@@ -137,6 +137,7 @@ class SortSettings:
     stray_merge_mm: float = CL.MERGE_MM
     placed_mm: float = CL.PLACED_MM
     stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
+    on_cleanup_start: Optional[object] = None   # a callable run when the clean-up begins (scripts: drop rate for the clean-up carries)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
 
     @classmethod
@@ -887,6 +888,8 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
             arm.recover()
         return c
 
+    if s.on_cleanup_start is not None:
+        s.on_cleanup_start()
     if s.park_mm is not None:                     # out of the overhead camera's view
         fly(*s.park_mm)
     # (b) the overhead camera over the whole table
@@ -915,7 +918,9 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
             try:
                 found = list(scan_frame())
             except Exception as exc:
-                log(f"RESULT   clean-up: wrist frame at ({x:.0f}, {y:.0f}) failed ({exc})")
+                import traceback
+                tb = traceback.extract_tb(exc.__traceback__)[-1]
+                log(f"RESULT   clean-up: wrist frame at ({x:.0f}, {y:.0f}) failed ({exc}; {tb.filename.rsplit('/', 1)[-1]}:{tb.lineno})")
                 continue
             frames += 1
             for d in found:
@@ -926,6 +931,14 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
             fly(*s.park_mm)
     # merge across poses and cameras, then subtract the deliberate placements
     merged = CL.merge_detections(wrist + over, s.stray_merge_mm)
+    why_not = {}
+    for d in list(merged):
+        why = CL.not_a_phone_why(d, zones)
+        if why:
+            why_not[why] = why_not.get(why, 0) + 1
+            merged.remove(d)
+    if why_not:
+        log(f"RESULT   clean-up: ignored {sum(why_not.values())} detection(s) that are not loose phones: {why_not}")
     n_wrist = sum(1 for d in merged if getattr(d, "_scan", "") == "wrist")
     thick = lambda sd: stacks.get(sd["zone"], 0) * G.PHONE_SIZE[2]   # noqa: E731
     strays = CL.strays_of(merged, results.setdowns, thick, s.placed_mm)
@@ -937,7 +950,7 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
     t_scan = now_s(arm) - t0
     # (d) every stray is picked like a pile phone, (e) what cannot be is for the operator
     operator = []
-    sorted_n = 0
+    sorted_n, phantoms = 0, 0
     for d in sorted(strays, key=lambda d: (d.x, d.y)):
         r = math.hypot(d.x, d.y)
         if r > s.stray_reach_m or r < CL.SCAN_MIN_RADIUS_M:
@@ -954,6 +967,9 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
             break
         if res.ok:
             sorted_n += 1
+        elif res.skipped and "no detection at the hover" in res.note and getattr(d, "_scan", "") != "wrist":
+            phantoms += 1       # the overhead alone saw it and the wrist, at the hover, found nothing: a false detection
+            log(f"RESULT   clean-up: nothing at ({d.x:.3f}, {d.y:.3f}) under the wrist camera, a false overhead detection")
         else:
             operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm not picked up: {res.note or 'dropped again'}")
     results.strays_sorted = sorted_n
@@ -968,9 +984,9 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
     results.operator_items = operator
     results.cleanup_log = {"poses": len(poses), "flown": flown, "refused": refused, "frames": frames, "wrist_detections": len(wrist),
                            "overhead_detections": len(over), "merged": len(merged), "strays": results.strays_found,
-                           "sorted": sorted_n, "operator": len(operator), "scan_s": t_scan, "total_s": now_s(arm) - t0}
+                           "sorted": sorted_n, "false_detections": phantoms, "operator": len(operator), "scan_s": t_scan, "total_s": now_s(arm) - t0}
     log(f"RESULT clean-up: {len(poses)} poses planned, {flown} flown ({refused} refused), {frames} frames, {len(wrist)} wrist and {len(over)} overhead detections, "
-        f"{results.strays_found} strays, {sorted_n} re-sorted; scan {t_scan:.0f} s, clean-up {now_s(arm) - t0:.0f} s")
+        f"{results.strays_found} strays, {sorted_n} re-sorted, {phantoms} false detections; scan {t_scan:.0f} s, clean-up {now_s(arm) - t0:.0f} s")
     if operator:
         log(f"RESULT operator: {len(operator)} phone(s) to collect by hand: " + "; ".join(operator))
 
