@@ -1,0 +1,355 @@
+"""Table-frame calibration of the overhead cameras without an arm (docs/camera-day.md section 7).
+
+The printed ChArUco board (calib-v1-board.png) lies flat on the table at several measured
+placements (centre x, y in the base frame and yaw 0 or 180, written down with the tape);
+each overhead camera photographs each placement. One PnP per view gives T_cam_board, the
+tape gives T_base_board (cell.calibration.nominal_board_on_table), and the camera is
+T_base_cam = T_base_board @ inv(T_cam_board), averaged over the placements with
+average_transform and then refined jointly on the reprojection error of every corner of
+every placement (cell.calibration.solve_table_camera). Reported per camera: the per-view
+reprojection rms, the spread of the single-placement answers about the average, the
+solved position against the tape measurement of the mounting, and, for a placement seen by
+both cameras, how far apart the two solved poses put that board (the camera-to-camera
+consistency, the day's acceptance: within 2 mm and 0.2 degrees).
+
+Usage
+    python calib-table-v1.py <placements.json | folder>      real images (a folder means folder/placements.json)
+    SIM=1 HEADLESS=1 python calib-table-v1.py                 render the placements in Isaac Sim, then solve them
+                                                              the same way and compare with the stage truth
+                                                              (GPU lock: scripts/with-gpu-lock.sh)
+Environment: MIN_CORNERS (default 12: a view with fewer ChArUco corners is dropped),
+OUT_DIR (where the table-frame JSONs go; default calib/ for real images, the sim folder for
+SIM=1), SIM_DIR (default calib-table-v1-sim, the render folder, gitignored).
+
+The placements file (JSON, paths relative to its folder)
+    {
+      "square_m": 0.040,            optional: the measured square (marker scales in proportion)
+      "board_thickness_m": 0.005,   optional: height of the printed face above the tabletop (foam core)
+      "cameras": {
+        "cam1": {"serial": "123456789012",
+                 "intrinsics": "calib/123456789012-intrinsics.json",   the RealSense colour intrinsics
+                                                                       (fx, fy, ppx, ppy, coeffs, model,
+                                                                       width, height) as camera day saves
+                                                                       them; an inline dict also works;
+                                                                       missing: the design K from the
+                                                                       field of view, flagged in the output
+                 "nominal_xyz": [0.0, 0.457, 1.64]},                   optional: the tape measurement of the
+                                                                       mounting (default cell.geometry)
+        "cam2": {...}
+      },
+      "placements": [
+        {"name": "A", "centre_xy": [0.50, 0.15], "yaw_deg": 0,
+         "images": {"cam1": ["A-cam1-0.png", "A-cam1-1.png"], "cam2": ["A-cam2-0.png"]}},
+        ...
+      ]
+    }
+centre_xy is the centre of the printed board in the base frame (metres); yaw_deg turns the
+board's x axis (along the long side, from the id-0 marker corner) from +x of the table.
+Several images per placement are each detected and the view nearest their average pose is
+kept (its corners feed the refinement); the frame spread is reported.
+
+Output: RESULT lines, and <OUT_DIR>/table-frame-<serial or name>.json per camera with
+T_base_cam (OpenCV camera frame, metres; the convention of cell/calibration.py), the K and
+distortion used, the reprojection rms and the spreads, plus camera_world_rowvec (the USD
+camera-to-world, row-vector layout) for cell.perception_vision.CameraModel.from_intrinsics.
+"""
+import glob
+import json
+import math
+import os
+import sys
+
+import cv2
+import numpy as np
+
+from cell import calibration as C
+from cell import geometry as G
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SIM = os.environ.get("SIM") == "1"
+MIN_CORNERS = int(os.environ.get("MIN_CORNERS", "12"))
+TARGET_MM, TARGET_DEG = 2.0, 0.2          # the day's acceptance (camera-day.md section 7.5a)
+TAPE_MM = 10.0                            # solved position against the plumb line (7.5b)
+RMS_PX = 0.5                              # reprojection rms per view (7.5d)
+FULL_BOARD_CORNERS = 40                   # a shared placement counts for 7.5a when both views have this many of the 54 corners
+
+
+def say(msg):
+    print("RESULT " + msg, flush=True)
+
+
+# ---------------------------------------------------------------------------------------------
+# The solve on a folder of images
+# ---------------------------------------------------------------------------------------------
+
+def load_intrinsics(entry, folder, name):
+    """(K, dist, note) for a camera entry: RealSense intrinsics from a file or an inline dict,
+    else the design matrix from the field of view."""
+    intr = entry.get("intrinsics")
+    if isinstance(intr, str):
+        path = intr if os.path.isabs(intr) else os.path.join(folder, intr)
+        intr = json.load(open(path))
+    if isinstance(intr, dict):
+        K, dist = C.camera_matrix_from_realsense(intr)
+        size = (int(intr.get("width", G.CAMERA_RES[0])), int(intr.get("height", G.CAMERA_RES[1])))
+        return K, dist, size, f"RealSense intrinsics fx {K[0, 0]:.1f} fy {K[1, 1]:.1f} pp ({K[0, 2]:.1f}, {K[1, 2]:.1f}) {intr.get('model', '?')} coeffs {np.round(dist, 4).tolist()}"
+    K, dist = C.camera_matrix_from_fov(*G.CAMERA_RES, G.D435_HFOV_DEG)
+    return K, dist, tuple(G.CAMERA_RES), f"NO INTRINSICS for {name}: design K from {G.D435_HFOV_DEG} deg (fx {K[0, 0]:.1f}); save the module's get_properties first"
+
+
+def detect_frames(paths, K, dist, spec):
+    """Detect the board in every image of one placement; return (BoardDetection of the view
+    nearest the frames' average pose, n_detected, frame spread (mm, deg)) or (None, 0, ..)."""
+    dets = []
+    for p in paths:
+        img = cv2.imread(p, cv2.IMREAD_UNCHANGED)
+        if img is None:
+            say(f"  cannot read {p}")
+            continue
+        if img.ndim == 3 and img.shape[2] == 4:
+            img = img[:, :, :3]
+        det = C.detect_board(img, K, dist, spec)
+        if det.ok and len(det.ids) >= MIN_CORNERS:
+            dets.append(det)
+    if not dets:
+        return None, 0, (float("nan"), float("nan"))
+    if len(dets) == 1:
+        return dets[0], 1, (0.0, 0.0)
+    mean = C.average_transform([d.T_cam_board for d in dets])
+    errs = [C.pose_error(d.T_cam_board, mean) for d in dets]
+    best = int(np.argmin([e[0] for e in errs]))
+    return dets[best], len(dets), (max(e[0] for e in errs) * 1000, max(e[1] for e in errs))
+
+
+def solve_job(job_path, out_dir, truth=None):
+    folder = os.path.dirname(os.path.abspath(job_path))
+    job = json.load(open(job_path))
+    square = float(job.get("square_m", 0.040))
+    spec = C.make_charuco_board(square_m=square, marker_m=square * 0.75)
+    thick = float(job.get("board_thickness_m", 0.0))
+    say(f"board: {spec.describe()}; printed face {thick * 1000:.1f} mm above the tabletop")
+    cams = job.get("cameras", {})
+    os.makedirs(out_dir, exist_ok=True)
+    solved, seen = {}, {}          # name -> TableCameraResult; placement -> name -> (det, T_base_board)
+    passed = True
+    for name, entry in cams.items():
+        K, dist, size, note = load_intrinsics(entry or {}, folder, name)
+        say(f"{name}: {note}")
+        boards, dets, labels = [], [], []
+        for pl in job.get("placements", []):
+            imgs = (pl.get("images") or {}).get(name) or []
+            paths = []
+            for pattern in (imgs if isinstance(imgs, list) else [imgs]):
+                full = pattern if os.path.isabs(pattern) else os.path.join(folder, pattern)
+                paths.extend(sorted(glob.glob(full)) or [full])
+            if not paths:
+                continue
+            det, n, spread = detect_frames(paths, K, dist, spec)
+            if det is None:
+                say(f"{name} {pl['name']}: board not found in {len(paths)} image(s) (fewer than {MIN_CORNERS} corners)")
+                continue
+            T_bb = C.nominal_board_on_table(spec, tuple(pl["centre_xy"]), float(pl.get("yaw_deg", 0.0)))
+            T_bb[2, 3] += thick
+            boards.append(T_bb); dets.append(det); labels.append(pl["name"])
+            seen.setdefault(pl["name"], {})[name] = (det, T_bb)
+            single = T_bb @ C.invert(det.T_cam_board)
+            frames = f", {n} frames, frame spread {spread[0]:.2f} mm {spread[1]:.3f} deg" if n > 1 else ""
+            say(f"{name} {pl['name']}: centre {tuple(pl['centre_xy'])} yaw {pl.get('yaw_deg', 0)}: {len(det.ids)} corners, "
+                f"reproj {det.reproj_rms_px:.3f} px, board {np.linalg.norm(det.T_cam_board[:3, 3]):.3f} m from the camera, "
+                f"camera alone at {np.round(single[:3, 3] * 1000, 1).tolist()} mm{frames}")
+            if det.reproj_rms_px > RMS_PX:
+                say(f"  FAIL reproj {det.reproj_rms_px:.2f} px > {RMS_PX} (7.5d)"); passed = False
+        if len(boards) < 1:
+            say(f"{name}: no usable placement, no solve"); passed = False
+            continue
+        res = C.solve_table_camera(boards, dets, spec, K, dist)
+        solved[name] = res
+        for lab, dt, dr in zip(labels, res.per_placement_t_mm, res.per_placement_rot_deg):
+            say(f"{name} spread {lab}: {dt:.2f} mm, {dr:.3f} deg from the average")
+        say(f"{name} solve ({res.n_placements} placements): average at {np.round(res.X[:3, 3] * 1000, 1).tolist()} mm, "
+            f"refined at {np.round(res.X_refined[:3, 3] * 1000, 1).tolist()} mm; reproj rms {res.reproj_rms_px:.3f} px "
+            f"(average pose {res.reproj_rms_px_avg:.3f}); spread max {res.per_placement_t_mm.max():.2f} mm, {res.per_placement_rot_deg.max():.3f} deg")
+        nominal = np.array(entry.get("nominal_xyz", G.OVERHEAD_CAMERAS.get(name, (0, 0, G.OVERHEAD_CAMERA_Z))), dtype=float)
+        tape = float(np.linalg.norm(res.X_refined[:3, 3] - nominal) * 1000)
+        tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(-res.X_refined[2, 2])))))   # optical axis against straight down
+        say(f"{name} against the tape {np.round(nominal * 1000, 0).tolist()} mm: {tape:.1f} mm ({'ok' if tape <= TAPE_MM else 'FAIL'}, 7.5b, "
+            f"limit {TAPE_MM:.0f}); optical axis {tilt:.3f} deg off straight down")
+        passed &= tape <= TAPE_MM
+        if truth and name in truth:
+            Xt = np.asarray(truth[name], dtype=float)
+            for tag, X in (("average", res.X), ("refined", res.X_refined)):
+                dt, dr = C.pose_error(X, Xt)
+                ok = dt * 1000 < TARGET_MM and dr < TARGET_DEG
+                say(f"{name} {tag} against the stage truth: {dt * 1000:.2f} mm, {dr:.3f} deg ({'ok' if ok else 'FAIL'}, target {TARGET_MM} mm {TARGET_DEG} deg)")
+            passed &= C.pose_error(res.X_refined, Xt)[0] * 1000 < TARGET_MM and C.pose_error(res.X_refined, Xt)[1] < TARGET_DEG
+        X_usd = res.X_refined @ C.T_USD_FROM_CV
+        serial = str(entry.get("serial") or name)
+        out = {
+            "camera": name, "serial": serial, "board": spec.describe(), "board_thickness_m": thick,
+            "convention": "T_base_cam: pose of the OpenCV camera frame (x right, y down, z forward) in the base frame of cell/geometry.py, metres",
+            "T_base_cam": res.X_refined.tolist(), "T_base_cam_average": res.X.tolist(),
+            "camera_world_rowvec": X_usd.T.flatten().tolist(),
+            "K": K.tolist(), "dist": np.asarray(dist).reshape(-1).tolist(), "image_size": list(size),
+            "n_placements": res.n_placements, "placements": labels,
+            "reproj_rms_px": res.reproj_rms_px, "reproj_rms_px_average_pose": res.reproj_rms_px_avg,
+            "placement_spread_mm": res.per_placement_t_mm.tolist(), "placement_spread_deg": res.per_placement_rot_deg.tolist(),
+            "tape_nominal_xyz_m": nominal.tolist(), "tape_error_mm": tape, "source": os.path.abspath(job_path),
+        }
+        path = os.path.join(out_dir, f"table-frame-{serial}.json")
+        json.dump(out, open(path, "w"), indent=1)
+        say(f"{name}: wrote {path}")
+    # camera-to-camera consistency on the shared placements (7.5a)
+    names = list(solved)
+    for lab, per_cam in seen.items():
+        have = [n for n in names if n in per_cam]
+        for i in range(len(have)):
+            for j in range(i + 1, len(have)):
+                a, b = have[i], have[j]
+                via_a = solved[a].X_refined @ per_cam[a][0].T_cam_board
+                via_b = solved[b].X_refined @ per_cam[b][0].T_cam_board
+                dt, dr = C.pose_error(via_a, via_b)
+                ok = dt * 1000 < TARGET_MM and dr < TARGET_DEG
+                na, nb = len(per_cam[a][0].ids), len(per_cam[b][0].ids)
+                # The check counts when both cameras see most of the board; a board cut by the
+                # image edge keeps its position but its single-view tilt is loose (planar PnP).
+                counts = min(na, nb) >= FULL_BOARD_CORNERS
+                say(f"shared placement {lab} through {a} and {b}: boards {dt * 1000:.2f} mm, {dr:.3f} deg apart "
+                    f"({na} and {nb} corners; {('ok' if ok else 'FAIL') if counts else 'info only, partial board'}, 7.5a)")
+                if counts:
+                    passed &= ok
+    if len(names) >= 2:
+        d = np.linalg.norm(solved[names[0]].X_refined[:3, 3] - solved[names[1]].X_refined[:3, 3])
+        say(f"{names[0]} to {names[1]} distance {d * 1000:.1f} mm (design {2 * G.CAMERA_PIPE_Y * 1000:.1f})")
+    say(f"table-frame calibration: {'PASS' if passed else 'FAIL'} ({len(solved)} cameras)")
+    return solved, passed
+
+
+# ---------------------------------------------------------------------------------------------
+# SIM=1: render the placements in Isaac Sim, then solve them the same way
+# ---------------------------------------------------------------------------------------------
+
+SIM_PLACEMENTS = [          # name, centre (x, y), yaw: the doc's five for cam1, the mirror for cam2, (0, 0) shared
+    ("S0", (0.0, 0.0), 0.0),
+    ("A1", (0.5, 0.15), 0.0), ("A2", (-0.5, 0.15), 180.0), ("A3", (0.5, 0.75), 0.0), ("A4", (-0.5, 0.75), 180.0),
+    ("B1", (0.5, -0.15), 0.0), ("B2", (-0.5, -0.15), 180.0), ("B3", (0.5, -0.75), 0.0), ("B4", (-0.5, -0.75), 180.0),
+]
+SIM_BOARD_THICK = 0.003     # the quad sits on the table like a page on a thin plate (and off the table's z-fighting)
+
+
+def render_sim(folder):
+    from isaacsim import SimulationApp
+    headless = os.environ.get("HEADLESS") == "1"
+    app = SimulationApp({"headless": headless, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
+    import omni.timeline, omni.usd
+    from pxr import Usd, UsdGeom, UsdShade, Sdf, Gf, Vt
+    from cell import build as B
+
+    os.makedirs(folder, exist_ok=True)
+    spec = C.make_charuco_board()
+    board_png = os.path.join(HERE, "calib-v1-board.png")
+    if not os.path.exists(board_png):
+        spec.save_png(board_png)
+    stage = omni.usd.get_context().get_stage()
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    B.build_cell(stage, collide=False)
+    cams = {}
+    for name, (cx, cy, cz) in G.OVERHEAD_CAMERAS.items():
+        B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+        cams[name] = f"/World/{name}"
+    # The page as a textured quad in the board frame (z into the page), as calib-v4 placed it.
+    Hinv = np.linalg.inv(spec.H_px_from_board)
+    Hpx, Wpx = spec.image.shape[:2]
+    page_px = np.array([[0, 0, 1], [Wpx, 0, 1], [Wpx, Hpx, 1], [0, Hpx, 1]], dtype=float)
+    page_b = (Hinv @ page_px.T).T
+    page_b = page_b[:, :2] / page_b[:, 2:3]
+    xf = UsdGeom.Xform.Define(stage, "/World/calib_board")
+    board_op = UsdGeom.Xformable(xf.GetPrim()).AddTransformOp()
+    mesh = UsdGeom.Mesh.Define(stage, "/World/calib_board/page")
+    mesh.CreatePointsAttr([Gf.Vec3f(float(x), float(y), 0.0) for x, y in page_b])
+    mesh.CreateFaceVertexCountsAttr([4])
+    mesh.CreateFaceVertexIndicesAttr([0, 3, 2, 1])
+    mesh.CreateNormalsAttr([Gf.Vec3f(0, 0, -1)] * 4)
+    mesh.CreateDoubleSidedAttr(True)
+    st = UsdGeom.PrimvarsAPI(mesh.GetPrim()).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.faceVarying)
+    st.Set(Vt.Vec2fArray([Gf.Vec2f(0, 1), Gf.Vec2f(0, 0), Gf.Vec2f(1, 0), Gf.Vec2f(1, 1)]))
+    mat = UsdShade.Material.Define(stage, "/World/Looks/calib_board")
+    sh = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Shader")
+    sh.CreateIdAttr("UsdPreviewSurface")
+    sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.9)
+    sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+    tex = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Tex")
+    tex.CreateIdAttr("UsdUVTexture")
+    tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(board_png)
+    tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("clamp")
+    tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("clamp")
+    rd = UsdShade.Shader.Define(stage, "/World/Looks/calib_board/Reader")
+    rd.CreateIdAttr("UsdPrimvarReader_float2")
+    rd.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
+    tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(rd.ConnectableAPI(), "result")
+    sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(tex.ConnectableAPI(), "rgb")
+    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+    UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mat)
+    # a thin plate under the page so the board casts the shadow a real one would
+    B.box(stage, "/World/calib_board/plate", (spec.page_m[0], spec.page_m[1], SIM_BOARD_THICK),
+          (float(page_b[:, 0].mean()), float(page_b[:, 1].mean()), SIM_BOARD_THICK / 2), (0.3, 0.3, 0.3))
+
+    omni.timeline.get_timeline_interface().play()
+    for _ in range(30):
+        app.update()
+    rig = B.CameraRig(cams, annotators=("rgb",))
+
+    def usd_to_col(M):
+        return np.array([[M[j][i] for j in range(4)] for i in range(4)])
+
+    truth = {}
+    for name, path in cams.items():
+        T_usd = usd_to_col(UsdGeom.Xformable(stage.GetPrimAtPath(path)).ComputeLocalToWorldTransform(Usd.TimeCode.Default()))
+        truth[name] = (T_usd @ C.T_USD_FROM_CV).tolist()
+        say(f"truth: {name} at {np.round(np.array(truth[name])[:3, 3], 4).tolist()} m (OpenCV frame)")
+    K, _ = C.camera_matrix_from_fov(*G.CAMERA_RES, G.D435_HFOV_DEG)
+    intr = {"width": G.CAMERA_RES[0], "height": G.CAMERA_RES[1], "fx": K[0, 0], "fy": K[1, 1], "ppx": K[0, 2], "ppy": K[1, 2],
+            "coeffs": [0.0] * 5, "model": "inverse_brown_conrady"}       # what a D435 colour stream reports, zero coefficients
+    job = {"square_m": spec.square_m, "board_thickness_m": SIM_BOARD_THICK,
+           "cameras": {n: {"serial": f"sim-{n}", "intrinsics": intr, "nominal_xyz": list(G.OVERHEAD_CAMERAS[n])} for n in cams},
+           "placements": [], "truth": truth, "note": "rendered by calib-table-v1.py SIM=1"}
+    for pname, centre, yaw in SIM_PLACEMENTS:
+        T_bb = C.nominal_board_on_table(spec, centre, yaw)
+        T_bb[2, 3] += SIM_BOARD_THICK
+        board_op.Set(Gf.Matrix4d(*T_bb.T.flatten().tolist()))
+        for _ in range(3):
+            app.update()
+        data = rig.capture(app.update, list(cams), warmup=12)
+        images = {}
+        for name in cams:
+            img = np.asarray(data[name]["rgb"])
+            if img.size == 0:
+                say(f"{pname} {name}: empty frame"); continue
+            fn = f"{pname}-{name}.png"
+            cv2.imwrite(os.path.join(folder, fn), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
+            images[name] = [fn]
+            if pname == "S0":
+                cv2.imwrite(os.path.join(HERE, f"calib-table-v1-{name}.png"), cv2.cvtColor(np.ascontiguousarray(img[:, :, :3]), cv2.COLOR_RGB2BGR))
+        job["placements"].append({"name": pname, "centre_xy": list(centre), "yaw_deg": yaw, "images": images})
+        say(f"rendered {pname}: board centre {centre} yaw {yaw:.0f}")
+    job_path = os.path.join(folder, "placements.json")
+    json.dump(job, open(job_path, "w"), indent=1)
+    say(f"wrote {job_path} ({len(job['placements'])} placements, {len(cams)} cameras)")
+    app.close()
+    return job_path
+
+
+if __name__ == "__main__":
+    if SIM:
+        sim_dir = os.environ.get("SIM_DIR", os.path.join(HERE, "calib-table-v1-sim"))
+        job_path = render_sim(sim_dir)
+        truth = json.load(open(job_path)).get("truth")
+        solve_job(job_path, os.environ.get("OUT_DIR", sim_dir), truth)
+    else:
+        if len(sys.argv) < 2:
+            print(__doc__); sys.exit(2)
+        arg = sys.argv[1]
+        job_path = os.path.join(arg, "placements.json") if os.path.isdir(arg) else arg
+        truth = json.load(open(job_path)).get("truth")
+        solve_job(job_path, os.environ.get("OUT_DIR", os.path.join(HERE, "calib")), truth)
+    say("done.")

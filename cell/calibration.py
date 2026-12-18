@@ -470,7 +470,11 @@ def render_board_view(spec, T_cam_board, camera_matrix, image_size, background=1
     if scale < 0.9:
         s = scale / 0.9                      # leave a little oversampling for the final warp
         page = cv2.resize(page, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
-        S = np.diag([1 / s, 1 / s, 1.0])     # shrunk px -> page px
+        # shrunk px -> page px with OpenCV's pixel-centre convention: resize maps the centre of
+        # shrunk pixel i' to source coordinate (i' + 0.5) / s - 0.5, not i' / s (a plain diagonal
+        # scale left every rendered corner about half a pixel off, a bias the single-view PnP
+        # turned into a board shift of the same sign for every view).
+        S = np.array([[1 / s, 0.0, 0.5 / s - 0.5], [0.0, 1 / s, 0.5 / s - 0.5], [0.0, 0.0, 1.0]])
         H = H @ S
     return cv2.warpPerspective(page, H, tuple(int(v) for v in image_size), flags=cv2.INTER_LINEAR,
                                borderMode=cv2.BORDER_CONSTANT, borderValue=int(background))
@@ -635,6 +639,69 @@ def refine_hand_eye(kind, flange_poses_in_base, detections, spec, camera_matrix,
     else:
         t_rms, r_rms, dts, dRs = _residuals(Tcb, [invert(T) for T in Tf], invert(X), Y)
     return HandEyeResult(X, Y, method_name, len(Tf), t_rms, r_rms, dts, dRs, rms)
+
+
+# ---------------------------------------------------------------------------
+# A fixed camera from a board at known places on the table (no arm)
+# ---------------------------------------------------------------------------
+
+@dataclass
+class TableCameraResult:
+    """Camera-to-base of a fixed camera from a board laid at measured places on the table
+    (docs/camera-day.md section 7). ``X`` is the per-placement average, ``X_refined`` the
+    joint reprojection fit of every corner of every placement; ``per_placement_*`` are each
+    placement's single-view answer against the average."""
+    X: np.ndarray                      # T_base_cam from average_transform over the placements
+    X_refined: np.ndarray              # T_base_cam minimising the reprojection error over all corners
+    n_placements: int
+    per_placement_X: list              # T_base_cam from each placement alone
+    per_placement_t_mm: np.ndarray     # distance of each single-view answer from X, mm
+    per_placement_rot_deg: np.ndarray  # and its rotation, degrees
+    reproj_rms_px: float               # of X_refined over every corner
+    reproj_rms_px_avg: float           # of X (the plain average) over the same corners
+
+
+def solve_table_camera(board_poses_in_base, detections, spec, camera_matrix, dist_coeffs, refine=True):
+    """A fixed camera from a board lying at known places. ``board_poses_in_base``: T_base_board
+    per placement (``nominal_board_on_table`` with the measured centre and yaw; the printed
+    face's height above the tabletop goes in its z); ``detections``: the BoardDetection of
+    that placement (its ``T_cam_board`` from PnP, corners and ids). Each placement alone gives
+    T_base_cam_i = T_base_board_i @ inv(T_cam_board_i); the answer is their ``average_transform``,
+    and with ``refine`` the camera pose that minimises the reprojection error of every detected
+    corner through the tape-measured board poses (6 parameters; scipy least_squares)."""
+    Tb = [np.asarray(T, dtype=float) for T in board_poses_in_base]
+    if len(Tb) != len(detections):
+        raise ValueError("pose and detection lists differ in length")
+    if not Tb:
+        raise ValueError("no placements")
+    per = [T @ invert(d.T_cam_board) for T, d in zip(Tb, detections)]
+    X = average_transform(per)
+    dts = np.array([pose_error(P, X)[0] * 1000.0 for P in per])
+    dRs = np.array([pose_error(P, X)[1] for P in per])
+    K = np.asarray(camera_matrix, dtype=np.float64)
+    dist = None if dist_coeffs is None else np.asarray(dist_coeffs, dtype=np.float64).reshape(-1)
+    obs = _observations(detections, spec)
+
+    def residuals_for(Xc):
+        out = []
+        for T, (o, i) in zip(Tb, obs):
+            rvec, tvec = to_rvec_tvec(invert(Xc) @ T)
+            proj, _ = cv2.projectPoints(o, rvec, tvec, K, dist)
+            out.append((proj.reshape(-1, 2) - i).ravel())
+        return np.concatenate(out)
+
+    rms_avg = float(np.sqrt(np.mean(residuals_for(X) ** 2)))
+    X_ref, rms_ref = X, rms_avg
+    if refine:
+        from scipy.optimize import least_squares
+
+        def unpack(p):
+            return X @ transform(cv2.Rodrigues(p[0:3])[0], p[3:6])
+
+        sol = least_squares(lambda p: residuals_for(unpack(p)), np.zeros(6), method="lm", xtol=1e-12, ftol=1e-12, max_nfev=2000)
+        X_ref = unpack(sol.x)
+        rms_ref = float(np.sqrt(np.mean(sol.fun ** 2)))
+    return TableCameraResult(X, X_ref, len(Tb), per, dts, dRs, rms_ref, rms_avg)
 
 
 # ---------------------------------------------------------------------------
