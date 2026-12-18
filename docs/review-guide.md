@@ -40,7 +40,8 @@ firmware but an idealised motion model and several quirks
 | Hand-eye calibration on rendered images | 0.40 mm / 0.03 deg overhead, 0.27 mm / 0.03 deg wrist | calib-v3, calib-v4 (results/calibration.md) | Verified on renders; distortion zero |
 | Table-frame calibration without an arm | 1.3 and 1.0 mm on a SCALE=2 render; plain A3 average missed 2 mm | calib-table-v1 (results/area-6-hardware.md) | Partly: the A3 and A4 re-solve logs are missing (audit, unverified) |
 | Viam motion service: straight lines, obstacle avoidance, tool geometry | 0.4 mm on the line; cup lifted over a block | viam-motion-v1, v2 | Code path right; logs not committed (audit, unverified: rerun with tee) |
-| Viam sorting loop with planning | not measured | the passes reported as planned were module moves (audit, wrong; corrected) | A planned loop run is pending |
+| Viam sorting loop with planning and live obstacles | 8 of 8 at 15.4 s a cycle at 40 deg/s; 4 of 9 at 60 deg/s (planner paths trip the controller's 1000 mm/s servo limit, C60) | mirror-v2 LIVE_OBSTACLES=1, logs mirror-v2-live40.log and mirror-v2-live.log (results/area-5-viam.md) | Verified, first run with the motion client attached; the earlier passes reported as planned were module moves (audit) |
+| Live obstacles from the overhead cloud | undeclared 180 mm box found within 1 mm; planner cleared it by 187 mm up, 127 mm sideways; refresh 47 ms median | viam-motion-v3.log (results/area-5-viam.md) | Verified; cam1 covers only the north half of the table |
 | Viam servo-mode speed cap | C60 at about 1000 to 1200 mm/s; cap 60 deg/s | viam-speed-v1 (results/area-4-motion.md) | Verified |
 | MuJoCo second opinion | landing rates within 1 to 4 points of Isaac | mujoco-pile-v1 (results/area-8-tools.md) | Verified; cup capacities are arithmetic, not simulated |
 | Three effectors | single cup and vacuum pad 24 of 24, fingers 24 of 25, bio 24 of 24 | tool-v2 (results/area-8-tools.md) | Verified in sim; PhysX friction is not glass |
@@ -69,9 +70,11 @@ firmware but an idealised motion model and several quirks
 
 ## 5. Known defects and open items at the stopping point
 
-- Viam loop with planning: unmeasured (the pending Area 5 proof run is the
-  first with the motion client attached; ViamArm now counts planned and
-  module moves and prints them).
+- Viam loop with planning: works at 40 deg/s (8 of 8, 15.4 s), fails at
+  60 deg/s on the controller's Cartesian speed limit; the planner also
+  rejects some subgoals for self-collision between the declared cup
+  capsule and the arm's own links (a 5 mm shorter capsule is suggested,
+  untested).
 - Logs missing for viam-motion-v1 and v2, viam-v1 and v2, viam-vision-v1,
   the calib-table-v1 A3 and A4 re-solves, and `scripts/check.sh --smoke`
   has never been run: all are reruns, listed in the audit.
