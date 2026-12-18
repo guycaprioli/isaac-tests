@@ -90,8 +90,9 @@ firmware but an idealised motion model and several quirks
   segmentation head should be trained on them.
 - The touching-phone split works on exact depth and the wrist, not on the
   noisy overhead.
-- Thirteen silent-fallback patterns listed in the audit; two made loud
-  today (motion service absent; auto-recover default), the rest open.
+- Of the thirteen silent-fallback patterns in the audit, eleven are now
+  loud or counted (A to K); the vacuum `wait` flag in the Viam mirror (E,
+  second half) and the committed-log rule (M) remain.
 
 ## 6. Reproducing a number
 
