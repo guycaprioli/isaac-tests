@@ -72,6 +72,11 @@ def now_s(arm) -> float:
     return arm.sim_time
 
 
+def brand_lookup(models) -> Dict[str, str]:
+    """model name -> brand for a list of PhoneModel; stand-ins without a brand count as other."""
+    return {m.name: getattr(m, "brand", "other") for m in models}
+
+
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
                    stacks=None, live=None, log=None, refine=None, zone_of=None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, carry, set down, release, retreat.
