@@ -1,0 +1,15 @@
+[run.sh 18:40:17] controller answers on 502 and 30002
+[run.sh] exchange /home/guy/viam/exchange/cam1: newest frame 17079 s old, older than max_age_s 5: cam1 will answer stale-frame errors
+[run.sh] exchange /home/guy/viam/exchange/wrist: newest frame 17079 s old, older than max_age_s 5: wrist will answer stale-frame errors
+[run.sh] exchange /home/guy/viam/exchange/station: created (empty; station will answer stale-frame errors until the publisher runs)
+[run.sh 18:40:17] starting viam-server on /home/guy/viam/config/cell-local-vision.json (bind 127.0.0.1:8080); log /home/guy/viam/logs/viam-server-cell-local-vision.log
+name        api      model                  state  error
+arm850      arm      viam:ufactory:xArm850  ready  
+cam1        camera   isaac:camera:sim       ready  
+station     camera   isaac:camera:sim       ready  
+wrist       camera   isaac:camera:sim       ready  
+cup         generic  rdk:builtin:fake       ready  
+yolo        vision   isaac:vision:yolo      ready  
+yolo-wrist  vision   isaac:vision:yolo      ready  
+RESULT status: 7/7 ready after 6.0 s
+[run.sh 18:40:24] RESULT run.sh: cell-local-vision up, all resources ready in 6.8 s (pid 252569, log /home/guy/viam/logs/viam-server-cell-local-vision.log)
