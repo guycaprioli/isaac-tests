@@ -851,6 +851,15 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 break
             if look + 1 < s.final_looks:
                 log("RESULT   nothing offered, looking again")
+        if not order and offered:
+            # Every free phone is held or out of tries: try the highest covered phone rather than
+            # stop with a heap still standing (a pile of 20 can show one free phone at a time).
+            seen = [d for d in perception.find_phones() if d.covered and d.path not in {o.path for o in offered}
+                    and ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)]
+            seen.sort(key=lambda d: (-round(d.z_top, 3), d.tilt_deg))
+            if seen:
+                log(f"RESULT   free phones all held: trying the highest of {len(seen)} covered ones")
+                order = seen
         if not order:
             log(f"RESULT stop: perception offers {len(offered)} phones, {sum(1 for d in offered if ledger.misses(d) >= s.max_misses)} out of tries, "
                 f"{sum(1 for d in offered if ledger.held(d, n_ok))} held as covered, {sum(1 for d in offered if in_a_zone(d))} in a zone")

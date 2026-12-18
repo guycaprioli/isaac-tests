@@ -830,6 +830,8 @@ def main(argv=None):
                     set_caption(f"decoder error on {os.path.basename(state['clips'][state['i']])}: {dec.err}; retrying")
                     state["dec"] = None
                     root.after(2000, lambda: open_clip(0.0))
+                elif len(state["clips"]) > 1 and not dec.err:
+                    next_clip(1)                # several clips: cycle through them in turn
                 else:
                     open_clip(0.0)              # loop: restart the clip (or the decoder after an error mid-way)
             elif r != "wait":

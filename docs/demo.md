@@ -10,7 +10,7 @@ icon. Numbers for the recording in this checkout are at the end of this file and
 ## What the console shows
 
 Title "Phone sorting cell: development console", dark layout, 1600 x 900, opened at double size (3200 x 1800, `--scale 2`) on a screen 2000 px or taller so it reads from across the room,
-resizable (the text scales with the window height), F11 for fullscreen and Escape to
+resizable (the text scales with the window height), cycles through every clip in demo/ in turn (a single clip loops), F11 for fullscreen and Escape to
 leave it, space pauses, n is the next clip, q quits.
 
 - Main panel: the replay, looping forever; a caption strip under it with the clip name,
@@ -100,13 +100,13 @@ SEED=5` by default). It needs the GPU lock and the Isaac venv:
 Outputs in `demo/`: `phone-sort-<TAG>.mp4` (TAG defaults to `full`), its `.json` for the
 console, `poster.jpg`, and `phone-sort-highlight.mp4` (the first three picks) when the
 full cut runs over three minutes. Frames go to `demo/frames-<TAG>/` and are removed after
-the encode unless `KEEP_FRAMES=1`. A different pile: `SEED=7`; a longer one: `N_PHONES=14
+the encode unless `KEEP_FRAMES=1`. Pile kinds, `PILE=`: `default` (random models with replacement), `each` (every catalogue model once, shuffled; N above 20 cycles them with repeats), `high` (0.18 m patch, phones released 25 mm above each other, a mound), `scattered` (a 0.44 m patch at (0.50, 0.12), centres at least 0.12 m apart, corners within 0.80 m of the base), `dumped` (a loose column from 0.25 m up above a point near the pile centre, random 3D orientations; high and dumped settle for 6 s). `MAX_PICKS` defaults to 3 x `N_PHONES`; with `TAG` other than `full` the poster is `poster-<TAG>.jpg` and the highlight `phone-sort-highlight-<TAG>.mp4`. A different pile: `SEED=7`; a longer one: `N_PHONES=14
 MAX_PICKS=40`. To check the framing before spending the lock on a full run, `PREVIEW=1`
-writes one composed frame to `demo/preview-frame.png` and exits; the showcase camera is
+writes one composed frame to `demo/preview-frame.png` (add `PILE=high N_PHONES=40` to see a pile kind) and exits; the showcase camera is
 set by `EYE="x,y,z" TARGET="x,y,z" HFOV=70` (metres; the default, eye (1.0, -1.2, 1.3) looking at
 (0, 0, 0.1), is a three-quarter view from the south-east at 38 degrees elevation, chosen by a
 pinhole search so the arm, pile, station and all six pads stay clear of the insets and the
-caption bar; no column or rail crosses it). The bottom-left 480 x 270 inset (standing view) covers only foreground rail and tabletop at this framing. The station is built with `style="slr"`: an SLR camera lying on its back with its lens pointing up (the lens cavity is the dark surround of the underside frame); a warm strip on the lens, the pop-up flash window on the pentaprism hump (with a small light that glows on the table after the frame) and a red record LED light while the underside frame is taken (0.8 simulated s hold); `INDICATOR=1` lights it in `PREVIEW=1`. Capture rate:
+caption bar; no column or rail crosses it). The bottom-left 480 x 270 inset (standing view) covers only foreground rail and tabletop at this framing. The station is built with `style="slr"`: an SLR camera lying on its back with its lens pointing up (the lens cavity is the dark surround of the underside frame); a warm strip on the lens, the pop-up flash window on the pentaprism hump (with a small light that glows on the table after the frame) and a red record LED light while the underside frame is taken (station dwell: the arm holds still 0.6 simulated s, the flash fires, the frame is taken 0.25 s later, the indicator stays lit 0.5 s more with the arm still holding, caption "holding still for the underside picture"); `INDICATOR=1` lights it in `PREVIEW=1`. Capture rate:
 `EVERY=3` simulation steps of 1/60 s is 20 frames per simulated second, encoded at 24 fps,
 so the video runs at 1.2 x simulated time; `EVERY=2` with `VIDEO_FPS` left at 24 would run
 at 0.8 x. Capture cost: the render products are on for `WARM=2` of every 3 steps; if more
