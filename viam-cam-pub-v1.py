@@ -36,7 +36,10 @@ cx, cy, cz = G.OVERHEAD_CAMERAS["cam1"]
 B.camera(stage, "/World/cam1", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 # a D405 stand-in 0.30 m over the pile, looking straight down (the arm-mounted one needs the arm)
 B.camera(stage, "/World/wristcam", G.D405_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.30)))
-rig = B.CameraRig({"cam1": "/World/cam1", "wrist": "/World/wristcam"}, annotators=("rgb", "distance_to_image_plane"))
+rig = B.CameraRig({"cam1": "/World/cam1", "wrist": "/World/wristcam"}, annotators=("rgb", "distance_to_image_plane", "instance_segmentation"))
+from cell.perception import GroundTruthPerception
+import re as _re
+PHONE_RE = _re.compile(r"(/World/phones/phone_\d+)")
 omni.timeline.get_timeline_interface().play()
 for _ in range(5):
     app.update()
@@ -44,6 +47,7 @@ rng = np.random.default_rng(int(os.environ.get("SEED", "3")))
 P.random_pile(stage, N_PHONES, G.PILE_SIZE, rng, centre=G.PILE_CENTRE)
 for _ in range(150):
     app.update()
+truth = GroundTruthPerception(stage)
 W, H = G.CAMERA_RES
 FOV = {"cam1": G.D435_HFOV_DEG, "wrist": G.D405_HFOV_DEG}
 PATHS = {"cam1": "/World/cam1", "wrist": "/World/wristcam"}
@@ -54,7 +58,29 @@ def world_matrix(path):
     return [float(M[i][j]) for i in range(4) for j in range(4)]
 
 
-def publish(name, rgb, depth, frame):
+def truth_boxes(seg):
+    """Per-phone pixel boxes from the instance masks, with the stage truth for each phone."""
+    ids = np.asarray(seg["data"]).astype(np.int64)
+    labels = {int(k): str(v) for k, v in seg["info"].get("idToLabels", {}).items()}
+    by_phone = {}
+    for sid, lab in labels.items():
+        m = PHONE_RE.search(lab)
+        if m:
+            by_phone.setdefault(m.group(1), []).append(sid)
+    dets = {d.path: d for d in truth.find_phones()}
+    out = []
+    for path, sids in by_phone.items():
+        mask = np.isin(ids, sids)
+        if mask.sum() < 30 or path not in dets:
+            continue
+        ys, xs = np.nonzero(mask); t = dets[path]
+        out.append({"path": path, "model": t.model, "box": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())],
+                    "pixels": int(mask.sum()), "x": t.x, "y": t.y, "z_top": t.z_top, "yaw_deg": t.yaw_deg,
+                    "face_up": bool(t.face_up), "covered": bool(t.covered)})
+    return out
+
+
+def publish(name, rgb, depth, frame, seg=None):
     d = os.path.join(EXCHANGE, name)
     os.makedirs(d, exist_ok=True)
     bgr = cv2.cvtColor(np.ascontiguousarray(rgb[:, :, :3]), cv2.COLOR_RGB2BGR)
@@ -67,7 +93,8 @@ def publish(name, rgb, depth, frame):
         fh.write(dpng.tobytes())
     f = (W / 2) / math.tan(math.radians(FOV[name]) / 2)
     meta = {"frame": frame, "time": time.time(), "width": W, "height": H, "fx": f, "fy": f, "cx": W / 2, "cy": H / 2,
-            "camera_world_usd_rowvector": world_matrix(PATHS[name]), "depth_units": "mm", "name": name}
+            "camera_world_usd_rowvector": world_matrix(PATHS[name]), "depth_units": "mm", "name": name,
+            "truth": truth_boxes(seg) if seg is not None else []}
     with open(os.path.join(d, "meta.tmp"), "w") as fh:
         json.dump(meta, fh)
     for a, b in (("colour.tmp", "colour.png"), ("depth.tmp", "depth.png"), ("meta.tmp", "meta.json")):
@@ -91,7 +118,7 @@ while time.time() - t0 < DURATION and not os.path.exists(STOP):
             if frame < 3:
                 print(f"RESULT {name}: no frame yet (rgb {rgb.shape} {rgb.dtype}, depth {depth.shape})", flush=True)
             continue
-        publish(name, rgb, depth, frame)
+        publish(name, rgb, depth, frame, d.get("instance_segmentation"))
         written += 1
     render_s.append(time.perf_counter() - tr)
     frame += 1

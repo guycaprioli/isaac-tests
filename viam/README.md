@@ -26,3 +26,16 @@
 - `../viam-cam-pub-v1.py` (Isaac venv) renders and publishes both cameras at a
   set rate; `../viam-cam-v1.py` (`~/env_viam`) fetches images, depth and point
   clouds through the SDK and checks the point cloud against the table.
+
+## The detector as a Viam vision service
+
+- `sim_vision/`: `isaac:vision:yolo`, a vision service running the Phase 3
+  Ultralytics checkpoint (`runs/detector-v1/weights/best.pt`) on a camera it
+  depends on; get_detections, get_detections_from_camera and
+  get_object_point_clouds (depth pixels inside each box above the box's own
+  background, as a PCD in the camera frame with a labelled box geometry).
+  Runs under `~/env_gputest` (torch, ultralytics, viam-sdk).
+- `cell-local-vision.json`: cameras config plus this module and two services,
+  `yolo` on cam1 and `yolo-wrist` on wrist.
+- `../viam-vision-v1.py` (`~/env_viam`) scores the detections and object point
+  clouds against the truth the publisher attaches to each frame.

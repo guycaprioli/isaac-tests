@@ -85,9 +85,9 @@ config and patch under viam/). ViamArm (`cell/arm_viam.py`) runs the arm contrac
 moves landing within 0.2 mm. The sorting loop runs through Viam with the Isaac mirror following (mirror-v2: 8 of 8 at 14.0 s,
 against 12.7 s through the SDK; transits capped at 40 deg/s because the module's servo streaming
 trusts the client's speed). A Python Viam camera module now serves Isaac's colour, depth and point clouds (viam/sim_camera,
-2 to 30 ms per fetch, table plane recovered within 1 mm). Next there: Viam's vision services on
-those frames (an ML detector from the Phase 3 model, detections-to-segments) and the motion service
-for straight-line moves.
+2 to 30 ms per fetch, table plane recovered within 1 mm). The Phase 3 detector runs as a Viam vision service on those frames (detections in 34 ms, 7 of 8
+phones, object point clouds in 51 ms). Next there: the motion service for straight-line moves and
+planning around the frame, and a classifier worth the name for the model identity.
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's

@@ -940,3 +940,27 @@ CPU governor was on powersave.
   big-endian uint64 sizes, big-endian uint16 millimetres), which the probe
   decodes with the same layout; a Viam-side consumer has not yet confirmed
   that framing, so it is self-consistent rather than verified.
+
+### The detector as a Viam vision service (viam/sim_vision, viam-vision-v1.py)
+- The Phase 3 nano YOLO runs inside a Python Viam vision service
+  (`isaac:vision:yolo`) that depends on a camera component, next to the
+  arm and the two sim cameras in one viam-server. The publisher now also
+  attaches the stage truth (per-phone pixel boxes, model, pose) to each
+  frame so the service can be scored through the same API.
+- cam1 (overhead, 8 phones): 8 detections in 34 ms median through Viam
+  (87 ms the first call); 7 of 8 phones found at IoU 0.5, all 4 uncovered
+  ones, 1 extra box; model right on 2 of the 7 (the identity weakness seen
+  in the held-out evaluation, worse on this one layout). Object point
+  clouds: 8 objects in 51 ms, about 5k points each; centroids 18 mm from
+  the nearest truth phone on average, top heights 12 mm high: the per-box
+  segmentation keeps neighbours' pixels, so this is a coarse 3D cue, not
+  the millimetre geometry that `cell/perception_vision.py` gets from masks.
+- wrist (0.30 m over the pile): 11 detections in 37 ms; 6 of 8 found, all
+  uncovered ones, 5 extra boxes (the detector has seen few views this
+  close); object point clouds 11 in 251 ms, 56k points each.
+- Reading: Viam's camera and vision APIs carry the sim end to end (image,
+  depth, detections, per-object point clouds at 30 to 50 ms per call),
+  with the detector swapped in behind the vision interface where the
+  mlmodel service or a registry YOLO module would sit on the real cell.
+  Accuracy is the detector's and the per-box segmenter's, not the
+  transport's; the loop keeps the mask-based geometry for picking.
