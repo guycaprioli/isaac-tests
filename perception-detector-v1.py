@@ -7,7 +7,10 @@ on every matched phone (per layout), boxes that merged two touching phones, miss
 false boxes. DEPTH=exact,noisy runs the geometry on the exact depth and on a RealSense-like
 noised copy (cell/depth_noise.py: D435 for cam1, D405 for the hand camera).
 DATASET=dataset-val20 BOXES=boxes-detector-v1.json (in the dataset dir) MASK=auto|depth|colour|box
-CAMERAS=cam1,hand PIX_OFFSET=0 (added to the recorded principal point). Either venv.
+CAMERAS=cam1,hand PIX_OFFSET=0 (added to the recorded principal point). CLOUD=1|0 turns the
+point-cloud fallback for oversize faces (Area 3 step 5, cell/perception_cloud.py) on or off; the
+centre error on the touching phones (uncovered, whole, coplanar, masks within 3 px) is reported
+on its own. The image sets live in the main checkout (gitignored). Either venv.
 """
 import json, math, os, sys, time
 from collections import defaultdict
@@ -16,11 +19,13 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cell.depth_noise import realsense_like
-from cell.perception_detector import DetectorPerception, JsonBoxes, match_boxes, yaw_error_deg
+from cell.perception_detector import DetectorPerception, JsonBoxes, match_boxes, yaw_error_deg, touching_truth_pairs
 from cell.perception_vision import CameraModel
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATASET = os.path.join(HERE, os.environ.get("DATASET", "dataset-val20"))
+DATASET_NAME = os.environ.get("DATASET", "dataset-val20")
+DATASET = next(p for p in (os.path.join(HERE, DATASET_NAME), os.path.join(HERE.split("/.claude/")[0], DATASET_NAME)) if os.path.isdir(p))
+CLOUD = os.environ.get("CLOUD", "1") == "1"
 BOXES = os.environ.get("BOXES", "boxes-detector-v1.json")
 WEIGHTS = os.environ.get("WEIGHTS")
 DEPTHS = os.environ.get("DEPTH", "exact,noisy").split(",")
@@ -73,7 +78,7 @@ else:
     source = JsonBoxes(os.path.join(DATASET, BOXES))
     box_name = f"{BOXES} ({source.meta.get('weights')}, conf {source.meta.get('conf')})"
 per = DetectorPerception(source, mask=MASK, cover_fraction=float(os.environ.get("COVER_FRACTION", "0.03")),
-                         hull_dilate_px=int(os.environ.get("HULL_DILATE", "3")))
+                         hull_dilate_px=int(os.environ.get("HULL_DILATE", "3")), cloud_fallback=CLOUD)
 
 
 def load_depth(im, variant):
@@ -96,6 +101,8 @@ class Stats:
         self.clear_right = self.clear_total = self.sliver_right = self.sliver_total = 0
         self.oversize = self.border_cut = 0
         self.fallback_images = self.fallback_free = 0
+        self.splits = self.split_dets = 0
+        self.touch_dxy, self.touch_truth, self.touch_matched = [], 0, 0
         self.modes = defaultdict(int)
         self.ms = []
 
@@ -112,16 +119,20 @@ for im in coco["images"]:
     truth = [a for a in truth_all if a["bbox"][0] > BORDER_PX and a["bbox"][1] > BORDER_PX
              and a["bbox"][0] + a["bbox"][2] < im["width"] - BORDER_PX and a["bbox"][1] + a["bbox"][3] < im["height"] - BORDER_PX]
     tboxes = [[a["bbox"][0], a["bbox"][1], a["bbox"][0] + a["bbox"][2], a["bbox"][1] + a["bbox"][3]] for a in truth]
+    touching = {k for pair in touching_truth_pairs(truth, im, cat_name)[0] for k in pair} if cam == "cam1" else set()
     for variant in DEPTHS:
         st = stats[(cam, variant)]
         depth = load_depth(im, variant)
         t0 = time.time()
         dets = per.find_phones_in(rgb, depth, camera, im["file_name"])
         st.ms.append(1000 * (time.time() - t0))
-        kept = [r for r in per.last if r["kept"]]
+        # one row per detection: a box gives one, or several when the cloud fallback split its face
+        kept = [{"det": d, "box": b, "rec": r} for r in per.last if r["kept"] for d, b in zip(r.get("dets", []), r.get("boxes", []))]
         for r in per.last:
             st.modes[r["mode"] or r["reason"]] += 1
-        pboxes = [[r["box"].x0, r["box"].y0, r["box"].x1, r["box"].y1] for r in kept]
+            if r.get("cloud") and len(r.get("dets", [])) > 1:
+                st.splits += 1; st.split_dets += len(r["dets"])
+        pboxes = [[k["box"].x0, k["box"].y0, k["box"].x1, k["box"].y1] for k in kept]
         pairs, lost_t, lost_p, merged = match_boxes(pboxes, tboxes, truth_free=[not a["truth"]["covered"] for a in truth])
         st.truth += len(truth); st.matched += len(pairs); st.lost += len(lost_t); st.false += len(lost_p); st.merged += len(merged)
         st.border_cut += len(truth_all) - len(truth)
@@ -143,6 +154,9 @@ for im in coco["images"]:
                 st.dyaw.append(yaw_error_deg(d.yaw_deg, t["yaw_deg"]))
                 st.dz.append(1000 * (d.z_top - t["z_top"]))
                 st.dtilt.append(abs(d.tilt_deg - t["tilt_deg"]))
+                if j in touching:
+                    st.touch_dxy.append(st.dxy[-1]); st.touch_matched += 1
+        st.touch_truth += len(touching)
         if dets and all(d.covered for d in dets):
             st.fallback_images += 1
             top = max(dets, key=lambda d: d.z_top)
@@ -150,8 +164,8 @@ for im in coco["images"]:
             j = next((jj for ii, jj in pairs if ii == i), None)
             st.fallback_free += (j is not None and not truth[j]["truth"]["covered"])
 
-print(f"RESULT setup: {os.path.relpath(DATASET, HERE)}, boxes {box_name}, mask {MASK}, depth {DEPTHS}, principal point offset {PIX_OFFSET:+.1f} px, "
-      f"cover fraction {per.cover_fraction}, hull dilation {per.hull_dilate_px} px")
+print(f"RESULT setup: {DATASET_NAME}, boxes {box_name}, mask {MASK}, depth {DEPTHS}, principal point offset {PIX_OFFSET:+.1f} px, "
+      f"cover fraction {per.cover_fraction}, hull dilation {per.hull_dilate_px} px, cloud fallback {'on' if CLOUD else 'off'}")
 for (cam, variant), st in stats.items():
     if st.truth == 0:
         continue
@@ -159,7 +173,9 @@ for (cam, variant), st in stats.items():
     layouts_ok = sum(1 for r, n in st.by_layout.values() if r >= 0.8 * n)
     worst = min((r / n for r, n in st.by_layout.values()), default=float("nan"))
     print(f"RESULT {cam} {variant}: truth {st.truth} (+{st.border_cut} cut by the image edge, not scored), matched {st.matched}, missed {st.lost}, "
-          f"false boxes {st.false}, merged boxes {st.merged}, oversize faces {st.oversize}; {dict(st.modes)}; {np.mean(st.ms):.0f} ms per frame")
+          f"false boxes {st.false}, merged boxes {st.merged}, oversize faces {st.oversize}; {dict(st.modes)}; {np.mean(st.ms):.0f} ms per frame; "
+          f"cloud splits {st.splits} ({st.split_dets} detections); touching phones {st.touch_matched}/{st.touch_truth} matched, "
+          f"centre mm {a(st.touch_dxy)}, within 3 mm {sum(1 for v in st.touch_dxy if v <= 3.0)}/{len(st.touch_dxy)}")
     print(f"RESULT {cam} {variant} uncovered ({len(st.dxy)}): centre mm {a(st.dxy)}; yaw deg {a(st.dyaw)}; "
           f"top mm signed mean {np.mean(st.dz) if st.dz else float('nan'):+.1f} abs {a(np.abs(st.dz).tolist())}; tilt deg {a(st.dtilt)}")
     print(f"RESULT {cam} {variant} covered: right {st.cov_right}/{st.cov_total} ({st.cov_right / max(1, st.cov_total):.2f}); "

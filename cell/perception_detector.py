@@ -36,6 +36,7 @@ import numpy as np
 
 from cell import geometry as G
 from cell.perception import Detection, Perception
+from cell.perception_cloud import CloudSettings, face_is_oversize, split_points
 from cell.perception_vision import CameraModel, face_geometry, fit_plane
 
 # A whole phone's top face is at least this big (m^2): 0.75 of the smallest catalogue phone,
@@ -430,7 +431,14 @@ class DetectorPerception(Perception):
     camera at the hover decides both (WristDepthRefiner). "full" (default) reports the noisy
     tilt and covered verdict as computed. `keep(det)` drops detections it returns False for
     (the pickup area is known; the arm and the drop zones in the view are not phones to pick).
-    `brand_classifier` (cell.brand.BrandClassifier) scores each detection's box crop."""
+    `brand_classifier` (cell.brand.BrandClassifier) scores each detection's box crop.
+
+    cloud_fallback (Area 3 step 5): a face bigger than any catalogue phone (two touching
+    coplanar phones in one planar set, or one detector box round two phones) goes through
+    cell.perception_cloud.split_points on the box's own pixels; when that gives two or more
+    candidates each becomes a detection (paths box{i}.0, box{i}.1, ...) through the same
+    geometry and covered test. On noisy depth the colour mask is trusted and only the
+    rectangle test cuts it."""
 
     def __init__(self, boxes: BoxSource, frames: Optional[Callable] = None, table_z: float = 0.0,
                  min_pixels: int = 150, lift: float = 0.004, plane_tol: float = 0.003,
@@ -438,8 +446,11 @@ class DetectorPerception(Perception):
                  min_face_area: float = MIN_FACE_AREA, mask: str = "auto", noise_fraction: float = 0.6,
                  hull_dilate_px: int = 3, claim_overlap: float = 0.5, noisy_mask: str = "colour",
                  noisy_policy: str = "full", keep: Optional[Callable] = None, brand_classifier=None,
-                 max_above_border: float = 0.08, max_height: float = 0.10, max_box_scale: float = 8.0):
+                 max_above_border: float = 0.08, max_height: float = 0.10, max_box_scale: float = 8.0,
+                 cloud_fallback: bool = True, cloud_settings: Optional[CloudSettings] = None):
         self.boxes, self.frames, self.table_z = boxes, frames, table_z
+        self.cloud_fallback, self.cloud_settings = cloud_fallback, cloud_settings or CloudSettings()
+        self.cloud_splits, self.cloud_ms = 0, 0.0
         self.min_pixels, self.lift, self.plane_tol = min_pixels, lift, plane_tol
         self.cover_height, self.cover_fraction, self.min_face_area = cover_height, cover_fraction, min_face_area
         self.mask_mode, self.noise_fraction = mask, noise_fraction
@@ -472,7 +483,7 @@ class DetectorPerception(Perception):
             dets = kept
         if self.brand_classifier is not None and dets and rgb is not None:
             from cell.perception_vision import brand_from_crops
-            by_path = {r["det"].path: r["box"] for r in self.last if r.get("det") is not None}
+            by_path = {d.path: b for r in self.last for d, b in zip(r.get("dets", []), r.get("boxes", []))}
             boxes = []
             for d in dets:
                 b = by_path[d.path]
@@ -487,7 +498,7 @@ class DetectorPerception(Perception):
         # top phone first: a box's highest set, then the bigger one
         order = sorted((r for r in self.last if r["sets"]), key=lambda r: (r["sets"][0]["z"], r["sets"][0]["area"]), reverse=True)
         claimed = np.zeros((H, W), dtype=bool)
-        dets: Dict[int, Detection] = {}
+        dets: Dict[int, List[Detection]] = {}
         for rec in order:
             u0, u1, v0, v1 = rec["region"]
             taken = claimed[v0:v1, u0:u1]
@@ -503,10 +514,10 @@ class DetectorPerception(Perception):
                 rec["reason"] = "duplicate"
                 continue
             claimed[v0:v1, u0:u1] |= chosen["mask"]
-            det = self._finish(rec, chosen, key)
-            if det is not None:
-                dets[rec["index"]] = det
-        return [dets[i] for i in sorted(dets)]
+            found = self._finish(rec, chosen, key)
+            if found:
+                dets[rec["index"]] = found
+        return [d for i in sorted(dets) for d in dets[i]]
 
     def _prepare(self, i, box, rgb, depth, camera) -> dict:
         """Everything about one box that does not depend on the other boxes: its region, world
@@ -537,7 +548,7 @@ class DetectorPerception(Perception):
         mode = self.mask_mode
         if mode == "auto":
             mode = self.noisy_mask if noisy else "depth"
-        rec.update(pts_all=pts_all, valid=valid, sigma=sigma, noisy=noisy, mode=mode)
+        rec.update(pts_all=pts_all, valid=valid, sigma=sigma, noisy=noisy, mode=mode, rgb=rgb)
         if mode == "depth":
             cand, border_z = depth_split(pts_all[..., 2], valid, self.lift)
             rec["border_z"] = border_z
@@ -594,13 +605,47 @@ class DetectorPerception(Perception):
         plane_mask[mask] = inl
         return mask, (c, n), fill, plane_mask
 
-    def _finish(self, rec, chosen, key) -> Optional[Detection]:
-        """The Detection for a box once its face set is chosen: face geometry and the covered test."""
+    def _finish(self, rec, chosen, key) -> List[Detection]:
+        """The Detections for a box once its face set is chosen: one, through face geometry and
+        the covered test; or, when that face is bigger than any phone and the cloud fallback is
+        on, one per candidate the point-cloud split finds in the face's pixels."""
+        rec.update(pixels=int(chosen["mask"].sum()), fill=chosen["fill"])
+        det = self._detection(rec, chosen["mask"], chosen.get("plane_mask"), key, "")
+        if det is None:
+            return []
+        rec["det"], rec["dets"], rec["boxes"] = det, [det], [rec["box"]]
+        if not self.cloud_fallback or not face_is_oversize(det.length, det.width, self.cloud_settings):
+            return [det]
         u0, u1, v0, v1 = rec["region"]
-        pts_all, valid, face_mask = rec["pts_all"], rec["valid"], chosen["mask"]
-        rec.update(pixels=int(face_mask.sum()), fill=chosen["fill"])
+        rgb = rec.get("rgb")
+        res = split_points(rec["pts_all"], rec["valid"] & chosen["mask"], None if rgb is None else rgb[v0:v1, u0:u1],
+                           self.table_z, self.cloud_settings, rec["sigma"], trust_mask=bool(rec["noisy"]))
+        self.cloud_ms += res.ms
+        rec["cloud"] = {"candidates": len(res.candidates), "ms": res.ms, "origins": [c.origin for c in res.candidates],
+                        "notes": res.notes}
+        if len(res.candidates) < 2:
+            return [det]
+        dets, boxes = [], []
+        for k, cand in enumerate(res.candidates):
+            d = self._detection(rec, cand.mask & rec["valid"], None, key, f".{k}")
+            if d is None:
+                continue
+            ys, xs = np.nonzero(cand.mask)
+            dets.append(d)
+            boxes.append(Box(u0 + xs.min(), v0 + ys.min(), u0 + xs.max(), v0 + ys.max(), rec["box"].conf, rec["box"].label))
+        if len(dets) < 2:
+            return [det]
+        self.cloud_splits += 1
+        rec["det"], rec["dets"], rec["boxes"] = dets[0], dets, boxes
+        return dets
+
+    def _detection(self, rec, face_mask, plane_mask, key, suffix) -> Optional[Detection]:
+        """One Detection from a face mask inside the box's region: face geometry and the covered test."""
+        u0, u1, v0, v1 = rec["region"]
+        pts_all, valid = rec["pts_all"], rec["valid"]
+        if face_mask.sum() < 20:
+            return None
         face_pts = pts_all[face_mask]
-        plane_mask = chosen.get("plane_mask")          # noisy masks: the trimmed plane's inliers, not every pixel
         plane_pts = pts_all[plane_mask] if plane_mask is not None and plane_mask.sum() >= 20 else face_pts
         face = face_geometry(face_pts, self.table_z, plane_points=plane_pts)
         # Covered: inside the face's outline (convex hull), valid pixels higher than the face
@@ -630,12 +675,11 @@ class DetectorPerception(Perception):
             if rec.get("fill") == -1.0:
                 face.length, face.width = G.PHONE_SIZE[0], G.PHONE_SIZE[1]
         det = Detection(
-            path=f"{key or 'frame'}:box{rec['index']}", model=label, x=float(face.centre[0]), y=float(face.centre[1]),
+            path=f"{key or 'frame'}:box{rec['index']}{suffix}", model=label, x=float(face.centre[0]), y=float(face.centre[1]),
             z_top=float(face.z_top), z_centre=float(face.z_top - G.PHONE_SIZE[2] / 2), yaw_deg=float(face.yaw_deg),
             face_up=None, length=float(face.length), width=float(face.width), thickness=G.PHONE_SIZE[2],
             tilt_deg=tilt, covered=bool(covered), confidence=float(box.conf),
             z_max=float(np.percentile(face_pts[:, 2], 99) - self.table_z))
-        rec["det"] = det
         return det
 
     def classify(self, det: Detection) -> Optional[str]:
@@ -711,6 +755,51 @@ def match_boxes(pred: List[Sequence[float]], truth: List[Sequence[float]], min_i
                 merged.append(i)
                 break
     return pairs, lost_t, lost_p, merged
+
+
+# body sizes (mm) of the catalogue models (cell/catalogue.py needs USD to import) for the evaluation scripts
+SIZE_MM = {"iphone_4": (115.2, 58.6), "iphone_6": (138.1, 67.0), "iphone_x": (143.6, 70.9), "iphone_11": (150.9, 75.7),
+           "galaxy_s2": (125.3, 66.1), "galaxy_s5": (142.0, 72.5), "galaxy_s8": (148.9, 68.1), "galaxy_s20": (151.7, 69.1),
+           "nexus_5": (137.9, 69.2), "pixel": (143.8, 69.5), "pixel_3": (145.6, 68.2), "pixel_4a": (144.0, 69.4),
+           "droid_razr": (130.7, 68.9), "moto_g": (129.9, 65.9), "moto_g5_plus": (150.2, 74.0), "moto_g_power": (159.9, 75.8),
+           "lumia_920": (130.3, 70.8), "htc_one_m8": (146.4, 70.6), "lg_g4": (148.9, 76.1), "oneplus_7t": (160.9, 74.4)}
+
+
+def polygon_mask(ann: dict, w: int, h: int) -> np.ndarray:
+    """A dataset-v1 annotation's segmentation polygons as a boolean (h, w) mask."""
+    m = np.zeros((h, w), dtype=np.uint8)
+    for seg in ann["segmentation"]:
+        cv2.fillPoly(m, [np.round(np.array(seg, dtype=float).reshape(-1, 2)).astype(np.int32)], 1)
+    return m.astype(bool)
+
+
+def visible_fraction(ann: dict, image: dict, cat_name: Dict[int, str]) -> float:
+    """The truth's visible mask area over the phone's whole footprint in pixels at its height."""
+    L, W = SIZE_MM.get(cat_name.get(ann["category_id"]), (150.0, 75.0))
+    cam_z = image["camera_world"][14]
+    scale = image["fx"] / max(0.1, cam_z - ann["truth"]["z_top"])
+    return ann["area"] / (L * W * 1e-6 * scale * scale)
+
+
+def touching_truth_pairs(truth: List[dict], image: dict, cat_name: Dict[int, str], touch_px: int = 3,
+                         coplanar_m: float = 0.003, visible_min: float = 0.6):
+    """The touching cases of Area 3 step 5 in one image: pairs (i, j) of truth phones that are
+    uncovered, whole (visible mask at least visible_min of the footprint), at the same height
+    (within coplanar_m) and whose masks come within touch_px of each other. Returns (pairs, masks)."""
+    w, h = image["width"], image["height"]
+    masks = [polygon_mask(a, w, h) for a in truth]
+    whole = [visible_fraction(a, image, cat_name) >= visible_min for a in truth]
+    k = np.ones((2 * touch_px + 1, 2 * touch_px + 1), dtype=np.uint8)
+    dil = [cv2.dilate(m.astype(np.uint8), k).astype(bool) for m in masks]
+    pairs = []
+    for i in range(len(truth)):
+        for j in range(i + 1, len(truth)):
+            ti, tj = truth[i]["truth"], truth[j]["truth"]
+            if ti["covered"] or tj["covered"] or abs(ti["z_top"] - tj["z_top"]) >= coplanar_m or not (whole[i] and whole[j]):
+                continue
+            if (dil[i] & masks[j]).any():
+                pairs.append((i, j))
+    return pairs, masks
 
 
 def yaw_error_deg(a: float, b: float) -> float:
