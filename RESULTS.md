@@ -24,6 +24,11 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   (synthetic proof, in-simulator overhead and wrist hand-eye solves).
 - `results/phase-3-data.md`: phones-v1 and v2 (the stand-ins), dataset-v1
   (the training-image writer), detector-v1 (the nano YOLO smoke test).
+- `results/area-3-perception.md`: Area 3 steps 1 and 2, DetectorPerception
+  (detector boxes plus depth: the depth split, planar sets, the covered test
+  without truth), detect-boxes-v1, detector-v2 (the one-class detector
+  retrained), perception-detector-v1 on dataset-val20 and dataset-val with
+  exact and RealSense-like depth.
 - `results/viam.md`: everything under "Control stack: Viam": viam-server and
   the ufactory module, ViamArm, the sorting loop through Viam (mirror-v2),
   cameras and the vision service through Viam, the motion service, the tool

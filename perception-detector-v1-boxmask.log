@@ -1,0 +1,5 @@
+RESULT setup: dataset-val20, boxes boxes-phone-detector-v2.json (runs/phone-detector-v2/weights/best.pt, conf 0.25), mask box, depth ['noisy'], principal point offset +0.0 px, cover fraction 0.03, hull dilation 3 px
+RESULT cam1 noisy: truth 274 (+4 cut by the image edge, not scored), matched 208, missed 66, false boxes 17, merged boxes 5, oversize faces 36; {'box': 265}; 11 ms per frame
+RESULT cam1 noisy uncovered (111): centre mm mean 2.3 max 15.6; yaw deg mean 22.7 max 90.0; top mm signed mean -2.3 abs mean 3.3 max 10.5; tilt deg mean 5.8 max 24.0
+RESULT cam1 noisy covered: right 132/208 (0.63); on truly covered 26/97 (clearly covered, >= 5 cm2: 25/85; sliver: 1/12); layouts at >= 0.8: 14/40, worst 0.29; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT done.
