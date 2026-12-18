@@ -761,3 +761,22 @@ CPU governor was on powersave.
   board-mounting error, which the same solve absorbs into Y. The pose
   planner should be reused on the real arm: plan through the controller's
   IK, never from the design transforms alone.
+
+## Phase 3 step 3: training-image writer (dataset-v1.py)
+
+- Per layout: 2 to 12 phones piled on a random patch near the pile centre,
+  dome light level and tint random, each of the four LED bars off (30%) or
+  at a random level and tint, the table finish random (maple shades or
+  grey), the overhead camera jittered up to 15 mm and 1.5 deg (3 deg about
+  the axis), and a free "hand" camera at a random hover 0.18 to 0.40 m over
+  the pile with up to 12 deg of tilt, standing in for the wrist D405 (no
+  stalk or cup in view: the loop's wrist pictures have those).
+- Output: PNG colour, 16-bit depth in millimetres, and COCO annotations
+  with bbox, polygon mask and category = model, plus the stage truth per
+  instance (centre, face height, yaw, tilt, face up, covered) and the
+  camera's world matrix and intrinsics per image, and the lighting draw per
+  scene.
+- Smoke run, 6 layouts: 12 images, 94 instances, 2.1 s per layout
+  (3300 images per hour headless; physics settle is 2 s of sim per layout
+  and dominates). Boxes and masks overlaid on the images line up with the
+  phones, back and front labelled from the truth.
