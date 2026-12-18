@@ -70,7 +70,7 @@ def write_sheets(lot_dir: str, coco: dict) -> int:
             region = L.boxes_region(anns, im["width"], im["height"])
             if region:                                        # the overhead pile is small in its frame: show it enlarged too
                 x0, y0, x1, y1 = region
-                panels.append((f"{im['camera']} enlarged ({x1 - x0} x {y1 - y0} px)", drawn[y0:y1, x0:x1]))
+                panels.append((f"{im['camera']} enlarged ({x1 - x0} x {y1 - y0} px)", L.enlarged_panel(rgb, anns, region, med.get(im["camera"]))))
         title = f"{coco['info']['lot']} / {cap}   lot brand: {coco['info'].get('lot_brand') or 'unlabelled'}"
         cv2.imwrite(os.path.join(out, f"{cap}.png"), L.contact_sheet(panels, title))
         n += 1

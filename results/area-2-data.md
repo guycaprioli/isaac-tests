@@ -96,3 +96,132 @@ under-view photos (presorted lots) are months away. Where the next step
 starts: more station layouts need only new seeds (`SEED`, `LAYOUTS`,
 `DATASET_DIR`), and `classify-v2.py STATION_DIRS=` takes any number of sets
 by absolute path.
+
+## Step 4: label-v1.py, the real-photo labelling tool (2026-12-18, branch worktree-agent-af7175880feb75266)
+
+No camera exists yet, so the tool was built against a stand-in lot and the
+numbers below are the tool's own behaviour on sim images, not a sim-to-real
+figure. Workflow for the person: docs/labelling.md (ten lines per lot).
+
+What was built:
+- `cell/labelling.py` (no torch; imports in every venv) and `label-v1.py`
+  (runs in `~/env_gputest`, no GPU lock). Given a lot folder
+  `data/real/<date>/<lot>/<arr>_<lighting>/` with `cam*.png`,
+  `cam*-depth.png` (16-bit mm, optional) and `meta.json`, the tool runs the
+  one-class detector (`runs/phone-detector-v2`, 19 ms per 1280 x 720 image
+  on the GPU) on every frame, gives every box the lot's brand (meta.json
+  `brand`, else the folder name; `mixed` or `held_out` leaves the boxes
+  `unlabelled`), proposes a mask per box and writes one `annotations.json`
+  per lot in `dataset-v1.py`'s COCO layout: the writer's image keys (file
+  paths relative to the lot, `depth_file`, `camera`, `fx` to `cy` and
+  `camera_world` from meta.json when present) plus `capture`, `arrangement`,
+  `lighting`, `review` and `review_reasons`; annotations with `bbox`, `area`,
+  `segmentation`, `iscrowd`, `score` (detector confidence), `mask_source`,
+  `edited`, and `truth` = `{lot_brand, screen_visible: null}`. Categories
+  are the five brands plus `unlabelled`, fixed ids across lots.
+- Masks: with depth of low noise (the border ring's adjacent-pixel sigma
+  under 2 mm), the pixels inside the box nearer than the ring's far side by
+  4 mm, then `cell.perception_detector.planar_sets` on camera-frame points
+  (intrinsics from meta.json, else a pinhole at the D435 field of view) and
+  the plane that reaches most sides of the box, then the largest: the box's
+  own phone rather than the one lying across it. Noisy or missing depth
+  falls to the module's colour split against the ring's median colour; a
+  mask under a quarter of the box or not spanning it falls to the box itself.
+  Polygons are external contours simplified to 1 px; small holes filled.
+- Review flags per image: no boxes, a box under 0.5 confidence, two boxes
+  overlapping by IoU over 0.4, a box over 1.8 times the lot's median box area
+  (a merge), a box-only mask; the face pass adds `face unsure` and `brand
+  disagrees`. `review.txt` lists them; `sheets/<capture>.png` shows every
+  camera with boxes drawn (green, orange when flagged, index, score, S/B for
+  the face, the mask outline in blue) and the overhead pile enlarged beside
+  the full frame.
+- LabelMe: a `<cam>.json` beside every image (rectangles labelled with the
+  brand, `group_id` the annotation id, flags `screen`/`back`, image flag
+  `review`). `--import` reads them back: an unmoved rectangle keeps its mask,
+  score and classifier answer; a moved or new one gets a fresh depth or
+  colour mask (or the box); a polygon shape is the mask itself
+  (`mask_source labelme`); the label is the category (a new label becomes
+  its own category); the RESULT line counts kept, moved, added, deleted.
+- `--face`: classify-v2's screen probability fills `truth.screen_visible`
+  (above 0.9 screen, below 0.1 back), leaves the rest null with the image
+  flagged, and stores `pred` (brand, confidence, p_screen) per box; a
+  confident brand other than the lot's flags `brand disagrees`.
+- `--compare <truth coco>`: boxes found, extra and merged
+  (`match_boxes`), polygon IoU of matched pairs by mask source,
+  screen_visible agreement, lot label against the truth brand.
+- `scripts/make-fake-lot.py`: regroups a writer set into the lot layout,
+  each layout to the brand with most phones in it (so the other brands'
+  phones are deliberate label noise), `--depth-noise D435` for the noisy
+  variant; meta.json carries intrinsics, camera_world and the source image
+  per camera. `tests/test_labelling.py`: 16 tests (masks from depth, planes
+  and colour, polygons, the lot walk, the writer keys, review flags, the
+  LabelMe round trip, the comparison). Suite 396.
+- Side fix: `cell/perception_cloud.py` imported scipy at module level, which
+  broke `cell.perception_detector` in `~/env_gputest` (no scipy there); the
+  import is lazy again.
+
+Stand-in lot: dataset-val20 (40 layouts, cam1 at 1.6 m and the hand camera
+at 0.3 m, exact depth) regrouped into five lots (apple 12 arrangements,
+samsung 9, google 8, other 6, motorola 5; 80 images, 537 truth phones of
+which 196 uncovered and at least 60 percent visible), once with exact depth
+and once with the D435 noise profile on both cameras. Detector at conf
+0.25, imgsz 1280.
+
+| | exact depth | D435 noise |
+|---|---|---|
+| proposals | 531 | 531 |
+| truth phones found (IoU 0.5), visible ones | 196 of 196 | 196 of 196 |
+| truth phones found, all (slivers and covered included) | 456 of 537 (0.849) | same |
+| extra boxes, merged boxes | 75, 0 | 75, 0 |
+| precision | 0.859 | 0.859 |
+| mask sources (depth / colour / box) | 476 / 27 / 28 | 234 / 191 / 106 |
+| polygon IoU cam1, matched pairs: mean, median, visible-only mean | 0.849, 0.957, 0.953 | 0.633, 0.663, 0.748 |
+| polygon IoU hand: mean, median, visible-only mean | 0.801, 0.953, 0.931 | 0.796, 0.952, 0.927 |
+| screen_visible filled by `--face` | 87.2% of boxes | same |
+| screen_visible agreement with truth, filled boxes: cam1, hand, all | 0.950, 0.847, 0.902 | same |
+| lot label right (by construction of the fake lot) | 184 of 456 | same |
+| `brand disagrees` on the wrong-lot phones, on the right ones | 103 of 272, 3 of 184 | same |
+| images flagged for review | 75 of 80 | 75 of 80 |
+
+Reading the table: the detector finds every uncovered phone and the misses
+are hidden slivers; the 75 extra boxes are second boxes on covered phones
+and low-confidence doubles (43 images carry a box under 0.5), which the
+review flags catch. The plane fit is what makes the masks: with depth gaps
+alone the mean IoU was 0.66 (a covering phone lies tilted, so its depth
+range overlaps the phone under it), with planes 0.85 on the overhead view
+and 0.95 on the phones that are wholly visible. At D435 noise the overhead
+camera cannot split a phone's thickness (11 mm sigma at 1.6 m) and falls to
+colour (0.70 mean) or the box (0.47): real overhead masks will be rough; the
+hand camera's depth at 0.3 m stays usable. The face pass fills 87 percent of
+the boxes and is right on 95 percent of the overhead ones; the hand crops
+are worse (0.85) because a crop in a pile often shows more of the covering
+phone than of the box's own. The classifier flags 38 percent of the phones
+that do not belong to the lot and 1.6 percent of those that do: a help for
+spotting a mis-sorted phone, not a check. The review rate is high on these
+dense sim piles (the flags are tuned for a look, not for silence); the
+sheets make the look a few seconds per capture.
+
+Import check: a copy of the google lot, one LabelMe file edited by script
+(one box moved 12 x 6 px and flagged screen, one deleted, one added), then
+`--import`: kept 91, moved 1, added 1, deleted 1; the moved box got a fresh
+depth mask, the added one the box polygon, the kept ones their masks and
+classifier answers; recall on the lot dropped by the one deleted true box,
+as it should.
+
+Hand-over (step 4, tool part). Done: `label-v1.py` proposes, writes the
+writer-format COCO with the lot label, exports to and imports from LabelMe,
+fills the face from classify-v2, draws sheets, and scores itself against a
+truth file; tested end to end on the fake lots above. Not done: no real
+photo has been through it (that is camera day, docs/camera-day.md section
+9); the loader of classify-v2 (`load_items`) takes a present
+`screen_visible` key as a value, so it must skip null before a real lot
+trains anything (one line); the overhead masks at D435 noise are colour or
+box masks and would not train a segmentation head (Segment Anything was
+not used: no weights on the machine, nothing downloaded); the `pred` field
+is dropped on moved boxes, so rerun `--face` after an import if the
+classifier's answers matter. Where the next step starts: on camera day run
+the ten lines of docs/labelling.md on the first lot, record the import's
+correction count (that number against the sim's 4 merged of 110 is the
+sim-to-real gap the plan asks for) and the `--compare`-style numbers on the
+mixed lot once its grid photo is labelled; the fake lots stay reproducible
+with `scripts/make-fake-lot.py` (under `data/`, ignored).

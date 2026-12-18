@@ -1,0 +1,2 @@
+RESULT import google: 16 LabelMe files of 16 images; boxes kept 91, moved 1, added 1, deleted 1: 3 corrections (3.2% of the proposals); 8 images still flagged
+RESULT compare google: 16 images, truth 88 phones (41 visible), found 83 (recall 0.943; on visible 0.976), 93 proposals, 10 extra, 0 merged, precision 0.892; polygon IoU mean 0.826 median 0.952, 84.3% over 0.7, by mask source colour 0.725 (n 3), depth 0.829 (n 80); screen_visible filled on 72 matched boxes, agreement 0.931; lot label right on 28 of 83, classifier flagged 22 of the 55 wrong and 0 of the right

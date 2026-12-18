@@ -478,24 +478,43 @@ def renumber(coco: dict) -> None:
 
 # ----- contact sheets -----------------------------------------------------------------
 
-def draw_boxes(rgb: np.ndarray, anns: Sequence[dict], median_area: Optional[float] = None, thickness: int = 2) -> np.ndarray:
+def draw_boxes(rgb: np.ndarray, anns: Sequence[dict], median_area: Optional[float] = None, thickness: int = 2,
+               origin: Tuple[int, int] = (0, 0), scale: float = 1.0) -> np.ndarray:
     """A BGR copy of the image with every annotation's box and polygon drawn: green when
-    nothing flags it, orange when flag_annotation does, with index and score."""
+    nothing flags it, orange when flag_annotation does, with index, score and the face (S
+    screen, B back) when filled. `origin` and `scale` map annotation pixels onto `rgb` when it
+    is a crop of the frame enlarged by `scale`."""
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR).copy()
+    ox, oy = origin
+
+    def P(x, y):
+        return int(round((x - ox) * scale)), int(round((y - oy) * scale))
     for i, a in enumerate(anns):
-        x, y, w, h = [int(round(v)) for v in a["bbox"]]
+        x, y, w, h = a["bbox"]
         flagged = flag_annotation({"score": a.get("score") or 1.0, "mask_source": a.get("mask_source", "box"), "bbox": a["bbox"]}, median_area)
         colour = (0, 140, 255) if flagged else (60, 220, 60)
         for seg in a.get("segmentation", []):
-            pts = np.round(np.array(seg, dtype=float).reshape(-1, 2)).astype(np.int32)
+            pts = np.array(seg, dtype=float).reshape(-1, 2)
+            pts = np.round((pts - (ox, oy)) * scale).astype(np.int32)
             cv2.polylines(bgr, [pts], True, (255, 200, 0), 1)
-        cv2.rectangle(bgr, (x, y), (x + w, y + h), colour, thickness)
+        cv2.rectangle(bgr, P(x, y), P(x + w, y + h), colour, thickness)
         label = f"{i + 1}" + (f" {a['score']:.2f}" if a.get("score") is not None else "")
         sv = (a.get("truth") or {}).get("screen_visible")
         if sv is not None:
             label += " S" if sv else " B"
-        cv2.putText(bgr, label, (x, max(12, y - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, colour, 1, cv2.LINE_AA)
+        px, py = P(x, y)
+        cv2.putText(bgr, label, (px, max(12, py - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, colour, 1, cv2.LINE_AA)
     return bgr
+
+
+def enlarged_panel(rgb: np.ndarray, anns: Sequence[dict], region: Tuple[int, int, int, int], median_area: Optional[float] = None,
+                   target_width: int = 960) -> np.ndarray:
+    """The region of the frame enlarged to `target_width` (cubic), boxes drawn at that scale
+    so lines and text stay thin."""
+    x0, y0, x1, y1 = region
+    scale = target_width / max(1, x1 - x0)
+    crop = cv2.resize(rgb[y0:y1, x0:x1], (target_width, int(round((y1 - y0) * scale))), interpolation=cv2.INTER_CUBIC)
+    return draw_boxes(crop, anns, median_area, origin=(x0, y0), scale=scale)
 
 
 def boxes_region(anns: Sequence[dict], width: int, height: int, margin: float = 0.15, max_fraction: float = 0.3) -> Optional[Tuple[int, int, int, int]]:
@@ -597,7 +616,7 @@ def labelme_import(coco: dict, image: dict, data: dict, remask: Optional[Callabl
                    "area": int(round(cv2.contourArea(pts.reshape(-1, 2).astype(np.float32)))), "edited": True, "depth_sigma_mm": None}
             stats["moved" if prev else "added"] += 1
         elif prev is not None and iou(xywh_to_xyxy(bbox), xywh_to_xyxy(prev["bbox"])) >= same_iou:
-            ann = {k: prev[k] for k in ("segmentation", "mask_source", "score", "area", "depth_sigma_mm") if k in prev}
+            ann = {k: prev[k] for k in ("segmentation", "mask_source", "score", "area", "depth_sigma_mm", "pred") if k in prev}
             ann["edited"] = prev.get("edited", False)
             bbox = list(prev["bbox"])
             if sv is None:

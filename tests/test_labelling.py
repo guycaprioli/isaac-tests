@@ -267,10 +267,12 @@ def test_labelme_export_and_import_round_trip(tmp_path):
 
     # unchanged file: everything kept, masks preserved, the image counted as reviewed
     seg_before = [list(a["segmentation"][0]) for a in anns]
+    anns[0]["pred"] = {"brand": "apple", "confidence": 0.98}
     stats = L.labelme_import(coco, im, json.loads(json.dumps(data)))
     assert stats == {"kept": 2, "moved": 0, "added": 0, "deleted": 0}
     kept = L.annotations_of(coco, im["id"])
     assert [a["segmentation"][0] for a in kept] == seg_before and all(a["edited"] is False for a in kept)
+    assert kept[0]["pred"]["brand"] == "apple"                                    # the face pass's answer survives a kept box
     assert im["reviewed"] is True and im["review"] is True                      # the file still said review
 
     # a person moves box 1 (and marks it a screen), deletes box 2, adds a samsung box, clears review
@@ -325,6 +327,9 @@ def test_draw_boxes_and_contact_sheet(tmp_path):
     assert bgr.shape == rgb.shape and not np.array_equal(bgr, cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
     sheet = L.contact_sheet([("cam1", bgr), ("cam2", bgr[:100])], "lot / 01_full", panel_width=480)
     assert sheet.shape[1] == 960 and sheet.shape[0] > 28 + 22 + 100
+    region = L.boxes_region(anns, rgb.shape[1], rgb.shape[0], max_fraction=1.0)
+    big = L.enlarged_panel(rgb, anns, region, target_width=480)
+    assert big.shape[1] == 480 and big.shape[0] == int(round((region[3] - region[1]) * 480 / (region[2] - region[0])))
 
 
 # ----- comparison with a truth file --------------------------------------------------
