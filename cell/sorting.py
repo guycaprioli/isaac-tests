@@ -48,7 +48,7 @@ class SortSettings:
     station_threshold: float = 0.826   # classify-v1's calibrated threshold (brand-calibration.json)
     station_pause_s: float = 0.3       # let the held phone stop swinging before the frame
     station_hover: Optional[tuple] = None   # (x, y, z) m; None = cell.geometry.station_hover()
-    station_rule: str = "any_view"          # see wants_station
+    station_rule: str = "fused"             # see wants_station; "any_view" fires more often
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -91,12 +91,15 @@ def brand_lookup(models) -> Dict[str, str]:
     return {m.name: getattr(m, "brand", "other") for m in models}
 
 
-def wants_station(det, threshold: float, rule: str = "any_view") -> bool:
-    """A scored detection that still needs the under-view frame. rule "fused": the fused
-    confidence is below the threshold. rule "any_view" (default): that, or any single view
-    on its own is below it. The overhead and wrist views show the same face, so when one of
+def wants_station(det, threshold: float, rule: str = "fused") -> bool:
+    """A scored detection that still needs the under-view frame. rule "fused" (default): the
+    fused confidence is below the threshold. rule "any_view": that, or any single view on
+    its own is below it. The overhead and wrist views show the same face, so when one of
     them is unsure the other's certainty is not independent evidence; sort-brand-v2's first
-    run had a face-up iPhone read "other" at 0.97 from the wrist and 0.42 overhead."""
+    run had a face-up iPhone read "other" at 0.97 from the wrist and 0.42 overhead. With the
+    same-face weights of cell.brand.VIEW_WEIGHTS that pair fuses to 0.78 and the fused rule
+    fires; any_view fired 7 of 9 times against fused's 4 on the same pile and let one
+    screen view at the station spoil a right back reading (results/area-1-brands.md)."""
     probs = getattr(det, "brand_probs", None)
     if probs is None:
         return False

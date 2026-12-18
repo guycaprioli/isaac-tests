@@ -12,7 +12,7 @@ detours fired and their mean seconds, phones on the wrong pad against truth, and
 each split by face up and face down in the pile.
 
 PHONE_SET=catalogue N_PHONES=10 MAX_PICKS=30 SEED=5 STATION=1 HEADLESS=1 LIGHT=4000
-THRESHOLD=<calibration json> STATION_RULE=any_view|fused (when the detour fires, see
+THRESHOLD=<calibration json> STATION_RULE=fused|any_view (when the detour fires, see
 cell.sorting.wants_station). View weights in the fusion: cell.brand.VIEW_WEIGHTS.
 """
 import os
@@ -23,7 +23,7 @@ N_PHONES = int(os.environ.get("N_PHONES", "10"))
 MAX_PICKS = int(os.environ.get("MAX_PICKS", "30"))
 PHONE_SET = os.environ.get("PHONE_SET", "catalogue")
 STATION = os.environ.get("STATION", "1") == "1"
-STATION_RULE = os.environ.get("STATION_RULE", "any_view")
+STATION_RULE = os.environ.get("STATION_RULE", "fused")
 LIGHT = float(os.environ.get("LIGHT", "4000"))
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 

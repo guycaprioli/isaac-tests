@@ -200,3 +200,56 @@ face up; brands motorola 3, google 3, apple 2, samsung 1, other 1), threshold
   0.72 and 0.74), 0 on the wrong pad, cycle 12.0 s mean (299 phones/hour).
   Of the 9 scored phones, the wrist view re-routed 5 from unknown to their
   brand (the overhead alone sat at 0.62 to 0.79 on them).
+- Station on, rule fused (sort-brand-v2-fused.log; now the default): a
+  detour fires only when the fused confidence after the wrist view is below
+  the threshold. 9 picks, 4 detours (2 face up: iphone_x and moto_g_power;
+  2 face down: the two pixel_3, whose backs read 0.71 and 0.74 from both
+  cameras and whose screens the station read as google too), mean detour
+  4.3 s (3.2 to 3.5 s, one 6.9 s outlier where joint 1 took the long way),
+  0 phones in the unknown bin, 0 on the wrong pad, 8 of 9 picks OK (the
+  moto_g_power 42 mm set-down again), every scored phone on the pad of its
+  brand. Cycle 13.6 s mean (detoured picks 15.2 s, others 12.1 s; whole-run
+  mean 1.6 s above the no-station run, 265 against 299 phones/hour).
+
+The numbers side by side, same pile, same classifier, threshold 0.826:
+
+| run | detours | unknown | wrong pad | picks OK | cycle s | detoured pick s |
+|---|---|---|---|---|---|---|
+| station off | 0 | 4 of 9 (2 up, 2 down) | 0 | 8 of 9 | 12.0 | - |
+| station, any_view | 7 | 0 (one spoiled to unknown by a screen view, then lost at set-down) | 0 | 7 of 9 | 13.7 | 14.4 |
+| station, fused | 4 | 0 | 0 | 8 of 9 | 13.6 | 15.2 |
+
+Against the targets: the unknown rate with the station is 0 of 9 against 4
+of 9 without (the plan expected about 34 percent falling toward 12); zero
+phones on a wrong pad in every run; the detour costs 2.3 to 3.1 s on a
+detoured pick's cycle and 1.6 s per sorted phone over the run (target about
+2 s). The detour segment itself is 3.2 to 4.3 s, three quarters of it the
+joint-1 transit at the 60 deg/s transit speed; the 850 is rated for 180
+deg/s, so the real cost should be nearer 1.5 s. One pile of ten is a small
+sample; the per-brand unknown rates the plan asks for need the benchmark
+(sort-bench-v1 with the classifier and station, several layouts).
+
+Hand-over. Done: the brand classifier runs inside the sorting loop with the
+overhead and wrist views fused and the pad chosen from the fused answer; the
+under-view station exists in the sim (geometry, box, up-looking camera and
+light, the detour behind `SortSettings(station=True)`, the frame cropped by
+hover geometry and fused as a third view); sort-brand-v2 ran with and
+without it on the 10-phone catalogue pile: 0 unknown and 0 wrong with the
+station (fused rule, 4 detours, 13.6 s cycle) against 4 unknown and 0 wrong
+without (12.0 s); 281 tests green. Not done: several piles (sort-bench with
+the classifier for per-brand unknown rates, step 4's "20-model pile"
+report in full); the station crop still carries the arm's forearm and the
+dome sky where the training crops had the table, and screen views can be
+confidently wrong ("other" 0.97 on an iPhone X screen in pass 1): classify-v2
+(area 1 step 5) should train on crops that include station frames and
+screen-only crops with their true brand label at low weight, or learn a
+"face" output so a screen view can abstain; the transit speed for the
+detour legs could be the 850's own; the two set-down failures (the unknown
+pad near the wrist singularity, the motorola pad's 42 mm) are the open
+Phase 2 set-down issue, not the classifier's. Where the next step starts:
+`sort-brand-v2.py` with `STATION_RULE=fused` is the loop to benchmark;
+`cell/brand.py` VIEW_WEIGHTS and `cell/sorting.py` `wants_station` are the
+two knobs; the station is at `cell/geometry.py` `STATION` with the reasoning
+for its place in the comment above it (the first placement at azimuth 80 deg
+was knocked by the carries; any new place must stay out of the carry sweep,
+tested in `tests/test_geometry.py`).
