@@ -71,3 +71,9 @@
   camera, more layouts and texture seeds, and a larger crop size, then
   decide whether the overhead classifier is worth keeping or the wrist
   crop alone carries the brand decision as the plan's risk note expects.
+- sort-bench-v1 with `ZONES=brand PHONE_SET=catalogue`, 3 layouts x 8
+  phones from the 20-model catalogue, ground-truth brand: 24 of 24 picks,
+  12.0 s per cycle (9.8 to 14.9), 301 phones/hour, every pile emptied,
+  4.8 min wall (sort-bench-brand.log). Step 2's "within one failure of
+  today's" is met: the catalogue phones pick and place like the old
+  stand-ins.
