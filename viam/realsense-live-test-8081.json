@@ -1,0 +1,30 @@
+{
+  "network": {
+    "bind_address": "127.0.0.1:8081"
+  },
+  "modules": [
+    {
+      "type": "local",
+      "name": "realsense",
+      "executable_path": "/home/guy/viam/modules/realsense/run.sh"
+    }
+  ],
+  "components": [
+    {
+      "name": "cam1",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "244222072115",
+        "sensors": [
+          "color",
+          "depth"
+        ],
+        "width_px": 640,
+        "height_px": 480,
+        "align_color_depth": true
+      }
+    }
+  ],
+  "services": []
+}

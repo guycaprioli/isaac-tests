@@ -68,26 +68,47 @@ v2.4.0 (results/control-stack.md).
 - [ ] Dry run first: `RealArm(ip, dry_run=True)` logs every call against an
       in-memory `FakeArm` and imports no SDK (`cell/arm_real.py`). Run
       `tests/test_arm.py` (86 cases on both backends) in `~/env_isaacsim`.
-- [ ] `real-v1.py`, written from `arm-docker-v1.py`: `XArmAPI(ip)` with the
-      defaults (the simulator needed `baud_checkset=False,
-      check_joint_limit=False` because its serial number is empty; the real
-      arm must not need them, and if it does, note it). No motion: `get_version`,
-      `get_state`, `get_err_warn_code`, `get_servo_angle`, `get_position`,
-      the report rate (`get_servo_angle(is_real=True)` reads servo feedback the
-      simulator left at zero; on the arm it should move).
-- [ ] Zero pose check: move to all joints zero in Studio and read
-      `get_position()`. The simulator answered [150.0, 0.0, 238.0, 180, 0,
-      0] mm and degrees, which matched the Isaac model exactly
-      (results/control-stack.md); tool down is reported as roll -180. If the
-      real arm differs, `cell/arm_sim.py`'s frame correction and the
-      calibration conventions (`matrix_from_xarm_pose`) are what to revisit.
-- [ ] IK round trip: `get_inverse_kinematics([500, 100, 150, 180, 0, 30])`
-      gave joints [11.3, -46.8, -57.4, 0, -10.6, -18.7] on the simulator; the
-      arm's answer should match within 0.1 degree (same firmware kinematics).
-- [ ] First motion: `motion_enable(True)`, `set_mode(0)`, `set_state(0)`, a
-      5 degree joint move at 10 deg/s on joint 1 clear of everything, and
-      back; then `move_to_pose_mm(500, 100, 150, yaw_deg=0, speed=50)`. Time
-      it against the simulator (250 mm/s from zero to that pose took 1.9 s).
+- [ ] `real-v1.py` exists (tested against the Docker simulator,
+      results/area-6-hardware.md): `ARM_IP=<ip> python real-v1.py` is the dry
+      run alone; `LIVE=1` adds the live pass over `XArmAPI(ip)` with the SDK
+      defaults; `NO_MOVE=1` keeps the live pass to reads. Against the
+      simulator the defaults connect and read, but the first
+      `set_servo_angle` raises `ValueError` inside the SDK's joint-limit
+      check (blank serial number), so `SIMULATOR=1` adds
+      `baud_checkset=False, check_joint_limit=False` there; the real arm
+      must not need it, and if it does, note it. The reads: `get_version`,
+      `get_state`, `get_err_warn_code`, `get_servo_angle` (and
+      `is_real=True`, servo feedback the simulator leaves at zero; on the arm
+      it should match), `get_position`, the controller's FK of all joints
+      zero and the IK back, the IK of the plan's check pose, TCP offset and
+      load, collision sensitivity, reduced-mode settings, the three
+      client-side refusal codes, the vacuum state; each printed against the
+      simulator's answer.
+- [ ] Zero pose check: the script reads it from the controller's FK with no
+      motion (and Studio can confirm by jogging to zero). FK and
+      `get_position()` report the *TCP*: the script takes the controller's
+      TCP offset back off to get the flange. The simulator's flange at zero
+      is [150.0, 0.0, 238.0, 180, 0, 0] mm and degrees, the Isaac model's
+      link6 exactly (results/control-stack.md); tool down is reported as
+      roll -180. On 2026-12-18 the simulator carried a 200 mm TCP offset
+      (set by the Viam module's `cup` frame or an earlier session), so its FK
+      said [150, 0, 38]: read `tcp_offset` first. Note also that the SDK's
+      `tcp_offset`, `tcp_load` and `collision_sensitivity` properties are
+      filled from the report stream about a second after connecting; read at
+      once they are zeros. If the real flange differs, `cell/arm_sim.py`'s
+      frame correction and the calibration conventions
+      (`matrix_from_xarm_pose`) are what to revisit.
+- [ ] IK round trip: the flange pose [500, 100, 150, 180, 0, 30] gave joints
+      [11.3, -46.8, -57.4, 0, -10.6, -18.7] on the simulator (the script asks
+      for the TCP that puts the flange there, so the answer holds with any
+      TCP offset); the arm's answer should match within 0.1 degree (same
+      firmware kinematics).
+- [ ] First motion: the script's live pass ends with `motion_enable(True)`,
+      `set_mode(0)`, `set_state(0)` and joint 1 by +5 degrees at 10 deg/s
+      with wait, then back, refused by the script unless the controller is
+      idle with no error and the arm has not moved since it was read. Then,
+      by hand, `move_to_pose_mm(500, 100, 150, yaw_deg=0, speed=50)`. Time it
+      against the simulator (250 mm/s from zero to that pose took 1.9 s).
 - [ ] Codes: TCP outside the envelope -6, joint limit -7, speed too high -8
       on the simulator; provoke each once at speed 10 and record the arm's
       codes (`CODE_*` constants in `cell/arm.py`).
@@ -106,19 +127,25 @@ v2.4.0 (results/control-stack.md).
       (the boundary takes effect only on re-enabling the mode).
 - [ ] Test the boundary: a deliberate slow move (speed 30) toward (1150, 0,
       100) must stop with an error; clear it with `clean_error()`.
-- [ ] The error-recovery policy switch. Today `cell/sorting.py` `mv()` calls
-      `arm.recover()` (clean_error, motion_enable, set_mode 0, set_state 0)
-      on any controller code outside `CODES_SOFT` (100 wait timeout, 41
-      suction timeout) and carries on; `mirror-v1.py` does the same. Before
-      the first real loop run add `SortSettings.auto_recover` (default
-      True for the sim backends, forced False for `RealArm` and the real
-      `ViamArm`): with it off, a controller error (a collision, code C16 in
-      the plan's note; a speed fault; the boundary) stops the loop, leaves
-      the error standing, prints the code and waits for a person to clear
-      it in Studio or by a deliberate `recover()` at the console. Test it on
-      `FakeArm.inject_error(16)` and against the Docker simulator before the
-      arm. No `recover()` call anywhere in the loop may run unattended on
-      hardware.
+- [ ] The error-recovery policy switch is in (results/area-6-hardware.md):
+      `SortSettings.auto_recover` (default True) is ANDed with the backend's
+      `Arm.auto_recover_allowed`, which is True on `FakeArm` and `SimArm`
+      and False on `RealArm` (dry run included), on `ViamArm` unless built
+      with `sim=True`, and on `MirrorArm` unless `sim=True` (the mirror
+      scripts pass it for the Docker simulator). With the effective policy
+      off, a controller code outside `CODES_SOFT` (100 wait timeout, 41
+      suction timeout) raises inside `mv()`, `pick_and_place` returns a
+      `PickResult` with `stopped` True and the controller's `error_code`,
+      `sort_pile` logs `STOP ... left standing` and returns, and `summarize`
+      says `STOPPED on controller error N`; nothing calls `clean_error`.
+      Tested on `FakeArm.inject_error(16)` and on `RealArm(dry_run=True)`
+      with the setting forced on (tests/test_sorting.py). Still to do before
+      the arm: provoke a controller error through the loop against the
+      Docker simulator (mirror-v1 without `sim=True` and its straight line
+      across the base, error 23) and see the loop stop. `mirror-v1.py` and
+      `mirror-v2.py` also call `recover()` themselves at start-up and after
+      that deliberate error; remove those lines for the real arm. No
+      `recover()` call anywhere in the loop may run unattended on hardware.
 - [ ] A software stop in every script that moves the arm: Ctrl-C handler
       calling `emergency_stop()` then exiting.
 

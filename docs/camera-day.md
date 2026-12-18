@@ -87,31 +87,49 @@ over the table by hand or on a stand; its real work waits for the arm.
 1. `sudo ~/viam/modules/realsense/install_udev_rules.sh` once (it copies
    `99-realsense-libusb.rules` into `/etc/udev/rules.d/` and reloads udev;
    viam-server skips a local module's `first_run.sh`, results/area-5-viam.md).
-   Replug the cameras. Without it the cameras enumerate but a non-root
-   viam-server cannot open them.
-2. Make the camera-only config: copy `viam/cell-local-real.json` to
-   `viam/cell-local-cameras-real.json` with the `arm850` and `cup`
-   components and the `ufactory` module removed (no controller exists yet;
-   `run.sh` would otherwise try to start the Docker 850). Keep `cam1`, `cam2`
-   at 1280x720 and `wrist` at 640x480 with `sensors` color and depth and
-   `align_color_depth` true; drop `wrist` from the config if the D405 is not
-   plugged in (an absent camera is a resource build error that `run.sh`
-   reports as not ready).
+   Replug the cameras. Measured 2026-12-18 with the first D435 on this
+   machine (results/area-6-hardware.md): the module opened the camera
+   *without* the rules, because the logged-in user holds an ACL on
+   `/dev/video*`; a viam-server started from a service or another user will
+   not, so install the rules anyway.
+2. The camera-only config exists: `viam/cell-local-cameras-real.json` is
+   `cell-local-real.json` with the `arm850` and `cup` components, the
+   `ufactory` module and the two YOLO vision services removed (no controller
+   exists yet, `run.sh` would otherwise try to start the Docker 850, and the
+   detector would take the GPU for nothing on this day). `cam1` and `cam2`
+   at 1280x720, `wrist` at 640x480, `sensors` color and depth,
+   `align_color_depth` true; `cam1` already carries the serial 244222072115
+   of the D435 that was on hand. Drop `wrist` from the config if the D405 is
+   not plugged in (an absent camera is a resource build error that `run.sh`
+   reports as not ready). USB: the module logs `USB Type Descriptor: 3.2` on
+   a proper port; on a USB 2 link (`2.1`, as on the first test) 1280x720
+   builds but `get_images` answers `no frameset available`; 640x480 colour
+   streams and depth comes at 6 fps with point clouds failing
+   (`viam/realsense-live-test-8081.json` is that fallback, one camera on port
+   8081).
 3. `mkdir ~/.cell-locks/controller` (the lock covers viam-server restarts),
    then `viam/run.sh cell-local-cameras-real`. Expected: the realsense module
    logs `Realsense C++ SDK version: 2.57.7`, then per camera
-   `[constructor] start for resource cam1 with serial number ...` and
-   `Number of connected devices: 2`. With blank serials the module takes the
-   first unassigned device for each stanza, so cam1 and cam2 may be swapped.
+   `[constructor] start for resource cam1 with serial number ...`,
+   `Number of connected devices: 2`, a `DeviceInfo:` block with the USB type
+   and firmware (the first D435 had 5.13.0.55 against a recommended
+   5.17.0.10) and `using width: ... fps: ...` per stream. With blank serials
+   the module takes the first unassigned device for each stanza, so cam1 and
+   cam2 may be swapped.
 4. Serial numbers: read them from `~/viam/logs/viam-server-latest.log` (or
    `rs-enumerate-devices` if librealsense tools are installed), put each into
    its stanza's `serial_number`, identify which physical camera is which by
    covering one lens, and name the +y camera cam1. Commit the config with the
    serials; copy it to `~/viam/config/` (`run.sh` says when the two differ).
-5. First images: `VIAM_ADDR=127.0.0.1:8080 ~/env_viam/bin/python viam-cam-v1.py`
-   fetches colour, depth and the point cloud from cam1 and fits the table
-   plane; `viam-cam-v2.py` checks the depth framing. Save a colour and a
-   depth PNG per camera under `results/area-6-cameras/`.
+5. First images: `CAMS=cam1,cam2 SAVE_DIR=results/area-6-cameras
+   SERIAL_cam1=<serial> SERIAL_cam2=<serial> ~/env_viam/bin/python
+   viam-realsense-v1.py` reads `get_properties` (intrinsics, saved as
+   `<SAVE_DIR>/<serial>-intrinsics.json`, the file step 6 wants), fetches
+   colour and depth with timings and saves `<cam>-color.png` and
+   `<cam>-depth.png` (16-bit mm). Then
+   `VIAM_ADDR=127.0.0.1:8080 ~/env_viam/bin/python viam-cam-v1.py` for the
+   point cloud and the table plane fit, and `viam-cam-v2.py` for the depth
+   framing.
 
 ## 5. What to check in the first images
 
@@ -153,15 +171,21 @@ over the table by hand or on a stand; its real work waits for the arm.
 ## 6. Intrinsics from the cameras
 
 1. The module's `get_properties` returns the colour intrinsics (fx, fy, ppx,
-   ppy, distortion model and coefficients). Save them per camera as JSON
-   under `calib/<serial>-intrinsics.json` (the folder `calib/` is new).
+   ppy, distortion model and coefficients). `viam-realsense-v1.py` with
+   `SAVE_DIR=calib SERIAL_<cam>=<serial>` saves them per camera as
+   `calib/<serial>-intrinsics.json` (the folder `calib/` is new; the dict is
+   what `camera_matrix_from_realsense` and `calib-table-v1.py` read).
 2. `cell.calibration.camera_matrix_from_realsense(intrinsics)` turns that dict
    into OpenCV's K and distortion. The D435 colour stream reports inverse
    Brown-Conrady with all-zero coefficients, which the function accepts;
    non-zero inverse coefficients raise, and then the depth-aligned colour
    stream (direct model) is the one to use. Design K for comparison:
    `camera_matrix_from_fov(1280, 720, 69.4)` gives fx = 924 px; the real fx
-   should be within 3 percent.
+   should be within 3 percent. Measured on the first D435 (serial
+   244222072115) at 1280x720: fx 910.69, fy 911.00, principal point (624.97,
+   364.58), `inverse_brown_conrady` with zero coefficients, so 1.5 percent
+   under the design and 70.2 degrees across. At 640x480 the colour stream is
+   a 4:3 crop: fx 607.13, fy 607.33, pp (309.98, 243.05), 55.6 degrees.
 3. The D405 (640x480 in the config) reports a direct Brown-Conrady model with
    real coefficients; save it the same way for arm day.
 
@@ -182,14 +206,20 @@ one PnP per board placement and a tape measurement of where the board lies
 in the table frame: T_base_cam = T_base_board @ inv(T_cam_board). The table
 plane from depth is the independent check.
 
-1. Write `calib-table-v1.py` from `calib-v3.py`: keep the board spec, the
-   `detect_board` call and the reprojection reporting; drop everything about
-   the arm (`SimArm`, `go`, `plan_poses`, `solve_overhead_camera`); replace
-   `camera_matrix_from_fov` with `camera_matrix_from_realsense` on the saved
-   intrinsics; read the frames from viam-server (the `viam-cam-v1.py` fetch)
-   or saved PNGs. The board pose in the table frame comes from
-   `nominal_board_on_table(spec, centre_xy, yaw_deg)` with the measured centre
-   and yaw (printed face up, the board's x axis along +x of the table).
+1. The script exists: `calib-table-v1.py <placements.json | folder>` (its
+   docstring has the file format). It reads saved PNGs, not viam-server:
+   capture each placement with `viam-realsense-v1.py` (`SAVE_DIR` per
+   placement, several frames) or any PNG writer, and list them per camera in
+   `placements.json` together with the measured `centre_xy`, `yaw_deg`, the
+   intrinsics file per camera, the measured `square_m` and
+   `board_thickness_m`, the height of the printed face above the tabletop
+   (foam core or MDF; a 5 mm plate forgotten here lifts every solved camera
+   by 5 mm, which check 5b would not catch). The board pose in the table
+   frame comes from `nominal_board_on_table(spec, centre_xy, yaw_deg)`
+   (printed face up, the board's x axis along +x of the table) with that
+   thickness added to z. Verified in the sim (`SIM=1 HEADLESS=1`, renders the
+   nine placements below under cam1 and cam2 and solves them the same way;
+   numbers in results/area-6-hardware.md).
 2. Place the board so its long edge lies along a chalk line parallel to the
    seam at a measured y (the straight edge against the seam sets the line),
    and its outer corner at a measured x from the base mark. Measure both
@@ -204,9 +234,18 @@ plane from depth is the independent check.
    in y for cam2. Capture ten frames per placement and average the detected
    corner positions, or run `detect_board` on each and keep the median pose.
 4. Solve per placement, then `average_transform` over the placements for
-   each camera. Report, per placement, the distance of its camera pose from
-   the average (expected within 3 mm and 0.2 degrees; the tape sets the
-   floor, the sim's single-view PnP gave 0.7 mm and 0.04 degrees).
+   each camera, then the joint refinement (`cell.calibration.solve_table_camera`:
+   the camera pose that minimises the reprojection error of every corner of
+   every placement through the tape-measured board poses; the script does
+   both and saves the refined one). Report, per placement, the distance of
+   its camera pose from the average. Expect single placements 1 to 4 mm and
+   up to 0.15 degrees apart: a flat board seen from 1.64 m has the planar-PnP
+   tilt ambiguity (0.1 degree of board tilt is 3 mm of camera position at
+   that range), largest for the board straight under the camera, and the
+   tape adds its millimetre. The average cancels most of it when the
+   placements mix yaw 0 and 180; the refinement is better still (sim: the
+   average 1.2 mm, the refinement 0.7 mm on rendered views whose detector
+   noise is 0.06 px). The acceptance is on the refined pose.
 5. Checks: (a) the board seen by both cameras at (0, 0) must land at the
    same place in the table frame through both solved poses, within 2 mm and
    0.2 degrees (Area 6 step 2's acceptance); (b) the solved camera position
@@ -215,11 +254,18 @@ plane from depth is the independent check.
    the table frame: normal within 0.3 degrees of +z and height within 3 mm
    of 0; (d) reprojection rms per view under 0.5 px (the sim had 0.10 to
    0.17 px; real lenses and printing add some).
-6. Save the two poses as `calib/table-frame-<serial>.json` in the
-   `T_base_cam` convention of `cell/calibration.py` (OpenCV camera frame;
-   the sim's camera prims are a half turn about x away, `T_USD_FROM_CV`).
-   `cell/perception_vision.py`'s `CameraModel.from_intrinsics` takes K and
-   this pose. Arm day's hand-eye solve must agree with these within 2 mm.
+6. The script saves the two poses as `calib/table-frame-<serial>.json`
+   (`OUT_DIR` to change the folder) in the `T_base_cam` convention of
+   `cell/calibration.py` (OpenCV camera frame; the sim's camera prims are a
+   half turn about x away, `T_USD_FROM_CV`), with the K and distortion used,
+   the reprojection rms, the per-placement spreads, the tape error and
+   `camera_world_rowvec`, the USD camera-to-world in the row-vector layout
+   `cell/perception_vision.py`'s `CameraModel.from_intrinsics` takes. Check
+   5a (the shared board through both cameras) is scored only on placements
+   where both cameras see at least 40 of the 54 corners; a board cut by an
+   image edge is reported for information. Check 5c (the depth plane) is
+   not in the script: run `viam-cam-v1.py`'s plane fit and compare by hand.
+   Arm day's hand-eye solve must agree with these within 2 mm.
 
 ## 8. Rebuild the sim from the measurements (Area 7 step 3)
 

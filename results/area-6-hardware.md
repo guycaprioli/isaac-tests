@@ -1,0 +1,87 @@
+# Area 6 preparation: the scripts for camera day and arm day, built and tested before the hardware
+
+Branch `worktree-agent-a703aba49f2c9e831` (cut from `fix/wrist-cam-tilt`), 2026-12-18. The four
+pieces docs/camera-day.md and docs/arm-day.md name as "to write before the day", each verified
+against what exists: the simulator (Isaac Sim), the Docker controller, viam-server, and the first
+real D435 that was plugged into this machine while this was being written. Sections in the
+order they were done; the numbers are from the logs named in each.
+
+## 1. The error-recovery policy switch (arm-day section D)
+
+- `cell/arm.py`: `Arm.auto_recover_allowed` (class attribute, True) says whether a program may
+  clear a controller error on its own. `RealArm` sets it False (also in dry run, so the dry run
+  exercises the real policy); `ViamArm(sim=False)` and `MirrorArm(sim=False)` are False unless
+  built with `sim=True` (the mirror scripts mirror-v1, mirror-v2 and mirror-latency-v1 now pass
+  it, since they run on the Docker simulator).
+- `cell/sorting.py`: `SortSettings.auto_recover` (default True) ANDed with the backend flag
+  (`will_auto_recover(arm, s)`). With it on, `mv()` calls `arm.recover()` on a controller code
+  outside `CODES_SOFT` and carries on, as before. With it off, `mv()` reads
+  `get_err_warn_code()` and raises `ControllerError`; `pick_and_place` catches it and returns a
+  `PickResult` with `stopped` True, `error_code` the controller's code and a note saying the
+  error is left standing; `sort_pile` logs `RESULT pick N: ... STOPPED` and
+  `RESULT stop: controller error N left standing after k placed; a person clears it ...` and
+  returns; `summarize` appends `STOPPED on controller error N (left standing)`. The arm is
+  left where it was, the vacuum untouched, `clean_error` never called.
+- Tests (tests/test_sorting.py, 5 new, suite 385): the fake arm with `inject_error(16)` before
+  the first pick, policy on: `clean_error` called, error cleared, the second phone placed;
+  policy off: one result, stopped, error code 16, the error still reported, no suction call;
+  an error injected on the descend (second move) stops with code 22 and no grip; `RealArm`
+  dry run with `auto_recover=True` still stops (forced False) with `clean_error` on neither
+  the wrapper nor its shadow; the flag table for FakeArm, RealArm, ViamArm() and
+  ViamArm(sim=True).
+- Not done: a controller error provoked through the loop against the Docker simulator (needs
+  Isaac for a perception; mirror-v1 without `sim=True` and its straight line across the base,
+  error 23, is the test). mirror-v1/v2 also call `recover()` explicitly at start-up and after
+  that deliberate error: those lines go before the real arm (docs/arm-day.md D).
+
+## 2. `viam/cell-local-cameras-real.json` and the first real D435 (camera-day section 4)
+
+The config: `cell-local-real.json` minus `arm850`, `cup`, the `ufactory` module and the two
+YOLO vision services (they would take the GPU for nothing on camera day; a vision config for
+the real cameras is a later copy). `cam1` and `cam2` at 1280x720, `wrist` at 640x480, `sensors`
+color and depth, `align_color_depth` true; `cam1` carries the serial of the camera below.
+
+A D435 was plugged into the machine during this work (lsusb 8086:0b07 on bus 3, port 3-1.3,
+enumerated at 480 Mb/s: a USB 2 link; `/dev/video4` to `video9`; no RealSense udev rules
+installed, no sudo). So the load test became a live test, under the controller lock, on port
+8081 with one camera (`viam/realsense-live-test-8081.json` is the 640x480 config; the 1280x720
+variant differs only in the size), viam-server started by hand with `setsid` and stopped
+afterwards (the 8080 server on `cell-local-vision.json` left alone). Logs
+`realsense-live-640-8081.log`, `realsense-live-1280-8081.log`, run transcript
+`realsense-live-run.log`; frames and intrinsics under `results/area-6-hardware/`.
+
+- Without udev rules the module opened the device: `number of devices found: 1`,
+  `grabbing device: 244222072115`, `Found camera model: D435`, `device started`. The reason is
+  the ACL logind gives the seated user on `/dev/video*` (`getfacl /dev/video4`: `user:guy:rw-`);
+  the USB device node itself is root 0664. A viam-server run as a service or another user will
+  not have that, so the rules still go in on the day.
+- Device: serial 244222072115, firmware 5.13.0.55 (module: recommended 5.17.0.10, "consider
+  updating"), `USB Type Descriptor: 2.1` with the module's warning that depth may be
+  unavailable or unreliable at USB 2 speeds, "Camera is locked" (advanced-mode presets read
+  only; normal operation unaffected). Realsense C++ SDK 2.57.7.
+- 640x480 config: `status.py` ready in 1.0 s. Streams chosen by the module: colour 640x480 at
+  30 fps, depth 1280x720 at 6 fps (then aligned to the colour frame). `get_properties` in 2 ms:
+  fx 607.13, fy 607.33, pp (309.98, 243.05), `inverse_brown_conrady` with zero coefficients
+  (so `camera_matrix_from_realsense` accepts it), 55.6 degrees across (a 4:3 crop of the
+  sensor). `get_images` ten times: 5 to 246 ms, median 6 ms; colour JPEG 25 KB, 640x480 RGB,
+  mean 96.8, std 86.1, 6.6 percent of pixels at 255 (the camera lay on a desk looking across a
+  lit room, no cover: `cam1-color.png`); depth `image/vnd.viam.dep` 614 KB, 640x480 uint16 mm,
+  11.3 percent holes, 157 to 16305 mm, median 2365 mm, percentiles 5/25/50/75/95 at
+  158/1657/2365/3921/4186 mm (`cam1-depth.png`). `get_point_cloud` failed:
+  `no recent depth frame: check USB connection ... time diff: 1322 ms` (depth at 6 fps on
+  USB 2, as the module warned).
+- 1280x720 config: builds and reports ready; `get_properties` fx 910.69, fy 911.00, pp
+  (624.97, 364.58), 70.2 degrees across (design 924 px and 69.4 degrees: 1.5 percent under);
+  `get_images` fails with `no frameset available` (colour 1280x720 is not served over the USB 2
+  link in the module's profile choice, `using width: 1280 height: 720 fps: 6` is the depth).
+  So the design mode needs the USB 3 link the day's cabling provides; 640x480 is the
+  fallback when a camera lands on a USB 2 port or cable.
+- The intrinsics file `results/area-6-hardware/cam1-intrinsics.json` is the 640x480 set; the
+  1280x720 numbers above are in `realsense-live-run.log`. Both have zero distortion
+  coefficients, as the plan assumed.
+- `viam-realsense-v1.py` (new, `~/env_viam`): the probe that produced these lines; it is the
+  first-frames step of camera day (docs updated) and writes `calib/<serial>-intrinsics.json`
+  with `SAVE_DIR` and `SERIAL_<cam>`.
+
+The camera was left free (server stopped, lock released) at 17:22:22; the whole live test
+held the controller lock for 15 s.
