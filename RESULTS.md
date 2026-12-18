@@ -726,3 +726,12 @@ CPU governor was on powersave.
   35 mm); zones outside the pile camera's footprint are not checked by it.
 - The only synthetic inputs left in the loop are the per-phone mask and the
   model label, both from the simulator's segmentation.
+
+### Speed: twice the settings (sort-bench-v1.py with FAST_MM_S etc., sort-bench-fast.log)
+- Transit 500 mm/s and 5000 mm/s², approach 150 mm/s, joint transit 120 deg/s
+  and 1100 deg/s² (the SDK caps joint acceleration at 1146): 23 of 24 picks
+  over 3 layouts, 6.9 s per cycle (5.7 to 8.6), about 520 phones/hour against
+  12 s and 300/hour at the old settings. All piles emptied. The one failure
+  was a 74 deg joint transit that did not settle inside the 3 s wait (code
+  100) and was retried later. 1200 deg/s² is refused with code -8, so the
+  knobs are bounded by the SDK's own limits, as on the real arm.
