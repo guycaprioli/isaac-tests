@@ -444,6 +444,59 @@ Stage 2, the arm (months later):
     a pile. Acceptance: 20 of 20 on uncovered phones before any speed is
     raised, then the area 4 sweep repeated on the real arm.
 
+Development-time workarounds to retire on hardware day (listed
+2026-12-18; each is a checklist line for stage 1 or 2):
+
+- Perfect depth. The sim's depth images are exact, so the overhead camera
+  gave face height to 0.3 mm and tilt to a degree. A D435 at 1.64 m has
+  a depth error of the order of 1 percent of range, 10 to 20 mm per
+  pixel, so the overhead will give centre and a coarse height only; the
+  wrist D405 at 0.25 m (about 1 mm) keeps height and tilt. Add depth
+  noise to the sim writer and the perception tests now so the loop is
+  tuned for it before the cameras arrive.
+- Ideal cameras. No lens distortion, no exposure, no rolling shutter, no
+  frame latency; the calibration code accepts distortion but was only
+  run at zero. Real intrinsics from the RealSense (`camera_matrix_from_realsense`)
+  and a real hand-eye solve replace the stage truth.
+- Ground truth in the loop. The simulator's instance masks (detector
+  stand-in), semantic labels (model and brand), face-up flag, covered
+  flag, the hang measurement after the lift and the "holding the wrong
+  phone" check all read the stage. The detector, brand classifier and
+  depth geometry replace the first three; hang and wrong-phone need the
+  wrist or station camera, or are dropped.
+- Suction as a surface-gripper joint with coaxial and shear tolerances.
+  The real vacuum gripper reports held or not through the controller;
+  seal physics (cracked glass, cases, curved backs, dust) exists only on
+  hardware. Area 8's MuJoCo check and the three-tool measurement are the
+  bridge.
+- The simulator patch in the Viam ufactory module (servo-enable timeout
+  tolerated) must be off against a real controller, and the module's
+  recovery behaviour re-tested there.
+- The Docker controller's quirks: it never answers servo enable, keeps
+  the 200 mm TCP offset across sessions, and its C60 speed limit in servo
+  mode set the 40 deg/s Viam transit cap; the real controller's limits
+  are to be measured again, as is the joint-6 wrap that the planner
+  refused at 360 deg.
+- SimArm's closed-loop Jacobian finish, which covered the 2 to 3 mm
+  controller-against-asset kinematic mismatch using Isaac's own truth.
+  On hardware the controller is the truth and repeatability is 0.02 mm;
+  accuracy comes from calibration instead.
+- Drive tuning of the Isaac asset (friction zeroed, damping 0.02,
+  effort caps 1000). Irrelevant on hardware, but it means the sim-only
+  cycle times (6.9 s at doubled speeds) are not validated; the mirror
+  timings (12 to 14 s) came from the controller and are closer, with the
+  simulator's idealised execution.
+- Automatic error recovery. The loop clears controller errors and
+  re-enables motion by itself; against a real arm a collision error
+  (C16) or a speed fault must stop the cell and wait for a person. Add
+  a policy switch before the first real run, and the e-stop chain.
+- Phones as rigid boxes on a flat, level table under idealised light.
+  Real tables sag and have a seam; real phones have cables, cases and
+  cracked glass; real light has glare and auto-exposure. The presorted
+  lots are where these show up first.
+- Local Viam with no auth over insecure gRPC on localhost. Fine on one
+  machine; add API keys before the production PC is on a network.
+
 Needs from the owner: the cameras and frame, then the arm; marking the arm's
 base position on the table for stage 1 step 2; who stands at the e-stop for
 the first arm runs. Risks: the real controller's error behaviour differs
