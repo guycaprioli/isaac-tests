@@ -100,6 +100,9 @@ class CloudSettings:
     plane_min_fraction: float = 0.05    # a plane split needs both planes to hold at least this share of the cells (and 8 cells)
     refine_mm: float = 1.0              # pixel-level seam refinement step (mm) within one cell of the cell cut
     noisy_sigma: float = 0.002          # above this per-pixel height noise the normal test is off and lift grows
+    prior_weight: float = 0.3           # score for a cut that leaves the side holding prior_xy centred on it (the wrist split: the overhead's aim)
+    prior_flat: float = 0.005           # full score while the side's centre is within this (m) of the prior along the cut's normal (the aim's own error) ...
+    prior_reach: float = 0.03           # ... falling to nothing at this distance, so the prior settles a cut only when the geometry does not
 
 
 @dataclass
@@ -259,19 +262,24 @@ def region_points(depth: np.ndarray, camera: CameraModel, region: Optional[Tuple
 def split_region(depth: np.ndarray, camera: CameraModel, rgb: Optional[np.ndarray] = None,
                  region: Optional[Tuple[int, int, int, int]] = None, table_z: float = 0.0,
                  pixel_mask: Optional[np.ndarray] = None, settings: Optional[CloudSettings] = None,
-                 sigma: Optional[float] = None, trust_mask: bool = False) -> SplitResult:
+                 sigma: Optional[float] = None, trust_mask: bool = False, prior_xy=None) -> SplitResult:
     """Phone candidates in a region of a frame (pixel bounds [u0, u1) x [v0, v1), the whole
     frame when None). `pixel_mask` (region-local) restricts the points considered, e.g. a
     box's face set. `rgb` is the colour image (H, W, 3) for the colour seam. `sigma` is the
     per-pixel height noise when the caller knows it (cell.perception_detector.noise_sigma).
+    `prior_xy` is a world point believed to be a phone's centre (the overhead's aim at the
+    wrist): a cut that leaves the piece holding it centred on it scores higher, so two like
+    phones with no seam cue are parted at the aimed phone's edge rather than at the middle of
+    the visible union (which a neighbour clipped by the frame edge gets wrong).
     Returns candidates with region-local pixel masks."""
     pts, valid, (u0, u1, v0, v1) = region_points(depth, camera, region, table_z, pixel_mask)
     rgb_region = None if rgb is None else np.asarray(rgb)[v0:v1, u0:u1, :3]
-    return split_points(pts, valid, rgb_region, table_z, settings, sigma, trust_mask)
+    return split_points(pts, valid, rgb_region, table_z, settings, sigma, trust_mask, prior_xy)
 
 
 def split_points(pts: np.ndarray, valid: np.ndarray, rgb_region: Optional[np.ndarray] = None, table_z: float = 0.0,
-                 settings: Optional[CloudSettings] = None, sigma: Optional[float] = None, trust_mask: bool = False) -> SplitResult:
+                 settings: Optional[CloudSettings] = None, sigma: Optional[float] = None, trust_mask: bool = False,
+                 prior_xy=None) -> SplitResult:
     """split_region on world points already built: `pts` (h, w, 3), `valid` (h, w) the pixels to
     consider, `rgb_region` (h, w, 3) or None. `trust_mask`: the valid pixels are known to be
     phone (a mask from colour on noisy depth), so every cell holding one is occupied and only
@@ -325,7 +333,7 @@ def split_points(pts: np.ndarray, valid: np.ndarray, rgb_region: Optional[np.nda
     for cells in comps:
         if len(cells) * s.cell * s.cell < s.min_area:
             continue
-        for cand in _split_candidate(grid, cells, s, depth=0, res=res):
+        for cand in _split_candidate(grid, cells, s, depth=0, res=res, prior_xy=prior_xy):
             res.candidates.append(cand)
     res.candidates = [c for c in res.candidates if c.area >= s.min_area]
     # Pixels. A cell is 5 mm, so a cell on a phone's edge holds table pixels and a cell on the
@@ -485,7 +493,7 @@ def _describe(grid: HeightGrid, cells: np.ndarray, s: CloudSettings):
 
 
 def _split_candidate(grid: HeightGrid, cells: np.ndarray, s: CloudSettings, depth: int, res: SplitResult,
-                     origin: str = "component") -> List[Candidate]:
+                     origin: str = "component", prior_xy=None) -> List[Candidate]:
     xy, area, size, ang, r, oversize = _describe(grid, cells, s)
     z = float(np.median(grid.h[cells]))
     whole = Candidate(mask=grid.pixels_of(cells), area=area, rect_size=size, rect_angle_deg=ang,
@@ -503,9 +511,9 @@ def _split_candidate(grid: HeightGrid, cells: np.ndarray, s: CloudSettings, dept
         res.cuts += 1
         out = []
         for part in planes:
-            out.extend(_split_candidate(grid, part, s, depth + 1, res, origin="cut:plane"))
+            out.extend(_split_candidate(grid, part, s, depth + 1, res, origin="cut:plane", prior_xy=prior_xy))
         return out
-    cut = best_cut(grid, cells, xy, s, ang, oversize)
+    cut = best_cut(grid, cells, xy, s, ang, oversize, prior_xy)
     if cut is None:
         res.notes.append(f"no cut for a {'oversize' if oversize else 'poor'} candidate {size[0]*1000:.0f} x {size[1]*1000:.0f} mm r {r:.2f}")
         return [whole]
@@ -516,7 +524,7 @@ def _split_candidate(grid: HeightGrid, cells: np.ndarray, s: CloudSettings, dept
     res.cuts += 1
     out = []
     for side in (side_a, side_b):
-        out.extend(_split_candidate(grid, side, s, depth + 1, res, origin=f"cut:{kind}"))
+        out.extend(_split_candidate(grid, side, s, depth + 1, res, origin=f"cut:{kind}", prior_xy=prior_xy))
     # the cut line, refined at pixel level, decides the pixels near the seam
     _refine_pixels(grid, out, line, s)
     return out
@@ -598,10 +606,13 @@ def phone_like(long: float, short: float, loose: float = 0.10) -> float:
     return 1.0 if ok_long and ok_short else 0.0
 
 
-def best_cut(grid: HeightGrid, cells: np.ndarray, xy: np.ndarray, s: CloudSettings, rect_angle: float, oversize: bool = False):
+def best_cut(grid: HeightGrid, cells: np.ndarray, xy: np.ndarray, s: CloudSettings, rect_angle: float, oversize: bool = False,
+             prior_xy=None):
     """The separating line that makes the two sides of a candidate most rectangular, with the
-    height and colour seams across it as extra evidence. Returns (cells_a, cells_b, gain,
-    kind, (nx, ny, rho)) or None; the line is n . (x, y) = rho."""
+    height and colour seams across it as extra evidence, and, with `prior_xy`, a cut that
+    leaves the side holding that point centred on it (a weaker term than a seam). Returns
+    (cells_a, cells_b, gain, kind, (nx, ny, rho)) or None; the line is n . (x, y) = rho."""
+    prior = None if prior_xy is None else np.array([float(prior_xy[0]), float(prior_xy[1])])
     area = len(cells) * s.cell * s.cell
     _, _, rect_area = min_rect(xy, pad=s.cell)
     r_whole = rectangularity(area, rect_area)
@@ -626,6 +637,7 @@ def best_cut(grid: HeightGrid, cells: np.ndarray, xy: np.ndarray, s: CloudSettin
         lo, hi = proj.min(), proj.max()
         if hi - lo < 2 * s.cell:
             continue
+        prior_proj = None if prior is None else float(prior @ n)
         for rho in np.arange(lo + s.cell, hi, s.cell):
             side = proj < rho
             na = int(side.sum()); nb = len(cells) - na
@@ -658,6 +670,14 @@ def best_cut(grid: HeightGrid, cells: np.ndarray, xy: np.ndarray, s: CloudSettin
             else:
                 h_seam = c_seam = 0.0
             score = gain + s.phone_like_weight * like + 0.5 * min(1.0, h_seam) + 0.5 * min(1.0, c_seam)
+            if prior_proj is not None and s.prior_weight > 0:
+                # the side the prior falls on, when it is a phone-sized side, centred on the prior
+                # along this line's normal (a prior at a seam earns nothing: no phone is centred there)
+                on_a = prior_proj < rho
+                p_side = proj[side] if on_a else proj[~side]
+                if phone_like(la, sa_) if on_a else phone_like(lb, sb_):
+                    off = abs((p_side.min() + p_side.max()) / 2 - prior_proj)
+                    score += s.prior_weight * max(0.0, min(1.0, 1.0 - (off - s.prior_flat) / max(1e-6, s.prior_reach - s.prior_flat)))
             if best is None or score > best[0]:
                 kind = "height" if h_seam >= 0.5 and h_seam >= c_seam else ("colour" if c_seam >= 0.5 else "geometry")
                 best = (score, gain, side.copy(), kind, (n[0], n[1], float(rho)), r_split)
@@ -686,14 +706,17 @@ def _refine_pixels(grid: HeightGrid, pieces: List[Candidate], line, s: CloudSett
     proj = xy @ n
     sub = np.random.default_rng(0).choice(len(xy), min(len(xy), 1500), replace=False)
     best_rho, best_score = rho, -1.0
-    for d in np.arange(-s.cell, s.cell + 1e-9, s.refine_mm / 1000.0):
+    # the cell cut first, then the offsets nearest it: a move must better the score by half a
+    # percent, so a seam with no shape cue (two like phones side by side) stays at the cell cut
+    # instead of wandering within the cell on the subsample's noise
+    for d in sorted(np.arange(-s.cell, s.cell + 1e-9, s.refine_mm / 1000.0), key=abs):
         sa = proj[sub] < rho + d
         na, nb = int(sa.sum()), int((~sa).sum())
         if na < 20 or nb < 20:
             continue
         # both sides share one point density, so count^2 / rectangle area ranks as rectangularity does
         score = na * na / max(1e-12, min_rect(xy[sub][sa])[2]) + nb * nb / max(1e-12, min_rect(xy[sub][~sa])[2])
-        if score > best_score:
+        if score > best_score * 1.005:
             best_score, best_rho = score, rho + d
     side_a = proj < best_rho
     A.mask, B.mask = pix[side_a], pix[~side_a]

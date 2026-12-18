@@ -880,3 +880,49 @@ def test_swept_preset_stays_inside_the_sdk_caps_and_takes_overrides():
     arm = ready_fake()
     det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
     assert pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s).ok
+# --- the wrist split setting (PLAN-v2 area 3 step 5 at the hover) --------------------------
+def test_refine_hook_gets_the_wrist_split_setting_when_it_takes_the_keyword():
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.500, 0.000, 0.008, 0.004, 0.0, None)
+    seen = []
+
+    def refine(d, wrist_split=None):
+        seen.append(wrist_split)
+        d.wrist_seen = True
+        return d
+
+    assert pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, SortSettings(wrist_split=True), refine=refine).ok
+    assert pick_and_place(ready_fake(), copy.deepcopy(det), G.drop_zones()["alpha"], 0.0, SortSettings(), refine=refine).ok
+    assert seen == [True, False]                       # the setting, and its default off
+    plain = []
+    assert pick_and_place(ready_fake(), copy.deepcopy(det), G.drop_zones()["alpha"], 0.0, SortSettings(wrist_split=True),
+                          refine=lambda d: plain.append(d) or d).ok          # an old-style hook is called as before
+    assert len(plain) == 1
+
+
+def test_wrist_split_recentre_is_followed_and_logged():
+    # The overhead aimed between two phones (a merged box); the wrist split re-centres the pick
+    # 37 mm away on the piece under the aim: the loop treats it as the moved case (re-hover, a
+    # second look) and the descend goes to the kept piece's centre; the log says why.
+    arm = ready_fake()
+    det = Detection("cam1:box0", None, 0.500, 0.000, 0.008, 0.004, 0.0, None)
+    looks, lines = [], []
+
+    def refine(d, wrist_split=None):
+        looks.append(wrist_split)
+        d.wrist_seen = True
+        if len(looks) == 1:
+            d.wrist_split_applied, d.wrist_neighbour, d.wrist_shift_mm = True, (0.500, -0.040), 37.0
+            d.x, d.y = 0.500, 0.037
+        else:
+            d.wrist_split_applied, d.wrist_shift_mm = False, 1.0
+        return d
+
+    s = SortSettings(wrist_split=True)
+    res = pick_and_place(arm, det, G.drop_zones()["alpha"], 0.0, s, refine=refine, log=lines.append)
+    assert res.ok and looks == [True, True]
+    descends = [m for m in _moves(arm) if abs(m["z"] - (8.0 + s.approach_mm)) < 1e-6]
+    assert descends and abs(descends[0]["y"] - 37.0) < 1e-6
+    assert any("wrist split" in m and "neighbour" in m and "(0.500, -0.040)" in m for m in lines)
+    assert any("split re-centred the pick 37 mm" in m for m in lines)
+    assert not any("phone moved" in m for m in lines)

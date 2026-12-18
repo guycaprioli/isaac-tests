@@ -2,6 +2,7 @@
 cell.perception.Perception, so it runs on the sim, the fake arm or the real 850."""
 from __future__ import annotations
 
+import inspect
 import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -61,6 +62,15 @@ class SortSettings:
     # phone until the pile has changed (sort_pile holds it until the next successful pick).
     reimage: int = 1
     moved_mm: float = 15.0
+    # The wrist split (PLAN-v2 area 3 step 5 at the hover): the refine hook is asked, with
+    # wrist_split=True, to part the face under the cup from a coplanar touching neighbour (which
+    # the overhead at real-camera noise cannot tell apart and may have boxed as one) and to
+    # re-centre the pick on the piece under the aimed point (WristDepthRefiner split=True, the
+    # detection's wrist_split_applied, wrist_neighbour, wrist_seam_straddle, wrist_pick_shift_mm).
+    # The keyword goes to hooks that accept it (DetectorLoop.refine); others are called as before.
+    # Off by default (ground-truth and mask perceptions have no merged faces); DetectorLoop's
+    # settings_kwargs turns it on for the detector perception.
+    wrist_split: bool = False
     # After a skipped pick the arm would stay at the hover over the pile, in the overhead
     # camera's view; with park_mm set ((x, y, z) mm) it moves there first, so the next overhead
     # frame sees the pile and not the arm. The real cell has the same constraint.
@@ -207,6 +217,22 @@ def wants_station(det, threshold: float, rule: str = "fused") -> bool:
     if conf is None or conf < threshold:
         return True
     return rule == "any_view" and any(max(p) < threshold for p in probs)
+
+
+def accepts_keyword(fn, name: str) -> bool:
+    """Whether a callable takes `name` as a keyword (named, or through **kwargs)."""
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return name in params or any(p.kind == p.VAR_KEYWORD for p in params.values())
+
+
+def call_refine(refine, det, s: "SortSettings"):
+    """The wrist look: the refine hook with the loop's wrist_split setting when it takes it."""
+    if accepts_keyword(refine, "wrist_split"):
+        return refine(det, wrist_split=s.wrist_split)
+    return refine(det)
 
 
 def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False, skipped=False, stopped=False, error_code=0):
@@ -457,23 +483,30 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     phase("transit pile", t_tr)
     yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
     if refine is not None:                        # the wrist camera looks before the descend
-        refined = refine(det)
+        refined = call_refine(refine, det, s)
         # Nothing where the overhead said: re-image, then skip the phone (sort_pile counts a miss).
         looks = 1
         while refined is not None and refined.wrist_seen is False and looks <= s.reimage:
             looks += 1
             if log is not None:
                 log("RESULT   wrist: no phone at the hover, re-imaging")
-            refined = refine(det)
+            refined = call_refine(refine, det, s)
         if refined is not None and refined.wrist_seen is False:
             return _result(det, False, now_s(arm) - t0, f"no detection at the hover ({looks} looks)", codes, zone_name, skipped=True)
-        # The phone moved since the overhead image: trust the wrist, hover over its centre, look again.
+        if refined is not None and getattr(refined, "wrist_split_applied", False) and log is not None:
+            nb = getattr(refined, "wrist_neighbour", None)
+            log(f"RESULT   wrist split: a coplanar neighbour under the cup's reach{'' if nb is None else f' at ({nb[0]:.3f}, {nb[1]:.3f})'}; "
+                f"pick re-centred on the piece under the aim at ({refined.x:.3f}, {refined.y:.3f}), {refined.wrist_shift_mm:.0f} mm from the overhead's"
+                + (f"; the cup would straddle the seam: pick moved {refined.wrist_pick_shift_mm:.0f} mm into the piece" if getattr(refined, "wrist_seam_straddle", False) else ""))
+        # The phone moved since the overhead image (or the overhead aimed between two phones and the
+        # split re-centred the pick): trust the wrist, hover over its centre, look again.
         if refined is not None and refined.wrist_seen and refined.wrist_shift_mm > s.moved_mm:
             shift = refined.wrist_shift_mm
             if log is not None:
-                log(f"RESULT   wrist: phone moved {shift:.0f} mm since the overhead image; trusting the wrist, re-hovering")
+                why = "the split re-centred the pick" if getattr(refined, "wrist_split_applied", False) else "phone moved"
+                log(f"RESULT   wrist: {why} {shift:.0f} mm from the overhead's estimate; trusting the wrist, re-hovering")
             codes.append(mv(refined.x * 1000, refined.y * 1000, s.hover_mm, pick_yaw, True))
-            again = refine(refined)
+            again = call_refine(refine, refined, s)
             if again is not None and again.wrist_seen is not False:
                 refined = again
             refined.wrist_shift_mm = shift
