@@ -106,7 +106,7 @@ writes one composed frame to `demo/preview-frame.png` and exits; the showcase ca
 set by `EYE="x,y,z" TARGET="x,y,z" HFOV=70` (metres; the default, eye (1.0, -1.2, 1.3) looking at
 (0, 0, 0.1), is a three-quarter view from the south-east at 38 degrees elevation, chosen by a
 pinhole search so the arm, pile, station and all six pads stay clear of the insets and the
-caption bar; no column or rail crosses it). Capture rate:
+caption bar; no column or rail crosses it). The bottom-left 480 x 270 inset (standing view) covers only foreground rail and tabletop at this framing. The station is built with `style="slr"`: an SLR camera lying on its back with its lens pointing up (the lens cavity is the dark surround of the underside frame); a warm strip on the lens, the pop-up flash window on the pentaprism hump (with a small light that glows on the table after the frame) and a red record LED light while the underside frame is taken (0.8 simulated s hold); `INDICATOR=1` lights it in `PREVIEW=1`. Capture rate:
 `EVERY=3` simulation steps of 1/60 s is 20 frames per simulated second, encoded at 24 fps,
 so the video runs at 1.2 x simulated time; `EVERY=2` with `VIDEO_FPS` left at 24 would run
 at 0.8 x. Capture cost: the render products are on for `WARM=2` of every 3 steps; if more

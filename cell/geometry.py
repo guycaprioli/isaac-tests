@@ -217,6 +217,7 @@ def brand_zones():
 STATION = (-0.286, -0.165)             # box centre on the table, m: 0.33 m at azimuth 210 deg
 STATION_SIZE = (0.25, 0.20, 0.20)      # outer x, y, height, m (area 7 step 4)
 STATION_WALL = 0.006                   # wall thickness, m
+STATION_ENVELOPE = (0.20, 0.13, 0.078)  # outer x, y, height of the station's style="slr" dressing (demo only, not used by benchmarks); STATION_SIZE and STATION_WALL stay the inner box the camera footprint maths use
 STATION_CAMERA_Z = 0.02                # the lens, above the tabletop inside the box, looking up
 STATION_HOVER_M = 0.15                 # the cup above the box top during the frame
 STATION_HOVER_Z = STATION_SIZE[2] + STATION_HOVER_M   # TCP height above the tabletop at the station

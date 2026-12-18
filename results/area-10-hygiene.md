@@ -69,6 +69,31 @@ pulsed render products (on for 2 of every 3 steps) read back empty every time al
 single-frame preview with the same camera worked. The recorder now keeps the products on by
 default and falls back to that from pulse mode after eight empty reads (commit 9f0698e).
 
+Station look (2026-12-18, recorded from the worktree under the GPU lock): `station(stage, style="slr")` in
+`cell/build.py` (the demo's style; the default `style="box"` is unchanged for every benchmark, test and
+config) replaces the four walls with an SLR camera lying on its back, lens up, centred on the station:
+a 0.20 x 0.13 x 0.04 m rounded graphite body (the camera is built full size and halved about the station) with a leatherette band, a grip at the -x end, a pentaprism
+hump with a hot shoe on the -y side, a mode dial and shutter button, and a lens barrel of outer radius
+0.07 m (cavity 0.055 m, a hollow mesh, matte black) reaching z = 0.155 m, with zoom and focus rings,
+a red line, a bezel and a lit strip. `station_indicator(stage, st, on)` lights the strip and a red record
+LED on the body top; `demo-record-v1.py` switches it on when the station view is called and off 0.8
+simulated s later. Nothing collides. The camera prim, the lamps, the floor patch and STATION_CAMERA_Z are
+unchanged; the surround the station camera sees is now the round cavity, so the station reads are only
+checked by the recording's own RESULT lines. `G.STATION_ENVELOPE` is the slr style's outer size. A third
+480 x 270 inset, "standing view, south side" (eye 1.75 m south of the table), sits bottom-left.
+Checks: `demo/station-closeup.png`, `demo/station-showcase-check.png`, and `demo/station-visit-frame.png`
+(the video at 9.2 s: flash window, lens strip and red LED lit during the first station visit). A pop-up flash
+head on the hump has a diffuser window that is part of the indicator, and a small light that glows on the
+table after the frame. Lamps in the slr style sit in the lens cavity (two 0.02 x 0.04 m, 2.0 x the box
+intensity); station frame brightness, box vs slr, iPhone X at the hover: whole frame -44 % (dark round
+surround instead of the room beyond the rim), phone centre +1.4 % (back) and -8.4 % (screen).
+
+Run with the slr station and three insets (`demo-record-v1.log`): 2516 frames, 0 duplicates, 1 empty read,
+125.9 simulated s in 7.4 min wall (real-time factor 0.28); video 104.8 s, 15.6 MB; poster from frame 201.
+Sort: 8 of 9 picks succeeded, 9 placed, 0 unknown, 0 on the wrong pad, cycle 12.3 s, 294 phones/hour. The
+station reads came back: 3 detours (3.5, 3.5, 6.8 s), brands read at the station motorola 1.00,
+apple 1.00 and motorola 1.00, all correct.
+
 Player: `demo-play-v1.py` under `~/env_viam/bin/python` (tkinter and PIL; the text is
 rendered with PIL because uv's Tk has no Xft; ffmpeg pipe decoder), 23.5 fps measured on
 DISPLAY=:0 over 70,000 frames with 0 errors. Launcher `~/Desktop/Phone Sorting Console.desktop`

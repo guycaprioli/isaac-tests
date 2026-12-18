@@ -235,25 +235,32 @@ STATION_CAMERA_NAME = "station"       # the CameraRig entry for the under-view c
 STATION_COLOUR = (0.03, 0.03, 0.03)   # matte dark inside and out
 
 
-def station(stage, root="/World/station", light_intensity=4000.0, collide=True, camera_body=True):
+def station(stage, root="/World/station", light_intensity=4000.0, collide=True, camera_body=True, style="box"):
     """The under-view station of PLAN-v2 area 1 step 6: an open-top box at G.STATION with
     matte dark walls, a camera on its floor looking straight up (D405 field of view, rolled
     180 deg so the image's up is the world's -y), and two small up-facing area lights beside
     the lens, below its plane so they stay out of the frame. Returns the paths: root, camera,
-    lights, walls, and the rim height."""
+    lights, walls, and the rim height.
+
+    style="slr" (the demo's look) replaces the four walls with an SLR camera lying on its back, its lens
+    pointing up (see _station_housing): the dark round barrel cavity is the surround the
+    station camera sees. The camera, floor patch and lamps are exactly as without it. The
+    indicators are dark until station_indicator(stage, st, True). Adds "indicator",
+    "indicator_prims" and "indicator_materials" to the result."""
     sx, sy = G.STATION
     L, W, H = G.STATION_SIZE
     t = G.STATION_WALL
     UsdGeom.Xform.Define(stage, root)
     mat = matte_material(stage, f"{root}/Looks/matte_dark", STATION_COLOUR)
     walls = []
-    for name, size, pos in (
+    slr = style == "slr"
+    wall_specs = () if slr else (
         ("wall_n", (L, t, H), (sx, sy + W / 2 - t / 2, H / 2)),
         ("wall_s", (L, t, H), (sx, sy - W / 2 + t / 2, H / 2)),
         ("wall_e", (t, W - 2 * t, H), (sx + L / 2 - t / 2, sy, H / 2)),
         ("wall_w", (t, W - 2 * t, H), (sx - L / 2 + t / 2, sy, H / 2)),
-        ("floor", (L - 2 * t, W - 2 * t, 0.002), (sx, sy, 0.001)),
-    ):
+    )
+    for name, size, pos in wall_specs + (("floor", (0.05, 0.05, 0.002) if slr else (L - 2 * t, W - 2 * t, 0.002), (sx, sy, 0.001)),):
         cube = box(stage, f"{root}/{name}", size, pos, STATION_COLOUR, collide=collide and name != "floor")
         UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(mat)
         walls.append(f"{root}/{name}")
@@ -267,14 +274,281 @@ def station(stage, root="/World/station", light_intensity=4000.0, collide=True, 
     lights = []
     for name, dx in (("light_e", 0.07), ("light_w", -0.07)):
         light = UsdLux.RectLight.Define(stage, f"{root}/{name}")
-        light.CreateWidthAttr(0.05)
-        light.CreateHeightAttr(0.12)
-        light.CreateIntensityAttr(float(light_intensity))
+        if slr:       # the 0.07 m offset would be inside the half-size body: two small lamps in the lens cavity
+            dx = 0.018 if dx > 0 else -0.018
+            light.CreateWidthAttr(0.02)
+            light.CreateHeightAttr(0.04)
+            light.CreateIntensityAttr(float(light_intensity * SLR_LAMP_FACTOR))
+        else:
+            light.CreateWidthAttr(0.05)
+            light.CreateHeightAttr(0.12)
+            light.CreateIntensityAttr(float(light_intensity))
         # RectLight emits along its -Z: the same half turn makes it shine up at the phone.
         UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(
             roll * Gf.Matrix4d().SetTranslate(Gf.Vec3d(sx + dx, sy, G.STATION_CAMERA_Z - 0.004)))
         lights.append(f"{root}/{name}")
-    return {"root": root, "camera": cam_path, "lights": lights, "walls": walls, "rim_z": H}
+    out = {"root": root, "camera": cam_path, "lights": lights, "walls": walls, "rim_z": H}
+    if slr:
+        out.update(_station_housing(stage, root))
+    return out
+
+
+INDICATOR_ON = (14.0, 11.0, 5.5)     # warm white, emissive, outside faces only
+INDICATOR_OFF = (0.0, 0.0, 0.0)
+
+
+def _emissive_material(stage, path, base):
+    mat = UsdShade.Material.Define(stage, path)
+    shader = UsdShade.Shader.Define(stage, path + "/Shader")
+    shader.CreateIdAttr("UsdPreviewSurface")
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*base))
+    shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.4)
+    shader.CreateInput("emissiveColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*INDICATOR_OFF))
+    mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    return mat
+
+
+def _metal_material(stage, path, colour, roughness=0.35, metallic=0.85):
+    mat = UsdShade.Material.Define(stage, path)
+    shader = UsdShade.Shader.Define(stage, path + "/Shader")
+    shader.CreateIdAttr("UsdPreviewSurface")
+    shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*colour))
+    shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(float(roughness))
+    shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(float(metallic))
+    mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+    return mat
+
+
+def _bind(prim_or_geom, mat):
+    UsdShade.MaterialBindingAPI.Apply(prim_or_geom.GetPrim()).Bind(mat)
+
+
+def _mesh(stage, path, points, counts, indices, colour):
+    m = UsdGeom.Mesh.Define(stage, path)
+    m.CreatePointsAttr([Gf.Vec3f(*p) for p in points])
+    m.CreateFaceVertexCountsAttr(counts)
+    m.CreateFaceVertexIndicesAttr(indices)
+    m.CreateDoubleSidedAttr(True)
+    m.CreateSubdivisionSchemeAttr("none")
+    _colour(m, colour)
+    return m
+
+
+def _tube(stage, path, cx, cy, r, z0, z1, colour, n=96):
+    """Open cylinder wall (outer surface, normals out) round (cx, cy)."""
+    pts, idx = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        pts += [(cx + r * math.cos(a), cy + r * math.sin(a), z0), (cx + r * math.cos(a), cy + r * math.sin(a), z1)]
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [2 * i, 2 * j, 2 * j + 1, 2 * i + 1]
+    return _mesh(stage, path, pts, [4] * n, idx, colour)
+
+
+def _annulus(stage, path, cx, cy, r0, r1, z, colour, n=96):
+    pts, idx = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        pts += [(cx + r0 * math.cos(a), cy + r0 * math.sin(a), z), (cx + r1 * math.cos(a), cy + r1 * math.sin(a), z)]
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [2 * i, 2 * j, 2 * j + 1, 2 * i + 1]
+    return _mesh(stage, path, pts, [4] * n, idx, colour)
+
+
+def _hood_cap(stage, path, cx, cy, hx, hy, r, z, colour, n=24):
+    """Flat top between the rectangle (half sizes hx, hy) and the circle of radius r: four
+    polygons, one per rectangle side, each a chord and the arc beyond it."""
+    corners = [(hx, hy), (-hx, hy), (-hx, -hy), (hx, -hy)]
+    pts, counts, idx = [], [], []
+    for k in range(4):
+        (ax, ay), (bx, by) = corners[k], corners[(k + 1) % 4]
+        a0, a1 = math.atan2(ay, ax), math.atan2(by, bx)
+        if a1 < a0:
+            a1 += 2 * math.pi
+        poly = [(ax, ay), (bx, by)] + [(r * math.cos(a1 - (a1 - a0) * t / n), r * math.sin(a1 - (a1 - a0) * t / n)) for t in range(n + 1)]
+        base = len(pts)
+        pts += [(cx + x, cy + y, z) for x, y in poly]
+        counts.append(len(poly))
+        idx += list(range(base, base + len(poly)))
+    return _mesh(stage, path, pts, counts, idx, colour)
+
+
+BODY_A, BODY_B, BODY_H = 0.198, 0.128, 0.08    # the leatherette stands 1.5 mm proud
+BARREL_RO, BARREL_RI = 0.07, 0.055      # barrel outer and cavity radius, m
+BARREL_TOP = BODY_H + 0.075             # front of the lens, m (full-size numbers; the whole camera is then scaled)
+SLR_LAMP_FACTOR = 2.0                   # lamp intensity of the slr style relative to the box style's
+SLR_SCALE = 0.5                         # the demo's camera is half the size of the full-size drawing
+RECORD_RED = (16.0, 0.8, 0.5)
+FLASH_ON = (18.0, 18.0, 18.0)
+FLASH_LIGHT_INTENSITY = 60000.0      # the flash's glow on the table, while it is lit
+
+
+def _superellipse(cx, cy, a, b, n=6.0, count=128):
+    """Rounded-rectangle outline |x/a|^n + |y/b|^n = 1 as `count` points, counter-clockwise."""
+    pts = []
+    for i in range(count):
+        t = 2 * math.pi * i / count
+        c, s_ = math.cos(t), math.sin(t)
+        pts.append((cx + a * math.copysign(abs(c) ** (2 / n), c), cy + b * math.copysign(abs(s_) ** (2 / n), s_)))
+    return pts
+
+
+def _prism(stage, path, outline, z0, z1, colour, scale=1.0):
+    """Convex outline extruded from z0 to z1 (side wall and top fan)."""
+    n = len(outline)
+    cx = sum(p[0] for p in outline) / n
+    cy = sum(p[1] for p in outline) / n
+    pts = []
+    for x, y in outline:
+        x, y = cx + (x - cx) * scale, cy + (y - cy) * scale
+        pts += [(x, y, z0), (x, y, z1)]
+    idx = []
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [2 * i, 2 * j, 2 * j + 1, 2 * i + 1]
+    counts = [4] * n
+    top = [2 * i + 1 for i in range(n)]
+    return _mesh(stage, path, pts, counts + [n], idx + top, colour)
+
+
+def _ribbed_tube(stage, path, cx, cy, r, z0, z1, colour, ribs=60, depth=0.0025):
+    pts, idx, n = [], [], ribs * 4
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rr = r + (depth if (i // 2) % 2 else 0.0)
+        pts += [(cx + rr * math.cos(a), cy + rr * math.sin(a), z0), (cx + rr * math.cos(a), cy + rr * math.sin(a), z1)]
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [2 * i, 2 * j, 2 * j + 1, 2 * i + 1]
+    return _mesh(stage, path, pts, [4] * n, idx, colour)
+
+
+def _station_housing(stage, root):
+    """The station dressed as an SLR camera lying on its back, lens up, all centred on
+    G.STATION, nothing above G.STATION_ENVELOPE's height and nothing colliding. The lens barrel
+    is a hollow mesh: its matte black cavity (radius BARREL_RI, from the floor patch to the
+    front) is the dark surround the station camera sees. Body: rounded graphite box with a
+    leatherette band, a grip at the -x end, a pentaprism hump with a hot shoe on the side away
+    from the arm (-y), a mode dial and shutter button by the grip. Lens: zoom and focus
+    rings, a red line, a lit strip, a front ring and a light bezel."""
+    H = BARREL_TOP
+    sx, sy = 0.0, 0.0       # built full size about the origin, then the group is halved about the station
+    graphite = _metal_material(stage, f"{root}/Looks/graphite", (0.12, 0.13, 0.15), 0.40, 0.6)
+    leather = matte_material(stage, f"{root}/Looks/leatherette", (0.035, 0.035, 0.04), 0.9)
+    steel = _metal_material(stage, f"{root}/Looks/aluminium", (0.72, 0.73, 0.75), 0.28, 0.9)
+    glow = _emissive_material(stage, f"{root}/Looks/indicator", (0.04, 0.04, 0.04))
+    red = _emissive_material(stage, f"{root}/Looks/indicator_red", (0.15, 0.02, 0.02))
+    flash = _emissive_material(stage, f"{root}/Looks/indicator_flash", (0.55, 0.56, 0.58))
+    redline = matte_material(stage, f"{root}/Looks/red_line", (0.55, 0.02, 0.02), 0.5)
+    cavity = matte_material(stage, f"{root}/Looks/cavity", STATION_COLOUR)
+    d = f"{root}/housing"
+    grp = UsdGeom.Xform.Define(stage, d)
+    gx = UsdGeom.Xformable(grp.GetPrim())
+    gx.AddTranslateOp().Set(Gf.Vec3d(G.STATION[0], G.STATION[1], 0.0))
+    gx.AddScaleOp().Set(Gf.Vec3f(SLR_SCALE, SLR_SCALE, SLR_SCALE))
+    prims = []
+    GR = (0.12, 0.13, 0.15)
+
+    def cyl(name, x, y, z, r, h, colour, mat):
+        c = UsdGeom.Cylinder.Define(stage, f"{d}/{name}")
+        c.CreateRadiusAttr(r); c.CreateHeightAttr(h); c.CreateAxisAttr("Z")
+        UsdGeom.Xformable(c.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(x, y, z))
+        _colour(c, colour); _bind(c, mat)
+        return c
+
+    # body: outline, leatherette band on the sides, top face with the lens hole
+    outline = _superellipse(sx, sy, BODY_A, BODY_B)
+    _bind(_tube_loop(stage, f"{d}/body_side", outline, 0.0, BODY_H, GR), graphite)
+    _bind(_tube_loop(stage, f"{d}/leatherette", outline, 0.008, BODY_H - 0.008, (0.035, 0.035, 0.04), grow=0.0015, cx=sx, cy=sy), leather)
+    n = len(outline)
+    pts, idx = [], []
+    for i, (x, y) in enumerate(outline):
+        t = 2 * math.pi * i / n
+        pts += [(x, y, BODY_H), (sx + BARREL_RI * math.cos(t), sy + BARREL_RI * math.sin(t), BODY_H)]
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [2 * i, 2 * j, 2 * j + 1, 2 * i + 1]
+    _bind(_mesh(stage, f"{d}/body_top", pts, [4] * n, idx, GR), graphite)
+    # grip at the -x end, a pentaprism hump on the -y side, hot shoe, dial and shutter button
+    grip = _superellipse(sx - 0.161, sy, 0.036, 0.120, 4.0, 64)
+    _bind(_prism(stage, f"{d}/grip", grip, 0.0, BODY_H + 0.025, GR), graphite)
+    _bind(_prism(stage, f"{d}/grip_leather", grip, 0.012, BODY_H + 0.015, (0.035, 0.035, 0.04), scale=1.012), leather)
+    y0, y1, zb, zt = sy - 0.124, sy - 0.062, BODY_H - 0.02, BODY_H + 0.03
+    hump = [(sx - 0.080, y0, zb), (sx + 0.080, y0, zb), (sx + 0.080, y1, zb), (sx - 0.080, y1, zb),
+            (sx - 0.052, y0 + 0.014, zt), (sx + 0.052, y0 + 0.014, zt), (sx + 0.052, y1, zt), (sx - 0.052, y1, zt)]
+    faces = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]
+    _bind(_mesh(stage, f"{d}/pentaprism", hump, [4] * 5, [i for f in faces for i in f], GR), graphite)
+    shoe = box(stage, f"{d}/hot_shoe", (0.045, 0.02, 0.004), (sx, sy - 0.098, zt + 0.002), (0.72, 0.73, 0.75)); _bind(shoe, steel)
+    # pop-up flash head on the hump: a small block, a light-grey diffuser window tilted up and a
+    # little toward the lens, and a light that glows on the table only while lit
+    fy_ = sy - 0.092
+    head = box(stage, f"{d}/flash_head", (0.052, 0.030, 0.014), (sx, fy_, zt + 0.007), GR); _bind(head, graphite)
+    win = UsdGeom.Cube.Define(stage, f"{d}/flash_window")
+    win.CreateSizeAttr(1.0)
+    wx = UsdGeom.Xformable(win.GetPrim())
+    wx.AddTranslateOp().Set(Gf.Vec3d(sx, fy_, zt + 0.0145))
+    wx.AddRotateXOp().Set(-25.0)
+    wx.AddScaleOp().Set(Gf.Vec3f(0.042, 0.022, 0.0016))
+    _colour(win, (0.75, 0.76, 0.78)); _bind(win, flash)
+    prims.append(str(win.GetPath()))
+    fl = UsdLux.RectLight.Define(stage, f"{d}/flash_light")
+    fl.CreateWidthAttr(0.042); fl.CreateHeightAttr(0.022); fl.CreateIntensityAttr(0.0)
+    # emits along -Z: the half turn points it up, the 60 deg tilt away from the lens (-y)
+    UsdGeom.Xformable(fl.GetPrim()).AddTransformOp().Set(
+        Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 180.0)) * Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 60.0))
+        * Gf.Matrix4d().SetTranslate(Gf.Vec3d(sx, fy_ - 0.006, zt + 0.016)))
+    cyl("mode_dial", sx - 0.165, sy + 0.07, BODY_H + 0.025 + 0.006, 0.018, 0.012, (0.72, 0.73, 0.75), steel)
+    cyl("shutter_button", sx - 0.165, sy - 0.06, BODY_H + 0.025 + 0.005, 0.010, 0.010, (0.72, 0.73, 0.75), steel)
+    # lens barrel: hollow, outer wall, cavity wall, rings
+    _bind(_tube(stage, f"{d}/barrel", sx, sy, BARREL_RO, BODY_H, H - 0.008, GR), graphite)
+    _bind(_tube(stage, f"{d}/cavity", sx, sy, BARREL_RI, 0.002, H, STATION_COLOUR), cavity)
+    rr = BARREL_RO + 0.0035
+    _bind(_ribbed_tube(stage, f"{d}/zoom_ring", sx, sy, rr, BODY_H + 0.012, BODY_H + 0.036, (0.05, 0.05, 0.055), 40, 0.0022), leather)
+    _bind(_ribbed_tube(stage, f"{d}/focus_ring", sx, sy, rr, BODY_H + 0.042, BODY_H + 0.054, (0.05, 0.05, 0.055), 40, 0.0018), leather)
+    _bind(_tube(stage, f"{d}/red_line", sx, sy, BARREL_RO + 0.0012, BODY_H + 0.0565, BODY_H + 0.0595, (0.55, 0.02, 0.02)), redline)
+    strip = _tube(stage, f"{d}/rim_strip", sx, sy, BARREL_RO + 0.0012, BODY_H + 0.0625, BODY_H + 0.0685, (0.04, 0.04, 0.04))
+    _bind(strip, glow)
+    prims.append(str(strip.GetPath()))
+    _bind(_tube(stage, f"{d}/front_ring", sx, sy, BARREL_RO + 0.003, BODY_H + 0.069, H, GR), graphite)
+    _bind(_annulus(stage, f"{d}/front_top", sx, sy, BARREL_RI + 0.006, BARREL_RO + 0.003, H, GR), graphite)
+    _bind(_annulus(stage, f"{d}/bezel", sx, sy, BARREL_RI, BARREL_RI + 0.006, H, (0.72, 0.73, 0.75)), steel)
+    # red record LED on the body top beside the lens
+    cyl("record_bezel", sx + 0.165, sy, BODY_H + 0.0015, 0.0095, 0.003, (0.05, 0.05, 0.05), graphite)
+    dot = cyl("record_dot", sx + 0.165, sy, BODY_H + 0.004, 0.0065, 0.002, (0.15, 0.02, 0.02), red)
+    prims.append(str(dot.GetPath()))
+    return {"indicator": f"{root}/Looks/indicator", "indicator_prims": prims,
+            "indicator_materials": {f"{root}/Looks/indicator": INDICATOR_ON, f"{root}/Looks/indicator_red": RECORD_RED,
+                                    f"{root}/Looks/indicator_flash": FLASH_ON},
+            "flash_light": f"{d}/flash_light"}
+
+
+def _tube_loop(stage, path, outline, z0, z1, colour, grow=0.0, cx=0.0, cy=0.0):
+    """Wall over a closed outline from z0 to z1, pushed out by `grow` metres from (cx, cy)."""
+    n = len(outline)
+    pts, idx = [], []
+    for x, y in outline:
+        dx, dy = x - cx, y - cy
+        k = 1.0 + (grow / math.hypot(dx, dy) if grow else 0.0)
+        pts += [(cx + dx * k, cy + dy * k, z0), (cx + dx * k, cy + dy * k, z1)]
+    for i in range(n):
+        j = (i + 1) % n
+        idx += [2 * i, 2 * j, 2 * j + 1, 2 * i + 1]
+    return _mesh(stage, path, pts, [4] * n, idx, colour)
+
+
+def station_indicator(stage, st, on, light=True):
+    """Switch the station's indicators (a station(..., style="slr") result) on or off by
+    setting the emissive colour of their materials: the warm strip round the lens, the flash window and
+    the red record dot on the body. They emit from the outside only; there is no light
+    object, so nothing is added inside the box."""
+    for path, colour in st["indicator_materials"].items():
+        shader = UsdShade.Shader(stage.GetPrimAtPath(path + "/Shader"))
+        shader.GetInput("emissiveColor").Set(Gf.Vec3f(*(colour if on else INDICATOR_OFF)))
+    if st.get("flash_light"):      # the glow on the table; light=False keeps it off (e.g. while the frame is taken)
+        UsdLux.RectLight(stage.GetPrimAtPath(st["flash_light"])).GetIntensityAttr().Set(FLASH_LIGHT_INTENSITY if on and light else 0.0)
+    return bool(on)
 
 
 # --- Readouts ------------------------------------------------------------------

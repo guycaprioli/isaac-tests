@@ -4,9 +4,17 @@ showcase frames and encoded to H.264.
 
 Each frame: a three-quarter oblique camera over the arm, pile, station and the six brand pads
 under the even (dome) light; the overhead camera and the wrist camera as 480 x 270 insets in
-the top corners; a caption bar with the project name, the current pick (phone found, brand
+the top corners and a "standing view, south side" camera (eye 1.6 m above the floor, 1.75 m
+south of the table, looking slightly down at the arm and frame) as a third inset in the
+bottom-left corner above the caption bar; a caption bar with the project name, the current pick (phone found, brand
 read with its confidence, "checking the underside" during a station detour, the pad chosen),
 the running totals (sorted, unknown, phones per hour) and the simulated clock.
+
+The under-view station is built with its outside housing (a lens-hood shell with grip rings on a
+camera-body slab, a shutter button, an emissive rim strip and a red record dot); its indicator lights is dark normally and switches on
+when the station frame is taken (cell.build.station_indicator), staying lit for 0.8 simulated
+seconds after (switched off from the step hook with sim.sim_time). INDICATOR=1 forces it on in
+PREVIEW mode. The inside of the box and the station camera's frame are unchanged.
 
 Capture: every EVERY simulation steps (3 at the sim's 1/60 s step: 20 frames per simulated
 second), the showcase and inset render products are switched on for the last WARM steps of
@@ -81,6 +89,9 @@ SIM_FPS = 1.0 / (EVERY * DT)
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 W, H = 1920, 1080
 INSET = (480, 270)
+# a person standing on the floor south of the table (-y), eye 1.6 m above the floor, looking slightly down at the arm
+STAND_EYE = tuple(float(v) for v in os.environ.get("STAND_EYE", f"0.35,{-G.TABLE_HALF_SPAN - 1.75:.3f},{G.FLOOR_Z + 1.6:.3f}").split(","))
+STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "-0.1,0,0.30").split(","))
 BAR_H = 118
 PROJECT = "Vision-guided phone sorting cell"
 SUBTITLE = "UFactory 850, RealSense D435 overhead and D405 on the wrist, under-view station; Isaac Sim replay"
@@ -108,14 +119,16 @@ FONTS = {"title": font("bold", 30), "sub": font("sans", 17), "action": font("bol
          "label": font("sans", 18), "clock": font("mono", 30)}
 
 
-def compose(show, cam1, wrist, cap, sim_t, path):
+def compose(show, cam1, wrist, stand, cap, sim_t, path):
     """One video frame from the three images and the caption state; writes PNG, returns path."""
     img = Image.fromarray(show).convert("RGB")
     if img.size != (W, H):
         img = img.resize((W, H), Image.BILINEAR)
     d = ImageDraw.Draw(img, "RGBA")
     y_ins = 18 + 30            # the insets sit in the top corners, where the frame shows only wall and table
-    for arr, label, x in ((cam1, "overhead camera, D435 at 1.64 m", 18), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0])):
+    y_low = H - BAR_H - 14 - INSET[1] - 4       # the third inset sits in the bottom-left corner above the caption bar
+    for arr, label, x, y_ins in ((cam1, "overhead camera, D435 at 1.64 m", 18, y_ins), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0], y_ins),
+                                 (stand, "standing view, south side", 18, y_low)):
         if arr is not None and arr.size:
             ins = Image.fromarray(arr).convert("RGB")
             if ins.size != INSET:
@@ -189,6 +202,8 @@ class Recorder:
         show = show[:, :, :3].copy()
         cam1 = np.asarray(self.inset_rig.ann["cam1"]["rgb"].get_data())
         wrist = np.asarray(self.inset_rig.ann["wrist"]["rgb"].get_data())
+        stand = np.asarray(self.inset_rig.ann["stand"]["rgb"].get_data())
+        stand = stand[:, :, :3].copy() if stand.size else None
         cam1 = cam1[:, :, :3].copy() if cam1.size else None
         wrist = wrist[:, :, :3].copy() if wrist.size else None
         sig = show[::61, ::67, 1].tobytes()
@@ -204,7 +219,7 @@ class Recorder:
         self.update_totals()
         cap = dict(self.cap)
         path = os.path.join(self.dir, f"{idx:06d}.png")
-        self.pending.append(self.pool.submit(compose, show, cam1, wrist, cap, self.sim.sim_time - self.t0, path))
+        self.pending.append(self.pool.submit(compose, show, cam1, wrist, stand, cap, self.sim.sim_time - self.t0, path))
         if len(self.pending) > 64:
             self.pending = [f for f in self.pending if not f.done()]
         return path
@@ -313,10 +328,12 @@ link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
 _orig_step = sim._step
 rec = None
+_station_tick = lambda: None   # noqa: E731  replaced once the station indicator exists
 
 
 def _step():
     _orig_step()
+    _station_tick()
     if rec is not None:
         rec.on_step()
 
@@ -330,14 +347,15 @@ B.build_cell(stage)                       # even light: the dome light
 ZONES = G.brand_zones()
 for name, (zx, zy, zyaw) in ZONES.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
-st = B.station(stage, light_intensity=LIGHT)
+st = B.station(stage, light_intensity=LIGHT, style="slr")
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
 B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 B.camera(stage, "/World/view_show", HFOV, B.look_at(EYE, TARGET), res=(W, H))
 rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path(), B.STATION_CAMERA_NAME: st["camera"]},
                   annotators=("rgb", "distance_to_image_plane", "instance_segmentation", "semantic_segmentation"))
 show_rig = B.CameraRig({"show": "/World/view_show"}, res=(W, H), annotators=("rgb",))
-inset_rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}, res=INSET, annotators=("rgb",))
+B.camera(stage, "/World/view_stand", 70.0, B.look_at(STAND_EYE, STAND_TARGET), res=INSET)
+inset_rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path(), "stand": "/World/view_stand"}, res=INSET, annotators=("rgb",))
 
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 oracle = sim.attach_ik_oracle()
@@ -370,6 +388,25 @@ def _vac(on, *args, **kw):
 
 
 sim.move_joint_space_to_pose_mm = _transit
+INDICATOR_HOLD_S = 0.8
+_ind = {"off_at": None, "on": False}
+
+
+def _indicator(on, light=True):
+    B.station_indicator(stage, st, on, light)
+    _ind["on"] = on
+
+
+_indicator(False)
+
+
+def _station_tick_impl():
+    """Recorder on_step hook: turn the indicator off INDICATOR_HOLD_S simulated seconds after the last view."""
+    if _ind["on"] and _ind["off_at"] is not None and sim.sim_time >= _ind["off_at"]:
+        _indicator(False)
+
+
+_station_tick = _station_tick_impl
 sim.set_vacuum_gripper = _vac
 
 if PREVIEW:
@@ -379,6 +416,10 @@ if PREVIEW:
     rec.active = False
     rec.cap["action"] = "pick 1: brand read from overhead + wrist: motorola (0.20 confidence), not sure yet"
     rec.cap["totals"] = "sorted 3   unknown 0   280 phones/h"
+    if os.environ.get("INDICATOR") == "1":
+        _indicator(True)
+        for _ in range(8):
+            sim._step()
     rec.start(); rec.active = False
     p = rec.grab()
     rec.finish()
@@ -394,6 +435,18 @@ truth = GroundTruthPerception(stage)
 depth_refiner = WristDepthRefiner(stage, rig, sim._step)
 brand_refiner = WristBrandRefiner(stage, rig, sim._step, clf)
 station_view = StationView(stage, rig, sim._step, clf, save_dir=None)
+_view = station_view.view
+
+
+def indicated_view(det, pose, data=None):
+    """The station frame with the indicator light on: lit before the capture, held for INDICATOR_HOLD_S simulated seconds."""
+    _indicator(True, light=False)
+    for _ in range(2):
+        sim._step()                      # the flash window, strip and LED are lit before the frame is taken
+    out = _view(det, pose, data)
+    _indicator(True)                     # the flash's glow on the table comes on after the frame, so the read is not lit by it
+    _ind["off_at"] = sim.sim_time + INDICATOR_HOLD_S
+    return out
 
 
 def refine(det):
@@ -417,7 +470,7 @@ print(f"RESULT start: {N_PHONES} phones (catalogue) at {G.PILE_CENTRE}; station 
 zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
 stacks = {name: 0 for name in ZONES}
 settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE)
-results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, refine=refine, zone_of=zone_of, station_view=station_view.view)
+results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, refine=refine, zone_of=zone_of, station_view=indicated_view)
 rec.cap["action"] = f"pile sorted: {rec.cap['sorted']} phones on their pads"
 rec.update_totals()
 sim.run(3.0)                                   # hold the finished layout
