@@ -229,7 +229,7 @@ class Recorder:
         rate = ""
         if c["sorted"] and self.t_sort is not None and self.sim.sim_time > self.t_sort:
             rate = f"   {3600 * c['sorted'] / (self.sim.sim_time - self.t_sort):.0f} phones/h"
-        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}{rate}"
+        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}{rate}" + (f"   dropped {c['dropped']}" if c.get("dropped") else "")
 
     def finish(self):
         for f in self.pending:
@@ -240,6 +240,8 @@ class Recorder:
     def log(self, line):
         print(line, flush=True)
         c = self.cap
+        if self.drop_caption(line):
+            return
         m = re.match(r"RESULT try (\d+): \S+ \((.+?)\) at \(([-\d.]+), ([-\d.]+)\)", line)
         if m:
             label = m.group(2)
@@ -284,6 +286,34 @@ class Recorder:
             return
         if line.startswith("RESULT stop:"):
             c["action"] = "pile sorted"
+
+    # --- drop recovery captions (PLAN.md 2026-12-18): one block, kept apart from the rest of the log parser
+    def drop_caption(self, line):
+        c = self.cap
+        if line.startswith("RESULT   dropped in transit"):
+            c["dropped"] = c.get("dropped", 0) + 1
+            c["action"] = "phone dropped in transit, collecting at the end"
+            return True
+        if line.startswith("RESULT pick") and "DROPPED" in line:
+            n = re.match(r"RESULT pick (\d+)", line)
+            if n:
+                self.marks[f"pick{n.group(1)}"] = self.frames
+            return True
+        if line.startswith("RESULT clean-up: starting"):
+            c["action"] = "clean-up: scanning the table with the wrist camera"
+            return True
+        m = re.match(r"RESULT clean-up: re-picking (\S+) / (\w+)", line)
+        if m:
+            c["action"] = f"clean-up: re-picking a dropped {m.group(2) if m.group(2) != 'None' else ''} phone".replace("  ", " ")
+            return True
+        m = re.match(r"RESULT clean-up try (\d+): \S+ \((.+?)\)", line)
+        if m:
+            c.update(pick=int(m.group(1)), model=m.group(2).split(" -> ")[0], brand="", conf=None)
+            return True
+        if line.startswith("RESULT operator:"):
+            c["action"] = "operator: " + line.split(":", 2)[1].strip()
+            return True
+        return False
 
     def on_transit(self, x_mm, y_mm, z_mm):
         c = self.cap
