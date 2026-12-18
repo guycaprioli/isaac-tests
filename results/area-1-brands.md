@@ -229,6 +229,16 @@ deg/s, so the real cost should be nearer 1.5 s. One pile of ten is a small
 sample; the per-brand unknown rates the plan asks for need the benchmark
 (sort-bench-v1 with the classifier and station, several layouts).
 
+Note on weights: nothing in this work reads the one-class phone detector
+(`runs/classify-v1/phone-detector/weights/best.pt`, which was overwritten by
+a one-epoch run during the day; the good detector is
+`runs/phone-detector-v2/weights/best.pt`). The overhead crops come from the
+simulator's instance masks, the wrist and station crops from the projected
+hover geometry; only `brand-resnet18.pt` and `brand-calibration.json` are
+loaded, and those are the pass-3 files. The real cell will need the detector
+for the overhead and station boxes (`StationView` takes a box from any
+source); that is where phone-detector-v2 plugs in.
+
 Hand-over. Done: the brand classifier runs inside the sorting loop with the
 overhead and wrist views fused and the pad chosen from the fused answer; the
 under-view station exists in the sim (geometry, box, up-looking camera and
