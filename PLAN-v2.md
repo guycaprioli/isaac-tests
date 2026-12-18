@@ -7,6 +7,28 @@ parallel, each orchestrating its own subagents, with the owner answering
 questions between runs. Every area says what it needs exclusively on
 agent1, so the sessions can be scheduled side by side.
 
+## Decisions the owner made on 2026-12-18
+
+These shape everything below (they are also in PLAN.md's "Decisions added
+2026-12-18" table):
+
+1. The phones are a recycling stream of any brand and type. The catalogue
+   starts with 20 different historic models as stand-ins.
+2. Hardware order: the RealSense cameras and the frame come first, the 850
+   arm months later. Real photos, the overhead cameras on the frame and the
+   detector on real images therefore come before any arm bring-up.
+3. The sort key is the brand plus an unknown bin: one zone per major brand
+   (Apple, Samsung, Google, Motorola, other) and one for unknown. The
+   classifier is brand recognition behind a confidence threshold, not model
+   identity. The model zones in `cell/geometry.py` become brand zones.
+4. Tool: a suction cup. Fingers only as a fallback study.
+5. Viam stays local with no account. Registry modules such as RealSense are
+   compiled from source, as the arm module was.
+6. Lighting: the bars aimed up at a white diffusing cover, as the sim's
+   canopy light models.
+7. Parallelism: three to four sessions at once, one GPU-heavy, one on the
+   arm or Viam, one or two on code and planning.
+
 ## Where things stand
 
 Phase 1 (the cell model, cameras, 850 swap, tool study, lighting, reach) is
@@ -40,56 +62,63 @@ hot spot, see area 10), and claims a shared resource by writing a note in
 the shared notes folder before a GPU or controller run and removing it
 after.
 
-## Area 1: phone model identity, a classifier worth the name
+## Area 1: brand recognition with an unknown bin
 
-Goal: name the model of a phone from the overhead and wrist images reliably
-enough to route it to the right zone. The detector finds phones well; it
-names them right about 75 percent of the time on held-out sim images and 2
-of 7 on the last Viam run. A wrong zone is the one failure the sorting loop
-cannot detect itself.
+Goal: name the brand of a phone (Apple, Samsung, Google, Motorola, other)
+from the overhead and wrist images with a confidence that is honest enough
+to send doubtful phones to the unknown bin instead of a wrong zone. A
+recycling stream has any model from any year, so the classifier must learn
+brand cues (logos, camera layouts, proportions, button placement) rather
+than memorise models.
 
-What exists: `detector-v1.py` (nano YOLO, 8 classes, mAP50 0.80, per-model
-AP50 0.63 to 0.93), `cell/phones.py` (eight stand-ins with textures,
-seeds 0 to 2), `dataset-v1.py` (COCO with masks, truth and depth),
-`cell/perception_vision.py` (takes the model label from the semantic
-segmentation for now), `viam/sim_vision` (the detector behind Viam).
+What exists: `detector-v1.py` (nano YOLO over 8 model classes, mAP50 0.80;
+model identity right about three times in four), `cell/phones.py` (eight
+stand-ins, three texture seeds each), `dataset-v1.py` (COCO with masks,
+truth and depth), `cell/perception_vision.py` (model label from the
+simulator's semantic segmentation for now), `cell/geometry.py` (eight
+model zones on the 0.68 m arc), `viam/sim_vision` (the detector behind
+Viam).
 
 Steps:
-1. `classify-v1.py`: a two-stage path. The detector gives the box; a crop
-   classifier (a small ImageNet-pretrained backbone from torchvision or an
-   ultralytics classify model at 224 px) names the model from the crop, with
-   a separate head for face-up versus face-down. Train on crops cut from
-   dataset-train with the truth labels, evaluate on dataset-val crops. Done:
-   top-1 on held-out crops above 0.95 for uncovered phones, with a confusion
-   matrix in RESULTS.md.
-2. `dataset-v2.py`: the writer gains close views (the hand camera at 0.18 to
-   0.40 m already; add 0.12 to 0.18 m), face-down backs with the camera bump
-   visible, and per-model texture variation beyond three seeds (more seeds,
-   logo scale, case colours, screen on and off). Done: 3000 layouts written,
-   crops per model above 2000, classifier retrained, top-1 reported again.
-3. Both-sides fusion in `cell/perception_vision.py`: the overhead crop and the
-   wrist crop at the hover each give a class distribution; combine them
-   (product of probabilities), and when the two disagree or the top
-   probability is below a threshold, mark the phone "unsure" so the loop can
-   pick it last or put it in a holding zone. Done: the loop's
-   `Detection.confidence` carries the fused probability, and sort-v4 reports
-   how many phones went to a holding zone.
-4. Real photos, when the first phones and a camera exist: `label-tool-v1.py`
-   writes a folder layout (one folder per model, front and back) that the
-   owner fills by photographing each phone under the cell's lighting;
-   `classify-v2.py` fine-tunes on real crops with the sim crops as
-   pretraining. Done: top-1 on a held-out real set per model, in RESULTS.md.
+1. The catalogue: `cell/catalogue.py` with 20 historic models, each with
+   brand, dimensions, screen and back description, logo kind and camera
+   layout, drawn from public spec sheets, and `cell/phones.py` extended to
+   build stand-ins from it (the texture generator already parameterises
+   logo, lenses and sizes). Done: 20 stand-in assets under `assets/phones`,
+   previewed in one contact sheet, each labelled with brand and model.
+2. Brand zones: `cell/geometry.py` gains `BRANDS` and `brand_zones()` (six
+   zones: five brands and unknown) on the same arc, `cell/sorting.py` sorts
+   by brand, and the unknown bin receives anything below the threshold.
+   Done: sort-v4 and sort-bench rerun on the 20-model pile with the brand
+   zones, 10 of 10 and the benchmark within one failure of today's.
+3. `classify-v1.py`: the detector finds the phone (one class, "phone",
+   retrained over the 20 models) and a crop classifier names the brand
+   with a calibrated probability (temperature scaling on the validation
+   set); the threshold is chosen so that fewer than 2 percent of confident
+   answers are wrong, and the rest go to unknown. Done: on held-out sim
+   crops, confident accuracy above 0.98 and the unknown rate reported per
+   brand.
+4. Both-sides fusion in `cell/perception_vision.py`: overhead and wrist
+   crops each give a brand distribution; combine them, and let the loop
+   route by the fused answer. Done: sort-v5 reports phones per zone and the
+   unknown count on a 20-model pile.
+5. Real photos first, before any arm: as soon as the cameras and the frame
+   stand, photograph real phones on the real table (area 2 step 4), label
+   brand per image, and fine-tune the brand classifier on real crops with
+   the sim crops as pretraining (`classify-v2.py`). Done: confident accuracy
+   above 0.95 on a held-out real set and the unknown rate per brand; this
+   is the number that decides whether the sim data earned its keep.
 
-Needs from the owner: the list of phone models or brands to sort (decision 2
-in PLAN.md) before step 2, since textures and zones follow from it; later,
-one or two real phones per model for step 4. Risks: the eight stand-ins
-look alike by construction, so sim numbers can flatter; fall back to a
-nearest-neighbour matcher on a per-model reference image set if a trained
-classifier does not transfer. Effort: steps 1 to 3 about three sessions;
-step 4 waits for hardware.
+Needs from the owner: the first real phones to photograph (a few per brand,
+including odd and old ones) when the cameras are up; a view on how large
+the unknown bin may be before it is a problem. Risks: brand cues are small
+(a logo of a few pixels overhead); the wrist crop at the hover carries the
+decision, so the fused answer and the unknown bin matter more than the
+overhead classifier alone. Effort: steps 1 to 4 about four sessions; step
+5 as soon as hardware allows.
 
-Shared resources: the GPU for training and for `dataset-v2.py` (Isaac);
-nothing from the controller or viam-server.
+Shared resources: the GPU for training and for writing the 20-model data
+(Isaac); nothing from the controller or viam-server.
 
 ## Area 2: synthetic data at scale and sim-to-real
 
@@ -104,12 +133,12 @@ results in RESULTS.md (light-v1 to v3: bar streaks, saturation of glossy
 phones, the lit white cover).
 
 Steps:
-1. `dataset-v2.py` (shared with area 1): wrist views from the arm itself with
-   the stalk and cup in frame (drive `SimArm` to hovers over the pile
-   between captures, kinematic teleport is enough), the lit-cover lighting
-   as one of the draws, phones touching and stacked more often, and a
-   `--split` option that writes train, val and test sets with disjoint
-   seeds. Done: 3000 train layouts, 300 val, 300 test, written headless in
+1. `dataset-v2.py` (shared with area 1): the 20-model catalogue, wrist views
+   from the arm itself with the stalk and cup in frame (drive `SimArm` to
+   hovers over the pile between captures, kinematic teleport is enough),
+   the lit-cover lighting as the default draw with the bare bars kept as a
+   minority case, phones touching and stacked more often, and a `--split`
+   option that writes train, val and test sets with disjoint seeds. Done: 3000 train layouts, 300 val, 300 test, written headless in
    under two hours, the throughput recorded.
 2. `detector-v2.py`: retrain on the larger set, add the wrist view as its own
    evaluation line, and report the box-centre error overhead (3.7 px today)
@@ -121,22 +150,23 @@ Steps:
    renderer, lens distortion and sensor noise applied after rendering,
    motion blur off, the D435's actual colour response. Done: one table in
    RESULTS.md with image examples and the detector's score under each.
-4. `photos-v1.md` and `label-v1.py`, when a camera exists: a protocol for
-   photographing the real table from the real camera positions (the
-   calibration gives the poses), a labelling path (the detector proposes
-   boxes, the owner corrects them in a simple tool such as LabelMe or CVAT
-   running locally, no account), and a COCO export matching the writer's.
-   Done: 200 labelled real images, the sim-trained detector scored on them,
-   the gap stated as mAP50 sim versus real.
+4. `photos-v1.md` and `label-v1.py`, as soon as the cameras and the frame
+   stand (months before the arm): a protocol for photographing the real
+   table from the mounted cameras (phones scattered by hand, the lit cover
+   on and off), a labelling path (the detector proposes boxes, the owner
+   corrects them in a local tool such as LabelMe or CVAT, no account) with
+   brand per box, and a COCO export matching the writer's. Done: 300
+   labelled real images across the brands, the sim-trained detector and
+   brand classifier scored on them, the gap stated as mAP50 and confident
+   accuracy, sim versus real.
 5. Fine-tuning on real: `detector-v3.py` mixes sim and real; report what
    fraction of real images closes the gap.
 
-Needs from the owner: decision 7 (lighting: bars on the lower ring versus
-the lit cover) before step 1 so the data draws the right lighting; decision
-5 (table finish); the D435 resolution and frame rate (decision 4) so the
-writer renders at the real size. Risks: path tracing is slower by an order
+Needs from the owner: the table finish and the D435 resolution and frame
+rate (open decisions 4 and 5 in PLAN.md) so the writer renders the right
+look and size; the lighting is decided (bars up at the cover). Risks: path tracing is slower by an order
 of magnitude on the Gen2 x4 link; measure before committing. Effort: steps
-1 to 3 two or three sessions; 4 and 5 after hardware.
+1 to 3 two or three sessions; 4 and 5 as soon as the cameras are mounted.
 
 Shared resources: the GPU for Isaac rendering and training, in long runs;
 schedule as the GPU's main tenant and let areas 1 and 3 queue behind it.
@@ -256,108 +286,121 @@ service; probes viam-v1, viam-v2, viam-cam-v1, viam-vision-v1,
 viam-motion-v1 and v2.
 
 Steps:
-1. A Viam account and the CLI (owner does the login): `viam login`, create
-   the organisation, location and machine; `viam module download` for
-   `viam:ufactory` and `viam:camera:realsense` at their current versions to
-   compare with the source build; a machine API key stored outside the repo.
-   Done: `viam-cloud-v1.py` connects through the cloud address with the key
-   and reads the arm; the local config keeps working without it.
-2. The RealSense module ahead of the cameras: fetch the prebuilt module
-   through the CLI once logged in, or build it from source in its Docker
-   build image (`viam-camera-realsense`, C++, Conan; the build image is the
-   toolchain of record). Done: the module binary runs under viam-server with
-   no camera attached and logs the expected "no device" message; a config
-   stanza for `cam1`, `cam2` and `wrist` with serial numbers left blank is
-   committed.
-3. Data capture and sync: configure the data manager to capture the overhead
-   image and joint positions at a low rate during sorting runs, locally
-   first (capture directory under `~/viam/data`), cloud sync off until the
-   owner says. Done: a run of mirror-v2 leaves captured images and joint
-   logs on disk; their sizes per hour recorded.
-4. The sim camera module as a RealSense stand-in: match the realsense
-   module's names and mime types (color and depth source names, the raw
-   depth framing verified against a Viam consumer, the point-cloud units),
-   so that swapping the module in the config is the only change on
-   hardware day. Done: `viam-cam-v1.py` passes unchanged against both
-   modules' schemas, and the depth framing is confirmed by Viam's own
-   `transform` camera or the app's camera view, not only by our probe.
-5. Hardening: the ufactory module's simulator patch kept as a documented
-   diff against each new module version; a `viam/run.sh` that starts the
-   right config and checks the container, the exchange and the ports; and
-   the sorting loop started as a Viam process or a systemd user unit
-   without sudo. Done: a cold start of the whole stack by one command in
-   under a minute, documented.
+1. The RealSense module from source, ahead of the cameras: the module is
+   C++ with Conan and CMake and its toolchain of record is the Docker image
+   `ghcr.io/viamrobotics/cpp-sdk-conan-ubuntu:jammy`; build it in that
+   container (Docker is on the machine, no sudo beyond what the owner has
+   already allowed for the controller container), keep the binary under
+   `~/viam/modules/realsense/`, and declare it as a local module. Done: the
+   module runs under viam-server with no camera attached and logs the
+   expected "no device" message; config stanzas for `cam1`, `cam2` and
+   `wrist` with serial numbers left blank are committed in
+   `viam/cell-local-real.json`. Fallback: the module's own release tarball
+   if a reachable download exists for a given version; otherwise the
+   RealSense SDK directly from Python behind our own camera module, which
+   already exists for the sim.
+2. Cameras before the arm: when the D435s are mounted, run them through the
+   RealSense module on viam-server with no arm in the config, and point the
+   detector vision service (`viam/sim_vision`) at them. Done: live
+   detections from the real overhead camera through Viam, and the
+   publisher-based sim module swapped out by a config change only.
+3. Data capture, local: the data manager capturing the overhead image and,
+   later, joint positions at a low rate during runs into `~/viam/data`,
+   sync off. Done: a run leaves captured images on disk; sizes per hour
+   recorded; a `viam/data-README.md` says how to prune.
+4. The sim camera module as a RealSense stand-in: match the real module's
+   source names and mime types (color and depth, the raw depth framing
+   verified against a Viam consumer such as the `transform` camera, the
+   point-cloud units), so swapping modules is the only change on hardware
+   day. Done: `viam-cam-v1.py` passes unchanged against both modules.
+5. Hardening, all local: the ufactory module's simulator patch kept as a
+   documented diff against each new module version and off by default
+   against a real controller; a `viam/run.sh` that starts the chosen config
+   and checks the container, the exchange and the ports; the sorting loop
+   started as a Viam process or a systemd user unit without sudo; module
+   versions pinned by git tag. Done: a cold start of the whole stack by one
+   command in under a minute, documented in `viam/README.md`.
 
-Needs from the owner: the Viam account and login (step 1, their credential);
-whether cloud sync of images is acceptable (step 3); which parts should be
-registry modules versus local once the account exists. Risks: registry
-module versions move; pin them. The module patch may be unnecessary against
-a real controller and should be off by default there. Effort: one session
-per step, five in all, two of them short.
+Needs from the owner: nothing beyond the hardware; no account, by
+decision 5. Risks: the RealSense module's build may need system libraries
+inside the container only, which is fine, but the binary links against the
+container's glibc; check it runs on 26.04 (the arm module, a Go binary,
+had no such issue). Effort: one session per step, five in all.
 
-Shared resources: viam-server and the Docker controller exclusively for the
-live tests; no GPU except when the sim camera publisher runs.
+Shared resources: viam-server and the Docker controller exclusively for
+the live tests; no GPU except when the sim camera publisher runs.
 
-## Area 6: real-hardware bring-up
+## Area 6: real-hardware bring-up, cameras first, arm later
 
-Goal: go from boxes to a sorting run on the real arm without surprises,
-with the simulation as the reference at each step.
+Goal: get the cameras and the frame producing real images and a real
+calibration months before the arm, then bring the arm up against a cell
+that already sees, with the simulation as the reference at each step.
 
-What exists: `cell/arm_real.py` (RealArm over XArmAPI, dry run mode,
-untested on a real 850), `cell/arm.py` (the contract with the SDK's codes
-and limits), `arm-docker-v1.py` (the controller probe), `calib-v1.py` to
-v4 (board, planned poses, both solves), the reach map from the controller's
-IK (reach-v2), `mirror-v1.py`, the latency probe.
+What exists: `cell/calibration.py` (board, detector, both hand-eye solves,
+`camera_matrix_from_realsense`), `calib-v1.py` to v4, `cell/arm_real.py`
+(RealArm over XArmAPI, dry run mode, untested on a real 850),
+`arm-docker-v1.py`, the reach map (reach-v2), `mirror-v1.py`, the latency
+probe.
 
-Steps, in arrival order:
-1. `bringup-checklist.md`: unboxing, the control box and power, the e-stop
-   loop, the network (the controller's IP, the machine on the same subnet,
-   no DHCP surprises), firmware version against the Docker simulator's
-   v2.4.0 and the ufactory module's needs (2.1.0 or later for telemetry),
-   UFACTORY Studio reachable, joint limits and the home pose, the tool
-   flange bolt pattern and the TCP offset. Written now, checked on the day.
-2. `real-v1.py`: the first contact through the SDK with no motion:
-   `get_version`, `get_servo_angle`, `get_position`, error and warning codes,
-   the report rate; then `motion_enable`, a 5 deg joint move at 10 deg/s
-   with the arm clear of everything, and back. Done: the numbers match the
-   simulator's where they should (zero pose, limits) and the differences
-   are written down.
-3. Safety: collision sensitivity set, the reduced-mode speed and the
-   workspace boundary in the controller (the tables and the frame as the
-   cell knows them), a tested e-stop and a software stop in every script
-   (`emergency_stop` on any exception). Done: the boundary stops a
-   deliberate slow move toward the table edge.
-4. The real calibration: print `calib-v1-board.png` at 100 percent, mount it
-   on the flange as calib-v2 did in the sim, run the calib-v3 procedure
-   with poses planned through the real controller's IK (the planner is
-   already in the script), then the wrist solve with the board on the
-   table (calib-v4). Done: residuals comparable to the sim's 0.3 to 0.4 mm;
-   if far worse, the camera intrinsics (step 5) are the first suspect.
-5. Cameras: intrinsics from the RealSense SDK (`camera_matrix_from_realsense`
-   exists in `cell/calibration.py`), depth accuracy against the table plane
-   at the mounting height, exposure and gain for the chosen lighting.
-   Done: the table plane fit within 2 mm from the D435 at 1.64 m and
-   within 0.5 mm from the D405 at 0.25 m.
-6. Mirror mode against the real arm: `mirror-v1.py` with the real IP, slow
-   speeds, the Isaac model following; this is the check that the model and
-   the arm agree before any pick. Done: joints within 0.5 deg and the TCP
-   within 3 mm over the mirror-check poses.
-7. First picks: the loop in sim-only mode with the real overhead image as
-   the perception input (area 3), then the real arm with the suction tool
-   at the slow settings, one phone, then a pile. Acceptance: 20 of 20 picks
-   on uncovered phones at the slow settings before any speed is raised,
-   then the area 4 sweep repeated on the real arm.
+Stage 1, cameras and frame (first delivery):
+1. `cameras-v1.py`: each D435 and the D405 read through the RealSense SDK
+   or the Viam module: intrinsics, depth accuracy against the table plane
+   at the mounting height, exposure and gain under the lit cover. Done: the
+   table plane fit within 2 mm from the D435 at 1.64 m and within 0.5 mm
+   from the D405 at 0.25 m; intrinsics saved under `calib/`.
+2. Overhead cameras to the table frame without the arm: the ChArUco board
+   laid flat at marked places on the table (the arm's future base position
+   marked physically) gives each camera's pose in a table frame
+   (`calib-table-v1.py`, the detector and PnP already in
+   `cell/calibration.py`, the board's corner positions measured with a
+   tape). Done: both cameras located within 2 mm and 0.2 deg of each other's
+   view of the same board, and the pile area's pixel footprint matching
+   `cell/geometry.py`'s prediction (86 by 42 px per phone).
+3. Real photos and labelling (area 2 step 4) and the brand classifier on
+   real crops (area 1 step 5) start here.
+4. The frame as built: dimensions measured and entered into
+   `cell/geometry.py`, the sim rebuilt, a photograph from each camera
+   compared with the sim's view from the same pose (area 7 step 3).
 
-Needs from the owner: the hardware, obviously; a decision on who stands at
-the e-stop during the first runs; the tool (area 8) before step 7. Risks:
-the real controller's error behaviour differs from the simulator (the
-simulator never answers the servo-enable register, for one); every script
-already recovers through `recover()`, but the first hour is for watching.
-Effort: steps 1 and 3 can be written now (one session); the rest is
-hardware days.
+Stage 2, the arm (months later):
+5. `bringup-checklist.md`, written now: unboxing, control box and power,
+   the e-stop loop, network (the controller's IP, the machine on the same
+   subnet), firmware against the simulator's v2.4.0 and the ufactory
+   module's needs (2.1.0 or later for telemetry), UFACTORY Studio
+   reachable, joint limits and home pose, the tool flange pattern and the
+   TCP offset.
+6. `real-v1.py`: first contact through the SDK with no motion
+   (`get_version`, angles, pose, error codes, report rate); then
+   `motion_enable`, a 5 deg joint move at 10 deg/s clear of everything, and
+   back. Done: the numbers match the simulator's where they should and the
+   differences are written down.
+7. Safety: collision sensitivity, reduced-mode speed, the workspace boundary
+   in the controller (the tables and the frame as the cell knows them), a
+   tested e-stop and a software stop in every script. Done: the boundary
+   stops a deliberate slow move toward the table edge.
+8. Hand-eye on the real arm: the board on the flange for the overhead
+   cameras (calib-v3's procedure with poses planned through the real
+   controller's IK), the board on the table for the wrist (calib-v4).
+   Done: residuals comparable to the sim's 0.3 to 0.4 mm; the stage 1
+   camera poses and these must agree within 2 mm.
+9. Mirror mode against the real arm: `mirror-v1.py` with the real IP at
+   slow speeds. Done: joints within 0.5 deg and the TCP within 3 mm over
+   the mirror-check poses.
+10. First picks: one phone at the slow settings with the suction tool, then
+    a pile. Acceptance: 20 of 20 on uncovered phones before any speed is
+    raised, then the area 4 sweep repeated on the real arm.
 
-Shared resources: none until the hardware comes; then the real controller
-is the exclusive resource and the Docker simulator steps aside.
+Needs from the owner: the cameras and frame, then the arm; marking the arm's
+base position on the table for stage 1 step 2; who stands at the e-stop for
+the first arm runs. Risks: the real controller's error behaviour differs
+from the simulator (the simulator never answers the servo-enable register,
+for one); every script recovers through `recover()`, but the first hour is
+for watching. Effort: stage 1 two sessions plus camera days; stage 2 is
+arm days, with steps 5 and 7 written beforehand in one session.
+
+Shared resources: none until the hardware comes; then the real cameras and
+later the real controller are the exclusive resources, and the Docker
+simulator steps aside.
 
 ## Area 7: the physical cell
 
@@ -373,20 +416,22 @@ the lit white cover fixing both), the coverage numbers (one camera sees all
 of the 0.85 m disc, both see 27 percent), the drop-zone arc at 0.68 m.
 
 Decisions with a recommendation and its evidence:
-1. Lighting (decision 7): bars aimed up at a white cover (flat is enough;
-   the pitched roof changes nothing optically), because the lower-ring bars
-   put their own mirror images under both cameras and saturate glossy
-   screens, and the lit cover removed both in light-v3. If the bars stay
-   down, the sim can model it, but the detector will be trained on worse
-   images.
+1. Lighting: decided, bars aimed up at a white diffusing cover (flat is
+   enough; the pitched roof changes nothing optically), on the evidence of
+   light-v3: the lower-ring bars put their own mirror images under both
+   cameras and saturate glossy screens, and the lit cover removed both.
+   What remains is construction: the cover's height and material, and the
+   bar brackets turned upward.
 2. Table finish (decision 5): a matte, mid-grey finish or paper, because the
    maple grain and gloss add streaks and the grey gives the detector the
    most contrast against both dark backs and bright screens; the writer
    already draws grey finishes in a quarter of layouts.
 3. Pickup area and zones (decision 3): the pile under cam1 at (0.52, 0.15)
-   with the zones on the western 0.68 m arc, as the sim runs it; the whole
+   with six brand zones (Apple, Samsung, Google, Motorola, other, unknown)
+   on the western 0.68 m arc, wider than today's eight model zones; the
    arrangement fits the 0.85 m reach with 100 percent coverage by at least
    one camera; cam2 covers the western half if the zones need inspection.
+   Six zones leave room for bins or trays instead of marked rectangles.
 4. D435 settings (decision 4): 1280 by 720 at 15 or 30 frames per second
    with depth aligned to colour; the sim renders that size, and snapshots,
    not streams, are what the loop uses.
@@ -398,7 +443,8 @@ Decisions with a recommendation and its evidence:
 
 Steps:
 1. `cell-v4.py`: the frame with the lit cover and bars-up lighting as the
-   default build, zones drawn on the table, the seam gap as a parameter.
+   default build, the six brand zones drawn on the table, the seam gap as
+   a parameter.
    Done: the images from light-v3 reproduced from the default build.
 2. `mounting-v1.md`: camera positions and orientations from
    `cell/geometry.py` in the frame's own terms (which pipe, how far from
@@ -429,11 +475,12 @@ the xArm gripper and vacuum gripper figures in RESULTS.md (84 mm stroke;
 five cups, 610 g), `cell/arm.py`'s vacuum and finger gripper calls,
 Viam's `vacuum_gripper` and `gripper` models in the ufactory module.
 
-Recommendation (decision 1): a single-cup vacuum tool on a short stalk,
-with a vacuum generator and a vacuum switch so the "holding" state is a
-real signal; the finger gripper only if phones in cases turn out to defeat
-suction. The xArm vacuum gripper with one cup fitted is the easiest path
-because the controller and the Viam module already drive it.
+Decided: suction. The recommendation within that: a single-cup vacuum tool
+on a short stalk with a vacuum generator and a vacuum switch so the
+"holding" state is a real signal; the xArm vacuum gripper with one cup
+fitted is the easiest path because the controller and the Viam module
+already drive it. Fingers remain a fallback study only (step 3), for the
+case that phones in cases defeat suction.
 
 Steps:
 1. `tool-v2.py`: the chosen tool's real dimensions (stalk length, cup
@@ -450,8 +497,8 @@ Steps:
    (approach from the phone's long side, close, lift), behind the same
    contract. Done: the tool study rerun with fingers against the pile.
 
-Needs from the owner: the tool choice, and the part when it arrives.
-Effort: one session, two if fingers.
+Needs from the owner: the cup and generator part numbers when chosen, and
+the part when it arrives. Effort: one session; the finger study one more.
 
 Shared resources: the GPU for the Isaac reruns; the Docker controller for
 the TCP offset check.
@@ -520,11 +567,13 @@ Steps:
    the tables, frame parts out of reach), `tests/test_arm_mirror.py` (the
    replay buffer logic with a fake clock), `tests/test_perception_vision.py`
    (pixel-to-world round trips on synthetic depth).
-4. Session protocol, written into CLAUDE.md: one worktree branch per
-   session named `area-N-topic`; commit per step; claim the GPU or the
-   controller through the shared notes folder; rebase onto main daily;
-   merge order by area number with the results files per area so merges
-   are mechanical; a one-paragraph hand-over note per session end.
+4. Session protocol, written into CLAUDE.md: three to four sessions at
+   once, one GPU-heavy, one on the arm or Viam, one or two on code and
+   planning; one worktree branch per session named `area-N-topic`; commit
+   per step; claim the GPU or the controller through the shared notes
+   folder; rebase onto main daily; merge order by area number with the
+   results files per area so merges are mechanical; a one-paragraph
+   hand-over note per session end.
 5. A `make check` or `scripts/check.sh` that runs the tests in the right
    venvs and the headless smoke scripts, for use before a merge.
 
@@ -533,66 +582,73 @@ before the parallel sessions start.
 
 Shared resources: none.
 
-## Parallel sessions: what can run together
+## Parallel sessions: three to four at once
 
-The GPU is the constraint, then the controller.
+The owner's rule is three to four sessions at a time: one GPU-heavy, one on
+the arm or Viam, one or two on code and planning. The GPU is the hard
+constraint, then the controller and viam-server.
 
-- Group A, GPU-heavy, one at a time: area 2 (rendering and training) and
-  area 1 (training and the writer). Run area 1 step 1 first (training only,
-  under an hour), then area 2 steps 1 and 2 as the long tenant, then area 1
-  steps 2 and 3.
-- Group B, controller and viam-server, one at a time: area 4 (sweeps) and
-  area 5 steps 3 to 5 (live tests). Area 4 steps 1 and 2 use the GPU too
-  (Isaac mirror), so they queue behind group A or run when A pauses; area
-  4 step 3 needs only the controller and viam-server.
-- Group C, CPU only, any time and in parallel with everything: area 5
-  steps 1 and 2 (account, module download or build), area 6 steps 1 and 3
-  (checklists, safety), area 7 steps 1 and 2 (after the first GPU run of
-  cell-v4), area 8 step 1's writing, area 9 steps 1, 2, 3 and 5, area 10
-  entirely.
-- Area 3 needs the GPU for its runs but develops against saved frames
-  (dataset-val, vision-v1's captures) most of the time; it can run its
-  tests when group A pauses.
+- GPU seat (one session): area 1 step 1 first (the catalogue and the
+  20-model data, then the detector and brand classifier), then area 2
+  steps 1 and 2 as the long tenant, then area 1 steps 3 and 4, then area 3's
+  runs. Area 4 steps 1 and 2 (the mirror sweeps) also need this seat.
+- Arm and Viam seat (one session): area 5 step 1 (the RealSense module from
+  source, CPU and Docker only) and steps 3 to 5, then area 4 step 3 (the
+  transit cap, controller and viam-server only), then area 4 steps 1 and 2
+  when the GPU seat is free.
+- Code and planning seats (one or two sessions): area 10 first (short, so
+  the others inherit the protocol and the results split), then area 3
+  steps 1 and 2 developing against saved frames (dataset-val, vision-v1's
+  captures) and taking the GPU seat only for its runs, area 6 steps 5 and
+  7 (checklists and safety), area 7 steps 1 and 2 after one GPU run of
+  cell-v4, area 8 step 1's writing, area 9 steps 1, 2, 3 and 5.
 
-A reasonable first launch is five sessions: area 10 (short, first, so the
-others inherit the protocol), area 1, area 3, area 5 and area 9, with area
-1 holding the GPU, area 3 developing against saved frames, and areas 5 and
-9 on CPU. Area 2 starts when area 1's first training is done and takes the
-GPU for its long runs; area 4 takes the controller after area 5's live
-tests.
+First launch: area 10 (code seat, an hour), area 1 (GPU seat), area 5
+(arm and Viam seat), area 3 (second code seat). When area 10 finishes, its
+seat goes to area 9, then area 6 and 7's write-ups.
 
-## Four weeks, hardware not yet here
+## Four weeks, cameras and frame before the arm
 
-Week 1: area 10 steps 1, 2 and 4; area 1 step 1; area 3 steps 1 and 2;
-area 5 steps 1 and 2 (the owner logs in); area 9 steps 1 and 5; area 7
-step 1 and the decisions.
+Week 1: area 10 steps 1, 2 and 4; area 1 steps 1 and 2 (catalogue, brand
+zones); area 5 step 1 (RealSense module built); area 3 steps 1 and 2
+against saved frames; area 9 steps 1 and 5; area 7 step 1 with the brand
+zones and the lit cover.
 
-Week 2: area 2 steps 1 and 2 (the GPU's main tenant); area 1 steps 2 and
-3 as the GPU allows; area 3 step 3 (sort-v5); area 5 steps 3 and 4; area 6
-steps 1 and 3; area 8 step 1 once the tool is chosen.
+Week 2: area 1 step 3 and area 2 steps 1 and 2 on the GPU; area 3 step 3
+(sort-v5) when the GPU allows; area 5 steps 3 to 5; area 6 steps 5 and 7
+written; area 8 step 1; area 7 step 2 (mounting instructions, needed before
+the frame goes up).
 
-Week 3: area 4 steps 1 to 3; area 2 step 3; area 3 step 4; area 5 step 5;
-area 9 steps 2 to 4; area 7 step 2.
+Week 3: area 4 steps 1 to 3; area 1 step 4; area 2 step 3; area 3 step 4;
+area 9 steps 2 to 4; the photo and labelling protocol (area 2 step 4)
+ready to use the day the cameras arrive.
 
-Week 4: area 4 step 4 (the decision memo); the remaining steps that
-slipped; a full rerun of the benchmark, the mirror sorts in both modes and
-the detector evaluation on the final data, recorded as the pre-hardware
-baseline; the bring-up checklist rehearsed against the Docker controller.
+Week 4: area 4 step 4 (the decision memo); the steps that slipped; a full
+rerun of the benchmark, both mirror sorts and the detector and classifier
+evaluation on the final data, recorded as the pre-hardware baseline; the
+bring-up checklist rehearsed against the Docker controller.
 
-When the hardware arrives, area 6 takes over in its own order, and areas 1,
-2 and 7 get their "after hardware" steps.
+When the cameras and the frame arrive, area 6 stage 1 takes a seat: real
+images, the table-frame calibration, real photos and the brand classifier
+on them (areas 1 and 2's real steps). When the arm arrives months later,
+area 6 stage 2 takes over in its own order.
 
 ## Questions for the owner, in the order they unblock work
 
-1. Which phone models or brands, and how many (area 1 step 2, area 7 zones).
-2. Lighting: bars up at a lit cover, or bars down as drawn (area 2 step 1,
-   area 7).
-3. The tool: single-cup vacuum as recommended, or fingers (area 8, area 4's
-   payload).
-4. Table finish and the D435 resolution and frame rate (area 2, area 7).
-5. A Viam account: will you create one and log in on agent1, and may run
-   data sync to it (area 5).
-6. Sudo items you are willing to run yourself: the governor, the PCIe
+Answered on 2026-12-18: the phone stream and the 20-model start, the brand
+sort key with an unknown bin, the tool, Viam without an account, the
+lighting, the hardware order, and the number of parallel sessions. Still
+open:
+
+1. The 20 historic models to start the catalogue with, or leave the choice
+   to the session (area 1 step 1 proposes a list across the five brands).
+2. How large an unknown bin is acceptable (sets the confidence threshold,
+   area 1 step 3).
+3. Table finish, and the D435 resolution and frame rate you plan to run
+   (areas 2 and 7).
+4. Sudo items you are willing to run yourself: the governor, the PCIe
    experiments (area 9).
-7. Who is at the e-stop for the first real runs, and when the hardware is
-   expected (area 6).
+5. When the cameras and frame are expected, and whether the arm's base
+   position can be marked on the table before the arm exists (area 6
+   stage 1).
+6. Who is at the e-stop for the first arm runs, when that day comes.
