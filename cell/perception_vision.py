@@ -12,9 +12,10 @@ The brand is no longer synthetic: with a cell.brand.BrandClassifier attached,
 each detection carries the brand read from its overhead crop, WristBrandRefiner
 adds the wrist crop at the hover, and StationView adds the underside seen from
 the station's up-looking camera; the three are fused as a product of experts.
-Depth here is the renderer's exact depth; the live rig has no depth noise yet
-(cell/depth_noise.py is used by the dataset writer only), so the plane fits
-below are optimistic by the D405's noise. Noted, not fixed.
+Depth is the renderer's exact depth unless asked otherwise: WristDepthRefiner
+(depth_noise="D405") and cell.perception_detector.RigFrames (depth_noise="D435")
+put cell.depth_noise.realsense_like on the live depth before any fit, which is
+how sort-v5.py runs with DEPTH_NOISE=realsense.
 """
 from __future__ import annotations
 

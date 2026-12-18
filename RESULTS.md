@@ -28,7 +28,10 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   (detector boxes plus depth: the depth split, planar sets, the covered test
   without truth), detect-boxes-v1, detector-v2 (the one-class detector
   retrained), perception-detector-v1 on dataset-val20 and dataset-val with
-  exact and RealSense-like depth.
+  exact and RealSense-like depth; step 3, sort-v5 (the loop on the detector
+  with the wrist's seen/moved/covered handlers, the detector as a worker
+  process, D435/D405 noise on the live depth) and sort-bench-v1
+  PERCEPTION=detector.
 - `results/viam.md`: everything under "Control stack: Viam": viam-server and
   the ufactory module, ViamArm, the sorting loop through Viam (mirror-v2),
   cameras and the vision service through Viam, the motion service, the tool
