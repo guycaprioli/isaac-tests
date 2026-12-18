@@ -201,3 +201,21 @@ def test_from_dir_reads_a_run_folder(tmp_path):
     clf = BrandClassifier.from_dir(str(tmp_path))
     assert clf.temperature == 1.3 and clf.threshold == 0.7 and clf.crop_px == 160 and clf.brands == BRANDS
     assert clf.weights_path == str(tmp_path / "brand-resnet18.pt") and clf.run_dir == str(tmp_path)
+
+
+def test_label_says_screen_for_a_screen_view_and_the_brand_otherwise():
+    from cell.brand import SCREEN, label, screen_mass
+    screen, back = vec6(screen=0.95), vec6(apple=0.97)
+    brand, conf, fused = fuse([screen], T, brands=B6)
+    assert brand is None and label(brand, fused, [screen], B6) == SCREEN          # the log says "screen", not the 0.2 argmax
+    brand, conf, fused = fuse([screen, screen], T, brands=B6, weights=[0.5, 0.5])
+    assert label(brand, fused, [screen, screen], B6) == SCREEN                     # overhead and wrist both on the screen face
+    brand, conf, fused = fuse([screen, back], T, brands=B6, weights=[0.5, 1.0])
+    assert brand == "apple" and label(brand, fused, [screen, back], B6) == "apple"  # the station's back view names the brand
+    leaning = vec6(google=0.6, screen=0.1)                                        # an unsure back reading keeps its leaning
+    brand, conf, fused = fuse([leaning], 0.95, brands=B6)
+    assert brand is None and label(brand, fused, [leaning], B6) == "google"
+    assert screen_mass([screen, back], B6) == pytest.approx((0.95 + 0.006) / 2, abs=1e-3)
+    five = vec(apple=0.5)
+    assert screen_mass([five], BRANDS) == 0.0 and label(None, five, [five], BRANDS) == "apple"
+    assert label(None, fused, [], B6) in BRANDS                                    # no views: a brand, never screen

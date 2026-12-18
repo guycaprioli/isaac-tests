@@ -435,9 +435,10 @@ def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, 
         det.brand_probs.append([float(v) for v in p])
         det.brand_views.append(view_name)
         brand, conf, fused = classifier.fuse(det.brand_probs, view_names=det.brand_views)
-        # Below the threshold the name is still the argmax (for the log); the confidence
-        # is what sends the phone to the unknown bin (cell.sorting.brand_zone_of).
-        det.brand = brand if brand is not None else classifier.brands[int(np.argmax(fused))]
+        # Below the threshold the name is "screen" when the views saw the screen face, else the
+        # argmax (for the log); the confidence is what sends the phone to the unknown bin
+        # (cell.sorting.brand_zone_of).
+        det.brand = BR.label(brand, fused, det.brand_probs, classifier.brands)
         det.brand_confidence = conf
 
 
