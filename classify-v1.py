@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TRAIN = os.path.join(HERE, os.environ.get("TRAIN_DIR", "dataset-train20"))
 VAL = os.path.join(HERE, os.environ.get("VAL_DIR", "dataset-val20"))
 OUT = os.path.join(HERE, "runs", "classify-v1")
-EPOCHS_DET = int(os.environ.get("EPOCHS_DET", "30"))
+EPOCHS_DET = int(os.environ.get("EPOCHS_DET", "0"))   # 0: keep runs/phone-detector-v2; n: retrain into its own folder
 EPOCHS_CLS = int(os.environ.get("EPOCHS_CLS", "12"))
 CROP = int(os.environ.get("CROP", "160"))
 MAX_WRONG = float(os.environ.get("MAX_WRONG", "0.02"))
@@ -61,14 +61,18 @@ print(f"RESULT data: {len(d_tr['images'])} train images / {len(d_tr['annotations
 from ultralytics import YOLO
 import torch
 t0 = time.time()
-det = YOLO("yolo11n.pt")
-det.train(data=os.path.join(OUT, "yolo", "data.yaml"), epochs=EPOCHS_DET, imgsz=1280, batch=8, workers=4,
-          project=OUT, name="phone-detector", exist_ok=True, plots=False, verbose=False,
-          fliplr=0.5, flipud=0.5, degrees=180.0, scale=0.2, hsv_h=0.02, hsv_s=0.5, hsv_v=0.4)
-det = YOLO(os.path.join(OUT, "phone-detector", "weights", "best.pt"))
+DET_WEIGHTS = os.path.join(HERE, "runs", "phone-detector-v2", "weights", "best.pt")   # the 30-epoch one-class detector (mAP50 0.92)
+if EPOCHS_DET > 0:
+    # a full retrain writes to its own run folder, never over the kept weights
+    det = YOLO("yolo11n.pt")
+    det.train(data=os.path.join(OUT, "yolo", "data.yaml"), epochs=EPOCHS_DET, imgsz=1280, batch=8, workers=4,
+              project=OUT, name=f"phone-detector-{EPOCHS_DET}ep", exist_ok=True, plots=False, verbose=False,
+              fliplr=0.5, flipud=0.5, degrees=180.0, scale=0.2, hsv_h=0.02, hsv_s=0.5, hsv_v=0.4)
+    DET_WEIGHTS = os.path.join(OUT, f"phone-detector-{EPOCHS_DET}ep", "weights", "best.pt")
+det = YOLO(DET_WEIGHTS)
 m = det.val(data=os.path.join(OUT, "yolo", "data.yaml"), imgsz=1280, batch=8, plots=False, verbose=False)
-print(f"RESULT phone detector (one class, {EPOCHS_DET} epochs, {(time.time() - t0) / 60:.1f} min): mAP50 {m.box.map50:.3f}, mAP50-95 {m.box.map:.3f}, "
-      f"precision {m.box.mp:.3f}, recall {m.box.mr:.3f}", flush=True)
+print(f"RESULT phone detector ({DET_WEIGHTS.split('runs/')[-1]}, {'retrained ' + str(EPOCHS_DET) + ' epochs' if EPOCHS_DET > 0 else 'kept weights'}, "
+      f"{(time.time() - t0) / 60:.1f} min): mAP50 {m.box.map50:.3f}, mAP50-95 {m.box.map:.3f}, precision {m.box.mp:.3f}, recall {m.box.mr:.3f}", flush=True)
 
 # ----- 2. brand classifier on crops ----------------------------------------------------------
 from PIL import Image

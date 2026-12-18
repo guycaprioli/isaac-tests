@@ -98,3 +98,10 @@
   fall from about 34 percent overall toward the face-down figure of 12
   percent, at one detour per face-up phone. Per camera the two views are
   now level (0.81 overhead, 0.83 hand) once border-cut crops are gone.
+- Note: classify-v1 passes 2 and 3 were run with EPOCHS_DET=1 and
+  overwrote `runs/classify-v1/phone-detector/weights/best.pt` with a
+  one-epoch model (mAP50 0.16). The Area 3 agent retrained the one-class
+  detector into `runs/phone-detector-v2` (30 epochs, mAP50 0.924, recall
+  0.849); that is the detector to use, and classify-v1 now keeps those
+  weights by default (EPOCHS_DET=0) and writes any retrain to its own
+  folder.
