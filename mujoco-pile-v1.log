@@ -1,0 +1,51 @@
+RESULT setup: mujoco 4.2.0, 28 phone models, masses 116 to 228 g, friction 0.5, timestep 2 ms, settle 2 s, seed 7
+RESULT piles [loop 0.36 m, 6-12]: 300 piles, 2666 phones, 0.36 m patch, 12.6 s wall; moved more than 1 mm in the last 0.5 s of the 2 s settle: 5.1 %
+RESULT piles [loop 0.36 m, 6-12]: resting on another phone (no table contact) 26 %, lying over another phone (footprint overlap, tool-v1's level > 0) 51 %, nothing on top 48 %
+RESULT piles [loop 0.36 m, 6-12]: tilt flat (< 10 deg) 89 %, median 0.3 deg, 90th pct 10.4 deg, max 25 deg, on edge (> 45 deg) 0.0 %; centre heights 3 to 43 mm
+RESULT piles [loop 0.36 m, 6-12]: suction cup 20 mm: can land on 99 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [loop 0.36 m, 6-12]: suction cup 30 mm: can land on 95 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [loop 0.36 m, 6-12]: suction cup 40 mm: can land on 91 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [tool-v1 0.60 m, 6-12]: 300 piles, 2666 phones, 0.60 m patch, 10.2 s wall; moved more than 1 mm in the last 0.5 s of the 2 s settle: 0.4 %
+RESULT piles [tool-v1 0.60 m, 6-12]: resting on another phone (no table contact) 10 %, lying over another phone (footprint overlap, tool-v1's level > 0) 30 %, nothing on top 71 %
+RESULT piles [tool-v1 0.60 m, 6-12]: tilt flat (< 10 deg) 98 %, median 0.0 deg, 90th pct 6.3 deg, max 20 deg, on edge (> 45 deg) 0.0 %; centre heights 3 to 29 mm
+RESULT piles [tool-v1 0.60 m, 6-12]: suction cup 20 mm: can land on 100 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [tool-v1 0.60 m, 6-12]: suction cup 30 mm: can land on 98 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [tool-v1 0.60 m, 6-12]: suction cup 40 mm: can land on 97 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [phones-v2 0.45 m, 16]: 150 piles, 2400 phones, 0.45 m patch, 12.4 s wall; moved more than 1 mm in the last 0.5 s of the 2 s settle: 5.5 %
+RESULT piles [phones-v2 0.45 m, 16]: resting on another phone (no table contact) 33 %, lying over another phone (footprint overlap, tool-v1's level > 0) 58 %, nothing on top 41 %
+RESULT piles [phones-v2 0.45 m, 16]: tilt flat (< 10 deg) 87 %, median 3.4 deg, 90th pct 11.3 deg, max 52 deg, on edge (> 45 deg) 0.0 %; centre heights 3 to 44 mm
+RESULT piles [phones-v2 0.45 m, 16]: suction cup 20 mm: can land on 98 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [phones-v2 0.45 m, 16]: suction cup 30 mm: can land on 94 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT piles [phones-v2 0.45 m, 16]: suction cup 40 mm: can land on 88 % of all phones now, 100 % of the ones with nothing on top, 100 % of the uncovered flat ones
+RESULT cup: 30 mm cup (7.07 cm^2) at 60 kPa holds 42.4 N pull-off (4323 g), shear mu*42.4 = 21.2 N unloaded, lip-peel 0.64 N.m; SimArm placeholders 40 N / 20 N match about 57 kPa
+RESULT cup: 30 mm cup (7.07 cm^2) at 80 kPa holds 56.5 N pull-off (5764 g), shear mu*56.5 = 28.3 N unloaded, lip-peel 0.85 N.m; SimArm placeholders 40 N / 20 N match about 57 kPa
+RESULT lift: 112 seal points (28 models x up to 4 offsets along the length), 336 lifts, 25 s wall
+RESULT lift [approach 1000 mm/s^2, 80 mm/s]: peak pull 2.47 N, shear 0.23 N, torque 0.000 N.m over 112 lifts; lost (60 kPa: 0 %, 80 kPa: 0 %, SimArm 40/20 N: 0 %)
+RESULT lift [transit 2500 mm/s^2, 250 mm/s]: peak pull 2.81 N, shear 0.58 N, torque 0.000 N.m over 112 lifts; lost (60 kPa: 0 %, 80 kPa: 0 %, SimArm 40/20 N: 0 %)
+RESULT lift [transit 5000 mm/s^2, 500 mm/s]: peak pull 3.40 N, shear 1.16 N, torque 0.000 N.m over 112 lifts; lost (60 kPa: 0 %, 80 kPa: 0 %, SimArm 40/20 N: 0 %)
+RESULT hang [foxtrot 228 g, bellows 1000 N/m, lip bend 0.5 N.m/rad]: under the cup 2.3 mm; 0 mm off: tilt 0.0 deg, far end 2.3 mm below the cup tip; 33 mm off: tilt 8.1 deg, far end 18.5 mm below the cup tip; 65 mm off: tilt 15.8 deg, far end 42.4 mm below the cup tip
+RESULT hang [foxtrot 228 g, bellows 1000 N/m, lip bend 1.0 N.m/rad]: under the cup 2.3 mm; 0 mm off: tilt 0.0 deg, far end 2.3 mm below the cup tip; 33 mm off: tilt 4.1 deg, far end 10.5 mm below the cup tip; 65 mm off: tilt 8.2 deg, far end 23.3 mm below the cup tip
+RESULT hang [foxtrot 228 g, bellows 1000 N/m, lip bend 2.0 N.m/rad]: under the cup 2.3 mm; 0 mm off: tilt 0.0 deg, far end 2.3 mm below the cup tip; 33 mm off: tilt 2.1 deg, far end 6.4 mm below the cup tip; 65 mm off: tilt 4.2 deg, far end 12.9 mm below the cup tip
+RESULT hang [foxtrot 228 g, bellows 1000 N/m, lip bend 5.0 N.m/rad]: under the cup 2.3 mm; 0 mm off: tilt 0.0 deg, far end 2.3 mm below the cup tip; 33 mm off: tilt 0.8 deg, far end 3.9 mm below the cup tip; 65 mm off: tilt 1.7 deg, far end 6.6 mm below the cup tip
+RESULT hang [galaxy_s2 116 g, bellows 1000 N/m, lip bend 0.5 N.m/rad]: under the cup 1.2 mm; 0 mm off: tilt 0.0 deg, far end 1.2 mm below the cup tip; 23 mm off: tilt 2.9 deg, far end 5.5 mm below the cup tip; 46 mm off: tilt 5.9 deg, far end 12.2 mm below the cup tip
+RESULT hang [galaxy_s2 116 g, bellows 1000 N/m, lip bend 1.0 N.m/rad]: under the cup 1.2 mm; 0 mm off: tilt 0.0 deg, far end 1.2 mm below the cup tip; 23 mm off: tilt 1.5 deg, far end 3.4 mm below the cup tip; 46 mm off: tilt 3.0 deg, far end 6.7 mm below the cup tip
+RESULT hang [galaxy_s2 116 g, bellows 1000 N/m, lip bend 2.0 N.m/rad]: under the cup 1.2 mm; 0 mm off: tilt 0.0 deg, far end 1.2 mm below the cup tip; 23 mm off: tilt 0.7 deg, far end 2.3 mm below the cup tip; 46 mm off: tilt 1.5 deg, far end 4.0 mm below the cup tip
+RESULT hang [galaxy_s2 116 g, bellows 1000 N/m, lip bend 5.0 N.m/rad]: under the cup 1.2 mm; 0 mm off: tilt 0.0 deg, far end 1.2 mm below the cup tip; 23 mm off: tilt 0.3 deg, far end 1.6 mm below the cup tip; 46 mm off: tilt 0.6 deg, far end 2.3 mm below the cup tip
+RESULT hang: at 60 kPa the lip-peel torque 0.64 N.m allows the cup 284 mm off the centre of mass of the heaviest phone (228 g) before it peels; a 20 mm cup 84 mm
+RESULT hang: at 80 kPa the lip-peel torque 0.85 N.m allows the cup 379 mm off the centre of mass of the heaviest phone (228 g) before it peels; a 20 mm cup 112 mm
+RESULT shake [foxtrot 228 g, vertical, 10 Hz]: lets go at (60 kPa: 200 m/s^2, 80 kPa: 300 m/s^2, SimArm 40/20 N: 200 m/s^2)
+RESULT shake [foxtrot 228 g, vertical, 20 Hz]: lets go at (60 kPa: 200 m/s^2, 80 kPa: 300 m/s^2, SimArm 40/20 N: 200 m/s^2)
+RESULT shake [foxtrot 228 g, lateral, 10 Hz]: lets go at (60 kPa: 100 m/s^2, 80 kPa: 150 m/s^2, SimArm 40/20 N: 100 m/s^2)
+RESULT shake [foxtrot 228 g, lateral, 20 Hz]: lets go at (60 kPa: 100 m/s^2, 80 kPa: 150 m/s^2, SimArm 40/20 N: 100 m/s^2)
+RESULT shake [galaxy_s2 116 g, vertical, 10 Hz]: lets go at (60 kPa: 300 m/s^2, 80 kPa: 400 m/s^2, SimArm 40/20 N: 300 m/s^2)
+RESULT shake [galaxy_s2 116 g, vertical, 20 Hz]: lets go at (60 kPa: 400 m/s^2, 80 kPa: 600 m/s^2, SimArm 40/20 N: 400 m/s^2)
+RESULT shake [galaxy_s2 116 g, lateral, 10 Hz]: lets go at (60 kPa: 200 m/s^2, 80 kPa: 300 m/s^2, SimArm 40/20 N: 200 m/s^2)
+RESULT shake [galaxy_s2 116 g, lateral, 20 Hz]: lets go at (60 kPa: 200 m/s^2, 80 kPa: 300 m/s^2, SimArm 40/20 N: 200 m/s^2)
+RESULT shake: analytic thresholds for the heaviest phone, vertical: 60 kPa 176 m/s^2, SimArm 40 N 166 m/s^2; lateral: SimArm 20 N 88 m/s^2, 60 kPa friction 88 m/s^2
+RESULT drop [centre pick, lowest point 4 mm up, 28 phones]: lands 0.00 mm from the release point (max 0.00), yaw change 0.00 deg (max 0.00), final tilt max 0.00 deg
+RESULT drop [off-centre pick, lowest point 4 mm up, 28 phones]: lands 0.87 mm from the release point (max 1.81), yaw change 0.01 deg (max 0.01), final tilt max 0.00 deg
+RESULT drop [centre pick, lowest point 10 mm up, 28 phones]: lands 0.00 mm from the release point (max 0.00), yaw change 0.00 deg (max 0.00), final tilt max 0.00 deg
+RESULT drop [off-centre pick, lowest point 10 mm up, 28 phones]: lands 0.88 mm from the release point (max 1.83), yaw change 0.01 deg (max 0.01), final tilt max 0.00 deg
+RESULT drop [centre pick, lowest point 20 mm up, 28 phones]: lands 0.00 mm from the release point (max 0.00), yaw change 0.00 deg (max 0.00), final tilt max 0.00 deg
+RESULT drop [off-centre pick, lowest point 20 mm up, 28 phones]: lands 0.89 mm from the release point (max 1.82), yaw change 0.01 deg (max 0.01), final tilt max 0.00 deg
+RESULT done.

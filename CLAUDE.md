@@ -21,6 +21,10 @@ This file is a handoff from a planning chat that could not reach this machine.
 ## Environments
 - Isaac Sim 6.2.0-rc.14: `source ~/env_isaacsim/bin/activate` (uv venv, Python 3.12).
 - PyTorch test environment: `~/env_gputest`.
+- MuJoCo (CPU only, no GPU lock): `~/env_mujoco` with mujoco, numpy, pytest, usd-core and
+  pillow (the last two so `cell.catalogue` imports); made with
+  `~/.local/bin/uv venv ~/env_mujoco --python 3.12 && ~/.local/bin/uv pip install --python ~/env_mujoco/bin/python mujoco numpy pytest usd-core pillow`.
+  Runs `mujoco-pile-v1.py` and `tests/test_mujoco_pile.py`.
 - Run pattern: `python name.py 2>&1 | tee name.log | grep -E "RESULT|Error|Traceback"`
 - Scripts print `RESULT ...` lines. Scripts with a window wait until the window
   is closed. `two_cams-v2.py` onward accept `HEADLESS=1` to run with no window and
