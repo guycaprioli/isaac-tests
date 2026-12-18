@@ -240,9 +240,8 @@ class SimArm(FakeArm):
         linear drive on each, capped at the grip force, closes them: stiffness
         grip_force / compliance (1e5 N/m when rigid), critically damped for the pad mass.
         Must run before the timeline plays."""
-        from pxr import PhysxSchema
         link_path = str(self.link.GetPath())
-        root = UsdGeom.Xform.Define(self.stage, self.JAW_ROOT)
+        UsdGeom.Xform.Define(self.stage, self.JAW_ROOT)
         M = ik.link_world(self.link)
         R, p0 = M.ExtractRotationMatrix(), M.ExtractTranslation()
         f = self.flange_offset_local
@@ -271,8 +270,13 @@ class SimArm(FakeArm):
             xf.AddScaleOp().Set(Gf.Vec3f(spec.pad_thickness, spec.pad_width, spec.pad_height))
             pad.CreateDisplayColorAttr([Gf.Vec3f(0.15, 0.15, 0.16) if spec.compliance_mm <= 0 else Gf.Vec3f(0.3, 0.5, 0.6)])
             UsdPhysics.CollisionAPI.Apply(pad.GetPrim())
-            pc = PhysxSchema.PhysxCollisionAPI.Apply(pad.GetPrim())
-            pc.CreateContactOffsetAttr(0.002); pc.CreateRestOffsetAttr(0.0)
+            try:
+                from pxr import PhysxSchema
+                pc = PhysxSchema.PhysxCollisionAPI.Apply(pad.GetPrim())
+                pc.CreateContactOffsetAttr(0.002); pc.CreateRestOffsetAttr(0.0)
+            except ImportError:                      # outside Kit: author the attributes by name
+                pad.GetPrim().CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(0.002)
+                pad.GetPrim().CreateAttribute("physxCollision:restOffset", Sdf.ValueTypeNames.Float).Set(0.0)
             UsdShade.MaterialBindingAPI.Apply(pad.GetPrim()).Bind(mat, materialPurpose="physics")
             joint = UsdPhysics.PrismaticJoint.Define(self.stage, f"{self.JAW_ROOT}/joint_{side}")
             joint.CreateAxisAttr("X")
