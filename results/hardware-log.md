@@ -26,3 +26,18 @@ docs/camera-day.md and docs/arm-day.md; this file holds what was observed.
 - First aligned frame saved under data/real/first-light/ (colour.png,
   depth.png in millimetres, meta.json); see the RESULT lines in this
   session for the mode and depth coverage.
+
+## 2026-12-18 evening: both D435s on the boom stand, USB 3
+
+- Second camera: D435 serial 243322071016, firmware 5.13.0.55. Both cameras
+  now enumerate at 5 Gb/s (USB 3.2) on one USB 3.2 hub on bus 4, which is
+  ample for two cameras at 1280 x 720 and 15 to 30 fps (about 170 MB/s
+  together at 15 fps against roughly 500 MB/s usable).
+- camera-check-v1 at 1280 x 720 and 15 fps (12.3 and 12.7 fps seen over
+  3 s including start-up): camera 244222072115 sees its surface 1.23 m
+  below, tilted 18 deg (roll +6, pitch -17), depth valid on 100 percent of
+  pixels, 0.74 px/mm (a 150 mm phone 111 px); camera 243322071016 sees
+  its surface 1.51 m below, tilted 12 deg (roll +5, pitch -11), depth
+  valid 96 percent, 0.60 px/mm (91 px per phone). Both need levelling
+  toward a degree before the calibration; heights are in the cell's range
+  (the cell's cameras sit 1.64 m up, 0.56 px/mm).
