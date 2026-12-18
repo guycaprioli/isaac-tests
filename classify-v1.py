@@ -135,7 +135,9 @@ for ep in range(EPOCHS_CLS):
             logits.append(net(xb.to(dev)).cpu()); labels.append(yb)
     logits, labels = torch.cat(logits), torch.cat(labels)
     acc = (logits.argmax(1) == labels).float().mean().item()
-    print(f"RESULT classifier epoch {ep + 1}/{EPOCHS_CLS}: val accuracy {acc:.3f}", flush=True)
+    cams = np.array([it[3] for it in va_items])
+    per_cam = {c: (logits.argmax(1) == labels)[torch.from_numpy(cams == c)].float().mean().item() for c in sorted(set(cams))}
+    print(f"RESULT classifier epoch {ep + 1}/{EPOCHS_CLS}: val accuracy {acc:.3f} (per camera {per_cam})", flush=True)
 print(f"RESULT classifier trained in {(time.time() - t0) / 60:.1f} min on {dev}", flush=True)
 torch.save(net.state_dict(), os.path.join(OUT, "brand-resnet18.pt"))
 
@@ -163,6 +165,13 @@ sel = conf[test] >= best_t
 conf_acc = (pred[test][sel] == labels[test][sel]).float().mean().item() if sel.sum() else float("nan")
 print(f"RESULT calibration: temperature {T:.2f}, threshold {best_t:.3f} for < {100 * MAX_WRONG:.0f}% wrong among confident answers; "
       f"on the test half: confident on {100 * sel.float().mean().item():.0f}%, confident accuracy {conf_acc:.3f}, raw accuracy {(pred[test] == labels[test]).float().mean().item():.3f}", flush=True)
+cams_t = torch.from_numpy(np.array([it[3] for it in va_items]))[test]
+for c in sorted(set(cams_t.tolist())):
+    m_c = cams_t == c
+    sel_c = conf[test][m_c] >= best_t
+    acc_c = (pred[test][m_c][sel_c] == labels[test][m_c][sel_c]).float().mean().item() if sel_c.sum() else float("nan")
+    print(f"RESULT camera {c}: {int(m_c.sum())} crops, raw accuracy {(pred[test][m_c] == labels[test][m_c]).float().mean().item():.3f}, "
+          f"unknown rate {100 * (1 - sel_c.float().mean().item()):.0f}%, confident accuracy {acc_c:.3f}", flush=True)
 for b, name in enumerate(BRANDS):
     mask = labels[test] == b
     if mask.sum() == 0:

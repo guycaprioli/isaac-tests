@@ -42,3 +42,32 @@
   off product photographs; the Nexus 5 shows a plain bar where the real
   back has a "nexus" wordmark; curved edges, rounded corners and the S8's
   edge screen are not modelled.
+
+## Steps 2 and 3, first pass (2026-12-18, main session)
+
+- Brand zones and brand sorting merged (`cell/geometry.py` `brand_zones()`,
+  `cell/sorting.py` `zone_of` / `brand_zone_of`, `Detection.brand`,
+  `sort-brand-v1.py`, `sort-bench-v1.py ZONES=brand`); 244 tests pass.
+- sort-brand-v1 on a 10-phone pile of the 20-model catalogue (ground-truth
+  brand, threshold 0.8): 8 of 9 picks, 0 phones on the wrong pad, one
+  set-down 42 mm off its zone centre (the known wrist-branch set-down
+  issue, retried half a turn round in the loop), one phone left in the
+  pile; 12.1 s per cycle. The catalogue assets render and pick like the
+  old stand-ins.
+- Image sets from the catalogue: dataset-train20 (300 layouts, 600 images,
+  4113 instances, 11.5 min) and dataset-val20 (40 layouts, 80 images, 537
+  instances).
+- classify-v1, first pass: the one-class phone detector (nano YOLO, 30
+  epochs, 6.7 min) reaches mAP50 0.91 and recall 0.81, better than the
+  eight-class detector's 0.80, as expected once identity is not its job.
+  The brand classifier (resnet18 on 160 px crops with 15 percent padding,
+  1668 training crops, 12 epochs) reaches raw accuracy 0.74 on the 228
+  held-out crops; temperature 1.02 (already calibrated); the threshold for
+  under 2 percent wrong on the calibration half came out at 0.81, and on
+  the test half confident answers cover 60 percent with 0.94 accuracy
+  (target 0.98), unknown rates 22 to 48 percent per brand. Most val crops
+  are the overhead camera's 86 x 42 px phones, where a logo is a few
+  pixels; the wrist crops are ten times larger. Next pass: report per
+  camera, more layouts and texture seeds, and a larger crop size, then
+  decide whether the overhead classifier is worth keeping or the wrist
+  crop alone carries the brand decision as the plan's risk note expects.
