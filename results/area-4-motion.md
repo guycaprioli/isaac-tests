@@ -265,7 +265,7 @@ interpolation, and the module's `direct` mode-0 moves never trip (120 deg/s at 1
 but need an IK and cost a mode switch per transit that the simulator turns into a 5 s
 servo-enable timeout (30 s cycles). Caps set: `ViamArm.MAX_SERVO_DEG_S` and
 `ViamMirrorArm.MAX_TRANSIT_DEG_S` 60; the Viam mirror sort 11.9 s a cycle against 13.2 s.
-Tests 371 in the Isaac venv (358 before), 6 in env_viam. Not done: PLAN steps 1 (the SDK speed
+Tests: 13 added (371 on the area branch before the rebase, 433 after it on fix/wrist-cam-tilt, 6 in env_viam). Not done: PLAN steps 1 (the SDK speed
 sweep, `speed-v1.py`), 2 (the blended approach and faster retreat) and 4 (the decision memo);
 the two start-up transits the Viam mirror lost after a fresh viam-server (the module's
 re-enable at its first moves) and the cost of a mode switch on the real controller are open
