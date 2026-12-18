@@ -24,7 +24,7 @@ def test_default_style_is_the_plain_box():
 def test_indicator_prims_created_off_and_switch():
     stage = Usd.Stage.CreateInMemory()
     st = B.station(stage, style="slr")
-    assert len(st["indicator_prims"]) >= 2 and len(st["indicator_materials"]) == 2
+    assert len(st["indicator_prims"]) >= 2 and len(st["indicator_materials"]) == 3
     for p in st["indicator_prims"]:
         assert stage.GetPrimAtPath(p).IsValid()
     for path in st["indicator_materials"]:
@@ -32,9 +32,15 @@ def test_indicator_prims_created_off_and_switch():
     B.station_indicator(stage, st, True)
     for path, on in st["indicator_materials"].items():
         assert _emissive(stage, path) == pytest.approx(on)
+    from pxr import UsdLux
+    flash = UsdLux.RectLight(stage.GetPrimAtPath(st["flash_light"]))
+    assert flash.GetIntensityAttr().Get() == B.FLASH_LIGHT_INTENSITY
+    B.station_indicator(stage, st, True, light=False)                # lit window, no glow light
+    assert flash.GetIntensityAttr().Get() == 0.0
     B.station_indicator(stage, st, False)
     for path in st["indicator_materials"]:
         assert _emissive(stage, path) == (0.0, 0.0, 0.0)
+    assert flash.GetIntensityAttr().Get() == 0.0
 
 
 def test_slr_replaces_the_walls_and_stays_in_the_envelope():
@@ -42,7 +48,7 @@ def test_slr_replaces_the_walls_and_stays_in_the_envelope():
     st = B.station(stage, style="slr")
     assert st["walls"] == ["/World/station/floor"]               # no rectangular walls
     assert [p.GetPath().pathString for p in stage.Traverse() if "Light" in p.GetTypeName()] == \
-        ["/World/station/light_e", "/World/station/light_w"]
+        ["/World/station/light_e", "/World/station/light_w", "/World/station/housing/flash_light"]
     ex, ey, ez = G.STATION_ENVELOPE
     sx, sy = G.STATION
     for p in stage.GetPrimAtPath("/World/station/housing").GetChildren():

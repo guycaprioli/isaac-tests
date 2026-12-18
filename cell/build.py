@@ -373,6 +373,8 @@ BODY_A, BODY_B, BODY_H = G.STATION_ENVELOPE[0] / 2 - 0.002, 0.128, 0.08    # the
 BARREL_RO, BARREL_RI = 0.07, 0.055      # barrel outer and cavity radius, m
 BARREL_TOP = BODY_H + 0.075             # front of the lens, m
 RECORD_RED = (16.0, 0.8, 0.5)
+FLASH_ON = (18.0, 18.0, 18.0)
+FLASH_LIGHT_INTENSITY = 60000.0      # the flash's glow on the table, while it is lit
 
 
 def _superellipse(cx, cy, a, b, n=6.0, count=128):
@@ -430,6 +432,7 @@ def _station_housing(stage, root):
     steel = _metal_material(stage, f"{root}/Looks/aluminium", (0.72, 0.73, 0.75), 0.28, 0.9)
     glow = _emissive_material(stage, f"{root}/Looks/indicator", (0.04, 0.04, 0.04))
     red = _emissive_material(stage, f"{root}/Looks/indicator_red", (0.15, 0.02, 0.02))
+    flash = _emissive_material(stage, f"{root}/Looks/indicator_flash", (0.55, 0.56, 0.58))
     redline = matte_material(stage, f"{root}/Looks/red_line", (0.55, 0.02, 0.02), 0.5)
     cavity = matte_material(stage, f"{root}/Looks/cavity", STATION_COLOUR)
     d = f"{root}/housing"
@@ -467,6 +470,24 @@ def _station_housing(stage, root):
     faces = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]
     _bind(_mesh(stage, f"{d}/pentaprism", hump, [4] * 5, [i for f in faces for i in f], GR), graphite)
     shoe = box(stage, f"{d}/hot_shoe", (0.045, 0.02, 0.004), (sx, sy - 0.098, zt + 0.002), (0.72, 0.73, 0.75)); _bind(shoe, steel)
+    # pop-up flash head on the hump: a small block, a light-grey diffuser window tilted up and a
+    # little toward the lens, and a light that glows on the table only while lit
+    fy_ = sy - 0.092
+    head = box(stage, f"{d}/flash_head", (0.052, 0.030, 0.014), (sx, fy_, zt + 0.007), GR); _bind(head, graphite)
+    win = UsdGeom.Cube.Define(stage, f"{d}/flash_window")
+    win.CreateSizeAttr(1.0)
+    wx = UsdGeom.Xformable(win.GetPrim())
+    wx.AddTranslateOp().Set(Gf.Vec3d(sx, fy_, zt + 0.0145))
+    wx.AddRotateXOp().Set(-25.0)
+    wx.AddScaleOp().Set(Gf.Vec3f(0.042, 0.022, 0.0016))
+    _colour(win, (0.75, 0.76, 0.78)); _bind(win, flash)
+    prims.append(str(win.GetPath()))
+    fl = UsdLux.RectLight.Define(stage, f"{d}/flash_light")
+    fl.CreateWidthAttr(0.042); fl.CreateHeightAttr(0.022); fl.CreateIntensityAttr(0.0)
+    # emits along -Z: the half turn points it up, the 60 deg tilt away from the lens (-y)
+    UsdGeom.Xformable(fl.GetPrim()).AddTransformOp().Set(
+        Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 180.0)) * Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 60.0))
+        * Gf.Matrix4d().SetTranslate(Gf.Vec3d(sx, fy_ - 0.006, zt + 0.016)))
     cyl("mode_dial", sx - 0.165, sy + 0.07, BODY_H + 0.025 + 0.006, 0.018, 0.012, (0.72, 0.73, 0.75), steel)
     cyl("shutter_button", sx - 0.165, sy - 0.06, BODY_H + 0.025 + 0.005, 0.010, 0.010, (0.72, 0.73, 0.75), steel)
     # lens barrel: hollow, outer wall, cavity wall, rings
@@ -487,7 +508,9 @@ def _station_housing(stage, root):
     dot = cyl("record_dot", sx + 0.165, sy, BODY_H + 0.004, 0.0065, 0.002, (0.15, 0.02, 0.02), red)
     prims.append(str(dot.GetPath()))
     return {"indicator": f"{root}/Looks/indicator", "indicator_prims": prims,
-            "indicator_materials": {f"{root}/Looks/indicator": INDICATOR_ON, f"{root}/Looks/indicator_red": RECORD_RED}}
+            "indicator_materials": {f"{root}/Looks/indicator": INDICATOR_ON, f"{root}/Looks/indicator_red": RECORD_RED,
+                                    f"{root}/Looks/indicator_flash": FLASH_ON},
+            "flash_light": f"{d}/flash_light"}
 
 
 def _tube_loop(stage, path, outline, z0, z1, colour, grow=0.0, cx=0.0, cy=0.0):
@@ -504,14 +527,16 @@ def _tube_loop(stage, path, outline, z0, z1, colour, grow=0.0, cx=0.0, cy=0.0):
     return _mesh(stage, path, pts, [4] * n, idx, colour)
 
 
-def station_indicator(stage, st, on):
+def station_indicator(stage, st, on, light=True):
     """Switch the station's indicators (a station(..., style="slr") result) on or off by
-    setting the emissive colour of their materials: the warm strip round the hood's top and
+    setting the emissive colour of their materials: the warm strip round the lens, the flash window and
     the red record dot on the body. They emit from the outside only; there is no light
     object, so nothing is added inside the box."""
     for path, colour in st["indicator_materials"].items():
         shader = UsdShade.Shader(stage.GetPrimAtPath(path + "/Shader"))
         shader.GetInput("emissiveColor").Set(Gf.Vec3f(*(colour if on else INDICATOR_OFF)))
+    if st.get("flash_light"):      # the glow on the table; light=False keeps it off (e.g. while the frame is taken)
+        UsdLux.RectLight(stage.GetPrimAtPath(st["flash_light"])).GetIntensityAttr().Set(FLASH_LIGHT_INTENSITY if on and light else 0.0)
     return bool(on)
 
 

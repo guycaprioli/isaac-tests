@@ -392,8 +392,8 @@ INDICATOR_HOLD_S = 0.8
 _ind = {"off_at": None, "on": False}
 
 
-def _indicator(on):
-    B.station_indicator(stage, st, on)
+def _indicator(on, light=True):
+    B.station_indicator(stage, st, on, light)
     _ind["on"] = on
 
 
@@ -440,10 +440,11 @@ _view = station_view.view
 
 def indicated_view(det, pose, data=None):
     """The station frame with the indicator light on: lit before the capture, held for INDICATOR_HOLD_S simulated seconds."""
-    _indicator(True)
+    _indicator(True, light=False)
     for _ in range(2):
-        sim._step()                      # the light is on in the world before the frame is taken
+        sim._step()                      # the flash window, strip and LED are lit before the frame is taken
     out = _view(det, pose, data)
+    _indicator(True)                     # the flash's glow on the table comes on after the frame, so the read is not lit by it
     _ind["off_at"] = sim.sim_time + INDICATOR_HOLD_S
     return out
 
