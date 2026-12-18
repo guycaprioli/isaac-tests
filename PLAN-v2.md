@@ -633,6 +633,31 @@ images, the table-frame calibration, real photos and the brand classifier
 on them (areas 1 and 2's real steps). When the arm arrives months later,
 area 6 stage 2 takes over in its own order.
 
+## Real-data protocol: presorted lots (owner's idea, 2026-12-18)
+
+Dump a presorted lot of phones, all one brand or type, on the table and
+let the cell work it: every overhead image and every wrist image taken
+during that lot inherits the lot's brand label with no hand labelling.
+Repeat per brand or type. Then run a mixed lot as the honest test.
+
+- Before the arm (cameras first): dump a lot, photograph it from both
+  overhead cameras, shuffle by hand, photograph again, through a dozen
+  arrangements per lot. The one-class phone detector finds each phone; each
+  detection is a brand-labelled crop. This feeds Area 1 step 5 and Area 2
+  step 4 directly.
+- With the arm: each pick-and-place rearranges the pile and adds the wrist
+  crop at the hover, so one lot yields hundreds of labelled crops from both
+  cameras with no one touching the phones.
+- Mixed lot: a lot with a written list of what is in it; the cell sorts it
+  into brand zones and the unknown bin, and the count per zone against the
+  list is the acceptance number. For per-phone truth, photograph the mixed
+  lot laid out in a grid once before dumping it.
+- Cautions: a lot label is only as clean as the presorting (one wrong phone
+  in a lot of 40 is a 2.5 percent label error; hold the confidence threshold
+  accordingly); vary face up and down, cases and no cases, cracked screens,
+  and lighting across the arrangements; keep one mixed lot untouched as the
+  held-out set that no training ever sees.
+
 ## Questions for the owner, in the order they unblock work
 
 Answered on 2026-12-18: the phone stream and the 20-model start, the brand
