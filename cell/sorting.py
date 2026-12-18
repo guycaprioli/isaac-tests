@@ -86,11 +86,16 @@ class SortSettings:
     # as the SDK's blended line (radius blend_radius_mm, wait False) so the controller runs it
     # into the slow last stretch without a stop (SimArm runs both as one speed profile, see
     # cell.profile.multi_trapezoid). The landing guard (approach_guard_mm) and everything after
-    # it are unchanged; a short descend (the retry 1.5 mm lower) is never blended.
+    # it are unchanged; a short descend (the retry 1.5 mm lower) is never blended. Measured
+    # (results/area-4-motion.md step 2): the descend 1.86 to 0.92 s in the sim, 1.95 to 0.93 s on
+    # the controller (radius 0; radius 5 took 1.13 s, a stop at the via point 1.33 s), landings
+    # and seals unchanged on 8 picks. Off by default until the detector bench at RealSense noise
+    # has run with it; blend-probe-v1.py and sort-bench-v1.py BLENDED=1 are the runs.
     blended_approach: bool = False
     blend_slow_mm: float = 20.0
-    blend_radius_mm: float = 5.0
-    # The lift after the grip at the fast speed instead of the slow one.
+    blend_radius_mm: float = 0.0
+    # The lift after the grip at the fast speed instead of the slow one (1.84 to 0.73 s in the
+    # sim, 1.95 to 0.94 s on the controller, the cup held on every pick). Off by default, as above.
     lift_fast: bool = False
     # The error-recovery policy (docs/arm-day.md, section D). A move that comes back with a
     # controller code outside CODES_SOFT (a collision, a speed fault, the reduced-mode boundary,
@@ -101,6 +106,20 @@ class SortSettings:
     # arm.auto_recover_allowed, which is False on RealArm and on ViamArm and MirrorArm unless
     # built with sim=True: against a real controller the loop stops whatever this says.
     auto_recover: bool = True
+
+    @classmethod
+    def swept(cls, **overrides) -> "SortSettings":
+        """The fastest setting of the SDK speed sweep (PLAN-v2 area 4 step 1, speed-v1.py,
+        results/area-4-motion.md): joint transits 150 deg/s at the SDK's 1100 deg/s^2 cap, lines
+        250 mm/s, approach and set-down 150 mm/s. On the controller simulator 32 of 32 picks over
+        two piles with no controller error, set-down fault, drop or fling; the controller's own
+        motion 6.9 s a pick against 11.8 s at the defaults. Every number is the simulator's: the
+        real arm runs in reduced mode first (docs/arm-day.md, section D) and area 6 step 5
+        re-measures. The blended approach and the fast lift were measured at the default speeds
+        and are not switched on here; pass them as overrides."""
+        kw = dict(transit_deg_s=150.0, transit_deg_s2=1100.0, fast=(250.0, 2500.0), slow=(150.0, 1500.0))
+        kw.update(overrides)
+        return cls(**kw)
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors

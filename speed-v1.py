@@ -103,12 +103,27 @@ B.build_cell(stage)
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 truth = GroundTruthPerception(stage)
-mirror.move_to_pose_mm(500, 0, 250, yaw_deg=0, speed=250, mvacc=2500)
+
+
+def park():
+    """Between layouts: a joint-space move to the park pose (a straight line from the far pads
+    to it crosses the base and the controller refuses it with its self-collision error 22), the
+    controller cleared first and after, outside the sweep's error count."""
+    if mirror.get_err_warn_code()[1][0]:
+        _recover()
+    c = mirror.move_joint_space_to_pose_mm(500, 0, 250, yaw_deg=0, speed_deg_s=60, mvacc_deg_s2=600)
+    if c != 0 or mirror.get_err_warn_code()[1][0]:
+        print(f"RESULT park: code {c}, err/warn {mirror.get_err_warn_code()}; cleared", flush=True)
+        _recover()
+        mirror.run(0.5)
+
+
+_recover = mirror.recover
+park()
 print(f"RESULT layout: brand pads {list(zones)}; phones {SET_NAME} ({len(MODELS)} models); {LAYOUTS} layouts x {N_PHONES} phones, seeds {SEED0} to {SEED0 + LAYOUTS - 1}; ground truth", flush=True)
 
 # --- the controller errors the loop clears: read the code first -----------------------------
 controller_errors = []
-_recover = mirror.recover
 
 
 def counting_recover():
@@ -224,9 +239,7 @@ def run_setting(st):
             for p in list(zone_root.GetChildren()):
                 stage.RemovePrim(p.GetPath())
         mirror.run(0.5)
-        if mirror.get_err_warn_code()[1][0]:
-            mirror.recover()
-        mirror.move_to_pose_mm(500, 0, 250, yaw_deg=0, speed=250, mvacc=2500)
+        park()
     rec["controller_errors"] = controller_errors[n_err0:]
     rec["wall_s"] = time.time() - t_wall
     cyc = rec["cycle_s"]; ctrl = [v for v in rec["ctrl_s"] if math.isfinite(v)]
@@ -315,9 +328,7 @@ else:
     print("RESULT first break: none of the settings broke anything", flush=True)
 save()
 mirror.recover = _recover
-if mirror.get_err_warn_code()[1][0]:
-    mirror.recover()
-mirror.move_to_pose_mm(500, 0, 250, yaw_deg=0, speed=250, mvacc=2500)
+park()
 print(f"RESULT controller at the end: err/warn {mirror.get_err_warn_code()}, state {mirror.get_state()}; {(time.time() - t_all) / 60:.1f} min in all", flush=True)
 mirror.disconnect()
 print("RESULT done.", flush=True)

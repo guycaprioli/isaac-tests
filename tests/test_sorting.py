@@ -866,3 +866,17 @@ def test_phase_times_are_logged_per_pick():
     for m in lines:
         if m.startswith("RESULT   phase "):
             assert float(m.split()[-2]) >= 0.0
+
+
+def test_swept_preset_stays_inside_the_sdk_caps_and_takes_overrides():
+    from cell.arm import MAX_JOINT_ACC_DEG_S2, MAX_JOINT_SPEED_DEG_S, MAX_TCP_SPEED_MM_S
+    s = SortSettings.swept()
+    assert s.transit_deg_s == 150.0 and s.transit_deg_s2 == 1100.0 and s.slow == (150.0, 1500.0) and s.fast == (250.0, 2500.0)
+    assert s.transit_deg_s <= MAX_JOINT_SPEED_DEG_S and s.transit_deg_s2 <= MAX_JOINT_ACC_DEG_S2
+    assert s.fast[0] <= MAX_TCP_SPEED_MM_S and s.slow[0] <= MAX_TCP_SPEED_MM_S
+    assert s.blended_approach is False and s.lift_fast is False          # measured apart, not folded in
+    t = SortSettings.swept(blended_approach=True, max_picks=3)
+    assert t.blended_approach is True and t.max_picks == 3 and t.transit_deg_s == 150.0
+    arm = ready_fake()
+    det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+    assert pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s).ok
