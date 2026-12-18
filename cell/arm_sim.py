@@ -440,7 +440,7 @@ class SimArm(FakeArm):
         (every 20 mm or 5 deg), each in the branch nearest the previous one, timed by the
         Cartesian trapezoid. Returns None if the oracle cannot solve the line (caller falls
         back to the Jacobian tracker)."""
-        from cell.arm import nearest_branch
+        from cell.arm import nearest_branch, wrist_half_turn
         n = max(1, int(math.ceil(max(dist_mm / 20.0, ang_deg / 5.0))))
         q_prev = np.degrees(self._q())
         knots = [q_prev.copy()]
@@ -453,7 +453,12 @@ class SimArm(FakeArm):
             if code != CODE_OK:
                 self.last_oracle["fallback"] = f"ik code {code} at knot {i}"
                 return None
-            q_prev = nearest_branch(angles[:6], q_prev)
+            # the same wrist family all along the line: a straight TCP line never turns joints 4
+            # and 6 half round, whatever twin the controller's solver happens to answer with
+            q_prev = nearest_branch(angles[:6], q_prev, allow_flip=False)
+            if wrist_half_turn(knots[-1], q_prev):
+                self.last_oracle["fallback"] = f"wrist half-turn at knot {i}"
+                return None
             knots.append(q_prev.copy())
         if float(np.max(np.abs(knots[-1] - knots[0]))) > 200.0:      # a branch flip hides in the line
             self.last_oracle["fallback"] = "branch flip"
