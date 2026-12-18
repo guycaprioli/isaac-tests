@@ -104,6 +104,14 @@ camera's stanza (`wrist`, 640x480) once it is on a USB 3 port; its serial is not
 yet. The two cameras' principal points differ by 26 px in x (625 against 651): real lenses,
 which is why the calibration reads the intrinsics per serial rather than the design K.
 
+Correction to "server stopped" above: the test's cleanup killed the wrong pid (the `pgrep -of`
+match was the launching subshell, not the AppImage), so that viam-server and its realsense
+module kept both D435s open from 18:03:35 until 18:08:04, when the coordinator noticed and it
+was stopped by process group (SIGTERM did not end it within 15 s; SIGKILL did). The cameras
+were free again at 18:08:04 (pyrealsense2 then listed all three devices). Lesson for
+`viam/run.sh`-less starts: take the pgid of the `viam-server.AppImage` process itself
+(`ps -o pgid= -p <pid>`) and kill that group, as `stop.sh` does with the pid file.
+
 ## 3. `real-v1.py` against the Docker controller (arm-day section C)
 
 `python real-v1.py` is the dry run (RealArm over its FakeArm shadow, SDK not imported);
