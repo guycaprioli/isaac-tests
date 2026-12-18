@@ -19,8 +19,8 @@ app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScal
 
 import math, time
 import numpy as np
-import omni.usd
-from pxr import Gf, UsdGeom
+import omni.timeline, omni.usd
+from pxr import Gf, UsdGeom, UsdPhysics
 from PIL import Image, ImageDraw
 from cell import geometry as G
 from cell import build as B
@@ -32,7 +32,9 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 stage = omni.usd.get_context().get_stage()
 UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+B.ensure_physics_scene(stage)
 B.build_cell(stage)
+omni.timeline.get_timeline_interface().play()      # the render products only deliver frames while the timeline runs
 zones = G.brand_zones()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
@@ -58,9 +60,14 @@ for name in MODELS:
         z_centre = G.STATION_HOVER_Z - hang - T / 2
         yaw = 25.0
         path = "/World/held/phone"
-        P.spawn_phone(stage, path, model, (G.STATION[0], G.STATION[1], z_centre), yaw, face_up, 0)
-        data = rig.capture(step, [B.STATION_CAMERA_NAME])[B.STATION_CAMERA_NAME]
-        rgb = np.asarray(data["rgb"])
+        prim = P.spawn_phone(stage, path, model, (G.STATION[0], G.STATION[1], z_centre), yaw, face_up, 0)
+        UsdPhysics.RigidBodyAPI(prim).CreateKinematicEnabledAttr(True)     # held in the air, as the cup would
+        rgb = np.zeros(0)
+        for attempt in range(4):           # the first frames after a render product wakes can be empty
+            data = rig.capture(step, [B.STATION_CAMERA_NAME], warmup=16)[B.STATION_CAMERA_NAME]
+            rgb = np.asarray(data["rgb"])
+            if rgb.size:
+                break
         box = footprint_box(cam, G.STATION[0], G.STATION[1], z_centre - T / 2, yaw, L, W)
         crop = crop_from(rgb, box) if box is not None else None
         brand, conf, probs = clf.classify(crop) if crop is not None else (None, 0.0, None)

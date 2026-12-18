@@ -48,6 +48,8 @@ def crop_box(bbox: Sequence[float], width: int, height: int, pad_fraction: float
 
 def crop_from(image: np.ndarray, bbox: Sequence[float], pad_fraction: float = PAD_FRACTION) -> Optional[np.ndarray]:
     """Cut the classifier's crop out of an RGB(A) image (H, W, C); None if the box is empty."""
+    if image is None or image.ndim < 3 or image.size == 0:
+        return None
     H, W = image.shape[:2]
     l, t, r, b = crop_box(bbox, W, H, pad_fraction)
     if r - l < 4 or b - t < 4:
