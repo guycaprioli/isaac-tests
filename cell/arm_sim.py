@@ -790,6 +790,31 @@ class SimArm(FakeArm):
                 self._step()
         return {"sealed": sealed, "overhang": overhang, "on_other": on_other}
 
+    # Seal-failure injection (results/area-11-edge-cases.md, scenario suction_leak): with seal_fail_rate > 0 a grip
+    # that attached to something is opened again with that probability, as if the seal leaked; the call returns the
+    # suction-timeout code and the loop's retry draws again. Class defaults, so no constructor change.
+    seal_fail_rate = 0.0
+    _seal_rng = None
+    seal_leaks = 0
+
+    def set_seal_failures(self, rate: float, seed: int = 0) -> None:
+        import random
+        self.seal_fail_rate = float(rate)
+        self._seal_rng = random.Random(int(seed))
+        self.seal_leaks = 0
+
+    def _maybe_leak(self) -> bool:
+        """Open every cup when this grip draws a leak; True when it did. Draws only for a grip that holds something."""
+        if self.seal_fail_rate <= 0.0 or self._seal_rng is None or self.gripped_object() is None:
+            return False
+        if self._seal_rng.random() >= self.seal_fail_rate:
+            return False
+        self.gripper.apply_gripper_action([-0.5] * len(self.gripper_paths))
+        for _ in range(3):
+            self._step()
+        self.seal_leaks += 1
+        return True
+
     def set_vacuum_gripper(self, on, wait=False, timeout=3, delay_sec=None, sync=True, hardware_version=1) -> int:
         self._record("set_vacuum_gripper", on=on, wait=wait, timeout=timeout)
         if not self._connected:
@@ -818,9 +843,10 @@ class SimArm(FakeArm):
             for _ in range(2):
                 self._step()
             seals = self._check_cup_seals()
-            if code == CODE_OK and not self._gripper_closed():
-                code = CODE_SUCTION_CUP_TOUT      # every attached cup overhung the phone
-            self.grip_events.append({"kind": "grip", "t": self.sim_time, "code": code, "object": self.gripped_object(), **seals})
+            leak = self._maybe_leak()
+            if code == CODE_OK and (leak or not self._gripper_closed()):
+                code = CODE_SUCTION_CUP_TOUT      # every attached cup overhung the phone, or the seal leaked
+            self.grip_events.append({"kind": "grip", "t": self.sim_time, "code": code, "object": self.gripped_object(), "leak": leak, **seals})
         return code
 
     def get_vacuum_gripper(self, hardware_version=1) -> Tuple[int, int]:

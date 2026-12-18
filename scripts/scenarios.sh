@@ -1,0 +1,37 @@
+#!/bin/bash
+# Run edge-case scenarios one after another, each under the GPU lock, and append a row per run to
+# results/area-11-edge-cases.md. A failed or timed-out run is logged and the next one starts.
+#
+# Usage: scripts/scenarios.sh [scenario ...]        default: every scenario in cell/scenarios.py ORDER
+# Env:   SEEDS="100 101"   seeds per scenario (default 100)
+#        TIMEOUT=1500      seconds per run (default 1500); the script stops its loop at TIMEOUT-120 and still writes the row
+#        N_PHONES, DROP_RATE, CLASSIFIER, ...  passed through to scenario-v1.py
+# Needs: ~/env_isaacsim, the GPU (nothing else on it), scripts/with-gpu-lock.sh. Run it from the checkout it belongs to.
+set -u
+cd "$(dirname "$0")/.."
+source ~/env_isaacsim/bin/activate
+[ -f scripts/isaac-env.sh ] && [ -f ~/opt/libxml2-compat/lib/libxml2.so.2 ] && source scripts/isaac-env.sh
+TIMEOUT="${TIMEOUT:-1500}"
+SEEDS="${SEEDS:-100}"
+ORDER=$(python - <<'PY'
+import sys; sys.path.insert(0, ".")
+from cell.scenarios import ORDER
+print(" ".join(ORDER))
+PY
+)
+[ "$#" -gt 0 ] && LIST="$*" || LIST="$ORDER"
+DOC=results/area-11-edge-cases.md
+[ -f "$DOC" ] || { echo "missing $DOC (it holds the table the rows go into)" >&2; exit 1; }
+mkdir -p results/scenarios
+for name in $LIST; do
+  for seed in $SEEDS; do
+    log="scenario-$name-$seed.log"
+    echo "== $(date -Is) $name seed $seed -> $log"
+    rm -f "results/scenarios/$name-$seed.json"
+    SCENARIO="$name" SEED="$seed" HEADLESS=1 WALL_BUDGET_S=$((TIMEOUT - 120)) \
+      scripts/with-gpu-lock.sh "scenario-$name-$seed" timeout -k 60 "$TIMEOUT" python scenario-v1.py 2>&1 | tee "$log" | grep -E "RESULT scenario|Traceback|Error"
+    status=${PIPESTATUS[0]}
+    python scripts/scenario-row.py "$name" "$seed" "$log" "$status" || echo "could not write the row for $name $seed"
+  done
+done
+echo "== done $(date -Is)"

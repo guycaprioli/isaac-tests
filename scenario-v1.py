@@ -1,0 +1,362 @@
+"""PLAN-v2 area 11: one edge-case scenario through the same pipeline as the headline benchmark.
+
+SCENARIO=<name> picks it (cell/scenarios.py SCENARIOS lists them: screens_up backs_up on_edge tight_stack
+reach_edge off_camera clutter dark_backs glare dim noise_x2 noise_x4 calib_off drop_30 suction_leak
+controller_error stuck_pair pads_full sixty). Every scenario runs sort-bench-v1's PERCEPTION=detector
+ZONES=brand configuration: catalogue phones, the YOLO detector on the overhead with D435 depth noise,
+the wrist refiner at D405 noise, the brand classifier (CLASSIFIER, default runs/classify-v2), the
+under-view station, brand pads plus the unknown bin. No ground truth reaches the loop; truth is read
+from the stage only to score the end state. What a scenario changes is data in cell/scenarios.py: the
+pile or the scene (lamp, dome, extra objects), the depth-noise factor, an error in the overhead pose
+the perception uses, a SortSettings override, a drop rate or seal-failure rate on the arm, a
+controller error injected after a number of grips.
+
+Knobs: SCENARIO, SEED (the pile's seed, default 100), N_PHONES (default per scenario), HEADLESS=1,
+STATION=1, CLASSIFIER, THRESHOLD, DETECTOR, CONF, DROP_RATE and SEAL_FAIL_RATE (override the
+scenario's), WALL_BUDGET_S (default 1380: stop the loop between picks, score what is there and write the
+row, so a shell `timeout 1500` never loses a run). Output: the usual RESULT lines, one
+`RESULT scenario: ...` summary line, results/scenarios/<name>-<seed>.json and the overhead frame before
+and after as results/scenarios/<name>-<seed>-{before,after}-cam1.png.
+
+Relative paths (runs/, assets/) resolve in this folder first and then in the main checkout
+(ISAAC_TESTS_MAIN, default /home/guy/code/isaac-tests), since runs/ is not in git and a worktree has none.
+"""
+import os
+import sys
+from isaacsim import SimulationApp
+
+HEADLESS = os.environ.get("HEADLESS") == "1"
+SCENARIO = os.environ.get("SCENARIO", "")
+SEED = int(os.environ.get("SEED", "100"))
+STATION = os.environ.get("STATION", "1") == "1"
+STATION_RULE = os.environ.get("STATION_RULE", "fused")
+OUT = os.path.dirname(os.path.abspath(__file__))
+MAIN = os.environ.get("ISAAC_TESTS_MAIN", "/home/guy/code/isaac-tests")
+sys.path.insert(0, OUT)
+from cell import scenarios as S                      # noqa: E402  (pure python: usable before the app starts)
+
+if SCENARIO not in S.SCENARIOS:
+    print(f"RESULT error: SCENARIO={SCENARIO!r}; choose one of {', '.join(S.ORDER)}", flush=True)
+    sys.exit(2)
+scn = S.SCENARIOS[SCENARIO]
+N_PHONES = int(os.environ.get("N_PHONES", str(scn.default_n)))
+WALL_BUDGET_S = float(os.environ.get("WALL_BUDGET_S", "1380"))
+RES_DIR = os.path.join(OUT, "results", "scenarios")
+os.makedirs(RES_DIR, exist_ok=True)
+
+
+def find(rel):
+    """A repo-relative path here, else in the main checkout (runs/ is untracked)."""
+    if os.path.isabs(rel):
+        return rel
+    for root in (OUT, MAIN):
+        if os.path.exists(os.path.join(root, rel)):
+            return os.path.join(root, rel)
+    return os.path.join(OUT, rel)
+
+
+CLASSIFIER = find(os.environ.get("CLASSIFIER", "runs/classify-v2"))
+DETECTOR = find(os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt"))
+DROP_RATE = float(os.environ.get("DROP_RATE", str(scn.drop_rate)))
+SEAL_FAIL_RATE = float(os.environ.get("SEAL_FAIL_RATE", str(scn.seal_fail_rate)))
+
+app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
+
+import json, math, re, signal, subprocess, time
+from collections import Counter
+from functools import partial
+import numpy as np
+import omni.timeline, omni.usd
+from pxr import Usd, UsdGeom, Gf
+import isaacsim.core.experimental.utils.stage as stage_utils
+from isaacsim.core.experimental.prims import Articulation
+from isaacsim.storage.native import get_assets_root_path
+from cell import geometry as G
+from cell import build as B
+from cell import phones as P
+from cell.arm_sim import SimArm
+from cell.brand import BrandClassifier
+from cell.loop_detector import DetectorLoop
+from cell.perception import GroundTruthPerception
+from cell.perception_vision import CameraModel, StationView
+from cell.sorting import SortSettings, brand_zone_of, sort_pile, summarize
+
+
+class WallBudget(BaseException):
+    """Raised between picks (or by SIGTERM from `timeout`) to end the run and still score it."""
+
+
+def _on_term(sig, frm):
+    raise WallBudget(f"signal {sig}")
+
+
+t_wall = time.time()
+git_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, capture_output=True, text=True).stdout.strip()
+base = f"{SCENARIO}-{SEED}"
+row = {"scenario": SCENARIO, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
+
+
+def write_row(extra):
+    row.update(extra)
+    with open(os.path.join(RES_DIR, f"{base}.json"), "w") as fh:
+        json.dump(row, fh, indent=1, default=str)
+
+
+# --- A scenario that needs something this checkout's loop does not have yet ---
+stage = omni.usd.get_context().get_stage()
+UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+B.ensure_physics_scene(stage)
+root = get_assets_root_path()
+stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850/uf850.usd", path="/World/uf850")
+arm = Articulation("/World/uf850")
+link6 = stage.GetPrimAtPath("/World/uf850/link6")
+sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+if "drops" in scn.needs or DROP_RATE > 0:
+    if not hasattr(sim, "set_drops"):
+        msg = "SimArm has no set_drops (the drop-recovery branch is not merged here)"
+        print(f"RESULT scenario: {SCENARIO} seed {SEED}: SKIPPED, {msg}", flush=True)
+        write_row({"skipped_reason": msg, "wall_min": (time.time() - t_wall) / 60})
+        app.close()
+        sys.exit(0)
+    sim.set_drops(DROP_RATE, SEED)
+    print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
+if SEAL_FAIL_RATE > 0:
+    sim.set_seal_failures(SEAL_FAIL_RATE, SEED)
+    print(f"RESULT seal failure injection: rate {SEAL_FAIL_RATE}", flush=True)
+omni.timeline.get_timeline_interface().play()
+app.update(); app.update()
+arm.set_dof_max_efforts(np.full((1, arm.num_dofs), 1000.0))
+for _ in range(60):
+    app.update()
+B.build_cell(stage, even_light=scn.even_light, dome_intensity=scn.dome_intensity)
+if scn.lamp:
+    S.add_lamp(stage, **scn.lamp)
+zones = G.brand_zones()
+for name, (zx, zy, zyaw) in zones.items():
+    B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
+st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
+cams[B.STATION_CAMERA_NAME] = st["camera"]
+rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane"))
+sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
+print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
+sim.tune_drives()
+
+clf = BrandClassifier.from_dir(CLASSIFIER)
+clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
+THRESHOLD = clf.threshold
+truth = GroundTruthPerception(stage)                # scoring only: the loop is given the detector's perception
+restore_noise = S.scale_noise_profiles(scn.noise_factor) if scn.noise_factor != 1.0 else (lambda: None)
+loop = DetectorLoop(stage, rig, sim._step, sim, truth, classifier=clf, weights=DETECTOR,
+                    conf=float(os.environ.get("CONF", "0.25")), device=os.environ.get("DETECTOR_DEVICE", "cpu"), noise=True, seed=SEED,
+                    log=lambda m: None)
+perception, hooks = loop.perception, loop.hooks()
+station_view = StationView(stage, rig, sim._step, clf).view
+if scn.keep == "wide":
+    loop.in_pile = S.wide_keep
+    loop.perception.keep = S.wide_keep
+calib_note = ""
+if scn.calib:
+    true_m = loop.frames.model.matrix()
+    az = float(np.random.default_rng([SEED, 5]).uniform(0, 360))
+    bad = S.perturb_matrix(true_m, scn.calib["trans_mm"], scn.calib["rot_deg"], az)
+    dt, da = S.pose_error(true_m, bad)
+    loop.frames.model = CameraModel.from_matrix(bad, G.D435_HFOV_DEG)       # the perception's model; the render is untouched
+    calib_note = f"; overhead pose used by perception off by {dt:.1f} mm and {da:.2f} deg (azimuth {az:.0f} deg)"
+    print(f"RESULT calibration error: {dt:.1f} mm, {da:.2f} deg at azimuth {az:.0f}", flush=True)
+
+zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
+settings = SortSettings(max_picks=2 * N_PHONES + 6,
+                        fast=(float(os.environ.get("FAST_MM_S", "250")), float(os.environ.get("FAST_MM_S2", "2500"))),
+                        slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
+                        transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
+                        station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
+for k, v in scn.settings.items():
+    if not hasattr(settings, k):
+        raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
+    setattr(settings, k, v)
+if hasattr(settings, "expected_phones"):             # the drop-recovery branch's clean-up pass looks for this many
+    settings.expected_phones = N_PHONES
+if hasattr(loop, "scan_hooks"):
+    hooks.update(loop.scan_hooks())
+
+# the controller error: injected after the Kth sealed grip, left standing
+if scn.error_after_grips:
+    orig_grip, grips = sim.set_vacuum_gripper, [0]
+
+    def grip_then_fail(on, *a, **k):
+        code = orig_grip(on, *a, **k)
+        if on and code == 0:
+            grips[0] += 1
+            if grips[0] == scn.error_after_grips:
+                sim.inject_error(scn.error_code)
+                print(f"RESULT injected: controller error {scn.error_code} after grip {grips[0]}", flush=True)
+        return code
+    sim.set_vacuum_gripper = grip_then_fail
+
+
+class Recorder:
+    """What the loop's hooks saw per pick (the prim the cup held, the detection aimed at), for the truth of each pick."""
+
+    def __init__(self, identify, refine):
+        self._identify, self._refine = identify, refine
+        self.held, self.aimed, self.per_pick = None, None, []
+
+    def identify(self, held, current, intended):
+        if held is not None and str(held).startswith("/World/"):
+            self.held = held
+        return self._identify(held, current, intended)
+
+    def refine(self, det):
+        if self.aimed is None:
+            self.aimed = (det.x, det.y)
+        return self._refine(det)
+
+    def on_log(self, m):
+        if m.startswith("RESULT pick "):
+            self.per_pick.append((self.held, self.aimed))
+            self.held, self.aimed = None, None
+
+
+recorder = Recorder(hooks["identify"], hooks["refine"])
+hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
+
+print(f"RESULT scenario setup: {SCENARIO} seed {SEED}, {N_PHONES} phones; {scn.summary}; expect: {scn.expect}", flush=True)
+print(f"RESULT layout: zones brand {list(zones)}; phones catalogue; threshold {THRESHOLD:.3f}; perception detector: {loop.describe()}"
+      f"{calib_note}; noise factor {scn.noise_factor:g}; lamp {scn.lamp or 'none'}; dome {scn.dome_intensity:g}; classifier {CLASSIFIER}; "
+      f"station {'on, rule ' + STATION_RULE if STATION else 'off'}; git {git_sha}", flush=True)
+
+# --- the pile ---
+layout = scn.layout(N_PHONES, SEED, S.models_for(scn))
+prims = S.spawn_layout(stage, layout, asset_root=os.path.join(OUT, "assets", "scenario-dark"))
+sim.run(scn.settle_s)
+t0 = sim.sim_time
+truth_before = {d.path: d for d in truth.find_phones()}
+print(f"RESULT start: {len(truth_before)} phones, {len(layout.clutter)} non-phone objects; {layout.notes}; by brand "
+      f"{dict(Counter(d.brand or '?' for d in truth_before.values()))}; {sum(1 for d in truth_before.values() if d.face_up)} face up, "
+      f"{sum(1 for d in truth_before.values() if d.tilt_deg > 45)} tilted over 45 deg", flush=True)
+rig.save(sim._step, RES_DIR, f"{base}-before", names=[G.PILE_CAMERA])
+first = perception.find_phones()
+_, first_line = loop.first_frame_report(first, N_PHONES)
+print(first_line or "RESULT first frame: no detections", flush=True)
+
+pick_lines = []
+phases = {}
+n_grip0 = len(sim.grip_events)
+
+
+def log(m):
+    recorder.on_log(m)
+    if m.startswith("RESULT pick "):
+        pick_lines.append(m)
+    if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected")):
+        print(m, flush=True)
+    if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
+        raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
+
+
+signal.signal(signal.SIGTERM, _on_term)
+results, cut_short, exc = None, "", None
+try:
+    results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
+except WallBudget as e:
+    cut_short = str(e)
+    print(f"RESULT cut short: {cut_short}; scoring what is on the table", flush=True)
+except Exception as e:                                # a crash in the loop is itself a finding: score the stage, keep the traceback
+    import traceback
+    exc = f"{type(e).__name__}: {e}"
+    print("RESULT exception in sort_pile: " + exc, flush=True)
+    traceback.print_exc()
+signal.signal(signal.SIGTERM, signal.SIG_DFL)
+sim_s = sim.sim_time - t0
+stopped = bool(results) and any(r.stopped for r in results)
+if not stopped and not cut_short and exc is None:
+    rig.save(sim._step, RES_DIR, f"{base}-after", names=[G.PILE_CAMERA])
+
+# --- scoring against the stage (truth is read here, never by the loop) ---
+rows = S.rows_from_results(results) if results is not None else [r for r in (S.parse_pick_line(l) for l in pick_lines) if r]
+after = {d.path: d for d in truth.find_phones()}
+finals = {}
+for path, t in truth_before.items():
+    a = after.get(path)
+    x, y, z = (a.x, a.y, a.z_centre) if a is not None else (t.x, t.y, -9.0)
+    finals[path] = {"state": S.classify_final(x, y, z, (t.x, t.y), zones), "brand": t.brand, "model": t.model, "face_up": t.face_up,
+                    "xyz": (round(x, 3), round(y, 3), round(z, 3))}
+grips = [e for e in sim.grip_events[n_grip0:] if e.get("kind") == "grip"]
+held_ever = {str(e["object"]) for e in grips if e.get("object")}
+cl_finals = {}
+for spec in layout.clutter:
+    p = stage.GetPrimAtPath(f"{S.CLUTTER_PREFIX}/{spec.name}")
+    if p and p.IsValid():
+        tr = UsdGeom.Xformable(p).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+        cl_finals[spec.kind] = {"state": S.classify_final(tr[0], tr[1], tr[2], (spec.x, spec.y), zones), "xyz": (round(tr[0], 3), round(tr[1], 3), round(tr[2], 3))}
+clutter_gripped = sum(1 for o in held_ever if o.startswith(S.CLUTTER_PREFIX))
+summ = S.summarize_outcome(rows, finals, zones, held_ever=held_ever, clutter_finals=cl_finals, clutter_gripped=clutter_gripped)
+pad_stacks = {}
+for path, f in finals.items():
+    if f["state"].startswith("pad:"):
+        s = pad_stacks.setdefault(f["state"][4:], {"n": 0, "max_z_m": -1.0})
+        s["n"] += 1
+        s["max_z_m"] = max(s["max_z_m"], f["xyz"][2])
+leaks = sum(1 for e in grips if e.get("leak"))
+
+# per pick records with the truth of the phone the cup held
+records = []
+if results is not None:
+    for i, r in enumerate(results):
+        held, aimed = recorder.per_pick[i] if i < len(recorder.per_pick) else (None, None)
+        t = truth_before.get(held) if held else None
+        if t is None and aimed is not None:
+            cand, dist = loop.nearest_truth(*aimed)
+            t = truth_before.get(cand.path) if cand is not None and dist < 0.05 else None
+        verdict = "skipped" if r.skipped else "unknown" if r.zone == G.UNKNOWN_ZONE else "?" if t is None else (
+            "right" if r.zone == (t.brand if t.brand in zones else "other") else "wrong")
+        records.append({"pick": i + 1, "held": held, "truth_model": t.model if t else None, "truth_brand": t.brand if t else None,
+                        "face": None if t is None else ("up" if t.face_up else "down"), "views": r.brand_views, "confidence": r.brand_confidence,
+                        "brand": r.brand, "detour": r.station_used, "pad": r.zone, "verdict": verdict, "ok": r.ok, "skipped": r.skipped,
+                        "cycle_s": r.cycle_s, "fault": S.fault_of(r), "note": r.note})
+        print(f"RESULT record: pick {i + 1}: {records[-1]['truth_model'] or '?'} {records[-1]['truth_brand'] or '?'} face {records[-1]['face'] or '?'}; "
+              f"views {r.brand_views or '-'} -> {r.brand or '?'}; detour {'yes' if r.station_used else 'no'}; pad {r.zone}: {verdict}; "
+              f"{'OK' if r.ok else 'FAILED ' + S.fault_of(r)} {r.cycle_s:.1f} s", flush=True)
+
+extra = []
+if cut_short:
+    extra.append(f"CUT SHORT ({cut_short})")
+if exc:
+    extra.append(f"EXCEPTION ({exc})")
+if stopped:
+    extra.append(f"loop stopped on controller error {next(r.error_code for r in results if r.stopped)}")
+if clutter_gripped:
+    extra.append(f"gripped {clutter_gripped} non-phone object(s)")
+if leaks:
+    extra.append(f"seal leaks injected {leaks}")
+drop_events = getattr(sim, "drop_events", None)
+if drop_events:
+    extra.append(f"drops injected {len(drop_events)}")
+for attr in ("operator_items",):
+    v = getattr(results, attr, None)
+    if v:
+        extra.append(f"loop reports {len(v)} operator item(s)")
+causes = S.failure_causes(rows, summ, extra)
+wall_min = (time.time() - t_wall) / 60
+
+print(f"RESULT summary: {summarize(results) if results else 'no picks returned (' + (cut_short or exc or 'none') + ')'}; {sim_s:.0f} s simulated", flush=True)
+print(f"RESULT pads: by truth {summ['placed']} placed on a pad, {summ['unknown']} on unknown {summ['unknown_models']}, {summ['wrong_pad']} on a wrong pad "
+      f"{summ['wrong_pad_detail']}; pad stacks {pad_stacks}", flush=True)
+print(f"RESULT final states: {summ['states']}; left {[p.rsplit('/', 1)[-1] for p in summ['left_paths']]}; clutter {cl_finals}", flush=True)
+print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get('code') == 0)}, timed out {sum(1 for e in grips if e.get('code') not in (0, None))}, "
+      f"leaks {leaks}, on a non-phone {sum(1 for e in grips if e.get('on_other'))}", flush=True)
+print(f"RESULT perception: {loop.stats()}", flush=True)
+print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
+write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
+           "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
+           "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
+           "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+restore_noise()
+loop.close()
+print("RESULT done.", flush=True)
+app.close()
