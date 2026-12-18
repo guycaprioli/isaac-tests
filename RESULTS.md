@@ -810,3 +810,23 @@ CPU governor was on powersave.
   Viam arm API directly (joint and pose moves, stop, is_moving,
   do_command for the vacuum and errors), so a `ViamArm` backend is a
   small file once the module runs.
+
+## Phase 3 step 4: detector smoke test (detector-v1.py, runs/detector-v1)
+
+- Nano YOLO (yolo11n, pretrained) fine-tuned 30 epochs on the 600 sim
+  images at 1280 px in 6.8 min on the 5060 Ti (torch 2.11 cu128,
+  ultralytics 8.4 in ~/env_gputest), evaluated on 80 held-out images from
+  40 fresh layouts: mAP50 0.80, mAP50-95 0.60, precision 0.82, recall 0.69.
+- Overhead camera: uncovered phones found 100 of 102; all phones 223 of
+  266 (the misses are the partly hidden ones, which are picked last and
+  re-seen anyway); box centre within 3.7 px of the annotation on average
+  (about 7 mm at 0.56 px/mm, before the depth geometry refines it); model
+  named right on 174 of the 223 found, per-model AP50 0.63 (foxtrot) to
+  0.93 (echo).
+- Hand camera: uncovered 89 of 96, all 209 of 250, centre 14 px on 1280
+  (close range, so about 3 mm).
+- Reading: the pipeline from sim to a trained detector closes, and a
+  small model on 600 images already finds nearly every pickable phone;
+  model identity is the weak part and is where real photos and more
+  images go. The detector's job in the loop is the mask or box per phone;
+  the centre, yaw, height and tilt still come from the depth geometry.
