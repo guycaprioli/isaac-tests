@@ -86,6 +86,24 @@ afterwards (the 8080 server on `cell-local-vision.json` left alone). Logs
 The camera was left free (server stopped, lock released) at 17:22:22; the whole live test
 held the controller lock for 15 s.
 
+Second live test, 18:03, after the owner moved both D435s to the boom stand on USB 3 cables
+(`realsense-live-two-8081.log`, probe lines in `realsense-live-two-8081.log.probe`, frames and
+intrinsics under `results/area-6-hardware/usb3/`; controller and camera locks held for 3 s,
+server stopped): `cell-local-cameras-real.json`'s `cam1` and `cam2` stanzas with their serials
+(244222072115 and 243322071016, both firmware 5.13.0.55, both `USB Type Descriptor: 3.2`) at the
+design 1280x720. Both ready in 1.0 s, the module choosing 1280x720 at 30 fps. cam1:
+`get_properties` fx 910.69, fy 911.00, pp (624.97, 364.58); `get_images` ten times 14 to 566 ms,
+median 16 ms (colour JPEG 140 KB, depth 1.84 MB); colour mean 114.8, std 56.8, 0.55 percent at
+255; depth 2.1 percent holes, 394 to 2934 mm, median 1222 mm; point cloud 14.7 MB in 82 ms.
+cam2: fx 910.01, fy 910.01, pp (651.14, 368.10), 70.24 degrees across; `get_images` 12 to
+49 ms, median 13 ms; colour mean 115.8, 0.39 percent at 255; depth 5.5 percent holes, 584 to
+1660 mm, median 1390 mm; point cloud in 67 ms. So the design mode works on USB 3 for two
+cameras at once, and the 640x480 fallback is for USB 2 only. The module's device listing also
+showed a D405 (serial 261122272404, firmware 5.15.1.55) on a USB 2.1 port: that is the wrist
+camera's stanza (`wrist`, 640x480) once it is on a USB 3 port; its serial is not in the config
+yet. The two cameras' principal points differ by 26 px in x (625 against 651): real lenses,
+which is why the calibration reads the intrinsics per serial rather than the design K.
+
 ## 3. `real-v1.py` against the Docker controller (arm-day section C)
 
 `python real-v1.py` is the dry run (RealArm over its FakeArm shadow, SDK not imported);

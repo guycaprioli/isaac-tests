@@ -1,0 +1,16 @@
+RESULT 127.0.0.1:8081 resources: ['motion/builtin', 'camera/cam1', 'camera/cam2']
+RESULT cam1 get_properties (1 ms): 1280x720, fx 910.69 fy 911.00, pp (624.97, 364.58), distortion 'inverse_brown_conrady' [0.0, 0.0, 0.0, 0.0, 0.0], pcd True, frame rate 0.0
+RESULT cam1 horizontal field of view from fx: 70.20 deg (D435 colour design 69.4 at 1280 px: fx 924)
+RESULT cam1 intrinsics written to /home/guy/code/isaac-tests/.claude/worktrees/agent-a703aba49f2c9e831/results/area-6-hardware/usb3/244222072115-intrinsics.json
+RESULT cam1 get_images x10: 14 to 566 ms, median 16 ms; sources [('color', 'image/jpeg', 140375), ('depth', 'image/vnd.viam.dep', 1843224)]
+RESULT cam1 color: 1280x720 RGB, mean 114.8, std 56.8, pixels at 255 0.55 percent
+RESULT cam1 depth: 1280x720 uint16 mm, holes 2.1 percent, range 394 to 2934 mm, median 1222 mm
+RESULT cam1 get_point_cloud: 14745740 bytes pointcloud/pcd in 82 ms
+RESULT cam2 get_properties (2 ms): 1280x720, fx 910.01 fy 910.01, pp (651.14, 368.10), distortion 'inverse_brown_conrady' [0.0, 0.0, 0.0, 0.0, 0.0], pcd True, frame rate 0.0
+RESULT cam2 horizontal field of view from fx: 70.24 deg (D435 colour design 69.4 at 1280 px: fx 924)
+RESULT cam2 intrinsics written to /home/guy/code/isaac-tests/.claude/worktrees/agent-a703aba49f2c9e831/results/area-6-hardware/usb3/243322071016-intrinsics.json
+RESULT cam2 get_images x10: 12 to 49 ms, median 13 ms; sources [('color', 'image/jpeg', 148812), ('depth', 'image/vnd.viam.dep', 1843224)]
+RESULT cam2 color: 1280x720 RGB, mean 115.8, std 58.6, pixels at 255 0.39 percent
+RESULT cam2 depth: 1280x720 uint16 mm, holes 5.5 percent, range 584 to 1660 mm, median 1390 mm
+RESULT cam2 get_point_cloud: 14745740 bytes pointcloud/pcd in 67 ms
+RESULT done.

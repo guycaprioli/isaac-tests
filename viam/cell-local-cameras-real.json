@@ -30,7 +30,7 @@
       "api": "rdk:component:camera",
       "model": "viam:camera:realsense",
       "attributes": {
-        "serial_number": "",
+        "serial_number": "243322071016",
         "sensors": [
           "color",
           "depth"

@@ -98,13 +98,17 @@ over the table by hand or on a stand; its real work waits for the arm.
    exists yet, `run.sh` would otherwise try to start the Docker 850, and the
    detector would take the GPU for nothing on this day). `cam1` and `cam2`
    at 1280x720, `wrist` at 640x480, `sensors` color and depth,
-   `align_color_depth` true; `cam1` already carries the serial 244222072115
-   of the D435 that was on hand. Drop `wrist` from the config if the D405 is
-   not plugged in (an absent camera is a resource build error that `run.sh`
-   reports as not ready). USB: the module logs `USB Type Descriptor: 3.2` on
-   a proper port; on a USB 2 link (`2.1`, as on the first test) 1280x720
-   builds but `get_images` answers `no frameset available`; 640x480 colour
-   streams and depth comes at 6 fps with point clouds failing
+   `align_color_depth` true; `cam1` and `cam2` already carry the serials
+   244222072115 and 243322071016 of the two D435s on hand (both streamed
+   1280x720 colour and depth at 30 fps together on USB 3, with point clouds,
+   results/area-6-hardware.md section 2); which is +y is for step 4 to
+   decide, swapping the two serials if need be. Drop `wrist` from the config
+   if the D405 is not plugged in (an absent camera is a resource build error
+   that `run.sh` reports as not ready); the D405 seen so far has serial
+   261122272404. USB: the module logs `USB Type Descriptor: 3.2` on a proper
+   port; on a USB 2 link (`2.1`, as on the first test) 1280x720 builds but
+   `get_images` answers `no frameset available`; 640x480 colour streams and
+   depth comes at 6 fps with point clouds failing
    (`viam/realsense-live-test-8081.json` is that fallback, one camera on port
    8081).
 3. `mkdir ~/.cell-locks/controller` (the lock covers viam-server restarts),
