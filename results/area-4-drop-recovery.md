@@ -52,8 +52,7 @@ Logs: results/logs/sort-bench-v1-drop-run1.log (first run), -run2.log (after fix
 
 Run 1 showed the false detections the filters now remove: the pad plates (1 mm tall, boxed by the overhead as
 "screen"), the station walls, the arm base. Run 2: 6 phones = 4 placed + 2 for the operator, and the
-accounting by `expected_phones` matches. The 4 injected drops that landed in the pile patch or on a pad were
-sorted by the main loop or the clean-up; the pad scoring by truth: 3 placed, 1 unknown (pixel), 0 wrong.
+accounting by `expected_phones` matches. Pad scoring by truth: 3 placed, 1 unknown (pixel), 0 wrong.
 
 ## Not done, to know
 - Clean-up carries drop too (and did, twice, with CLEANUP_DROP_RATE=0: unprompted losses of phones lying tilted
