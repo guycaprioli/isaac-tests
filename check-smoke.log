@@ -1,0 +1,30 @@
+== tests (Isaac venv)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+487 passed, 3 warnings in 13.93s
+== tests (Viam venv)
+.........                                                                [100%]
+9 passed in 0.20s
+== smoke scripts (need the GPU lock; run with --smoke)
+   HEADLESS=1 N_PHONES=4 python vision-v1.py
+   HEADLESS=1 N_PHONES=4 MAX_PICKS=6 python sort-v4.py
+   HEADLESS=1 LAYOUTS=2 DATASET_DIR=dataset-smoke python dataset-v1.py
+== HEADLESS=1 N_PHONES=4 python vision-v1.py
+2026-12-18T20:10:41Z [1,523ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+2026-12-18T20:10:43Z [3,607ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+RESULT overhead summary: 4 of 4 phones seen; centre error mean 10.4 mm (max 37.3), yaw mean 2.0 deg (max 8.0), top height mean 0.0 mm; covered right 4/4, model right 4/4
+== HEADLESS=1 N_PHONES=4 MAX_PICKS=6 python sort-v4.py
+2026-12-18T20:11:03Z [1,518ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+2026-12-18T20:11:06Z [3,708ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+RESULT summary: 4 of 4 picks succeeded; mean cycle 11.9 s (min 10.4, max 13.0), 304 phones/hour (simulated time); 0 phones still in the pile; stacks {'alpha': 0, 'bravo': 1, 'charlie': 1, 'delta': 0, 'echo': 0, 'foxtrot': 1, 'golf': 1, 'hotel': 0}; real-time factor 0.85 over 1.0 min wall
+== HEADLESS=1 LAYOUTS=2 DATASET_DIR=dataset-smoke python dataset-v1.py
+2026-12-18T20:12:18Z [1,504ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+2026-12-18T20:12:20Z [3,592ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+RESULT dataset: 2 layouts, 4 images (0 station views, 0 ghost frames skipped), 26 instances in 0.1 min (3180 images/hour); written to /home/guy/code/isaac-tests/dataset-smoke
+CHECK OK
