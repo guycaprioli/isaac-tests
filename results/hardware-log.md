@@ -80,3 +80,13 @@ docs/camera-day.md and docs/arm-day.md; this file holds what was observed.
 - At that moment both D435s were held by the camera-day agent's live Viam
   test (a second viam-server with the RealSense module), so the check
   reported them busy; the check now says so when it happens.
+
+## 2026-12-18 night: all three cameras on USB 3
+
+- D405 261122272404 moved to a machine socket on bus 6: 5 Gb/s, 1280 x 720
+  at 15 fps (11.7 seen). Both D435s unchanged on the bus 4 hub at 5 Gb/s.
+- Mount check: D435 243322071016 at 1.49 m, tilt 5.4 deg (roll +5.3, pitch
+  +0.9), 0.61 px/mm; D435 244222072115 at 1.13 m reports a 44 deg tilt with
+  only 26 percent of pixels on its dominant plane, so it is looking partly
+  at something other than the floor (frames saved under data/real/check to
+  see); D405 at 0.46 m, 45 deg tilt, 1.41 px/mm.
