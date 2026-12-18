@@ -7,8 +7,14 @@ through the camera's intrinsics and pose. The wrist camera inspects: a plane
 fitted to its depth image at the hover gives the face height and tilt the
 pick needs. Both fill the same Detection records as GroundTruthPerception,
 so the sorting loop does not change. What is still synthetic: the masks and
-the model label come from the simulator; a detector and classifier replace
-those two calls later.
+the model label come from the simulator; a detector replaces the masks later.
+The brand is no longer synthetic: with a cell.brand.BrandClassifier attached,
+each detection carries the brand read from its overhead crop, WristBrandRefiner
+adds the wrist crop at the hover, and StationView adds the underside seen from
+the station's up-looking camera; the three are fused as a product of experts.
+Depth here is the renderer's exact depth; the live rig has no depth noise yet
+(cell/depth_noise.py is used by the dataset writer only), so the plane fits
+below are optimistic by the D405's noise. Noted, not fixed.
 """
 from __future__ import annotations
 
@@ -99,13 +105,14 @@ class SegmentationPerception(Perception):
     (and optionally 'semantic_segmentation') annotators; `step` advances the simulation."""
 
     def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.D435_HFOV_DEG,
-                 min_pixels: int = 150, table_z: float = 0.0):
+                 min_pixels: int = 150, table_z: float = 0.0, brand_classifier=None):
         self.stage, self.rig, self.step = stage, rig, step
         self.cam_name = camera_name
         self.model = CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
         self.min_pixels, self.table_z = min_pixels, table_z
         self.last_capture = None
         self.models_seen: Dict[str, str] = {}
+        self.brand_classifier = brand_classifier     # cell.brand.BrandClassifier; None keeps the brand unset
 
     def capture(self):
         self.last_capture = self.rig.capture(self.step, [self.cam_name])[self.cam_name]
@@ -124,6 +131,7 @@ class SegmentationPerception(Perception):
             sem_labels = {int(k): v for k, v in sem["info"].get("idToLabels", {}).items()}
             model_of_pixel = (sem_ids, sem_labels)
         dets = []
+        boxes = []                                   # (x, y, w, h) of each detection's mask, for the brand crop
         for sid, label in labels.items():
             if "/World/phones/" not in label:
                 continue
@@ -132,6 +140,7 @@ class SegmentationPerception(Perception):
             if n < self.min_pixels:
                 continue
             v, u = np.nonzero(mask)
+            boxes.append((int(u.min()), int(v.min()), int(u.max() - u.min() + 1), int(v.max() - v.min() + 1)))
             pts = self.model.pixels_to_world(u, v, depth[mask])
             c_xy, yaw, length, width = mask_pose(pts[:, :2])
             # The visible top face is most of the mask: a plane through it, evaluated at the
@@ -166,6 +175,8 @@ class SegmentationPerception(Perception):
                 z_centre=float(top - G.PHONE_SIZE[2] / 2), yaw_deg=float(yaw), face_up=None,
                 length=length, width=width, thickness=G.PHONE_SIZE[2], tilt_deg=float(tilt),
                 covered=bool(covered), confidence=1.0))
+        if self.brand_classifier is not None and dets:
+            brand_from_crops(self.brand_classifier, np.asarray(data["rgb"]), dets, boxes, self.cam_name)
         return dets
 
     def _expected_pixels(self, top_z):
@@ -186,12 +197,16 @@ class WristDepthRefiner:
         self.model = CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
         self.patch = patch_px
 
-    def refine(self, det: Detection, table_z: float = 0.0) -> Detection:
+    def capture(self):
+        return self.rig.capture(self.step, [self.cam_name])[self.cam_name]
+
+    def refine(self, det: Detection, table_z: float = 0.0, data=None) -> Detection:
         """The wrist camera sits 60 mm off the tool axis, so the phone is not at the image
         centre: start from where the overhead estimate of its centre projects, fit the face
         plane there, then take every point on that plane within the phone's half-diagonal of
-        the estimate for the centre, and read height and tilt from the plane."""
-        data = self.rig.capture(self.step, [self.cam_name])[self.cam_name]
+        the estimate for the centre, and read height and tilt from the plane. `data` is a
+        capture of this camera already taken (shared with the brand refiner); else one is taken."""
+        data = self.capture() if data is None else data
         depth = np.asarray(data["distance_to_image_plane"], dtype=float)
         H, W = depth.shape[:2]
         proj = self.model.world_to_pixel((det.x, det.y, det.z_top + table_z))
@@ -248,6 +263,110 @@ class WristDepthRefiner:
         det.z_top = float(z_at_centre - table_z)
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)
+        return det
+
+
+def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, view_name: str,
+                     replace: bool = False) -> None:
+    """Classify each detection's crop (its (x, y, w, h) in `rgb`) and record the view on the
+    detection: brand_probs gains the vector, brand and brand_confidence become the fused
+    answer over every view so far. A box cut by the image border is skipped (classify-v1
+    trained on uncut phones only). With `replace`, earlier views are dropped first."""
+    from cell import brand as BR
+    H, W = rgb.shape[:2]
+    keep, crops = [], []
+    for det, box in zip(dets, boxes):
+        if box is None or BR.touches_border(box, W, H):
+            continue
+        crop = BR.crop_from(rgb, box)
+        if crop is None:
+            continue
+        keep.append(det); crops.append(crop)
+    if not crops:
+        return
+    probs = classifier.probabilities(crops)
+    for det, p in zip(keep, probs):
+        if replace or det.brand_probs is None:
+            det.brand_probs, det.brand_views = [], []
+        det.brand_probs.append([float(v) for v in p])
+        det.brand_views.append(view_name)
+        brand, conf, fused = classifier.fuse(det.brand_probs)
+        # Below the threshold the name is still the argmax (for the log); the confidence
+        # is what sends the phone to the unknown bin (cell.sorting.brand_zone_of).
+        det.brand = brand if brand is not None else classifier.brands[int(np.argmax(fused))]
+        det.brand_confidence = conf
+
+
+def footprint_box(model: CameraModel, x: float, y: float, z: float, yaw_deg: float, length: float, width: float):
+    """(x, y, w, h) in pixels of a phone's rectangle at height z seen by `model`; None if any
+    corner is behind the camera."""
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    hl, hw = length / 2, width / 2
+    us, vs = [], []
+    for dx, dy in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw)):
+        proj = model.world_to_pixel((x + dx * c - dy * s, y + dx * s + dy * c, z))
+        if proj is None:
+            return None
+        us.append(proj[0]); vs.append(proj[1])
+    return (min(us), min(vs), max(us) - min(us), max(vs) - min(vs))
+
+
+class WristBrandRefiner:
+    """At the hover, the wrist camera's RGB crop of the phone (its footprint projected through
+    the camera model) is classified and fused with the overhead view."""
+
+    def __init__(self, stage, rig, step, classifier, camera_name="wrist", hfov_deg=G.D405_HFOV_DEG, table_z: float = 0.0):
+        self.rig, self.step, self.cam_name, self.classifier = rig, step, camera_name, classifier
+        self.model = CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
+        self.table_z = table_z
+        self.last_box = None
+
+    def capture(self):
+        return self.rig.capture(self.step, [self.cam_name])[self.cam_name]
+
+    def refine_brand_from_wrist(self, det: Detection, data=None) -> Detection:
+        data = self.capture() if data is None else data
+        rgb = np.asarray(data["rgb"])
+        box = footprint_box(self.model, det.x, det.y, det.z_top + self.table_z, det.yaw_deg, det.length, det.width)
+        self.last_box = box
+        if box is not None:
+            brand_from_crops(self.classifier, rgb, [det], [box], self.cam_name)
+        return det
+
+
+class StationView:
+    """The under-view station's camera: one frame of the held phone's underside, cropped by
+    the known hover geometry (the TCP pose and the phone's size and yaw), classified and
+    fused with the views so far. `view(det, pose)` is the sorting loop's station_view
+    callback; pose carries x, y, z_bottom (m) and yaw_deg of the held phone."""
+
+    def __init__(self, stage, rig, step, classifier, camera_name="station", hfov_deg=G.STATION_CAMERA_HFOV_DEG,
+                 save_dir: Optional[str] = None, tag: str = "station"):
+        self.rig, self.step, self.cam_name, self.classifier = rig, step, camera_name, classifier
+        self.model = CameraModel(stage, rig_path(rig, camera_name), hfov_deg)
+        self.save_dir, self.tag, self.saved = save_dir, tag, 0
+        self.last_box, self.last_probs = None, None
+
+    def capture(self):
+        return self.rig.capture(self.step, [self.cam_name])[self.cam_name]
+
+    def view(self, det: Detection, pose: dict, data=None) -> Detection:
+        data = self.capture() if data is None else data
+        rgb = np.asarray(data["rgb"])
+        box = footprint_box(self.model, pose["x"], pose["y"], pose["z_bottom"], pose["yaw_deg"], det.length, det.width)
+        self.last_box = box
+        n_before = len(det.brand_probs or [])
+        if box is not None:
+            brand_from_crops(self.classifier, rgb, [det], [box], self.cam_name)
+        self.last_probs = det.brand_probs[-1] if det.brand_probs and len(det.brand_probs) > n_before else None
+        if self.save_dir is not None and self.saved < 6 and rgb.size:
+            from PIL import Image, ImageDraw
+            img = Image.fromarray(rgb[:, :, :3])
+            if box is not None:
+                from cell import brand as BR
+                ImageDraw.Draw(img).rectangle(BR.crop_box(box, img.width, img.height), outline=(255, 0, 0), width=2)
+            img.save(f"{self.save_dir}/{self.tag}-{self.saved}.png")
+            self.saved += 1
         return det
 
 
