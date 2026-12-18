@@ -1,0 +1,11 @@
+RESULT resources: ['camera/cam1', 'camera/cam1-depth', 'camera/color-crop', 'camera/depth-crop', 'camera/depth-id', 'camera/wrist', 'motion/builtin']
+RESULT cam1 get_images: [('color', 'image/jpeg', 21177), ('depth', 'image/vnd.viam.dep', 1843224)] in 31 ms
+RESULT cam1 names ok, mimes ok; colour decodes to (720, 1280, 3)
+RESULT cam1 filter ['depth'] -> ['depth']
+RESULT SDK bytes_to_depth_array: shape (720, 1280) vs ours (720, 1280), identical True, 40 ms (pure Python); depth 1597..1640 mm
+RESULT depth-crop: [('', 'image/jpeg', 2493)] in 29 ms; decoded (300, 400, 3) uint8; vs source depth[200:500, 300:700]: max |diff| 0, equal 100.0% of values (depth re-encoded as JPEG: compared with depth >> 8)
+RESULT color-crop: [('', 'image/jpeg', 2947)] in 28 ms; decoded (300, 400, 3) uint8; vs source color[200:500, 300:700]: max |diff| 4, equal 47.2% of values
+RESULT depth-id Go point cloud: pointcloud/pcd, FIELDS 'x y z' TYPE 'F F F', 921600 points (11.1 MB) in 409 ms, coordinates in m; 100.0% reproject inside the image, z equal to the depth pixel (within 0.5 mm) for 100.0% of them, |dz| max 0.0 mm; nonzero depth pixels 921600
+RESULT cam1 point cloud: pointcloud/pcd, FIELDS 'x y z rgb' TYPE 'F F F U' SIZE '4 4 4 4', 230400 points, 3.7 MB in 34 ms
+RESULT cam1 point cloud vs images: z within 1 mm of the depth pixel for 100.0% of points; rgb within 8 of the JPEG colour for 99.1% (median |diff| 1); mime_types ['image/jpeg', 'image/vnd.viam.dep', 'pointcloud/pcd']
+RESULT done.

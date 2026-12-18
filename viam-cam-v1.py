@@ -2,7 +2,7 @@
 Viam SDK, time them, and check the point cloud against the cell: in world coordinates the table
 top is z = 0 and the phones sit 8 to 30 mm above it. Needs viam-server on cell-local-cameras.json
 and viam-cam-pub-v1.py publishing. ~/env_viam/bin/python viam-cam-v1.py"""
-import asyncio, io, struct, time, math
+import asyncio, io, os, struct, time, math
 import numpy as np
 from PIL import Image
 from viam.robot.client import RobotClient
@@ -11,9 +11,15 @@ from viam.components.camera import Camera
 
 
 def parse_pcd(data: bytes):
+    """Binary PCD -> (n, 3) float32 xyz, read through the header (FIELDS/SIZE/TYPE), so both the
+    sim module's and viam:camera:realsense's layout (x y z rgb, TYPE F F F U) parse."""
     head, _, body = data.partition(b"DATA binary\n")
-    n = int([l for l in head.decode().splitlines() if l.startswith("POINTS")][0].split()[1])
-    return np.frombuffer(body, dtype="<f4", count=n * 3).reshape(n, 3)
+    h = dict(l.split(None, 1) for l in head.decode().splitlines() if " " in l)
+    fields, sizes, types = h["FIELDS"].split(), h["SIZE"].split(), h["TYPE"].split()
+    n = int(h["POINTS"])
+    dtype = np.dtype([(f, f"<{ {'F': 'f', 'U': 'u', 'I': 'i'}[t] }{s}") for f, s, t in zip(fields, sizes, types)])
+    pts = np.frombuffer(body, dtype=dtype, count=n)
+    return np.stack([pts["x"], pts["y"], pts["z"]], axis=1).astype(np.float32)
 
 
 def parse_depth(raw: bytes):
@@ -24,7 +30,7 @@ def parse_depth(raw: bytes):
 
 async def main():
     opts = RobotClient.Options(dial_options=DialOptions(insecure=True, disable_webrtc=True), refresh_interval=0)
-    robot = await RobotClient.at_address("127.0.0.1:8080", opts)
+    robot = await RobotClient.at_address(os.environ.get("VIAM_ADDR", "127.0.0.1:8080"), opts)
     print(f"RESULT resources: {[f'{n.subtype}/{n.name}' for n in robot.resource_names]}", flush=True)
     for name in ("cam1", "wrist"):
         cam = Camera.from_robot(robot, name)

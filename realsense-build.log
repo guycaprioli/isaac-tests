@@ -1,0 +1,2550 @@
+Conan version 2.34.0
+++ dirname ./bin/build.sh
++ cd ./bin/..
+++ uname -s
++ '[' Linux = Darwin ']'
++ PROFILE=default
++ ./bin/export-recipes.sh
+
+======== Exporting recipe to the cache ========
+librealsense/2.57.7 export
+Exporting package recipe: /src/etc/conan/recipes/librealsense/conanfile.py
+librealsense/2.57.7: exports: File 'conandata.yml' found. Exporting it...
+librealsense/2.57.7: Calling export_sources()
+Copied 1 '.py' file: conanfile.py
+Copied 1 '.yml' file: conandata.yml
+Copied 2 '.patch' files: 2.57.7-0001-fix-missing-includes.patch, 2.57.7-0002-macos-capture-once.patch
+Exported to cache folder: /root/.conan2/p/libre03a90da0f07eb/e
+Exported: librealsense/2.57.7#37342d2ff2cde8e20237c003d779a8bc (2026-12-18 12:51:31 UTC)
++ conan create . -o '&:with_tests=False' -pr:a default -s:a compiler.cppstd=17 -s:a build_type=Release -s:a 'viam-cpp-sdk/*:build_type=RelWithDebInfo' -s 'viam-camera-realsense/*:build_type=RelWithDebInfo' -c tools.system.package_manager:mode=install --build=missing
+Using lockfile: '/src/conan.lock'
+detect_api: Found cc=gcc-11.4.0
+detect_api: gcc>=5, using the major as version
+detect_api: Found cc=gcc-11.4.0
+detect_api: gcc>=5, using the major as version
+
+======== Exporting recipe to the cache ========
+viam-camera-realsense/0.0.1 export
+Exporting package recipe: /src/conanfile.py
+Copied 1 '.py' file: conanfile.py
+Copied 1 file: LICENSE
+Copied 2 '.txt' files: CMakeLists.txt, CMakeLists.txt
+Copied 7 '.sh' files
+Copied 1 '.json' file: meta.json
+Copied 1 '.rules' file: 99-realsense-libusb.rules
+Copied 1 '.cmake' file: simd_flags.cmake
+Copied 16 '.cpp' files
+Copied 15 '.hpp' files
+Copied 1 '.supp' file: lsan.supp
+Exported to cache folder: /root/.conan2/p/viam-c99ca107e4d0e/e
+Exported: viam-camera-realsense/0.0.1#10f1677e699b39e1449c313ec175d93e (2026-12-18 12:51:31 UTC)
+
+======== Input profiles ========
+Profile host:
+[settings]
+arch=x86_64
+build_type=Release
+compiler=gcc
+compiler.cppstd=17
+compiler.libcxx=libstdc++11
+compiler.version=11
+os=Linux
+viam-cpp-sdk/*:build_type=RelWithDebInfo
+viam-camera-realsense/*:build_type=RelWithDebInfo
+[options]
+&:with_tests=False
+[conf]
+tools.system.package_manager:mode=install
+
+Profile build:
+[settings]
+arch=x86_64
+build_type=Release
+compiler=gcc
+compiler.cppstd=17
+compiler.libcxx=libstdc++11
+compiler.version=11
+os=Linux
+viam-cpp-sdk/*:build_type=RelWithDebInfo
+
+
+======== Computing dependency graph ========
+viam-cpp-sdk/0.45.0: Not found in local cache, looking in remotes...
+viam-cpp-sdk/0.45.0: Checking remote: conancenter
+Connecting to remote 'conancenter' anonymously
+viam-cpp-sdk/0.45.0: Checking remote: viamconan
+Connecting to remote 'viamconan' anonymously
+viam-cpp-sdk/0.45.0: Downloaded recipe revision 40659440768c26546a1fe211156a047e
+boost/1.90.0: Not found in local cache, looking in remotes...
+boost/1.90.0: Checking remote: conancenter
+boost/1.90.0: Downloaded recipe revision d5e8defe7355494953be18524a7f135b
+zlib/1.3.1: Not found in local cache, looking in remotes...
+zlib/1.3.1: Checking remote: conancenter
+zlib/1.3.1: Downloaded recipe revision cac0f6daea041b0ccf42934163defb20
+bzip2/1.0.8: Not found in local cache, looking in remotes...
+bzip2/1.0.8: Checking remote: conancenter
+bzip2/1.0.8: Downloaded recipe revision c470882369c2d95c5c77e970c0c7e321
+libbacktrace/cci.20210118: Not found in local cache, looking in remotes...
+libbacktrace/cci.20210118: Checking remote: conancenter
+libbacktrace/cci.20210118: Downloaded recipe revision a7691bfccd8caaf66309df196790a5a1
+b2/5.4.2: Not found in local cache, looking in remotes...
+b2/5.4.2: Checking remote: conancenter
+b2/5.4.2: Downloaded recipe revision ffd6084a119587e70f11cd45d1a386e2
+grpc/1.83.1: Not found in local cache, looking in remotes...
+grpc/1.83.1: Checking remote: conancenter
+grpc/1.83.1: Downloaded recipe revision 2183505cbf75402a8cc78ed125622947
+protobuf/5.27.0: Not found in local cache, looking in remotes...
+protobuf/5.27.0: Checking remote: conancenter
+protobuf/5.27.0: Downloaded recipe revision 99c5d5f87d1eea580a2234238020821b
+abseil/20250127.0: Not found in local cache, looking in remotes...
+abseil/20250127.0: Checking remote: conancenter
+abseil/20250127.0: Downloaded recipe revision 4242e8b46c00cdfbeb976f3d02990ba6
+cmake/3.31.11: Not found in local cache, looking in remotes...
+cmake/3.31.11: Checking remote: conancenter
+cmake/3.31.11: Downloaded recipe revision f325c933f618a1fcebc1e1c0babfd1ba
+re2/20251105: Not found in local cache, looking in remotes...
+re2/20251105: Checking remote: conancenter
+re2/20251105: Downloaded recipe revision 8579cfd0bda4daf0683f9e3898f964b4
+cmake/4.2.3: Not found in local cache, looking in remotes...
+cmake/4.2.3: Checking remote: conancenter
+cmake/4.2.3: Downloaded recipe revision c5c10d4c90874997553970589940ab9c
+c-ares/1.34.6: Not found in local cache, looking in remotes...
+c-ares/1.34.6: Checking remote: conancenter
+c-ares/1.34.6: Downloaded recipe revision 545240bb1c40e2cacd4362d6b8967650
+openssl/3.6.1: Not found in local cache, looking in remotes...
+openssl/3.6.1: Checking remote: conancenter
+openssl/3.6.1: Downloaded recipe revision 2e0be4a996c7ca91feb31b7fe65117b9
+xtensor/0.26.0: Not found in local cache, looking in remotes...
+xtensor/0.26.0: Checking remote: conancenter
+xtensor/0.26.0: Downloaded recipe revision 929fed688e0b3e850106059bf3782e81
+xtl/0.8.0: Not found in local cache, looking in remotes...
+xtl/0.8.0: Checking remote: conancenter
+xtl/0.8.0: Downloaded recipe revision 45f1f2f2e5cbff154b59a57dbd6efb55
+nlohmann_json/3.11.3: Not found in local cache, looking in remotes...
+nlohmann_json/3.11.3: Checking remote: conancenter
+nlohmann_json/3.11.3: Downloaded recipe revision 45828be26eb619a2e04ca517bb7b828d
+xsimd/13.2.0: Not found in local cache, looking in remotes...
+xsimd/13.2.0: Checking remote: conancenter
+xsimd/13.2.0: Downloaded recipe revision b4819b06b51041b1cd32114700adbb59
+opentelemetry-cpp/1.26.0: Not found in local cache, looking in remotes...
+opentelemetry-cpp/1.26.0: Checking remote: conancenter
+opentelemetry-cpp/1.26.0: Downloaded recipe revision 9d81768342c78cb897345fd419b358d2
+opentelemetry-proto/1.7.0: Not found in local cache, looking in remotes...
+opentelemetry-proto/1.7.0: Checking remote: conancenter
+opentelemetry-proto/1.7.0: Downloaded recipe revision ed6d5bd761bef0afb0ba09676420b9ea
+libusb/1.0.26: Not found in local cache, looking in remotes...
+libusb/1.0.26: Checking remote: conancenter
+libusb/1.0.26: Downloaded recipe revision 460e9b0848bf0a2cf80214116d717dc0
+libudev/system: Not found in local cache, looking in remotes...
+libudev/system: Checking remote: conancenter
+libudev/system: Downloaded recipe revision eceaa80bb6d44ba7a70315033d70d75a
+lz4/1.9.4: Not found in local cache, looking in remotes...
+lz4/1.9.4: Checking remote: conancenter
+lz4/1.9.4: Downloaded recipe revision a2f02ad3908618757c68d3618256a196
+libjpeg-turbo/2.1.5: Not found in local cache, looking in remotes...
+libjpeg-turbo/2.1.5: Checking remote: conancenter
+libjpeg-turbo/2.1.5: Downloaded recipe revision 897c0e06c51cfd3652c5c2498a29d1f5
+nasm/2.15.05: Not found in local cache, looking in remotes...
+nasm/2.15.05: Checking remote: conancenter
+nasm/2.15.05: Downloaded recipe revision f7d6a6f3b14f583e001d9ae84e8cd152
+libcurl/8.21.0: Not found in local cache, looking in remotes...
+libcurl/8.21.0: Checking remote: conancenter
+libcurl/8.21.0: Downloaded recipe revision eafaee34078095d54ef56e94ab12311c
+libtool/2.4.7: Not found in local cache, looking in remotes...
+libtool/2.4.7: Checking remote: conancenter
+libtool/2.4.7: Downloaded recipe revision 14e7739cc128bc1623d2ed318008e47e
+automake/1.16.5: Not found in local cache, looking in remotes...
+automake/1.16.5: Checking remote: conancenter
+automake/1.16.5: Downloaded recipe revision b91b7c384c3deaa9d535be02da14d04f
+autoconf/2.71: Not found in local cache, looking in remotes...
+autoconf/2.71: Checking remote: conancenter
+autoconf/2.71: Downloaded recipe revision 51077f068e61700d65bb05541ea1e4b0
+m4/1.4.19: Not found in local cache, looking in remotes...
+m4/1.4.19: Checking remote: conancenter
+m4/1.4.19: Downloaded recipe revision 1727f439cf74e83826ec96d0b4904eee
+gnu-config/cci.20210814: Not found in local cache, looking in remotes...
+gnu-config/cci.20210814: Checking remote: conancenter
+gnu-config/cci.20210814: Downloaded recipe revision 466e9d4d7779e1c142443f7ea44b4284
+pkgconf/2.5.1: Not found in local cache, looking in remotes...
+pkgconf/2.5.1: Checking remote: conancenter
+pkgconf/2.5.1: Downloaded recipe revision 93c2051284cba1279494a43a4fcfeae2
+meson/1.10.2: Not found in local cache, looking in remotes...
+meson/1.10.2: Checking remote: conancenter
+meson/1.10.2: Downloaded recipe revision 9d2d10681fe7fe61c788c58626c89b25
+ninja/1.13.2: Not found in local cache, looking in remotes...
+ninja/1.13.2: Checking remote: conancenter
+ninja/1.13.2: Downloaded recipe revision c8c5dc2a52ed6e4e42a66d75b4717ceb
+libzip/1.11.1: Not found in local cache, looking in remotes...
+libzip/1.11.1: Checking remote: conancenter
+libzip/1.11.1: Downloaded recipe revision e3654ce1623d17ae90909531484b7c2f
+xz_utils/5.8.3: Not found in local cache, looking in remotes...
+xz_utils/5.8.3: Checking remote: conancenter
+xz_utils/5.8.3: Downloaded recipe revision a8432fead347c69d8b2737c35f936132
+zstd/1.5.7: Not found in local cache, looking in remotes...
+zstd/1.5.7: Checking remote: conancenter
+zstd/1.5.7: Downloaded recipe revision b68ca8e3de04ba5957761751d1d661f4
+Graph root
+    cli
+Requirements
+    abseil/20250127.0#4242e8b46c00cdfbeb976f3d02990ba6 - Downloaded (conancenter)
+    boost/1.90.0#d5e8defe7355494953be18524a7f135b - Downloaded (conancenter)
+    bzip2/1.0.8#c470882369c2d95c5c77e970c0c7e321 - Downloaded (conancenter)
+    c-ares/1.34.6#545240bb1c40e2cacd4362d6b8967650 - Downloaded (conancenter)
+    grpc/1.83.1#2183505cbf75402a8cc78ed125622947 - Downloaded (conancenter)
+    libbacktrace/cci.20210118#a7691bfccd8caaf66309df196790a5a1 - Downloaded (conancenter)
+    libcurl/8.21.0#eafaee34078095d54ef56e94ab12311c - Downloaded (conancenter)
+    libjpeg-turbo/2.1.5#897c0e06c51cfd3652c5c2498a29d1f5 - Downloaded (conancenter)
+    librealsense/2.57.7#37342d2ff2cde8e20237c003d779a8bc - Cache
+    libudev/system#eceaa80bb6d44ba7a70315033d70d75a - Downloaded (conancenter)
+    libusb/1.0.26#460e9b0848bf0a2cf80214116d717dc0 - Downloaded (conancenter)
+    libzip/1.11.1#e3654ce1623d17ae90909531484b7c2f - Downloaded (conancenter)
+    lz4/1.9.4#a2f02ad3908618757c68d3618256a196 - Downloaded (conancenter)
+    nlohmann_json/3.11.3#45828be26eb619a2e04ca517bb7b828d - Downloaded (conancenter)
+    openssl/3.6.1#2e0be4a996c7ca91feb31b7fe65117b9 - Downloaded (conancenter)
+    opentelemetry-cpp/1.26.0#9d81768342c78cb897345fd419b358d2 - Downloaded (conancenter)
+    protobuf/5.27.0#99c5d5f87d1eea580a2234238020821b - Downloaded (conancenter)
+    re2/20251105#8579cfd0bda4daf0683f9e3898f964b4 - Downloaded (conancenter)
+    viam-camera-realsense/0.0.1#10f1677e699b39e1449c313ec175d93e - Cache
+    viam-cpp-sdk/0.45.0#40659440768c26546a1fe211156a047e - Downloaded (viamconan)
+    xsimd/13.2.0#b4819b06b51041b1cd32114700adbb59 - Downloaded (conancenter)
+    xtensor/0.26.0#929fed688e0b3e850106059bf3782e81 - Downloaded (conancenter)
+    xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55 - Downloaded (conancenter)
+    xz_utils/5.8.3#a8432fead347c69d8b2737c35f936132 - Downloaded (conancenter)
+    zlib/1.3.1#cac0f6daea041b0ccf42934163defb20 - Downloaded (conancenter)
+    zstd/1.5.7#b68ca8e3de04ba5957761751d1d661f4 - Downloaded (conancenter)
+Build requirements
+    abseil/20250127.0#4242e8b46c00cdfbeb976f3d02990ba6 - Downloaded (conancenter)
+    autoconf/2.71#51077f068e61700d65bb05541ea1e4b0 - Downloaded (conancenter)
+    automake/1.16.5#b91b7c384c3deaa9d535be02da14d04f - Downloaded (conancenter)
+    b2/5.4.2#ffd6084a119587e70f11cd45d1a386e2 - Downloaded (conancenter)
+    c-ares/1.34.6#545240bb1c40e2cacd4362d6b8967650 - Downloaded (conancenter)
+    cmake/3.31.11#f325c933f618a1fcebc1e1c0babfd1ba - Downloaded (conancenter)
+    cmake/4.2.3#c5c10d4c90874997553970589940ab9c - Downloaded (conancenter)
+    gnu-config/cci.20210814#466e9d4d7779e1c142443f7ea44b4284 - Downloaded (conancenter)
+    grpc/1.83.1#2183505cbf75402a8cc78ed125622947 - Downloaded (conancenter)
+    libtool/2.4.7#14e7739cc128bc1623d2ed318008e47e - Downloaded (conancenter)
+    m4/1.4.19#1727f439cf74e83826ec96d0b4904eee - Downloaded (conancenter)
+    meson/1.10.2#9d2d10681fe7fe61c788c58626c89b25 - Downloaded (conancenter)
+    nasm/2.15.05#f7d6a6f3b14f583e001d9ae84e8cd152 - Downloaded (conancenter)
+    ninja/1.13.2#c8c5dc2a52ed6e4e42a66d75b4717ceb - Downloaded (conancenter)
+    openssl/3.6.1#2e0be4a996c7ca91feb31b7fe65117b9 - Downloaded (conancenter)
+    opentelemetry-proto/1.7.0#ed6d5bd761bef0afb0ba09676420b9ea - Downloaded (conancenter)
+    pkgconf/2.5.1#93c2051284cba1279494a43a4fcfeae2 - Downloaded (conancenter)
+    protobuf/5.27.0#99c5d5f87d1eea580a2234238020821b - Downloaded (conancenter)
+    re2/20251105#8579cfd0bda4daf0683f9e3898f964b4 - Downloaded (conancenter)
+    zlib/1.3.1#cac0f6daea041b0ccf42934163defb20 - Downloaded (conancenter)
+Overrides
+    xtl/[>=0.7.7]: ['xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55']
+    xtl/0.8.0: ['xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55']
+
+======== Computing necessary packages ========
+librealsense/2.57.7: WARN: risk: Transitive dependencies with 'headers=False' effect in 'package_id' is not necessary and suboptimal. Use required_conan_version='>=2.28' to activate it
+opentelemetry-cpp/1.26.0: WARN: risk: Transitive dependencies with 'headers=False' effect in 'package_id' is not necessary and suboptimal. Use required_conan_version='>=2.28' to activate it
+viam-cpp-sdk/0.45.0: WARN: risk: Transitive dependencies with 'headers=False' effect in 'package_id' is not necessary and suboptimal. Use required_conan_version='>=2.28' to activate it
+viam-cpp-sdk/0.45.0: Main binary package '1a47ebec05abb79bc0753693bcec1b820e2959f9' missing
+viam-cpp-sdk/0.45.0: Checking 11 compatible configurations
+viam-cpp-sdk/0.45.0: Compatible configurations not found in cache, checking servers
+viam-cpp-sdk/0.45.0: '656f59e29cb827eea1cc3a3ba6f2cee8ead449a6': compiler.cppstd=98
+viam-cpp-sdk/0.45.0: '160961a8974ff3e26b0d5e5fe076d2625b1ed727': compiler.cppstd=gnu98
+viam-cpp-sdk/0.45.0: '7b5d2841dd055b558e817df4777a620e3f46d3b4': compiler.cppstd=11
+viam-cpp-sdk/0.45.0: 'b10b1123b6b8b8f4f6de35c94574da0b70b6cb8d': compiler.cppstd=gnu11
+viam-cpp-sdk/0.45.0: '783c057088067e7a3e20a0e2f153de9a4177d12a': compiler.cppstd=14
+viam-cpp-sdk/0.45.0: '2c8bfac236945b84665588ccba5c9e77b06b0590': compiler.cppstd=gnu14
+viam-cpp-sdk/0.45.0: '256d03d18c90a6bbb3020fb7dbaf9356773c6eff': compiler.cppstd=gnu17
+viam-cpp-sdk/0.45.0: '73a8d57fc06353e74535c80d982acd37ac7bfcce': compiler.cppstd=20
+viam-cpp-sdk/0.45.0: 'd65e09a0ec5ebaa0375dcd34792c98d3d9bffdf2': compiler.cppstd=gnu20
+viam-cpp-sdk/0.45.0: '651fada718adeec99dc443d8bbf1f9f5eee425e3': compiler.cppstd=23
+viam-cpp-sdk/0.45.0: '87a1fa970ac7f10346f6e2928a2fce007b302796': compiler.cppstd=gnu23
+viam-cpp-sdk/0.45.0: No compatible configuration found
+viam-camera-realsense/0.0.1: Main binary package 'd0a4ac24a9dbfb4d0a4576066005ba9738c2243b' missing
+viam-camera-realsense/0.0.1: Checking 5 compatible configurations
+viam-camera-realsense/0.0.1: Compatible configurations not found in cache, checking servers
+viam-camera-realsense/0.0.1: 'bd3288741b9b5761d513e067c7912caede8fa79f': compiler.cppstd=gnu17
+viam-camera-realsense/0.0.1: '8bcf397d003d0ed63dfd0d78dcdd79e28f661e83': compiler.cppstd=20
+viam-camera-realsense/0.0.1: 'ef77a5ac14b52df6e37835d7d13263a68f976135': compiler.cppstd=gnu20
+viam-camera-realsense/0.0.1: 'a0d59f39e20e2e94f6e3d12a0ac0ea6ef9dbe3c4': compiler.cppstd=23
+viam-camera-realsense/0.0.1: '1b4a576ccc0449e39fda987cdbcc07bd66d6b60e': compiler.cppstd=gnu23
+viam-camera-realsense/0.0.1: No compatible configuration found
+
+A new experimental approach for binary compatibility detection is available.
+    Enable it by setting the core.graph:compatibility_mode=optimized conf
+    and get improved performance when querying multiple compatible binaries in remotes.
+
+Requirements
+    abseil/20250127.0#4242e8b46c00cdfbeb976f3d02990ba6:13be611585c95453f1cbbd053cea04b3e64470ca#5a0ef50c943b73fb436bb55a716441e2 - Download (conancenter)
+    boost/1.90.0#d5e8defe7355494953be18524a7f135b:7cf5c0f79c5dc016084181be88cc0af79a66ac47#03292e4fcae1f14eedecdcef9e7f186f - Download (viamconan)
+    bzip2/1.0.8#c470882369c2d95c5c77e970c0c7e321:763ddd53d7a4775fe84a285f56005a096d9786fd#b81e7a1063b33ece543aebfb7cd50582 - Download (conancenter)
+    c-ares/1.34.6#545240bb1c40e2cacd4362d6b8967650:167502b434bef32ff4ef5d7b786f7ff90e654ef2#b648f1111a33879e54bbe0fd72c05992 - Download (viamconan)
+    grpc/1.83.1#2183505cbf75402a8cc78ed125622947:49008a4643583f64097679549aeaafdf3e8f9fef#3a954a05d1d5bd3f4d6327e05517872e - Download (viamconan)
+    libbacktrace/cci.20210118#a7691bfccd8caaf66309df196790a5a1:b647c43bfefae3f830561ca202b6cfd935b56205#0c3be7fde51a4161503332b05a3ebd5d - Download (conancenter)
+    libcurl/8.21.0#eafaee34078095d54ef56e94ab12311c:141081509a75f33bca59e701b4d7aba0a53a9690#fde7edb21c880ccc48b646b0cfed4461 - Download (viamconan)
+    libjpeg-turbo/2.1.5#897c0e06c51cfd3652c5c2498a29d1f5:f87f2d3673f8f07e5aed3c4737564812a11b5c38#344201326c421ae44e0a4fe35f382177 - Download (viamconan)
+    librealsense/2.57.7#37342d2ff2cde8e20237c003d779a8bc:f47d9845d6693acff51dbd00b901d35a762c233d#05d44e7ba99e7d76c4a0b210e9bedfc8 - Download (viamconan)
+    libudev/system#eceaa80bb6d44ba7a70315033d70d75a:da39a3ee5e6b4b0d3255bfef95601890afd80709#0ba8627bd47edc3a501e8f0eb9a79e5e - Download (conancenter)
+    libusb/1.0.26#460e9b0848bf0a2cf80214116d717dc0:2eec9083253adde03356e181ab1235f71d6ad62e#807cd691f4582a71f5016284d9d02d7f - Download (conancenter)
+    libzip/1.11.1#e3654ce1623d17ae90909531484b7c2f:fe3f449b6bdae728752180c1cae9416a8d2d7c10#62a0a1d52e0ceb45ee04c994a9df7eed - Download (conancenter)
+    lz4/1.9.4#a2f02ad3908618757c68d3618256a196:b647c43bfefae3f830561ca202b6cfd935b56205#b72eec75ed26297268eb2ae2b44ce849 - Download (viamconan)
+    nlohmann_json/3.11.3#45828be26eb619a2e04ca517bb7b828d:da39a3ee5e6b4b0d3255bfef95601890afd80709#552828a2560333bcbeff9d087ce0af0f - Download (conancenter)
+    openssl/3.6.1#2e0be4a996c7ca91feb31b7fe65117b9:ba0c965640dfc9185194d683d05bfbe6419b47a3#720204929149fd17fd33f6e015ad4860 - Download (viamconan)
+    opentelemetry-cpp/1.26.0#9d81768342c78cb897345fd419b358d2:efb1ca4070008550b6406541e251bbfa04ffc2bc#0bea651b4ab03842303f3873924bc936 - Download (viamconan)
+    protobuf/5.27.0#99c5d5f87d1eea580a2234238020821b:12dd16b686a51745049ec6e80722333cb9d90860#da510133db6b6eaa4e76bd58685ee991 - Download (viamconan)
+    re2/20251105#8579cfd0bda4daf0683f9e3898f964b4:37e4fa89c16d3dc0df5b36862d1dd1c1854c7bba#7d1e978c7bfdb3fd8535f0ebf641dad1 - Download (viamconan)
+    viam-camera-realsense/0.0.1#10f1677e699b39e1449c313ec175d93e:d0a4ac24a9dbfb4d0a4576066005ba9738c2243b - Build
+    viam-cpp-sdk/0.45.0#40659440768c26546a1fe211156a047e:1a47ebec05abb79bc0753693bcec1b820e2959f9 - Build
+    xsimd/13.2.0#b4819b06b51041b1cd32114700adbb59:da39a3ee5e6b4b0d3255bfef95601890afd80709#a2792e674d1eb2ad18822d2226bdc9d9 - Download (conancenter)
+    xtensor/0.26.0#929fed688e0b3e850106059bf3782e81:da39a3ee5e6b4b0d3255bfef95601890afd80709#7fb0c138fd54753be06271d9819b1ea6 - Download (conancenter)
+    xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55:da39a3ee5e6b4b0d3255bfef95601890afd80709#5bcf13148e2f657d0e2a54408f2df2f8 - Download (conancenter)
+    xz_utils/5.8.3#a8432fead347c69d8b2737c35f936132:bea79ac0609f314b0cbac66bb9492737db34ccf9#32deefd365ccc78841caaa32dda5eaf6 - Download (viamconan)
+    zlib/1.3.1#cac0f6daea041b0ccf42934163defb20:b647c43bfefae3f830561ca202b6cfd935b56205#a45f5d44261c7453cca170255117367c - Download (conancenter)
+    zstd/1.5.7#b68ca8e3de04ba5957761751d1d661f4:c1b14c3945d5adf1e5ae440c43c12f88117f2edc#83975cfe58ab928a5d8e91a9a17a5c97 - Download (conancenter)
+Build requirements
+    grpc/1.83.1#2183505cbf75402a8cc78ed125622947:49008a4643583f64097679549aeaafdf3e8f9fef#3a954a05d1d5bd3f4d6327e05517872e - Download (viamconan)
+    protobuf/5.27.0#99c5d5f87d1eea580a2234238020821b:12dd16b686a51745049ec6e80722333cb9d90860#da510133db6b6eaa4e76bd58685ee991 - Download (viamconan)
+Skipped build binaries
+    abseil/20250127.0, autoconf/2.71, automake/1.16.5, b2/5.4.2, c-ares/1.34.6, cmake/3.31.11, cmake/4.2.3, gnu-config/cci.20210814, libtool/2.4.7, m4/1.4.19, meson/1.10.2, nasm/2.15.05, ninja/1.13.2, openssl/3.6.1, opentelemetry-proto/1.7.0, pkgconf/2.5.1, re2/20251105, zlib/1.3.1
+libudev/system: RUN: apt-get update
+Get:1 https://apt.kitware.com/ubuntu jammy InRelease [15.5 kB]
+Get:2 http://archive.ubuntu.com/ubuntu jammy InRelease [270 kB]
+Get:3 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+Get:4 https://apt.kitware.com/ubuntu jammy/main amd64 Packages [138 kB]
+Get:5 http://security.ubuntu.com/ubuntu jammy-security/multiverse amd64 Packages [110 kB]
+Get:6 http://archive.ubuntu.com/ubuntu jammy-updates InRelease [128 kB]
+Get:7 http://security.ubuntu.com/ubuntu jammy-security/universe amd64 Packages [1382 kB]
+Get:8 http://archive.ubuntu.com/ubuntu jammy-backports InRelease [127 kB]
+Get:9 http://archive.ubuntu.com/ubuntu jammy/restricted amd64 Packages [164 kB]
+Get:10 http://archive.ubuntu.com/ubuntu jammy/universe amd64 Packages [17.5 MB]
+Get:11 http://security.ubuntu.com/ubuntu jammy-security/main amd64 Packages [4664 kB]
+Get:12 http://security.ubuntu.com/ubuntu jammy-security/restricted amd64 Packages [8311 kB]
+Get:13 http://archive.ubuntu.com/ubuntu jammy/multiverse amd64 Packages [266 kB]
+Get:14 http://archive.ubuntu.com/ubuntu jammy/main amd64 Packages [1792 kB]
+Get:15 http://archive.ubuntu.com/ubuntu jammy-updates/universe amd64 Packages [1679 kB]
+Get:16 http://archive.ubuntu.com/ubuntu jammy-updates/multiverse amd64 Packages [104 kB]
+Get:17 http://archive.ubuntu.com/ubuntu jammy-updates/restricted amd64 Packages [8613 kB]
+Get:18 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 Packages [4980 kB]
+Get:19 http://archive.ubuntu.com/ubuntu jammy-backports/universe amd64 Packages [35.6 kB]
+Get:20 http://archive.ubuntu.com/ubuntu jammy-backports/main amd64 Packages [82.9 kB]
+Fetched 50.5 MB in 3s (14.7 MB/s)
+Reading package lists...
+
+libudev/system: RUN: apt-get install -y --no-install-recommends libudev-dev
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following NEW packages will be installed:
+  libudev-dev
+0 upgraded, 1 newly installed, 0 to remove and 80 not upgraded.
+Need to get 20.7 kB of archives.
+After this operation, 274 kB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu jammy-updates/main amd64 libudev-dev amd64 249.11-0ubuntu3.23 [20.7 kB]
+debconf: delaying package configuration, since apt-utils is not installed
+Fetched 20.7 kB in 0s (57.7 kB/s)
+Selecting previously unselected package libudev-dev:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database 
+Preparing to unpack .../libudev-dev_249.11-0ubuntu3.23_amd64.deb ...
+Unpacking libudev-dev:amd64 (249.11-0ubuntu3.23) ...
+Setting up libudev-dev:amd64 (249.11-0ubuntu3.23) ...
+
+
+======== Installing packages ========
+
+-------- Downloading 24 packages --------
+Downloading binary packages in 24 parallel threads
+c-ares/1.34.6: Retrieving package 167502b434bef32ff4ef5d7b786f7ff90e654ef2 from remote 'viamconan'
+libbacktrace/cci.20210118: Retrieving package b647c43bfefae3f830561ca202b6cfd935b56205 from remote 'conancenter'
+libudev/system: Retrieving package da39a3ee5e6b4b0d3255bfef95601890afd80709 from remote 'conancenter'
+lz4/1.9.4: Retrieving package b647c43bfefae3f830561ca202b6cfd935b56205 from remote 'viamconan'
+bzip2/1.0.8: Retrieving package 763ddd53d7a4775fe84a285f56005a096d9786fd from remote 'conancenter'
+nlohmann_json/3.11.3: Retrieving package da39a3ee5e6b4b0d3255bfef95601890afd80709 from remote 'conancenter'
+xsimd/13.2.0: Retrieving package da39a3ee5e6b4b0d3255bfef95601890afd80709 from remote 'conancenter'
+xtl/0.8.0: Retrieving package da39a3ee5e6b4b0d3255bfef95601890afd80709 from remote 'conancenter'
+xz_utils/5.8.3: Retrieving package bea79ac0609f314b0cbac66bb9492737db34ccf9 from remote 'viamconan'
+zlib/1.3.1: Retrieving package b647c43bfefae3f830561ca202b6cfd935b56205 from remote 'conancenter'
+zstd/1.5.7: Retrieving package c1b14c3945d5adf1e5ae440c43c12f88117f2edc from remote 'conancenter'
+abseil/20250127.0: Retrieving package 13be611585c95453f1cbbd053cea04b3e64470ca from remote 'conancenter'
+libjpeg-turbo/2.1.5: Retrieving package f87f2d3673f8f07e5aed3c4737564812a11b5c38 from remote 'viamconan'
+boost/1.90.0: Retrieving package 7cf5c0f79c5dc016084181be88cc0af79a66ac47 from remote 'viamconan'
+libusb/1.0.26: Retrieving package 2eec9083253adde03356e181ab1235f71d6ad62e from remote 'conancenter'
+openssl/3.6.1: Retrieving package ba0c965640dfc9185194d683d05bfbe6419b47a3 from remote 'viamconan'
+xtensor/0.26.0: Retrieving package da39a3ee5e6b4b0d3255bfef95601890afd80709 from remote 'conancenter'
+protobuf/5.27.0: Retrieving package 12dd16b686a51745049ec6e80722333cb9d90860 from remote 'viamconan'
+re2/20251105: Retrieving package 37e4fa89c16d3dc0df5b36862d1dd1c1854c7bba from remote 'viamconan'
+librealsense/2.57.7: Retrieving package f47d9845d6693acff51dbd00b901d35a762c233d from remote 'viamconan'
+libzip/1.11.1: Retrieving package fe3f449b6bdae728752180c1cae9416a8d2d7c10 from remote 'conancenter'
+grpc/1.83.1: Retrieving package 49008a4643583f64097679549aeaafdf3e8f9fef from remote 'viamconan'
+libcurl/8.21.0: Retrieving package 141081509a75f33bca59e701b4d7aba0a53a9690 from remote 'viamconan'
+opentelemetry-cpp/1.26.0: Retrieving package efb1ca4070008550b6406541e251bbfa04ffc2bc from remote 'viamconan'
+libbacktrace/cci.20210118: Package installed b647c43bfefae3f830561ca202b6cfd935b56205
+libbacktrace/cci.20210118: Downloaded package revision 0c3be7fde51a4161503332b05a3ebd5d
+bzip2/1.0.8: Package installed 763ddd53d7a4775fe84a285f56005a096d9786fd
+bzip2/1.0.8: Downloaded package revision b81e7a1063b33ece543aebfb7cd50582
+libudev/system: Package installed da39a3ee5e6b4b0d3255bfef95601890afd80709
+libudev/system: Downloaded package revision 0ba8627bd47edc3a501e8f0eb9a79e5e
+nlohmann_json/3.11.3: Package installed da39a3ee5e6b4b0d3255bfef95601890afd80709
+nlohmann_json/3.11.3: Downloaded package revision 552828a2560333bcbeff9d087ce0af0f
+xtl/0.8.0: Package installed da39a3ee5e6b4b0d3255bfef95601890afd80709
+xtl/0.8.0: Downloaded package revision 5bcf13148e2f657d0e2a54408f2df2f8
+xsimd/13.2.0: Package installed da39a3ee5e6b4b0d3255bfef95601890afd80709
+xsimd/13.2.0: Downloaded package revision a2792e674d1eb2ad18822d2226bdc9d9
+zlib/1.3.1: Package installed b647c43bfefae3f830561ca202b6cfd935b56205
+zlib/1.3.1: Downloaded package revision a45f5d44261c7453cca170255117367c
+libusb/1.0.26: Package installed 2eec9083253adde03356e181ab1235f71d6ad62e
+libusb/1.0.26: Downloaded package revision 807cd691f4582a71f5016284d9d02d7f
+xtensor/0.26.0: Package installed da39a3ee5e6b4b0d3255bfef95601890afd80709
+xtensor/0.26.0: Downloaded package revision 7fb0c138fd54753be06271d9819b1ea6
+zstd/1.5.7: Package installed c1b14c3945d5adf1e5ae440c43c12f88117f2edc
+zstd/1.5.7: Downloaded package revision 83975cfe58ab928a5d8e91a9a17a5c97
+lz4/1.9.4: Package installed b647c43bfefae3f830561ca202b6cfd935b56205
+lz4/1.9.4: Downloaded package revision b72eec75ed26297268eb2ae2b44ce849
+abseil/20250127.0: Package installed 13be611585c95453f1cbbd053cea04b3e64470ca
+abseil/20250127.0: Downloaded package revision 5a0ef50c943b73fb436bb55a716441e2
+c-ares/1.34.6: Package installed 167502b434bef32ff4ef5d7b786f7ff90e654ef2
+c-ares/1.34.6: Downloaded package revision b648f1111a33879e54bbe0fd72c05992
+openssl/3.6.1: Downloading 10.8MB conan_package.tgz
+xz_utils/5.8.3: Package installed bea79ac0609f314b0cbac66bb9492737db34ccf9
+xz_utils/5.8.3: Downloaded package revision 32deefd365ccc78841caaa32dda5eaf6
+re2/20251105: Package installed 37e4fa89c16d3dc0df5b36862d1dd1c1854c7bba
+re2/20251105: Downloaded package revision 7d1e978c7bfdb3fd8535f0ebf641dad1
+libcurl/8.21.0: Package installed 141081509a75f33bca59e701b4d7aba0a53a9690
+libcurl/8.21.0: Downloaded package revision fde7edb21c880ccc48b646b0cfed4461
+libzip/1.11.1: Package installed fe3f449b6bdae728752180c1cae9416a8d2d7c10
+libzip/1.11.1: Downloaded package revision 62a0a1d52e0ceb45ee04c994a9df7eed
+grpc/1.83.1: Downloading 32.4MB conan_package.tgz
+librealsense/2.57.7: Downloading 32.2MB conan_package.tgz
+boost/1.90.0: Downloading 23.2MB conan_package.tgz
+openssl/3.6.1: Decompressing 10.8MB conan_package.tgz
+libjpeg-turbo/2.1.5: Package installed f87f2d3673f8f07e5aed3c4737564812a11b5c38
+libjpeg-turbo/2.1.5: Downloaded package revision 344201326c421ae44e0a4fe35f382177
+openssl/3.6.1: Package installed ba0c965640dfc9185194d683d05bfbe6419b47a3
+openssl/3.6.1: Downloaded package revision 720204929149fd17fd33f6e015ad4860
+protobuf/5.27.0: Package installed 12dd16b686a51745049ec6e80722333cb9d90860
+protobuf/5.27.0: Downloaded package revision da510133db6b6eaa4e76bd58685ee991
+boost/1.90.0: Decompressing 23.2MB conan_package.tgz
+opentelemetry-cpp/1.26.0: Package installed efb1ca4070008550b6406541e251bbfa04ffc2bc
+opentelemetry-cpp/1.26.0: Downloaded package revision 0bea651b4ab03842303f3873924bc936
+grpc/1.83.1: Decompressing 32.4MB conan_package.tgz
+boost/1.90.0: Package installed 7cf5c0f79c5dc016084181be88cc0af79a66ac47
+boost/1.90.0: Downloaded package revision 03292e4fcae1f14eedecdcef9e7f186f
+grpc/1.83.1: Package installed 49008a4643583f64097679549aeaafdf3e8f9fef
+grpc/1.83.1: Downloaded package revision 3a954a05d1d5bd3f4d6327e05517872e
+librealsense/2.57.7: Decompressing 32.2MB conan_package.tgz
+librealsense/2.57.7: Package installed f47d9845d6693acff51dbd00b901d35a762c233d
+librealsense/2.57.7: Downloaded package revision 05d44e7ba99e7d76c4a0b210e9bedfc8
+
+-------- Installing package viam-cpp-sdk/0.45.0 (25 of 26) --------
+Building from source viam-cpp-sdk/0.45.0:1a47ebec05abb79bc0753693bcec1b820e2959f9
+viam-cpp-sdk/0.45.0: settings: os=Linux arch=x86_64 compiler=gcc compiler.cppstd=17 compiler.libcxx=libstdc++11 compiler.version=11 build_type=RelWithDebInfo
+viam-cpp-sdk/0.45.0: options: offline_proto_generation=True opentelemetry_tracing=True shared=False
+viam-cpp-sdk/0.45.0: requires: boost/1.90.Z bzip2/1.0.Z libbacktrace/cci xtensor/0.26.0#929fed688e0b3e850106059bf3782e81:da39a3ee5e6b4b0d3255bfef95601890afd80709 xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55:da39a3ee5e6b4b0d3255bfef95601890afd80709 nlohmann_json/3.11.3#45828be26eb619a2e04ca517bb7b828d:
+>>> Source step
+viam-cpp-sdk/0.45.0: Sources downloaded from 'viamconan'
+Getting sources for viam-cpp-sdk/0.45.0
+Copying sources to build folder
+Sources in /root/.conan2/p/b/viam-1750fb8899dea/b
+>>> Generate step for viam-cpp-sdk/0.45.0
+Generators folder: /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/generators
+Calling generate() method in recipe
+CMakeToolchain generated: conan_toolchain.cmake
+CMakeToolchain generated: /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/generators/CMakePresets.json
+CMakeToolchain generated: /root/.conan2/p/b/viam-1750fb8899dea/b/CMakeUserPresets.json
+Generating aggregated env files
+Generated aggregated env files: ['conanbuild.sh', 'conanrun.sh']
+Building your package in /root/.conan2/p/b/viam-1750fb8899dea/b
+>>> Build step for viam-cpp-sdk/0.45.0
+Calling build()
+Running CMake.configure()
+RUN: cmake -G "Unix Makefiles" -DCMAKE_TOOLCHAIN_FILE="generators/conan_toolchain.cmake" -DCMAKE_INSTALL_PREFIX="/root/.conan2/p/b/viam-1750fb8899dea/p" -DVIAMCPPSDK_OFFLINE_PROTO_GENERATION="ON" -DVIAMCPPSDK_OPENTELEMETRY_TRACING="ON" -DVIAMCPPSDK_USE_DYNAMIC_PROTOS="ON" -DVIAMCPPSDK_ENFORCE_COMPIL
+-- Using Conan toolchain: /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/generators/conan_toolchain.cmake
+-- Conan toolchain: Defining architecture flag: -m64
+-- Conan toolchain: C++ Standard 17 with extensions OFF
+-- Conan toolchain: Setting BUILD_SHARED_LIBS = OFF
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- viam-cpp-sdk: Standalone build mode
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Conan: Component target declared 'Boost::diagnostic_definitions'
+-- Conan: Component target declared 'Boost::disable_autolinking'
+-- Conan: Component target declared 'Boost::dynamic_linking'
+-- Conan: Component target declared 'Boost::headers'
+-- Conan: Component target declared 'Boost::boost'
+-- Conan: Component target declared 'boost::_libboost'
+-- Conan: Component target declared 'Boost::atomic'
+-- Conan: Component target declared 'Boost::charconv'
+-- Conan: Component target declared 'Boost::chrono'
+-- Conan: Component target declared 'Boost::container'
+-- Conan: Component target declared 'Boost::context'
+-- Conan: Component target declared 'Boost::date_time'
+-- Conan: Component target declared 'Boost::exception'
+-- Conan: Component target declared 'Boost::math'
+-- Conan: Component target declared 'Boost::program_options'
+-- Conan: Component target declared 'Boost::random'
+-- Conan: Component target declared 'Boost::regex'
+-- Conan: Component target declared 'Boost::serialization'
+-- Conan: Component target declared 'Boost::stacktrace'
+-- Conan: Component target declared 'Boost::timer'
+-- Conan: Component target declared 'Boost::url'
+-- Conan: Component target declared 'Boost::coroutine'
+-- Conan: Component target declared 'Boost::filesystem'
+-- Conan: Component target declared 'Boost::graph'
+-- Conan: Component target declared 'Boost::iostreams'
+-- Conan: Component target declared 'Boost::json'
+-- Conan: Component target declared 'Boost::math_c99'
+-- Conan: Component target declared 'Boost::math_c99f'
+-- Conan: Component target declared 'Boost::math_c99l'
+-- Conan: Component target declared 'Boost::math_tr1'
+-- Conan: Component target declared 'Boost::math_tr1f'
+-- Conan: Component target declared 'Boost::math_tr1l'
+-- Conan: Component target declared 'Boost::stacktrace_addr2line'
+-- Conan: Component target declared 'Boost::stacktrace_backtrace'
+-- Conan: Component target declared 'Boost::stacktrace_basic'
+-- Conan: Component target declared 'Boost::stacktrace_from_exception'
+-- Conan: Component target declared 'Boost::stacktrace_noop'
+-- Conan: Component target declared 'Boost::test'
+-- Conan: Component target declared 'Boost::thread'
+-- Conan: Component target declared 'Boost::wserialization'
+-- Conan: Component target declared 'Boost::contract'
+-- Conan: Component target declared 'Boost::fiber'
+-- Conan: Component target declared 'Boost::locale'
+-- Conan: Component target declared 'Boost::log'
+-- Conan: Component target declared 'Boost::nowide'
+-- Conan: Component target declared 'Boost::prg_exec_monitor'
+-- Conan: Component target declared 'Boost::process'
+-- Conan: Component target declared 'Boost::test_exec_monitor'
+-- Conan: Component target declared 'Boost::type_erasure'
+-- Conan: Component target declared 'Boost::wave'
+-- Conan: Component target declared 'Boost::fiber_numa'
+-- Conan: Component target declared 'Boost::log_setup'
+-- Conan: Component target declared 'Boost::unit_test_framework'
+-- Conan: Target declared 'boost::boost'
+-- Conan: Target declared 'BZip2::BZip2'
+-- Conan: Including build module from '/root/.conan2/p/bzip2f7e4c2f440dc6/p/lib/cmake/conan-official-bzip2-variables.cmake'
+-- Conan: Target declared 'libbacktrace::libbacktrace'
+-- Conan: Target declared 'ZLIB::ZLIB'
+-- Conan: Component target declared 'gRPC::address_sorting'
+-- Conan: Component target declared 'gRPC::gpr'
+-- Conan: Component target declared 'gRPC::upb_base_lib'
+-- Conan: Component target declared 'gRPC::upb_descriptor_lib'
+-- Conan: Component target declared 'gRPC::upb_mem_lib'
+-- Conan: Component target declared 'gRPC::upb_lex_lib'
+-- Conan: Component target declared 'gRPC::utf8_range_lib'
+-- Conan: Component target declared 'gRPC::upb_hash_lib'
+-- Conan: Component target declared 'gRPC::grpc_plugin_support'
+-- Conan: Component target declared 'gRPC::upb_mini_table_lib'
+-- Conan: Component target declared 'gRPC::upb_mini_descriptor_lib'
+-- Conan: Component target declared 'gRPC::upb_message_lib'
+-- Conan: Component target declared 'gRPC::upb_wire_lib'
+-- Conan: Component target declared 'gRPC::upb_reflection_lib'
+-- Conan: Component target declared 'gRPC::upb_json_lib'
+-- Conan: Component target declared 'gRPC::upb_textformat_lib'
+-- Conan: Component target declared 'gRPC::grpc'
+-- Conan: Component target declared 'gRPC::grpc_unsecure'
+-- Conan: Component target declared 'gRPC::grpc_authorization_provider'
+-- Conan: Component target declared 'gRPC::grpc++'
+-- Conan: Component target declared 'gRPC::grpc++_unsecure'
+-- Conan: Component target declared 'gRPC::grpc++_alts'
+-- Conan: Component target declared 'gRPC::grpc++_error_details'
+-- Conan: Component target declared 'gRPC::grpc++_reflection'
+-- Conan: Component target declared 'gRPC::grpcpp_channelz'
+-- Conan: Target declared 'grpc::grpc'
+-- Conan: Target declared 're2::re2'
+-- Conan: Component target declared 'absl::config'
+-- Conan: Component target declared 'absl::pretty_function'
+-- Conan: Component target declared 'absl::civil_time'
+-- Conan: Component target declared 'absl::time_zone'
+-- Conan: Component target declared 'absl::errno_saver'
+-- Conan: Component target declared 'absl::dynamic_annotations'
+-- Conan: Component target declared 'absl::core_headers'
+-- Conan: Component target declared 'absl::fast_type_id'
+-- Conan: Component target declared 'absl::algorithm'
+-- Conan: Component target declared 'absl::hashtable_debug_hooks'
+-- Conan: Component target declared 'absl::node_slot_policy'
+-- Conan: Component target declared 'absl::non_temporal_arm_intrinsics'
+-- Conan: Component target declared 'absl::utf8_for_code_point'
+-- Conan: Component target declared 'absl::log_internal_voidify'
+-- Conan: Component target declared 'absl::numeric_representation'
+-- Conan: Component target declared 'absl::random_internal_traits'
+-- Conan: Component target declared 'absl::random_internal_fast_uniform_bits'
+-- Conan: Component target declared 'absl::random_internal_platform'
+-- Conan: Component target declared 'absl::has_ostream_operator'
+-- Conan: Component target declared 'absl::cordz_update_tracker'
+-- Conan: Component target declared 'absl::if_constexpr'
+-- Conan: Component target declared 'absl::atomic_hook'
+-- Conan: Component target declared 'absl::log_severity'
+-- Conan: Component target declared 'absl::strerror'
+-- Conan: Component target declared 'absl::prefetch'
+-- Conan: Component target declared 'absl::hashtable_debug'
+-- Conan: Component target declared 'absl::non_temporal_memcpy'
+-- Conan: Component target declared 'absl::leak_check'
+-- Conan: Component target declared 'absl::flags_commandlineflag_internal'
+-- Conan: Component target declared 'absl::log_internal_config'
+-- Conan: Component target declared 'absl::log_internal_nullguard'
+-- Conan: Component target declared 'absl::type_traits'
+-- Conan: Component target declared 'absl::bits'
+-- Conan: Component target declared 'absl::exponential_biased'
+-- Conan: Component target declared 'absl::random_internal_randen_slow'
+-- Conan: Component target declared 'absl::random_internal_randen_hwaes_impl'
+-- Conan: Component target declared 'absl::nullability'
+-- Conan: Component target declared 'absl::raw_logging_internal'
+-- Conan: Component target declared 'absl::base_internal'
+-- Conan: Component target declared 'absl::container_common'
+-- Conan: Component target declared 'absl::bounded_utf8_length_sequence'
+-- Conan: Component target declared 'absl::meta'
+-- Conan: Component target declared 'absl::periodic_sampler'
+-- Conan: Component target declared 'absl::random_internal_fastmath'
+-- Conan: Component target declared 'absl::random_internal_uniform_helper'
+-- Conan: Component target declared 'absl::compare'
+-- Conan: Component target declared 'absl::no_destructor'
+-- Conan: Component target declared 'absl::spinlock_wait'
+-- Conan: Component target declared 'absl::throw_delegate'
+-- Conan: Component target declared 'absl::scoped_set_env'
+-- Conan: Component target declared 'absl::algorithm_container'
+-- Conan: Component target declared 'absl::common_policy_traits'
+-- Conan: Component target declared 'absl::debugging_internal'
+-- Conan: Component target declared 'absl::decode_rust_punycode'
+-- Conan: Component target declared 'absl::overload'
+-- Conan: Component target declared 'absl::memory'
+-- Conan: Component target declared 'absl::int128'
+-- Conan: Component target declared 'absl::random_seed_gen_exception'
+-- Conan: Component target declared 'absl::random_internal_generate_real'
+-- Conan: Component target declared 'absl::cordz_functions'
+-- Conan: Component target declared 'absl::bad_any_cast_impl'
+-- Conan: Component target declared 'absl::bad_optional_access'
+-- Conan: Component target declared 'absl::bad_variant_access'
+-- Conan: Component target declared 'absl::utility'
+-- Conan: Component target declared 'absl::base'
+-- Conan: Component target declared 'absl::cleanup_internal'
+-- Conan: Component target declared 'absl::compressed_tuple'
+-- Conan: Component target declared 'absl::container_memory'
+-- Conan: Component target declared 'absl::hash_policy_traits'
+-- Conan: Component target declared 'absl::stacktrace'
+-- Conan: Component target declared 'absl::demangle_rust'
+-- Conan: Component target declared 'absl::any_invocable'
+-- Conan: Component target declared 'absl::numeric'
+-- Conan: Component target declared 'absl::random_internal_distribution_caller'
+-- Conan: Component target declared 'absl::random_internal_iostream_state_saver'
+-- Conan: Component target declared 'absl::random_internal_wide_multiply'
+-- Conan: Component target declared 'absl::bad_any_cast'
+-- Conan: Component target declared 'absl::span'
+-- Conan: Component target declared 'absl::optional'
+-- Conan: Component target declared 'absl::variant'
+-- Conan: Component target declared 'absl::malloc_internal'
+-- Conan: Component target declared 'absl::endian'
+-- Conan: Component target declared 'absl::tracing_internal'
+-- Conan: Component target declared 'absl::cleanup'
+-- Conan: Component target declared 'absl::fixed_array'
+-- Conan: Component target declared 'absl::inlined_vector_internal'
+-- Conan: Component target declared 'absl::crc_cpu_detect'
+-- Conan: Component target declared 'absl::demangle_internal'
+-- Conan: Component target declared 'absl::debugging'
+-- Conan: Component target declared 'absl::bind_front'
+-- Conan: Component target declared 'absl::function_ref'
+-- Conan: Component target declared 'absl::log_internal_conditions'
+-- Conan: Component target declared 'absl::random_bit_gen_ref'
+-- Conan: Component target declared 'absl::random_internal_mock_helpers'
+-- Conan: Component target declared 'absl::random_internal_pcg_engine'
+-- Conan: Component target declared 'absl::random_internal_randen_hwaes'
+-- Conan: Component target declared 'absl::string_view'
+-- Conan: Component target declared 'absl::any'
+-- Conan: Component target declared 'absl::poison'
+-- Conan: Component target declared 'absl::inlined_vector'
+-- Conan: Component target declared 'absl::crc_internal'
+-- Conan: Component target declared 'absl::city'
+-- Conan: Component target declared 'absl::low_level_hash'
+-- Conan: Component target declared 'absl::random_internal_randen'
+-- Conan: Component target declared 'absl::charset'
+-- Conan: Component target declared 'absl::strings_internal'
+-- Conan: Component target declared 'absl::graphcycles_internal'
+-- Conan: Component target declared 'absl::random_internal_randen_engine'
+-- Conan: Component target declared 'absl::strings'
+-- Conan: Component target declared 'absl::layout'
+-- Conan: Component target declared 'absl::symbolize'
+-- Conan: Component target declared 'absl::flags_path_util'
+-- Conan: Component target declared 'absl::flags_commandlineflag'
+-- Conan: Component target declared 'absl::hash'
+-- Conan: Component target declared 'absl::log_internal_proto'
+-- Conan: Component target declared 'absl::log_internal_nullstream'
+-- Conan: Component target declared 'absl::log_internal_append_truncated'
+-- Conan: Component target declared 'absl::log_internal_fnmatch'
+-- Conan: Component target declared 'absl::random_distributions'
+-- Conan: Component target declared 'absl::random_internal_seed_material'
+-- Conan: Component target declared 'absl::str_format_internal'
+-- Conan: Component target declared 'absl::time'
+-- Conan: Component target declared 'absl::examine_stack'
+-- Conan: Component target declared 'absl::flags_private_handle_accessor'
+-- Conan: Component target declared 'absl::log_internal_globals'
+-- Conan: Component target declared 'absl::log_entry'
+-- Conan: Component target declared 'absl::log_internal_structured_proto'
+-- Conan: Component target declared 'absl::random_internal_pool_urbg'
+-- Conan: Component target declared 'absl::random_internal_salted_seed_seq'
+-- Conan: Component target declared 'absl::str_format'
+-- Conan: Component target declared 'absl::kernel_timeout_internal'
+-- Conan: Component target declared 'absl::crc32c'
+-- Conan: Component target declared 'absl::failure_signal_handler'
+-- Conan: Component target declared 'absl::flags_marshalling'
+-- Conan: Component target declared 'absl::log_internal_format'
+-- Conan: Component target declared 'absl::log_sink'
+-- Conan: Component target declared 'absl::random_seed_sequences'
+-- Conan: Component target declared 'absl::random_internal_nonsecure_base'
+-- Conan: Component target declared 'absl::random_internal_distribution_test_util'
+-- Conan: Component target declared 'absl::synchronization'
+-- Conan: Component target declared 'absl::crc_cord_state'
+-- Conan: Component target declared 'absl::flags_program_name'
+-- Conan: Component target declared 'absl::vlog_config_internal'
+-- Conan: Component target declared 'absl::sample_recorder'
+-- Conan: Component target declared 'absl::random_random'
+-- Conan: Component target declared 'absl::cordz_statistics'
+-- Conan: Component target declared 'absl::cordz_handle'
+-- Conan: Component target declared 'absl::hashtablez_sampler'
+-- Conan: Component target declared 'absl::flags_config'
+-- Conan: Component target declared 'absl::log_globals'
+-- Conan: Component target declared 'absl::absl_vlog_is_on'
+-- Conan: Component target declared 'absl::cord_internal'
+-- Conan: Component target declared 'absl::flags_internal'
+-- Conan: Component target declared 'absl::log_internal_log_sink_set'
+-- Conan: Component target declared 'absl::log_initialize'
+-- Conan: Component target declared 'absl::vlog_is_on'
+-- Conan: Component target declared 'absl::cordz_info'
+-- Conan: Component target declared 'absl::log_sink_registry'
+-- Conan: Component target declared 'absl::cordz_sample_token'
+-- Conan: Component target declared 'absl::cordz_update_scope'
+-- Conan: Component target declared 'absl::log_internal_message'
+-- Conan: Component target declared 'absl::cord'
+-- Conan: Component target declared 'absl::btree'
+-- Conan: Component target declared 'absl::hash_function_defaults'
+-- Conan: Component target declared 'absl::log_internal_strip'
+-- Conan: Component target declared 'absl::log_internal_structured'
+-- Conan: Component target declared 'absl::status'
+-- Conan: Component target declared 'absl::hash_container_defaults'
+-- Conan: Component target declared 'absl::raw_hash_set'
+-- Conan: Component target declared 'absl::log_internal_check_op'
+-- Conan: Component target declared 'absl::log_internal_log_impl'
+-- Conan: Component target declared 'absl::log_structured'
+-- Conan: Component target declared 'absl::statusor'
+-- Conan: Component target declared 'absl::flat_hash_set'
+-- Conan: Component target declared 'absl::node_hash_set'
+-- Conan: Component target declared 'absl::raw_hash_map'
+-- Conan: Component target declared 'absl::log_internal_check_impl'
+-- Conan: Component target declared 'absl::absl_log'
+-- Conan: Component target declared 'absl::log'
+-- Conan: Component target declared 'absl::flat_hash_map'
+-- Conan: Component target declared 'absl::node_hash_map'
+-- Conan: Component target declared 'absl::absl_check'
+-- Conan: Component target declared 'absl::check'
+-- Conan: Component target declared 'absl::die_if_null'
+-- Conan: Component target declared 'absl::log_streamer'
+-- Conan: Component target declared 'absl::flags_reflection'
+-- Conan: Component target declared 'absl::flags'
+-- Conan: Component target declared 'absl::flags_usage_internal'
+-- Conan: Component target declared 'absl::log_internal_flags'
+-- Conan: Component target declared 'absl::flags_usage'
+-- Conan: Component target declared 'absl::log_flags'
+-- Conan: Component target declared 'absl::flags_parse'
+-- Conan: Target declared 'abseil::abseil'
+-- Conan: Component target declared 'c-ares::cares'
+-- Conan: Component target declared 'OpenSSL::Crypto'
+-- Conan: Component target declared 'OpenSSL::SSL'
+-- Conan: Target declared 'openssl::openssl'
+-- Conan: Including build module from '/root/.conan2/p/opens0f218f7081264/p/lib/cmake/conan-official-openssl-variables.cmake'
+-- Conan: Component target declared 'utf8_range::utf8_range'
+-- Conan: Component target declared 'utf8_range::utf8_validity'
+-- Conan: Component target declared 'protobuf::libprotobuf'
+-- Conan: Component target declared 'protobuf::libprotoc'
+-- Conan: Target declared 'protobuf::protobuf'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-generate.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-module.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-options.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-conan-protoc-target.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_cpp_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_csharp_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_node_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_objective_c_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_php_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_python_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_ruby_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-generate.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-module.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-options.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-conan-protoc-target.cmake'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_in_memory'
+-- Conan: Component target declared 'opentelemetry-cpp::version'
+-- Conan: Component target declared 'opentelemetry-cpp::proto'
+-- Conan: Component target declared 'opentelemetry-cpp::proto_grpc'
+-- Conan: Component target declared 'opentelemetry-cpp::metrics'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_ostream_metrics'
+-- Conan: Component target declared 'opentelemetry-cpp::api'
+-- Conan: Component target declared 'opentelemetry-cpp::common'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc_client'
+-- Conan: Component target declared 'opentelemetry-cpp::resources'
+-- Conan: Component target declared 'opentelemetry-cpp::trace'
+-- Conan: Component target declared 'opentelemetry-cpp::logs'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_ostream_span'
+-- Conan: Component target declared 'opentelemetry-cpp::otlp_recordable'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_ostream_logs'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc_metrics'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc_log'
+-- Conan: Target declared 'opentelemetry-cpp::opentelemetry-cpp'
+CMake Warning (policy) at src/viam/api/CMakeLists.txt:305 (add_custom_command):
+  Exactly one of PRE_BUILD, PRE_LINK, or POST_BUILD must be given.  Assuming
+  POST_BUILD to preserve backward compatibility.
+
+  Policy CMP0175 is not set: add_custom_command() rejects invalid arguments.
+  Run "cmake --help-policy CMP0175" for policy details.  Use the cmake_policy
+  command to set the policy and suppress this warning.
+This warning is for project developers.  Use -Wno-author or -Wno-policy to
+suppress it.
+
+CMake Warning at src/viam/sdk/CMakeLists.txt:23 (message):
+  api proto label is v0.1.603
+
+
+-- Configuring done (7.1s)
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/data/v1/data.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/data/v1/data.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/datasync/v1/data_sync.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/datasync/v1/data_sync.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/mltraining/v1/ml_training.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/packages/v1/packages.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/v1/app.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/v1/app.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/v1/robot.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/app/v1/robot.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/common/v1/common.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/common/v1/common.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/arm/v1/arm.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/arm/v1/arm.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/audioin/v1/audioin.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/audioin/v1/audioin.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/audioout/v1/audioout.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/audioout/v1/audioout.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/base/v1/base.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/base/v1/base.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/board/v1/board.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/board/v1/board.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/button/v1/button.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/button/v1/button.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/camera/v1/camera.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/camera/v1/camera.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/encoder/v1/encoder.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/encoder/v1/encoder.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/gantry/v1/gantry.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/gantry/v1/gantry.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/generic/v1/generic.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/generic/v1/generic.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/gripper/v1/gripper.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/gripper/v1/gripper.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/motor/v1/motor.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/motor/v1/motor.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/movementsensor/v1/movementsensor.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/movementsensor/v1/movementsensor.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/posetracker/v1/pose_tracker.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/posetracker/v1/pose_tracker.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/powersensor/v1/powersensor.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/powersensor/v1/powersensor.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/sensor/v1/sensor.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/sensor/v1/sensor.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/servo/v1/servo.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/servo/v1/servo.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/switch/v1/switch.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/component/switch/v1/switch.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/google/api/annotations.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/google/api/http.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/google/api/httpbody.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/google/rpc/status.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/module/v1/module.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/module/v1/module.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/proto/rpc/v1/auth.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/proto/rpc/v1/auth.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/robot/v1/robot.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/robot/v1/robot.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/datamanager/v1/data_manager.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/datamanager/v1/data_manager.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/discovery/v1/discovery.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/discovery/v1/discovery.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/generic/v1/generic.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/generic/v1/generic.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/mlmodel/v1/mlmodel.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/mlmodel/v1/mlmodel.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/motion/v1/motion.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/motion/v1/motion.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/navigation/v1/navigation.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/navigation/v1/navigation.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/slam/v1/slam.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/service/slam/v1/slam.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/tagger/v1/tagger.grpc.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+CMake Warning (author) at src/viam/api/CMakeLists.txt:319 (add_library):
+  Target "viamapi" installs file
+
+    /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo/src/viam/api/gen/viam/api/../../viam/api/tagger/v1/tagger.pb.h
+
+  which is generated but is not the unique output of a build target, so
+  "install_prep/" targets cannot build it with this generator.  They build
+  target "viamapi" instead, which must depend on the target that produces the
+  file (for example via add_dependencies).
+This warning is for project developers.  Use -Wno-author to suppress it.
+
+-- Generating done (0.1s)
+-- Build files have been written to: /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo
+
+Running CMake.build()
+RUN: cmake --build "/root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo" -- -j32
+[  1%] Generating gen/viam/api/app/data/v1/data.grpc.pb.cc, gen/viam/api/app/data/v1/data.grpc.pb.h, gen/viam/api/app/data/v1/data.pb.cc, gen/viam/api/app/data/v1/data.pb.h, gen/viam/api/app/datasync/v1/data_sync.grpc.pb.cc, gen/viam/api/app/datasync/v1/data_sync.grpc.pb.h, gen/viam/api/app/datasync
+[  1%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/data/v1/data.grpc.pb.cc.o
+[  3%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/datasync/v1/data_sync.pb.cc.o
+[  3%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/data/v1/data.pb.cc.o
+[  3%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/datasync/v1/data_sync.grpc.pb.cc.o
+[  4%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/packages/v1/packages.pb.cc.o
+[  4%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/v1/app.grpc.pb.cc.o
+[  4%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/mltraining/v1/ml_training.pb.cc.o
+[  5%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/v1/robot.grpc.pb.cc.o
+[  5%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/common/v1/common.grpc.pb.cc.o
+[  7%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/arm/v1/arm.grpc.pb.cc.o
+[  7%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/v1/app.pb.cc.o
+[  7%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/app/v1/robot.pb.cc.o
+[  7%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/common/v1/common.pb.cc.o
+[  7%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/audioin/v1/audioin.grpc.pb.cc.o
+[  8%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/audioout/v1/audioout.grpc.pb.cc.o
+[  8%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/arm/v1/arm.pb.cc.o
+[  9%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/audioin/v1/audioin.pb.cc.o
+[  9%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/base/v1/base.grpc.pb.cc.o
+[ 11%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/base/v1/base.pb.cc.o
+[ 11%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/audioout/v1/audioout.pb.cc.o
+[ 11%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/board/v1/board.grpc.pb.cc.o
+[ 13%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/button/v1/button.pb.cc.o
+[ 13%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/board/v1/board.pb.cc.o
+[ 13%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/button/v1/button.grpc.pb.cc.o
+[ 13%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/encoder/v1/encoder.grpc.pb.cc.o
+[ 14%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/camera/v1/camera.pb.cc.o
+[ 15%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/gantry/v1/gantry.grpc.pb.cc.o
+[ 15%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/encoder/v1/encoder.pb.cc.o
+[ 15%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/camera/v1/camera.grpc.pb.cc.o
+[ 16%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/gantry/v1/gantry.pb.cc.o
+[ 17%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/generic/v1/generic.grpc.pb.cc.o
+[ 17%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/generic/v1/generic.pb.cc.o
+[ 18%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/gripper/v1/gripper.grpc.pb.cc.o
+[ 18%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/gripper/v1/gripper.pb.cc.o
+[ 19%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/motor/v1/motor.grpc.pb.cc.o
+[ 19%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/motor/v1/motor.pb.cc.o
+[ 20%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/movementsensor/v1/movementsensor.grpc.pb.cc.o
+[ 20%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/movementsensor/v1/movementsensor.pb.cc.o
+[ 21%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/posetracker/v1/pose_tracker.grpc.pb.cc.o
+[ 21%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/posetracker/v1/pose_tracker.pb.cc.o
+[ 22%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/powersensor/v1/powersensor.grpc.pb.cc.o
+[ 22%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/powersensor/v1/powersensor.pb.cc.o
+[ 23%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/sensor/v1/sensor.grpc.pb.cc.o
+[ 23%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/sensor/v1/sensor.pb.cc.o
+[ 24%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/servo/v1/servo.grpc.pb.cc.o
+[ 24%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/servo/v1/servo.pb.cc.o
+[ 25%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/switch/v1/switch.grpc.pb.cc.o
+[ 25%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/component/switch/v1/switch.pb.cc.o
+[ 26%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/google/api/annotations.pb.cc.o
+[ 26%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/google/api/http.pb.cc.o
+[ 27%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/google/api/httpbody.pb.cc.o
+[ 27%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/google/rpc/status.pb.cc.o
+[ 28%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/module/v1/module.grpc.pb.cc.o
+[ 28%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/module/v1/module.pb.cc.o
+[ 29%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/proto/rpc/v1/auth.grpc.pb.cc.o
+[ 29%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/proto/rpc/v1/auth.pb.cc.o
+[ 30%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/robot/v1/robot.grpc.pb.cc.o
+[ 30%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/robot/v1/robot.pb.cc.o
+[ 31%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/datamanager/v1/data_manager.grpc.pb.cc.o
+[ 31%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/datamanager/v1/data_manager.pb.cc.o
+[ 32%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/discovery/v1/discovery.grpc.pb.cc.o
+[ 32%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/discovery/v1/discovery.pb.cc.o
+[ 33%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/generic/v1/generic.grpc.pb.cc.o
+[ 34%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/generic/v1/generic.pb.cc.o
+[ 34%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/mlmodel/v1/mlmodel.grpc.pb.cc.o
+[ 35%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/mlmodel/v1/mlmodel.pb.cc.o
+[ 35%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/motion/v1/motion.grpc.pb.cc.o
+[ 36%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/motion/v1/motion.pb.cc.o
+[ 36%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/navigation/v1/navigation.grpc.pb.cc.o
+[ 37%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/navigation/v1/navigation.pb.cc.o
+[ 37%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/slam/v1/slam.grpc.pb.cc.o
+[ 38%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/service/slam/v1/slam.pb.cc.o
+[ 38%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/tagger/v1/tagger.grpc.pb.cc.o
+[ 39%] Building CXX object src/viam/api/CMakeFiles/viamapi.dir/gen/viam/api/tagger/v1/tagger.pb.cc.o
+[ 39%] Linking CXX static library libviamapi.a
+[ 39%] Built target viamapi
+[ 41%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/app/data_client.cpp.o
+[ 41%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/audio.cpp.o
+[ 42%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/mesh.cpp.o
+[ 43%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/instance.cpp.o
+[ 43%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/kinematics.cpp.o
+[ 44%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/app/viam_client.cpp.o
+[ 44%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/exception.cpp.o
+[ 44%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/linear_algebra.cpp.o
+[ 45%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/proto_value.cpp.o
+[ 45%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/client_helper.cpp.o
+[ 46%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/version_metadata.cpp.o
+[ 47%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/tracing/private/tracer.cpp.o
+[ 48%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/world_state.cpp.o
+[ 48%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/pose.cpp.o
+[ 48%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/private/service_helper.cpp.o
+[ 49%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/common/utils.cpp.o
+[ 49%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/audio_in.cpp.o
+[ 49%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/audio_out.cpp.o
+[ 49%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/tracing/span.cpp.o
+[ 50%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/arm.cpp.o
+[ 50%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/tracing/private/span_guard.cpp.o
+[ 52%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/encoder.cpp.o
+[ 52%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/gantry.cpp.o
+[ 54%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/motor.cpp.o
+[ 54%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/button.cpp.o
+[ 54%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/camera.cpp.o
+[ 54%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/base.cpp.o
+[ 52%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/component.cpp.o
+[ 54%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/board.cpp.o
+[ 54%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/generic.cpp.o
+[ 55%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/gripper.cpp.o
+[ 56%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/movement_sensor.cpp.o
+[ 56%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/pose_tracker.cpp.o
+[ 57%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/power_sensor.cpp.o
+[ 57%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/arm_client.cpp.o
+[ 58%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/arm_server.cpp.o
+[ 58%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/arm_trajectory_validation.cpp.o
+[ 59%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/audio_in_server.cpp.o
+[ 59%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/audio_in_client.cpp.o
+[ 60%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/audio_out_client.cpp.o
+[ 60%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/audio_out_server.cpp.o
+[ 61%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/base_client.cpp.o
+[ 61%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/base_server.cpp.o
+[ 62%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/board_client.cpp.o
+[ 62%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/board_server.cpp.o
+[ 63%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/camera_client.cpp.o
+[ 63%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/button_client.cpp.o
+[ 64%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/button_server.cpp.o
+[ 64%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/camera_server.cpp.o
+[ 65%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/encoder.cpp.o
+[ 65%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/encoder_client.cpp.o
+[ 66%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/encoder_server.cpp.o
+[ 67%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/gantry_client.cpp.o
+[ 67%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/gantry_server.cpp.o
+[ 68%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/generic_client.cpp.o
+[ 68%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/gripper_client.cpp.o
+[ 69%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/gripper_server.cpp.o
+[ 69%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/generic_server.cpp.o
+[ 70%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/motor_client.cpp.o
+[ 70%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/motor_server.cpp.o
+[ 71%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/movement_sensor_client.cpp.o
+[ 71%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/movement_sensor_server.cpp.o
+[ 72%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/pose_tracker_client.cpp.o
+[ 72%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/pose_tracker_server.cpp.o
+[ 73%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/power_sensor_client.cpp.o
+[ 73%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/power_sensor_server.cpp.o
+[ 74%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/sensor_client.cpp.o
+[ 74%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/sensor_server.cpp.o
+[ 75%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/servo_client.cpp.o
+[ 75%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/servo_server.cpp.o
+[ 76%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/switch_client.cpp.o
+[ 76%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/private/switch_server.cpp.o
+[ 77%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/sensor.cpp.o
+[ 77%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/servo.cpp.o
+[ 78%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/components/switch.cpp.o
+[ 78%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/config/resource.cpp.o
+[ 79%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/log/logging.cpp.o
+[ 79%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/log/private/log_backend.cpp.o
+[ 80%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/module/data_consumer.cpp.o
+[ 80%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/module/handler_map.cpp.o
+[ 81%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/module/module.cpp.o
+[ 81%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/module/service.cpp.o
+[ 82%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/module/private/data_consumer_query.cpp.o
+[ 82%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/referenceframe/frame.cpp.o
+[ 83%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/referenceframe/kinematics_model_table.cpp.o
+[ 84%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/registry/registry.cpp.o
+[ 84%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/resource/resource.cpp.o
+[ 85%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/resource/resource_api.cpp.o
+[ 85%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/resource/resource_manager.cpp.o
+[ 86%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/resource/resource_server_base.cpp.o
+[ 86%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/resource/stoppable.cpp.o
+[ 87%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/robot/client.cpp.o
+[ 87%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/rpc/dial.cpp.o
+[ 88%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/rpc/grpc_context_observer.cpp.o
+[ 88%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/rpc/server.cpp.o
+[ 89%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/rpc/private/viam_grpc_channel.cpp.o
+[ 89%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/discovery.cpp.o
+[ 90%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/framesystem.cpp.o
+[ 90%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/generic.cpp.o
+[ 91%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/mlmodel.cpp.o
+[ 91%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/motion.cpp.o
+[ 92%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/discovery_client.cpp.o
+[ 92%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/discovery_server.cpp.o
+[ 93%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/framesystem_client.cpp.o
+[ 93%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/generic_client.cpp.o
+[ 94%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/generic_server.cpp.o
+[ 94%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/mlmodel.cpp.o
+[ 95%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/mlmodel_client.cpp.o
+[ 95%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/mlmodel_server.cpp.o
+[ 96%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/motion_client.cpp.o
+[ 96%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/private/motion_server.cpp.o
+[ 97%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/services/service.cpp.o
+[ 97%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/spatialmath/geometry.cpp.o
+[ 98%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/spatialmath/orientation.cpp.o
+[ 98%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/spatialmath/orientation_types.cpp.o
+[ 99%] Building CXX object src/viam/sdk/CMakeFiles/viamsdk.dir/module/signal_manager_posix.cpp.o
+[100%] Linking CXX static library libviamsdk.a
+[100%] Built target viamsdk
+
+viam-cpp-sdk/0.45.0: Package '1a47ebec05abb79bc0753693bcec1b820e2959f9' built
+viam-cpp-sdk/0.45.0: Build folder /root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo
+>>> Package step for viam-cpp-sdk/0.45.0:1a47ebec05abb79bc0753693bcec1b820e2959f9
+Packaging in folder /root/.conan2/p/b/viam-1750fb8899dea/p
+Calling package()
+Running CMake.install()
+RUN: cmake --install "/root/.conan2/p/b/viam-1750fb8899dea/b/build/RelWithDebInfo" --prefix "/root/.conan2/p/b/viam-1750fb8899dea/p"
+-- Install configuration: "RelWithDebInfo"
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/libviam_rust_utils.a
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/share/viam-cpp-sdk/LICENSE
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/libviamapi.a
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/data/v1/data.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/data/v1/data.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/datasync/v1/data_sync.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/datasync/v1/data_sync.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/mltraining/v1/ml_training.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/packages/v1/packages.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/v1/app.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/v1/app.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/v1/robot.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/app/v1/robot.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/common/v1/common.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/common/v1/common.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/arm/v1/arm.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/arm/v1/arm.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/audioin/v1/audioin.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/audioin/v1/audioin.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/audioout/v1/audioout.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/audioout/v1/audioout.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/base/v1/base.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/base/v1/base.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/board/v1/board.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/board/v1/board.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/button/v1/button.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/button/v1/button.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/camera/v1/camera.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/camera/v1/camera.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/encoder/v1/encoder.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/encoder/v1/encoder.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/gantry/v1/gantry.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/gantry/v1/gantry.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/generic/v1/generic.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/generic/v1/generic.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/gripper/v1/gripper.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/gripper/v1/gripper.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/motor/v1/motor.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/motor/v1/motor.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/movementsensor/v1/movementsensor.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/movementsensor/v1/movementsensor.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/posetracker/v1/pose_tracker.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/posetracker/v1/pose_tracker.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/powersensor/v1/powersensor.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/powersensor/v1/powersensor.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/sensor/v1/sensor.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/sensor/v1/sensor.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/servo/v1/servo.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/servo/v1/servo.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/switch/v1/switch.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/component/switch/v1/switch.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/google/api/annotations.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/google/api/http.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/google/api/httpbody.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/google/rpc/status.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/module/v1/module.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/module/v1/module.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/proto/rpc/v1/auth.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/proto/rpc/v1/auth.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/robot/v1/robot.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/robot/v1/robot.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/datamanager/v1/data_manager.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/datamanager/v1/data_manager.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/discovery/v1/discovery.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/discovery/v1/discovery.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/generic/v1/generic.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/generic/v1/generic.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/mlmodel/v1/mlmodel.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/mlmodel/v1/mlmodel.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/motion/v1/motion.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/motion/v1/motion.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/navigation/v1/navigation.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/navigation/v1/navigation.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/slam/v1/slam.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/service/slam/v1/slam.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/tagger/v1/tagger.grpc.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/api/tagger/v1/tagger.pb.h
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/cmake/viam-cpp-sdk/viam-cpp-sdk-viamapi-Targets.cmake
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/cmake/viam-cpp-sdk/viam-cpp-sdk-viamapi-Targets-relwithdebinfo.cmake
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/pkgconfig/viam-cpp-sdk-libviamapi.pc
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/libviamsdk.a
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/app/data_client.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/app/viam_client.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/audio.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/client_helper.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/exception.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/instance.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/linear_algebra.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/mesh.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/mime_types.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/pose.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/proto_convert.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/proto_value.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/utils.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/version_metadata.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/world_state.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/kinematics.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/common/grpc_fwd.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/arm.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/audio_in.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/audio_out.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/base.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/board.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/button.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/camera.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/component.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/encoder.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/gantry.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/generic.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/gripper.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/motor.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/movement_sensor.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/pose_tracker.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/power_sensor.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/sensor.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/servo.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/components/switch.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/config/resource.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/log/logging.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/module/data_consumer.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/module/handler_map.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/module/module.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/module/service.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/module/signal_manager.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/referenceframe/frame.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/referenceframe/kinematics_model_table.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/registry/registry.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/resource/resource.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/resource/resource_api.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/resource/resource_manager.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/resource/resource_server_base.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/resource/stoppable.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/robot/client.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/rpc/dial.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/rpc/grpc_context_observer.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/rpc/message_sizes.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/rpc/server.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/services/discovery.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/services/framesystem.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/services/generic.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/services/mlmodel.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/services/motion.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/services/service.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/spatialmath/geometry.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/spatialmath/orientation.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/spatialmath/orientation_types.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/include/viam/sdk/tracing/span.hpp
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/cmake/viam-cpp-sdk/viam-cpp-sdk-viamsdk-Targets.cmake
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/cmake/viam-cpp-sdk/viam-cpp-sdk-viamsdk-Targets-relwithdebinfo.cmake
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/pkgconfig/viam-cpp-sdk-libviamsdk.pc
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/cmake/viam-cpp-sdk/viam-cpp-sdkConfig.cmake
+-- Installing: /root/.conan2/p/b/viam-1750fb8899dea/p/lib/cmake/viam-cpp-sdk/viam-cpp-sdkConfigVersion.cmake
+
+package(): Packaged 1 file: LICENSE
+package(): Packaged 66 '.hpp' files
+package(): Packaged 74 '.h' files
+package(): Packaged 3 '.a' files: libviamsdk.a, libviamapi.a, libviam_rust_utils.a
+package(): Packaged 6 '.cmake' files
+package(): Packaged 2 '.pc' files: viam-cpp-sdk-libviamapi.pc, viam-cpp-sdk-libviamsdk.pc
+Created package revision 7097b9a8ee3f286642a812c7f64acf62
+Package '1a47ebec05abb79bc0753693bcec1b820e2959f9' created
+Full package reference: viam-cpp-sdk/0.45.0#40659440768c26546a1fe211156a047e:1a47ebec05abb79bc0753693bcec1b820e2959f9#7097b9a8ee3f286642a812c7f64acf62
+Package folder /root/.conan2/p/b/viam-1750fb8899dea/p
+
+-------- Installing package viam-camera-realsense/0.0.1 (26 of 26) --------
+Building from source viam-camera-realsense/0.0.1:d0a4ac24a9dbfb4d0a4576066005ba9738c2243b
+viam-camera-realsense/0.0.1: settings: os=Linux arch=x86_64 compiler=gcc compiler.cppstd=17 compiler.libcxx=libstdc++11 compiler.version=11 build_type=RelWithDebInfo
+viam-camera-realsense/0.0.1: options: with_tests=False
+viam-camera-realsense/0.0.1: requires: viam-cpp-sdk/0.45.0#40659440768c26546a1fe211156a047e:1a47ebec05abb79bc0753693bcec1b820e2959f9 boost/1.90.0#d5e8defe7355494953be18524a7f135b:7cf5c0f79c5dc016084181be88cc0af79a66ac47 libbacktrace/cci.20210118#a7691bfccd8caaf66309df196790a5a1:b647c43bfefae3f830561
+>>> Source step
+Getting sources for viam-camera-realsense/0.0.1
+Copying sources to build folder
+Sources in /root/.conan2/p/b/viam-cdd320805fa18/b
+>>> Generate step for viam-camera-realsense/0.0.1
+Generators folder: /root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo/generators
+Calling generate() method in recipe
+CMakeToolchain generated: conan_toolchain.cmake
+CMakeToolchain generated: /root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo/generators/CMakePresets.json
+CMakeToolchain generated: /root/.conan2/p/b/viam-cdd320805fa18/b/CMakeUserPresets.json
+CMakeDeps necessary find_package() and targets for your CMakeLists.txt
+    find_package(viam-cpp-sdk)
+    find_package(realsense2)
+    find_package(libjpeg-turbo)
+    find_package(CURL)
+    find_package(libzip)
+    target_link_libraries(... viam-cpp-sdk::viam-cpp-sdk librealsense::librealsense libjpeg-turbo::libjpeg-turbo CURL::libcurl libzip::zip)
+Generating aggregated env files
+Generated aggregated env files: ['conanbuild.sh', 'conanrun.sh']
+Building your package in /root/.conan2/p/b/viam-cdd320805fa18/b
+>>> Build step for viam-camera-realsense/0.0.1
+Calling build()
+Running CMake.configure()
+RUN: cmake -G "Unix Makefiles" -DCMAKE_TOOLCHAIN_FILE="generators/conan_toolchain.cmake" -DCMAKE_INSTALL_PREFIX="/root/.conan2/p/b/viam-cdd320805fa18/p" -DCMAKE_POLICY_DEFAULT_CMP0091="NEW" -DCMAKE_BUILD_TYPE="RelWithDebInfo" "/root/.conan2/p/b/viam-cdd320805fa18/b"
+-- Using Conan toolchain: /root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo/generators/conan_toolchain.cmake
+-- Conan toolchain: Defining architecture flag: -m64
+-- Conan toolchain: C++ Standard 17 with extensions OFF
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Conan: Component target declared 'realsense2::fw'
+-- Conan: Component target declared 'realsense2::realsense-file'
+-- Conan: Component target declared 'realsense2::rsutils'
+-- Conan: Component target declared 'realsense2::realsense2'
+-- Conan: Target declared 'librealsense::librealsense'
+-- Conan: Target declared 'libusb::libusb'
+-- Conan: Target declared 'libudev::libudev'
+-- Conan: Target declared 'nlohmann_json::nlohmann_json'
+-- Conan: Target declared 'LZ4::lz4_static'
+-- Conan: Component target declared 'viam-cpp-sdk::viam_rust_utils'
+-- Conan: Component target declared 'viam-cpp-sdk::viamapi'
+-- Conan: Component target declared 'viam-cpp-sdk::viamsdk'
+-- Conan: Target declared 'viam-cpp-sdk::viam-cpp-sdk'
+-- Conan: Component target declared 'Boost::diagnostic_definitions'
+-- Conan: Component target declared 'Boost::disable_autolinking'
+-- Conan: Component target declared 'Boost::dynamic_linking'
+-- Conan: Component target declared 'Boost::headers'
+-- Conan: Component target declared 'Boost::boost'
+-- Conan: Component target declared 'boost::_libboost'
+-- Conan: Component target declared 'Boost::atomic'
+-- Conan: Component target declared 'Boost::charconv'
+-- Conan: Component target declared 'Boost::chrono'
+-- Conan: Component target declared 'Boost::container'
+-- Conan: Component target declared 'Boost::context'
+-- Conan: Component target declared 'Boost::date_time'
+-- Conan: Component target declared 'Boost::exception'
+-- Conan: Component target declared 'Boost::math'
+-- Conan: Component target declared 'Boost::program_options'
+-- Conan: Component target declared 'Boost::random'
+-- Conan: Component target declared 'Boost::regex'
+-- Conan: Component target declared 'Boost::serialization'
+-- Conan: Component target declared 'Boost::stacktrace'
+-- Conan: Component target declared 'Boost::timer'
+-- Conan: Component target declared 'Boost::url'
+-- Conan: Component target declared 'Boost::coroutine'
+-- Conan: Component target declared 'Boost::filesystem'
+-- Conan: Component target declared 'Boost::graph'
+-- Conan: Component target declared 'Boost::iostreams'
+-- Conan: Component target declared 'Boost::json'
+-- Conan: Component target declared 'Boost::math_c99'
+-- Conan: Component target declared 'Boost::math_c99f'
+-- Conan: Component target declared 'Boost::math_c99l'
+-- Conan: Component target declared 'Boost::math_tr1'
+-- Conan: Component target declared 'Boost::math_tr1f'
+-- Conan: Component target declared 'Boost::math_tr1l'
+-- Conan: Component target declared 'Boost::stacktrace_addr2line'
+-- Conan: Component target declared 'Boost::stacktrace_backtrace'
+-- Conan: Component target declared 'Boost::stacktrace_basic'
+-- Conan: Component target declared 'Boost::stacktrace_from_exception'
+-- Conan: Component target declared 'Boost::stacktrace_noop'
+-- Conan: Component target declared 'Boost::test'
+-- Conan: Component target declared 'Boost::thread'
+-- Conan: Component target declared 'Boost::wserialization'
+-- Conan: Component target declared 'Boost::contract'
+-- Conan: Component target declared 'Boost::fiber'
+-- Conan: Component target declared 'Boost::locale'
+-- Conan: Component target declared 'Boost::log'
+-- Conan: Component target declared 'Boost::nowide'
+-- Conan: Component target declared 'Boost::prg_exec_monitor'
+-- Conan: Component target declared 'Boost::process'
+-- Conan: Component target declared 'Boost::test_exec_monitor'
+-- Conan: Component target declared 'Boost::type_erasure'
+-- Conan: Component target declared 'Boost::wave'
+-- Conan: Component target declared 'Boost::fiber_numa'
+-- Conan: Component target declared 'Boost::log_setup'
+-- Conan: Component target declared 'Boost::unit_test_framework'
+-- Conan: Target declared 'boost::boost'
+-- Conan: Target declared 'libbacktrace::libbacktrace'
+-- Conan: Target declared 'BZip2::BZip2'
+-- Conan: Including build module from '/root/.conan2/p/bzip2f7e4c2f440dc6/p/lib/cmake/conan-official-bzip2-variables.cmake'
+-- Conan: Target declared 'ZLIB::ZLIB'
+-- Conan: Target declared 'xtensor'
+-- Conan: Target declared 'xtl'
+-- Conan: Target declared 'xsimd'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_in_memory'
+-- Conan: Component target declared 'opentelemetry-cpp::version'
+-- Conan: Component target declared 'opentelemetry-cpp::proto'
+-- Conan: Component target declared 'opentelemetry-cpp::proto_grpc'
+-- Conan: Component target declared 'opentelemetry-cpp::metrics'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_ostream_metrics'
+-- Conan: Component target declared 'opentelemetry-cpp::api'
+-- Conan: Component target declared 'opentelemetry-cpp::common'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc_client'
+-- Conan: Component target declared 'opentelemetry-cpp::resources'
+-- Conan: Component target declared 'opentelemetry-cpp::trace'
+-- Conan: Component target declared 'opentelemetry-cpp::logs'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_ostream_span'
+-- Conan: Component target declared 'opentelemetry-cpp::otlp_recordable'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_ostream_logs'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc_metrics'
+-- Conan: Component target declared 'opentelemetry-cpp::exporter_otlp_grpc_log'
+-- Conan: Target declared 'opentelemetry-cpp::opentelemetry-cpp'
+-- Conan: Component target declared 'gRPC::address_sorting'
+-- Conan: Component target declared 'gRPC::gpr'
+-- Conan: Component target declared 'gRPC::upb_base_lib'
+-- Conan: Component target declared 'gRPC::upb_descriptor_lib'
+-- Conan: Component target declared 'gRPC::upb_mem_lib'
+-- Conan: Component target declared 'gRPC::upb_lex_lib'
+-- Conan: Component target declared 'gRPC::utf8_range_lib'
+-- Conan: Component target declared 'gRPC::upb_hash_lib'
+-- Conan: Component target declared 'gRPC::grpc_plugin_support'
+-- Conan: Component target declared 'gRPC::upb_mini_table_lib'
+-- Conan: Component target declared 'gRPC::upb_mini_descriptor_lib'
+-- Conan: Component target declared 'gRPC::upb_message_lib'
+-- Conan: Component target declared 'gRPC::upb_wire_lib'
+-- Conan: Component target declared 'gRPC::upb_reflection_lib'
+-- Conan: Component target declared 'gRPC::upb_json_lib'
+-- Conan: Component target declared 'gRPC::upb_textformat_lib'
+-- Conan: Component target declared 'gRPC::grpc'
+-- Conan: Component target declared 'gRPC::grpc_unsecure'
+-- Conan: Component target declared 'gRPC::grpc_authorization_provider'
+-- Conan: Component target declared 'gRPC::grpc++'
+-- Conan: Component target declared 'gRPC::grpc++_unsecure'
+-- Conan: Component target declared 'gRPC::grpc++_alts'
+-- Conan: Component target declared 'gRPC::grpc++_error_details'
+-- Conan: Component target declared 'gRPC::grpc++_reflection'
+-- Conan: Component target declared 'gRPC::grpcpp_channelz'
+-- Conan: Target declared 'grpc::grpc'
+-- Conan: Target declared 're2::re2'
+-- Conan: Component target declared 'absl::config'
+-- Conan: Component target declared 'absl::pretty_function'
+-- Conan: Component target declared 'absl::civil_time'
+-- Conan: Component target declared 'absl::time_zone'
+-- Conan: Component target declared 'absl::errno_saver'
+-- Conan: Component target declared 'absl::dynamic_annotations'
+-- Conan: Component target declared 'absl::core_headers'
+-- Conan: Component target declared 'absl::fast_type_id'
+-- Conan: Component target declared 'absl::algorithm'
+-- Conan: Component target declared 'absl::hashtable_debug_hooks'
+-- Conan: Component target declared 'absl::node_slot_policy'
+-- Conan: Component target declared 'absl::non_temporal_arm_intrinsics'
+-- Conan: Component target declared 'absl::utf8_for_code_point'
+-- Conan: Component target declared 'absl::log_internal_voidify'
+-- Conan: Component target declared 'absl::numeric_representation'
+-- Conan: Component target declared 'absl::random_internal_traits'
+-- Conan: Component target declared 'absl::random_internal_fast_uniform_bits'
+-- Conan: Component target declared 'absl::random_internal_platform'
+-- Conan: Component target declared 'absl::has_ostream_operator'
+-- Conan: Component target declared 'absl::cordz_update_tracker'
+-- Conan: Component target declared 'absl::if_constexpr'
+-- Conan: Component target declared 'absl::atomic_hook'
+-- Conan: Component target declared 'absl::log_severity'
+-- Conan: Component target declared 'absl::strerror'
+-- Conan: Component target declared 'absl::prefetch'
+-- Conan: Component target declared 'absl::hashtable_debug'
+-- Conan: Component target declared 'absl::non_temporal_memcpy'
+-- Conan: Component target declared 'absl::leak_check'
+-- Conan: Component target declared 'absl::flags_commandlineflag_internal'
+-- Conan: Component target declared 'absl::log_internal_config'
+-- Conan: Component target declared 'absl::log_internal_nullguard'
+-- Conan: Component target declared 'absl::type_traits'
+-- Conan: Component target declared 'absl::bits'
+-- Conan: Component target declared 'absl::exponential_biased'
+-- Conan: Component target declared 'absl::random_internal_randen_slow'
+-- Conan: Component target declared 'absl::random_internal_randen_hwaes_impl'
+-- Conan: Component target declared 'absl::nullability'
+-- Conan: Component target declared 'absl::raw_logging_internal'
+-- Conan: Component target declared 'absl::base_internal'
+-- Conan: Component target declared 'absl::container_common'
+-- Conan: Component target declared 'absl::bounded_utf8_length_sequence'
+-- Conan: Component target declared 'absl::meta'
+-- Conan: Component target declared 'absl::periodic_sampler'
+-- Conan: Component target declared 'absl::random_internal_fastmath'
+-- Conan: Component target declared 'absl::random_internal_uniform_helper'
+-- Conan: Component target declared 'absl::compare'
+-- Conan: Component target declared 'absl::no_destructor'
+-- Conan: Component target declared 'absl::spinlock_wait'
+-- Conan: Component target declared 'absl::throw_delegate'
+-- Conan: Component target declared 'absl::scoped_set_env'
+-- Conan: Component target declared 'absl::algorithm_container'
+-- Conan: Component target declared 'absl::common_policy_traits'
+-- Conan: Component target declared 'absl::debugging_internal'
+-- Conan: Component target declared 'absl::decode_rust_punycode'
+-- Conan: Component target declared 'absl::overload'
+-- Conan: Component target declared 'absl::memory'
+-- Conan: Component target declared 'absl::int128'
+-- Conan: Component target declared 'absl::random_seed_gen_exception'
+-- Conan: Component target declared 'absl::random_internal_generate_real'
+-- Conan: Component target declared 'absl::cordz_functions'
+-- Conan: Component target declared 'absl::bad_any_cast_impl'
+-- Conan: Component target declared 'absl::bad_optional_access'
+-- Conan: Component target declared 'absl::bad_variant_access'
+-- Conan: Component target declared 'absl::utility'
+-- Conan: Component target declared 'absl::base'
+-- Conan: Component target declared 'absl::cleanup_internal'
+-- Conan: Component target declared 'absl::compressed_tuple'
+-- Conan: Component target declared 'absl::container_memory'
+-- Conan: Component target declared 'absl::hash_policy_traits'
+-- Conan: Component target declared 'absl::stacktrace'
+-- Conan: Component target declared 'absl::demangle_rust'
+-- Conan: Component target declared 'absl::any_invocable'
+-- Conan: Component target declared 'absl::numeric'
+-- Conan: Component target declared 'absl::random_internal_distribution_caller'
+-- Conan: Component target declared 'absl::random_internal_iostream_state_saver'
+-- Conan: Component target declared 'absl::random_internal_wide_multiply'
+-- Conan: Component target declared 'absl::bad_any_cast'
+-- Conan: Component target declared 'absl::span'
+-- Conan: Component target declared 'absl::optional'
+-- Conan: Component target declared 'absl::variant'
+-- Conan: Component target declared 'absl::malloc_internal'
+-- Conan: Component target declared 'absl::endian'
+-- Conan: Component target declared 'absl::tracing_internal'
+-- Conan: Component target declared 'absl::cleanup'
+-- Conan: Component target declared 'absl::fixed_array'
+-- Conan: Component target declared 'absl::inlined_vector_internal'
+-- Conan: Component target declared 'absl::crc_cpu_detect'
+-- Conan: Component target declared 'absl::demangle_internal'
+-- Conan: Component target declared 'absl::debugging'
+-- Conan: Component target declared 'absl::bind_front'
+-- Conan: Component target declared 'absl::function_ref'
+-- Conan: Component target declared 'absl::log_internal_conditions'
+-- Conan: Component target declared 'absl::random_bit_gen_ref'
+-- Conan: Component target declared 'absl::random_internal_mock_helpers'
+-- Conan: Component target declared 'absl::random_internal_pcg_engine'
+-- Conan: Component target declared 'absl::random_internal_randen_hwaes'
+-- Conan: Component target declared 'absl::string_view'
+-- Conan: Component target declared 'absl::any'
+-- Conan: Component target declared 'absl::poison'
+-- Conan: Component target declared 'absl::inlined_vector'
+-- Conan: Component target declared 'absl::crc_internal'
+-- Conan: Component target declared 'absl::city'
+-- Conan: Component target declared 'absl::low_level_hash'
+-- Conan: Component target declared 'absl::random_internal_randen'
+-- Conan: Component target declared 'absl::charset'
+-- Conan: Component target declared 'absl::strings_internal'
+-- Conan: Component target declared 'absl::graphcycles_internal'
+-- Conan: Component target declared 'absl::random_internal_randen_engine'
+-- Conan: Component target declared 'absl::strings'
+-- Conan: Component target declared 'absl::layout'
+-- Conan: Component target declared 'absl::symbolize'
+-- Conan: Component target declared 'absl::flags_path_util'
+-- Conan: Component target declared 'absl::flags_commandlineflag'
+-- Conan: Component target declared 'absl::hash'
+-- Conan: Component target declared 'absl::log_internal_proto'
+-- Conan: Component target declared 'absl::log_internal_nullstream'
+-- Conan: Component target declared 'absl::log_internal_append_truncated'
+-- Conan: Component target declared 'absl::log_internal_fnmatch'
+-- Conan: Component target declared 'absl::random_distributions'
+-- Conan: Component target declared 'absl::random_internal_seed_material'
+-- Conan: Component target declared 'absl::str_format_internal'
+-- Conan: Component target declared 'absl::time'
+-- Conan: Component target declared 'absl::examine_stack'
+-- Conan: Component target declared 'absl::flags_private_handle_accessor'
+-- Conan: Component target declared 'absl::log_internal_globals'
+-- Conan: Component target declared 'absl::log_entry'
+-- Conan: Component target declared 'absl::log_internal_structured_proto'
+-- Conan: Component target declared 'absl::random_internal_pool_urbg'
+-- Conan: Component target declared 'absl::random_internal_salted_seed_seq'
+-- Conan: Component target declared 'absl::str_format'
+-- Conan: Component target declared 'absl::kernel_timeout_internal'
+-- Conan: Component target declared 'absl::crc32c'
+-- Conan: Component target declared 'absl::failure_signal_handler'
+-- Conan: Component target declared 'absl::flags_marshalling'
+-- Conan: Component target declared 'absl::log_internal_format'
+-- Conan: Component target declared 'absl::log_sink'
+-- Conan: Component target declared 'absl::random_seed_sequences'
+-- Conan: Component target declared 'absl::random_internal_nonsecure_base'
+-- Conan: Component target declared 'absl::random_internal_distribution_test_util'
+-- Conan: Component target declared 'absl::synchronization'
+-- Conan: Component target declared 'absl::crc_cord_state'
+-- Conan: Component target declared 'absl::flags_program_name'
+-- Conan: Component target declared 'absl::vlog_config_internal'
+-- Conan: Component target declared 'absl::sample_recorder'
+-- Conan: Component target declared 'absl::random_random'
+-- Conan: Component target declared 'absl::cordz_statistics'
+-- Conan: Component target declared 'absl::cordz_handle'
+-- Conan: Component target declared 'absl::hashtablez_sampler'
+-- Conan: Component target declared 'absl::flags_config'
+-- Conan: Component target declared 'absl::log_globals'
+-- Conan: Component target declared 'absl::absl_vlog_is_on'
+-- Conan: Component target declared 'absl::cord_internal'
+-- Conan: Component target declared 'absl::flags_internal'
+-- Conan: Component target declared 'absl::log_internal_log_sink_set'
+-- Conan: Component target declared 'absl::log_initialize'
+-- Conan: Component target declared 'absl::vlog_is_on'
+-- Conan: Component target declared 'absl::cordz_info'
+-- Conan: Component target declared 'absl::log_sink_registry'
+-- Conan: Component target declared 'absl::cordz_sample_token'
+-- Conan: Component target declared 'absl::cordz_update_scope'
+-- Conan: Component target declared 'absl::log_internal_message'
+-- Conan: Component target declared 'absl::cord'
+-- Conan: Component target declared 'absl::btree'
+-- Conan: Component target declared 'absl::hash_function_defaults'
+-- Conan: Component target declared 'absl::log_internal_strip'
+-- Conan: Component target declared 'absl::log_internal_structured'
+-- Conan: Component target declared 'absl::status'
+-- Conan: Component target declared 'absl::hash_container_defaults'
+-- Conan: Component target declared 'absl::raw_hash_set'
+-- Conan: Component target declared 'absl::log_internal_check_op'
+-- Conan: Component target declared 'absl::log_internal_log_impl'
+-- Conan: Component target declared 'absl::log_structured'
+-- Conan: Component target declared 'absl::statusor'
+-- Conan: Component target declared 'absl::flat_hash_set'
+-- Conan: Component target declared 'absl::node_hash_set'
+-- Conan: Component target declared 'absl::raw_hash_map'
+-- Conan: Component target declared 'absl::log_internal_check_impl'
+-- Conan: Component target declared 'absl::absl_log'
+-- Conan: Component target declared 'absl::log'
+-- Conan: Component target declared 'absl::flat_hash_map'
+-- Conan: Component target declared 'absl::node_hash_map'
+-- Conan: Component target declared 'absl::absl_check'
+-- Conan: Component target declared 'absl::check'
+-- Conan: Component target declared 'absl::die_if_null'
+-- Conan: Component target declared 'absl::log_streamer'
+-- Conan: Component target declared 'absl::flags_reflection'
+-- Conan: Component target declared 'absl::flags'
+-- Conan: Component target declared 'absl::flags_usage_internal'
+-- Conan: Component target declared 'absl::log_internal_flags'
+-- Conan: Component target declared 'absl::flags_usage'
+-- Conan: Component target declared 'absl::log_flags'
+-- Conan: Component target declared 'absl::flags_parse'
+-- Conan: Target declared 'abseil::abseil'
+-- Conan: Component target declared 'c-ares::cares'
+-- Conan: Component target declared 'utf8_range::utf8_range'
+-- Conan: Component target declared 'utf8_range::utf8_validity'
+-- Conan: Component target declared 'protobuf::libprotobuf'
+-- Conan: Component target declared 'protobuf::libprotoc'
+-- Conan: Target declared 'protobuf::protobuf'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-generate.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-module.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-options.cmake'
+-- Conan: Including build module from '/root/.conan2/p/proto62a5514f12b90/p/lib/cmake/protobuf/protobuf-conan-protoc-target.cmake'
+-- Conan: Component target declared 'OpenSSL::Crypto'
+-- Conan: Component target declared 'OpenSSL::SSL'
+-- Conan: Target declared 'openssl::openssl'
+-- Conan: Including build module from '/root/.conan2/p/opens0f218f7081264/p/lib/cmake/conan-official-openssl-variables.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_cpp_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_csharp_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_node_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_objective_c_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_php_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_python_plugin.cmake'
+-- Conan: Including build module from '/root/.conan2/p/grpc6f818a413cdd2/p/lib/cmake/conan_trick/grpc_ruby_plugin.cmake'
+-- Conan: Component target declared 'libjpeg-turbo::jpeg-static'
+-- Conan: Component target declared 'libjpeg-turbo::turbojpeg-static'
+-- Conan: Target declared 'libjpeg-turbo::libjpeg-turbo'
+-- Conan: Component target declared 'CURL::libcurl'
+-- Conan: Component target declared 'libzip::zip'
+-- Conan: Target declared 'LibLZMA::LibLZMA'
+-- Conan: Including build module from '/root/.conan2/p/xz_utfad1718d662da/p/lib/cmake/conan-official-xz_utils-variables.cmake'
+-- Conan: Component target declared 'zstd::libzstd_static'
+-- Configuring done (0.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo
+
+Running CMake.build()
+RUN: cmake --build "/root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo" -- -j32
+[ 14%] Building CXX object CMakeFiles/viamrealsense.dir/src/module/zip_utils.cpp.o
+[ 28%] Building CXX object CMakeFiles/viamrealsense.dir/src/module/encoding.cpp.o
+[ 42%] Building CXX object CMakeFiles/viamrealsense.dir/src/module/download_utils.cpp.o
+[ 57%] Building CXX object CMakeFiles/viamrealsense.dir/src/module/firmware_update.cpp.o
+[ 71%] Linking CXX static library libviamrealsense.a
+[ 71%] Built target viamrealsense
+[ 85%] Building CXX object CMakeFiles/viam-camera-realsense.dir/src/module/main.cpp.o
+[100%] Linking CXX executable viam-camera-realsense
+[100%] Built target viam-camera-realsense
+
+viam-camera-realsense/0.0.1: Package 'd0a4ac24a9dbfb4d0a4576066005ba9738c2243b' built
+viam-camera-realsense/0.0.1: Build folder /root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo
+>>> Package step for viam-camera-realsense/0.0.1:d0a4ac24a9dbfb4d0a4576066005ba9738c2243b
+Packaging in folder /root/.conan2/p/b/viam-cdd320805fa18/p
+Calling package()
+Running CMake.install()
+RUN: cmake --install "/root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo" --prefix "/root/.conan2/p/b/viam-cdd320805fa18/p"
+-- Install configuration: "RelWithDebInfo"
+-- Installing: /root/.conan2/p/b/viam-cdd320805fa18/p/viam-camera-realsense
+-- Set non-toolchain portion of runtime path of "/root/.conan2/p/b/viam-cdd320805fa18/p/./viam-camera-realsense" to "$ORIGIN/../lib"
+-- Installing: /root/.conan2/p/b/viam-cdd320805fa18/p/meta.json
+-- Installing: /root/.conan2/p/b/viam-cdd320805fa18/p/99-realsense-libusb.rules
+-- Installing: /root/.conan2/p/b/viam-cdd320805fa18/p/first_run.sh
+-- Installing: /root/.conan2/p/b/viam-cdd320805fa18/p/install_udev_rules.sh
+
+Running CMake.build()
+RUN: cmake --build "/root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo" --target package -- -j32
+[ 71%] Built target viamrealsense
+[100%] Built target viam-camera-realsense
+Run CPack packaging tool...
+CPack: Create package using TGZ
+CPack: Install projects
+CPack: - Run preinstall target for: viam-camera-realsense
+CPack: - Install project: viam-camera-realsense []
+CPack: Create package
+CPack: - package: /root/.conan2/p/b/viam-cdd320805fa18/b/build/RelWithDebInfo/module.tar.gz generated.
+
+package(): Packaged 1 '.gz' file: module.tar.gz
+package(): Packaged 2 '.sh' files: first_run.sh, install_udev_rules.sh
+package(): Packaged 1 file: viam-camera-realsense
+package(): Packaged 1 '.json' file: meta.json
+package(): Packaged 1 '.rules' file: 99-realsense-libusb.rules
+Created package revision cbd61ce02d22ae79d5e72ff2653aac48
+Package 'd0a4ac24a9dbfb4d0a4576066005ba9738c2243b' created
+Full package reference: viam-camera-realsense/0.0.1#10f1677e699b39e1449c313ec175d93e:d0a4ac24a9dbfb4d0a4576066005ba9738c2243b#cbd61ce02d22ae79d5e72ff2653aac48
+Package folder /root/.conan2/p/b/viam-cdd320805fa18/p
+WARN: deprecated: Usage of deprecated Conan 1.X features that will be removed in Conan 2.X:
+WARN: deprecated:     'cpp_info.names' used in: boost/1.90.0, bzip2/1.0.8
+WARN: deprecated:     'cpp_info.build_modules' used in: xsimd/13.2.0, bzip2/1.0.8
+WARN: deprecated:     'env_info' used in: boost/1.90.0, bzip2/1.0.8
+WARN: deprecated:     'cpp_info.filenames' used in: boost/1.90.0
+WARN: deprecated:     'user_info' used in: boost/1.90.0
++ conan install --requires=viam-camera-realsense/0.0.1 -pr:a default -s:a compiler.cppstd=17 -s:a build_type=Release -s:a 'viam-cpp-sdk/*:build_type=RelWithDebInfo' -s 'viam-camera-realsense/*:build_type=RelWithDebInfo' --lockfile-partial --deployer-package '&' --envs-generation false
+Using lockfile: '/src/conan.lock'
+detect_api: Found cc=gcc-11.4.0
+detect_api: gcc>=5, using the major as version
+detect_api: Found cc=gcc-11.4.0
+detect_api: gcc>=5, using the major as version
+
+======== Input profiles ========
+Profile host:
+[settings]
+arch=x86_64
+build_type=Release
+compiler=gcc
+compiler.cppstd=17
+compiler.libcxx=libstdc++11
+compiler.version=11
+os=Linux
+viam-cpp-sdk/*:build_type=RelWithDebInfo
+viam-camera-realsense/*:build_type=RelWithDebInfo
+
+Profile build:
+[settings]
+arch=x86_64
+build_type=Release
+compiler=gcc
+compiler.cppstd=17
+compiler.libcxx=libstdc++11
+compiler.version=11
+os=Linux
+viam-cpp-sdk/*:build_type=RelWithDebInfo
+
+
+======== Computing dependency graph ========
+Graph root
+    cli
+Requirements
+    abseil/20250127.0#4242e8b46c00cdfbeb976f3d02990ba6 - Cache
+    boost/1.90.0#d5e8defe7355494953be18524a7f135b - Cache
+    bzip2/1.0.8#c470882369c2d95c5c77e970c0c7e321 - Cache
+    c-ares/1.34.6#545240bb1c40e2cacd4362d6b8967650 - Cache
+    grpc/1.83.1#2183505cbf75402a8cc78ed125622947 - Cache
+    libbacktrace/cci.20210118#a7691bfccd8caaf66309df196790a5a1 - Cache
+    libcurl/8.21.0#eafaee34078095d54ef56e94ab12311c - Cache
+    libjpeg-turbo/2.1.5#897c0e06c51cfd3652c5c2498a29d1f5 - Cache
+    librealsense/2.57.7#37342d2ff2cde8e20237c003d779a8bc - Cache
+    libudev/system#eceaa80bb6d44ba7a70315033d70d75a - Cache
+    libusb/1.0.26#460e9b0848bf0a2cf80214116d717dc0 - Cache
+    libzip/1.11.1#e3654ce1623d17ae90909531484b7c2f - Cache
+    lz4/1.9.4#a2f02ad3908618757c68d3618256a196 - Cache
+    nlohmann_json/3.11.3#45828be26eb619a2e04ca517bb7b828d - Cache
+    openssl/3.6.1#2e0be4a996c7ca91feb31b7fe65117b9 - Cache
+    opentelemetry-cpp/1.26.0#9d81768342c78cb897345fd419b358d2 - Cache
+    protobuf/5.27.0#99c5d5f87d1eea580a2234238020821b - Cache
+    re2/20251105#8579cfd0bda4daf0683f9e3898f964b4 - Cache
+    viam-camera-realsense/0.0.1#10f1677e699b39e1449c313ec175d93e - Cache
+    viam-cpp-sdk/0.45.0#40659440768c26546a1fe211156a047e - Cache
+    xsimd/13.2.0#b4819b06b51041b1cd32114700adbb59 - Cache
+    xtensor/0.26.0#929fed688e0b3e850106059bf3782e81 - Cache
+    xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55 - Cache
+    xz_utils/5.8.3#a8432fead347c69d8b2737c35f936132 - Cache
+    zlib/1.3.1#cac0f6daea041b0ccf42934163defb20 - Cache
+    zstd/1.5.7#b68ca8e3de04ba5957761751d1d661f4 - Cache
+Build requirements
+    abseil/20250127.0#4242e8b46c00cdfbeb976f3d02990ba6 - Cache
+    autoconf/2.71#51077f068e61700d65bb05541ea1e4b0 - Cache
+    automake/1.16.5#b91b7c384c3deaa9d535be02da14d04f - Cache
+    b2/5.4.2#ffd6084a119587e70f11cd45d1a386e2 - Cache
+    c-ares/1.34.6#545240bb1c40e2cacd4362d6b8967650 - Cache
+    cmake/3.31.11#f325c933f618a1fcebc1e1c0babfd1ba - Cache
+    cmake/4.2.3#c5c10d4c90874997553970589940ab9c - Cache
+    gnu-config/cci.20210814#466e9d4d7779e1c142443f7ea44b4284 - Cache
+    grpc/1.83.1#2183505cbf75402a8cc78ed125622947 - Cache
+    libtool/2.4.7#14e7739cc128bc1623d2ed318008e47e - Cache
+    m4/1.4.19#1727f439cf74e83826ec96d0b4904eee - Cache
+    meson/1.10.2#9d2d10681fe7fe61c788c58626c89b25 - Cache
+    nasm/2.15.05#f7d6a6f3b14f583e001d9ae84e8cd152 - Cache
+    ninja/1.13.2#c8c5dc2a52ed6e4e42a66d75b4717ceb - Cache
+    openssl/3.6.1#2e0be4a996c7ca91feb31b7fe65117b9 - Cache
+    opentelemetry-proto/1.7.0#ed6d5bd761bef0afb0ba09676420b9ea - Cache
+    pkgconf/2.5.1#93c2051284cba1279494a43a4fcfeae2 - Cache
+    protobuf/5.27.0#99c5d5f87d1eea580a2234238020821b - Cache
+    re2/20251105#8579cfd0bda4daf0683f9e3898f964b4 - Cache
+    zlib/1.3.1#cac0f6daea041b0ccf42934163defb20 - Cache
+Overrides
+    xtl/[>=0.7.7]: ['xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55']
+    xtl/0.8.0: ['xtl/0.8.0#45f1f2f2e5cbff154b59a57dbd6efb55']
+
+======== Computing necessary packages ========
+Connecting to remote 'conancenter' anonymously
+librealsense/2.57.7: WARN: risk: Transitive dependencies with 'headers=False' effect in 'package_id' is not necessary and suboptimal. Use required_conan_version='>=2.28' to activate it
+opentelemetry-cpp/1.26.0: WARN: risk: Transitive dependencies with 'headers=False' effect in 'package_id' is not necessary and suboptimal. Use required_conan_version='>=2.28' to activate it
+viam-cpp-sdk/0.45.0: WARN: risk: Transitive dependencies with 'headers=False' effect in 'package_id' is not necessary and suboptimal. Use required_conan_version='>=2.28' to activate it
+Requirements
+    librealsense/2.57.7#37342d2ff2cde8e20237c003d779a8bc:f47d9845d6693acff51dbd00b901d35a762c233d#05d44e7ba99e7d76c4a0b210e9bedfc8 - Cache
+    libudev/system#eceaa80bb6d44ba7a70315033d70d75a:da39a3ee5e6b4b0d3255bfef95601890afd80709#0ba8627bd47edc3a501e8f0eb9a79e5e - Cache
+    libusb/1.0.26#460e9b0848bf0a2cf80214116d717dc0:2eec9083253adde03356e181ab1235f71d6ad62e#807cd691f4582a71f5016284d9d02d7f - Cache
+    viam-camera-realsense/0.0.1#10f1677e699b39e1449c313ec175d93e:d0a4ac24a9dbfb4d0a4576066005ba9738c2243b#cbd61ce02d22ae79d5e72ff2653aac48 - Cache
+Build requirements
+Skipped host binaries
+    abseil/20250127.0, boost/1.90.0, bzip2/1.0.8, c-ares/1.34.6, grpc/1.83.1, libbacktrace/cci.20210118, libcurl/8.21.0, libjpeg-turbo/2.1.5, libzip/1.11.1, lz4/1.9.4, nlohmann_json/3.11.3, openssl/3.6.1, opentelemetry-cpp/1.26.0, protobuf/5.27.0, re2/20251105, viam-cpp-sdk/0.45.0, xsimd/13.2.0, xte
+Skipped build binaries
+    abseil/20250127.0, autoconf/2.71, automake/1.16.5, b2/5.4.2, c-ares/1.34.6, cmake/3.31.11, cmake/4.2.3, gnu-config/cci.20210814, grpc/1.83.1, libtool/2.4.7, m4/1.4.19, meson/1.10.2, nasm/2.15.05, ninja/1.13.2, openssl/3.6.1, opentelemetry-proto/1.7.0, pkgconf/2.5.1, protobuf/5.27.0, re2/20251105
+libudev/system: System requirements: libudev-dev already installed
+
+======== Installing packages ========
+libudev/system: Already installed! (1 of 4)
+libusb/1.0.26: Already installed! (2 of 4)
+librealsense/2.57.7: Already installed! (3 of 4)
+viam-camera-realsense/0.0.1: Already installed! (4 of 4)
+
+======== Finalizing install (deploy, generators) ========
+viam-camera-realsense/0.0.1: Executing deploy()
+>>> Generate step for cli
+Generators folder: /src
+Install finished successfully
+exit 0

@@ -1,0 +1,184 @@
+# Area 5: the Viam stack, steps 1 and 4 (2026-12-18)
+
+PLAN-v2 Area 5 step 1 (the RealSense module from source, ahead of the cameras) and step 4
+(the sim camera module as a RealSense stand-in). Machine: agent1, Ubuntu 26.04.1, glibc 2.43,
+viam-server 1.0.0 (git 97e1c25f) from the x86_64 AppImage, Docker 29 without sudo. No sudo and
+no host packages were used; everything the build needed lives in the container.
+
+## Step 1: viam:camera:realsense built from source
+
+### Source and toolchain
+- Source: github.com/viam-modules/viam-camera-realsense, tag `0.23.0` (the latest; tags carry no
+  `v`), cloned to `~/viam/src/viam-camera-realsense`. The release has no binary assets (checked
+  with the GitHub API), so the registry download the cloud would do has no local equivalent;
+  building was the only path.
+- Toolchain of record: `ghcr.io/viamrobotics/cpp-sdk-conan-ubuntu:jammy` (Ubuntu 22.04.5,
+  glibc 2.35, gcc 11.4, CMake 4.5.0, Conan 2.34.0, ninja), pulled with `docker pull`. Its baked
+  default profile is gcc 11, libstdc++11, cppstd 20, Release, and it already has the `viamconan`
+  remote (https://viam.jfrog.io/artifactory/api/conan/viamconan) plus conancenter, so the README's
+  `conan profile detect` and `conan remote add` steps were not needed; `bin/build.sh` pins
+  `compiler.cppstd=17` itself.
+- The image's conan home was copied out once so the dependency cache survives container runs:
+  `docker run --rm -v ~/viam/src/conan2-home:/out <image> bash -lc 'cp -a /root/.conan2/. /out/'`
+  (100 KB of profiles and remotes; now 1.9 GB of packages after the build). Mounting it back at
+  `/root/.conan2` keeps profiles, remotes and cache in one place.
+
+### Build
+```
+docker run --rm --name rs-build \
+  -v ~/viam/src/viam-camera-realsense:/src -v ~/viam/src/conan2-home:/root/.conan2 -w /src \
+  ghcr.io/viamrobotics/cpp-sdk-conan-ubuntu:jammy bash -lc './bin/build.sh'
+```
+- `build.sh` exports the vendored librealsense recipe, runs `conan create` with
+  `tools.system.package_manager:mode=install` (apt in the container fetched libudev-dev,
+  libusb) and `--build=missing`, then `conan install --deployer-package` drops `module.tar.gz`
+  into `/src`. Wall clock 2 min 34 s (12:51:31 to 12:54:05, 32 cores), exit 0. Log:
+  `realsense-build.log` (lines cut at 300 characters).
+- Dependencies resolved (binary packages from the viam remote except the module itself):
+  viam-cpp-sdk 0.45.0, librealsense 2.57.7 (Viam's fork of the conancenter recipe),
+  libjpeg-turbo 2.1.5, libcurl 8.21.0, libzip 1.11.1, boost 1.90.0, grpc 1.83.1, protobuf 5.27.0,
+  abseil 20250127.0, openssl 3.6.1, xtensor 0.26.0, libusb 1.0.26, libudev from the system.
+- Output in `~/viam/modules/realsense/` (unpacked from `module.tar.gz`, 117 MB):
+  `viam-camera-realsense` (338 MB, RelWithDebInfo, unstripped; a `strip` would cut it to tens of
+  MB but was not done), `meta.json`, `99-realsense-libusb.rules`, `first_run.sh`,
+  `install_udev_rules.sh`, and our `run.sh`.
+- `module.tar.gz` in the source tree is owned by root (the container ran as root); the unpacked
+  files are ours.
+
+### Runs on the host: the glibc situation
+- `ldd`: the binary links only libudev.so.1, libstdc++.so.6, libm, libgcc_s and libc; librealsense,
+  the C++ SDK, gRPC, boost and the rest are static. Symbol versions needed: GLIBC_2.34 at most
+  (host glibc 2.43) and GLIBCXX_3.4.30 (host libstdc++ newer). So a binary built against the
+  jammy toolchain runs on 26.04 unchanged, and no bundled library or `LD_LIBRARY_PATH` is needed.
+  `run.sh` is therefore one `exec` line.
+- `./viam-camera-realsense` with no argument prints `Realsense C++ SDK version: 2.57.7`,
+  `ERROR: insufficient arguments`, `usage: realsense /path/to/unix/socket` and exits 1.
+- `./viam-camera-realsense /tmp/.../rs-test.sock` (the way viam-server starts it) logs
+  `[serve] Starting Realsense module`, `Module listening on <socket>` and the two models it
+  handles (`rdk:component:camera` `viam:camera:realsense`, `rdk:service:discovery`
+  `viam:realsense:discovery`), then `Shutting down gracefully` on SIGTERM (exit 124 from
+  `timeout 8`).
+
+### Load test under viam-server on a second port
+Config `viam/realsense-load-test-8081.json` (the realsense module and the three cameras from
+`cell-local-real.json`, bind address 127.0.0.1:8081, no arm and no YOLO so nothing touched the
+controller or the GPU); run while holding `~/.cell-locks/controller` for 42 s (13:11:04 to
+13:11:46), the 8080 server left running on `cell-local-vision.json` throughout. Log:
+`realsense-load-8081.log`. The lines that matter:
+```
+WARN  rdk.modmanager.first_run  failed to parse meta.json, skipping first run  {"error":"local non-tarball: did not search for meta.json", ...}
+INFO  rdk.modmanager.realsense  Starting module in working directory  {"module":"realsense","dir":"/home/guy/viam/modules/realsense"}
+\_ Realsense C++ SDK version: 2.57.7
+\_ [serve] Starting Realsense module
+\_ Module listening on /tmp/viam-module-621773625/realsense-HTINY.sock
+INFO  rdk.modmanager.realsense  Registering component API and model from module  {"API":"rdk:component:camera","model":"viam:camera:realsense"}
+INFO  rdk.modmanager.realsense  Registering service API and model from module  {"API":"rdk:service:discovery","model":"viam:realsense:discovery"}
+INFO  rdk.modmanager.realsense  Module successfully added  {"module":"realsense"}
+INFO  Viam C++ SDK  module/realsense.hpp:1069  [validate] serial_number is empty, first available device will be used
+INFO  cam1  module/realsense.hpp:239  [constructor] start for resource cam1 with serial number
+INFO  cam1  module/realsense.hpp:246  [constructor] start for resource cam1 number of devices found: 0
+INFO  cam1  module/realsense.hpp:1562  [assign_and_initialize_device] Number of connected devices: 0
+ERROR cam1  module/realsense.hpp:256  [constructor] failed to start a device
+ERROR rdk.resource_manager.rdk:component:camera/cam1  resource/graph_node.go:333  resource build error: rpc error: code = Internal desc = failed to start a device  {"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+```
+- The same four lines for `cam2` and `wrist`. That is the expected no-device outcome: a resource
+  build error per camera, not a module crash. The module process (pid 140992) was still alive at
+  40 s, the log has no crash, restart or exit line, and viam-server kept retrying the three
+  builds (16 `failed to start a device` lines in 40 s). Through the SDK `get_machine_status` on
+  8081 lists cam1, cam2 and wrist in state 5 (unhealthy) with that error and no camera in
+  `resource_names`.
+- The `first_run` warning: for a local module viam-server does not run `first_run.sh`, which is
+  the step that installs `99-realsense-libusb.rules` with sudo. On hardware day the owner runs
+  `sudo ~/viam/modules/realsense/install_udev_rules.sh` once (or copies the rules file into
+  `/etc/udev/rules.d/` and reloads udev); without it the cameras may enumerate with no access for
+  a non-root viam-server.
+
+### The committed config: `viam/cell-local-real.json`
+`cell-local-vision.json` with the sim camera module removed, the realsense local module added
+(`executable_path` `/home/guy/viam/modules/realsense/run.sh`) and three `viam:camera:realsense`
+components: `cam1` and `cam2` at 1280 x 720, `wrist` at 640 x 480 (a D405 resolution), each with
+`serial_number` "" (first unassigned camera; the module keeps a set of assigned serials so three
+blank entries take three different cameras, but the serials should be filled in once they are
+known from the module's startup log), `sensors` ["color", "depth"] and `align_color_depth` true,
+so `depth[v, u]` and `color[v, u]` are the same point, which the mask-based geometry in
+`cell/perception_vision.py` assumes. The arm, the cup frame and the two YOLO services are
+unchanged; the services point at `cam1` and `wrist`.
+
+## Step 4: the sim camera module as a drop-in for the real one
+
+### What the real module puts on the wire (from its source at 0.23.0 and the C++ SDK 0.45.0)
+- `get_images`: source `color` as `image/jpeg` (turbojpeg, quality 75, 4:2:0) and source `depth`
+  as `image/vnd.viam.dep`, the SDK's `Camera::encode_depth_map`: the 8 bytes `DEPTHMAP`, width
+  and height as big-endian uint64, then big-endian uint16 millimetres row-major (the module
+  rescales the D405's 0.1 mm units to mm first). A source is returned only if it is in `sensors`
+  and in `filter_source_names`.
+- `get_point_cloud`: binary PCD `FIELDS x y z rgb`, `TYPE F F F U`, `SIZE 4 4 4 4`, metres,
+  rgb packed 0xRRGGBB, in the colour sensor's frame.
+- `get_properties`: colour intrinsics, identity extrinsics, `supports_pcd`.
+
+### Changes to `viam/sim_camera/sim_camera.py`
+- Colour is re-encoded from the exchange PNG to JPEG (PIL, quality 75, 4:2:0) and served as
+  `image/jpeg`; `get_properties` lists JPEG, raw depth and PCD.
+- A `sensors` attribute (list of `color` and/or `depth`, default both) with the real module's
+  filter rule; `serial_number`, `width_px`, `height_px` and `align_color_depth` are accepted and
+  ignored, so a RealSense stanza works on the sim with only the model changed.
+- The point cloud carries `rgb` (packed from the colour image at the same pixel) in the real
+  module's layout. `parse_pcd` in `viam-cam-v1.py` and `viam-vision-v1.py` now reads the header
+  (FIELDS, SIZE, TYPE) instead of assuming three floats, so both layouts parse;
+  `viam-cam-v1.py` takes `VIAM_ADDR` (default 127.0.0.1:8080). No other behaviour changed.
+
+### Verification against Viam-side consumers (`viam-cam-v2.py`, log `viam-cam-v2.log`)
+Config `viam/sim-dropin-test-8081.json`: the worktree's sim module serving the existing exchange
+frames (`max_age_s` 1e9, since the Isaac publisher was not running and the GPU was not claimed),
+plus `cam1-depth` (same folder, `sensors` ["depth"]) and three `rdk:builtin:transform` cameras:
+`depth-crop` and `color-crop` (crop 300..700 x 200..500) and `depth-id` (rotate 0 degrees).
+Run under the controller lock on port 8081, four short rounds of 23 to 25 s each.
+- Source names and mime types: `[('color', 'image/jpeg', 21177), ('depth', 'image/vnd.viam.dep',
+  1843224)]` in 30 ms; `filter_source_names=['depth']` returns only `depth`.
+- The Python SDK's own decoder, `ViamImage.bytes_to_depth_array()`, gives a 720 x 1280 array
+  identical to our parser's (every value), in 40 ms of pure Python.
+- viam-server's Go side, the transform camera: `depth-crop` decoded the raw depth as an
+  `rimage.DepthMap` (the pipeline detects a depth stream from the decoded type), cropped it and
+  served the result as JPEG, which is what RDK does with every transform output
+  (`videoSource.Images` encodes `MimeTypeJPEG`); the Gray16 goes through Go's YCbCr encoder, so
+  each pixel is `depth >> 8`: 100.0% of the 300 x 400 values equal, max difference 0.
+  `color-crop` is a JPEG re-encode of our JPEG: max difference 4, 47% of values equal.
+- The decisive check: `get_point_cloud` on `depth-id`. RDK's `rotate` is the one transform that
+  keeps the source camera's intrinsics (it reads them from our `get_properties`), and its
+  `NextPointCloud` decodes the source as a DepthMap and projects it with
+  `depthadapter.ToPointCloud`. Result: `pointcloud/pcd`, `FIELDS x y z`, 921,600 points (one per
+  pixel, 11.1 MB) in 409 ms, coordinates in metres; 100.0% of points reproject inside the image
+  through our intrinsics and the z of every one equals the depth pixel in millimetres (max
+  difference 0.0 mm). So the width and height, the byte order and the row order of our
+  `image/vnd.viam.dep` framing are what viam-server itself reads, and the point cloud units
+  (metres) match the real module's. A `crop` or `resize` transform carries no intrinsics and
+  refuses `get_point_cloud` with "camera intrinsic parameters are not available", also with an
+  `intrinsic_parameters` block on the transform (that block is not consulted by those two in
+  viam-server 1.0.0).
+- Our own point cloud: `FIELDS x y z rgb`, `TYPE F F F U`, 230,400 points (every second pixel),
+  3.7 MB in 34 ms; z within 1 mm of the depth pixel for 100.0% of points, rgb within 8 of the
+  JPEG colour for 99.1% (median difference 1, the JPEG loss).
+- `viam-cam-v1.py` unchanged in behaviour on 8081 (`viam-cam-v1-8081.log`): cam1 1280 x 720,
+  colour 12 ms, colour plus depth 21 ms, 230,400-point cloud in 33 ms, table at z +0.6 mm (97% of
+  points, sd 0.5); wrist table at +1.0 mm (sd 0.1), 84,539 phone points; the same numbers as in
+  results/viam.md with PNG colour, so the JPEG re-encode costs nothing measurable at this size.
+- `scripts/check.sh` (tests only): CHECK OK, Viam venv 6 passed.
+
+## Hand-over
+Step 1 is done: `viam:camera:realsense` 0.23.0 is built in Viam's jammy toolchain container and
+runs on Ubuntu 26.04 as a plain host binary (only system libraries, GLIBC 2.34 needed against
+2.43), lives in `~/viam/modules/realsense/` behind a one-line `run.sh`, loads under viam-server
+1.0.0 as a local module, and with no camera attached each of `cam1`, `cam2` and `wrist` ends in
+`resource build error: ... failed to start a device` while the module process stays up;
+`viam/cell-local-real.json` is the hardware config (blank serials, 1280 x 720 overhead, 640 x 480
+wrist, aligned depth). Step 4 is done: the sim module serves the real module's source names,
+mime types and point-cloud layout, and the raw depth framing is verified against viam-server's
+own decoder (a Go-projected point cloud equal to the depth image pixel for pixel), so on hardware
+day the change is the module and the `dir` attributes, nothing in the consumers. Not done: the
+udev rules (one sudo command on hardware day, above), the serial numbers, the D405's actual
+resolution choice, and steps 2, 3, 5, 6 and 7 of Area 5. The next step starts at Area 5 step 2
+when the D435s are mounted: copy `cell-local-real.json` to `~/viam/config/`, start viam-server
+on it with the arm stanza removed, read the serials from the module's startup log, and run
+`viam-cam-v2.py` and `viam-cam-v1.py` against it unchanged. To rebuild at a newer tag:
+`git -C ~/viam/src/viam-camera-realsense fetch --tags && git checkout <tag>`, then the
+`docker run` above (the conan cache in `~/viam/src/conan2-home` makes it a 1 to 3 minute build).
