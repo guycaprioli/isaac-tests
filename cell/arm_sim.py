@@ -17,6 +17,18 @@ call `calibrate_zero()` afterwards only with nothing near the arm.
 
 Every move blocks until done (the `wait` flag is accepted; wait=False still
 runs the move to completion, which the SDK would do asynchronously).
+
+Tools (cell/tools.py, PLAN-v2 area 8 step 5): `tool=` takes a ToolSpec. The default
+is the single 30 mm cup every earlier run used (`cup30`, built from the legacy
+`tool_length`, `cup_radius`, `coaxial_force_limit` and `shear_force_limit` arguments,
+unchanged). A multi-cup spec builds one surface gripper per cup on the pad's spacing
+and a pad body that collides; `set_vacuum_gripper` drives them all and, with
+`seal_check`, lets go of any cup whose disc is not wholly on the held phone's face. A
+jaw spec builds two rigid pads on prismatic joints with the real stroke and a drive
+capped at the grip force; `set_gripper_position` closes until the jaws stall and
+`get_gripper_position` reports the measured opening, so the loop tells a phone (60 to
+80 mm) from nothing by the width. `grip_events` keeps one record per grip and release
+for the benchmarks.
 """
 from __future__ import annotations
 
@@ -24,16 +36,17 @@ import math
 from typing import Any, List, Optional, Tuple
 
 import numpy as np
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from cell.arm import (
-    CODE_EMERGENCY_STOP, CODE_NOT_CONNECTED, CODE_OK, CODE_PARAM_ERROR, CODE_SUCTION_CUP_TOUT,
+    CODE_EMERGENCY_STOP, CODE_NOT_CONNECTED, CODE_OK, CODE_PARAM_ERROR, CODE_STATE_NOT_READY, CODE_SUCTION_CUP_TOUT,
     CODE_WAIT_FINISH_TIMEOUT, DEFAULT_JOINT_ACC_DEG_S2, DEFAULT_JOINT_SPEED_DEG_S, DEFAULT_TCP_ACC_MM_S2,
     DEFAULT_TCP_SPEED_MM_S, N_JOINTS_850, STATE_MOVING, STATE_SLEEPING, STATE_STOPPED, VACUUM_OFF,
     VACUUM_ON_EMPTY, VACUUM_ON_HOLDING,
 )
 from cell.arm_fake import FakeArm
 from cell import ik
+from cell import tools as T
 
 DT = 1.0 / 60.0
 
@@ -92,10 +105,14 @@ class SimArm(FakeArm):
                  coaxial_force_limit: float = 40.0, shear_force_limit: float = 20.0, max_grip_distance: float = 0.02,
                  lead_rad: float = 0.15, settle_timeout_s: float = 3.0, calibrate_zero: bool = False,
                  gripper: bool = True, tool_visual: bool = True, retry_interval: float = 1.0,
-                 joint_enabled_at_start: bool = True, forward_sign: int = 1):
+                 joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None):
         super().__init__(port="sim")
         self.app, self.stage, self.arm, self.link = app, stage, articulation, link_prim
-        self.tool_length = float(tool_length)
+        self.tool = tool if tool is not None else T.cup_spec(tool_length, cup_radius, coaxial_force_limit, shear_force_limit, max_grip_distance)
+        self.tool_length = float(self.tool.tool_length)
+        self.grip_events: List[dict] = []
+        self.jaws = None
+        self._jaw_cmd_mm = None
         self.lead_rad, self.settle_timeout_s = lead_rad, settle_timeout_s
         self.jac_row = articulation.link_names.index(link_prim.GetName()) - 1
         self._zero_joint_friction()
@@ -115,10 +132,13 @@ class SimArm(FakeArm):
         if calibrate_zero:
             self.calibrate_zero()         # only with the simulation already running
         if tool_visual:
-            self._build_tool(cup_radius)
-        if gripper:
-            self._build_gripper(coaxial_force_limit, shear_force_limit, max_grip_distance,
-                                retry_interval, joint_enabled_at_start, forward_sign)
+            self._build_tool(self.tool)
+        if self.tool.kind == "jaws":
+            if gripper:
+                self._build_jaws(self.tool)
+        elif gripper:
+            self._build_gripper(self.tool.coaxial_force, self.tool.shear_force, self.tool.max_grip_distance,
+                                retry_interval, joint_enabled_at_start, forward_sign, cups=self.tool.cups)
 
     # ----- construction -------------------------------------------------------
     def wrist_camera_path(self):
@@ -133,51 +153,150 @@ class SimArm(FakeArm):
             B.camera(self.stage, path, G.D405_HFOV_DEG, m)
         return path
 
-    def _build_tool(self, cup_radius):
+    def _build_tool(self, spec):
+        """The tool's visible (and, for a pad body, colliding) geometry under the flange."""
         base = str(self.link.GetPath()) + "/tool"
         UsdGeom.Xform.Define(self.stage, base)
-        stalk = UsdGeom.Cylinder.Define(self.stage, base + "/stalk")
         f = self.flange_offset_local
-        stalk.CreateRadiusAttr(0.012); stalk.CreateHeightAttr(self.tool_length - 0.012); stalk.CreateAxisAttr("Z")
-        UsdGeom.Xformable(stalk.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(0, 0, (self.tool_length - 0.012) / 2))
-        stalk.CreateDisplayColorAttr([Gf.Vec3f(0.2, 0.2, 0.22)])
-        cup = UsdGeom.Cylinder.Define(self.stage, base + "/cup")
-        cup.CreateRadiusAttr(cup_radius); cup.CreateHeightAttr(0.012); cup.CreateAxisAttr("Z")
-        UsdGeom.Xformable(cup.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(0, 0, self.tool_length - 0.006))
-        cup.CreateDisplayColorAttr([Gf.Vec3f(0.1, 0.1, 0.1)])
+        if spec.kind == "jaws":
+            # The gripper body: a palm box from the flange down to just above the pads (visual only;
+            # it sits 0.13 m above the fingertips and never reaches a pile).
+            palm_h = max(0.02, self.tool_length - spec.pad_height - 0.01)
+            palm = UsdGeom.Cube.Define(self.stage, base + "/palm")
+            palm.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(palm.GetPrim())
+            xf.AddTranslateOp().Set(f + Gf.Vec3d(0, 0, palm_h / 2))
+            xf.AddScaleOp().Set(Gf.Vec3f(0.07, 0.045, palm_h))
+            palm.CreateDisplayColorAttr([Gf.Vec3f(0.85, 0.85, 0.86)])
+            return
+        if spec.body_size:
+            # A pad body hanging from the flange, the cups below it.
+            bx, by, bz = spec.body_size
+            body = UsdGeom.Cube.Define(self.stage, base + "/body")
+            body.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(body.GetPrim())
+            xf.AddTranslateOp().Set(f + Gf.Vec3d(0, 0, bz / 2))
+            xf.AddScaleOp().Set(Gf.Vec3f(bx, by, bz))
+            body.CreateDisplayColorAttr([Gf.Vec3f(0.9, 0.9, 0.9)])
+            if spec.body_collides:
+                UsdPhysics.CollisionAPI.Apply(body.GetPrim())
+        else:
+            stalk = UsdGeom.Cylinder.Define(self.stage, base + "/stalk")
+            stalk.CreateRadiusAttr(0.012); stalk.CreateHeightAttr(self.tool_length - spec.cup_height); stalk.CreateAxisAttr("Z")
+            UsdGeom.Xformable(stalk.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(0, 0, (self.tool_length - spec.cup_height) / 2))
+            stalk.CreateDisplayColorAttr([Gf.Vec3f(0.2, 0.2, 0.22)])
+        for i, (cx, cy) in enumerate(spec.cups):
+            cup = UsdGeom.Cylinder.Define(self.stage, base + ("/cup" if i == 0 else f"/cup_{i}"))
+            cup.CreateRadiusAttr(spec.cup_radius); cup.CreateHeightAttr(spec.cup_height); cup.CreateAxisAttr("Z")
+            UsdGeom.Xformable(cup.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(cx, cy, self.tool_length - spec.cup_height / 2))
+            cup.CreateDisplayColorAttr([Gf.Vec3f(0.1, 0.1, 0.1)])
 
-    def _build_gripper(self, coaxial, shear, max_dist, retry_interval=1.0, joint_enabled=True, forward_sign=1):
+    def _build_gripper(self, coaxial, shear, max_dist, retry_interval=1.0, joint_enabled=True, forward_sign=1, cups=((0.0, 0.0),)):
+        """One Isaac surface gripper per cup, its attachment joint at the cup tip pointing out
+        of the cup. A single cup is the original build (joint `cup_joint`); more cups get
+        `cup_joint_<i>` and one GripperView over all of them, driven together."""
         from isaacsim.robot.surface_gripper import GripperView, create_surface_gripper
         from usd.schema.isaac import robot_schema
         link_path = str(self.link.GetPath())
-        gprim = create_surface_gripper(self.stage, link_path)
-        gprim.GetAttribute(robot_schema.Attributes.COAXIAL_FORCE_LIMIT.name).Set(float(coaxial))
-        gprim.GetAttribute(robot_schema.Attributes.SHEAR_FORCE_LIMIT.name).Set(float(shear))
-        gprim.GetAttribute(robot_schema.Attributes.MAX_GRIP_DISTANCE.name).Set(float(max_dist))
-        try:
-            gprim.GetAttribute(robot_schema.Attributes.RETRY_INTERVAL.name).Set(float(retry_interval))
-        except Exception:
-            pass
-        joint = UsdPhysics.Joint.Define(self.stage, Sdf.Path(link_path + "/cup_joint"))
-        # The gripper plugin drives this joint (sets its second body when it grips). It must not be
-        # folded into the arm's articulation, or it pins the flange to the world.
-        joint.CreateJointEnabledAttr().Set(bool(joint_enabled))
-        joint.CreateExcludeFromArticulationAttr().Set(True)
-        robot_schema.ApplyAttachmentPointAPI(joint.GetPrim())
-        joint.GetPrim().GetAttribute(robot_schema.Attributes.FORWARD_AXIS.name).Set(UsdPhysics.Tokens.x)
-        for limit in ("rotX", "rotY", "rotZ", "transX", "transY", "transZ"):
-            lim = UsdPhysics.LimitAPI.Apply(joint.GetPrim(), limit)
-            lim.CreateHighAttr().Set(-1); lim.CreateLowAttr().Set(1)
-        joint.CreateBody0Rel().SetTargets([link_path])
-        tip = self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length)
-        joint.CreateLocalPos0Attr().Set(Gf.Vec3f(tip[0], tip[1], tip[2]))
-        # x -> +z (forward along the tool, out of the cup); forward_sign=-1 flips it for tests.
-        joint.CreateLocalRot0Attr().Set(Gf.Quatf(0.70710678, 0, -0.70710678 * forward_sign, 0))
-        joint.CreateLocalPos1Attr().Set(Gf.Vec3f(0, 0, 0))
-        joint.CreateLocalRot1Attr().Set(Gf.Quatf(1, 0, 0, 0))
-        gprim.GetRelationship(robot_schema.Relations.ATTACHMENT_POINTS.name).SetTargets([joint.GetPath()])
-        self.gripper_path = str(gprim.GetPath())
-        self.gripper = GripperView(paths=self.gripper_path)
+        self.gripper_paths = []
+        for i, (cx, cy) in enumerate(cups):
+            gprim = create_surface_gripper(self.stage, link_path)
+            gprim.GetAttribute(robot_schema.Attributes.COAXIAL_FORCE_LIMIT.name).Set(float(coaxial))
+            gprim.GetAttribute(robot_schema.Attributes.SHEAR_FORCE_LIMIT.name).Set(float(shear))
+            gprim.GetAttribute(robot_schema.Attributes.MAX_GRIP_DISTANCE.name).Set(float(max_dist))
+            try:
+                gprim.GetAttribute(robot_schema.Attributes.RETRY_INTERVAL.name).Set(float(retry_interval))
+            except Exception:
+                pass
+            joint = UsdPhysics.Joint.Define(self.stage, Sdf.Path(link_path + ("/cup_joint" if len(cups) == 1 else f"/cup_joint_{i}")))
+            # The gripper plugin drives this joint (sets its second body when it grips). It must not be
+            # folded into the arm's articulation, or it pins the flange to the world.
+            joint.CreateJointEnabledAttr().Set(bool(joint_enabled))
+            joint.CreateExcludeFromArticulationAttr().Set(True)
+            robot_schema.ApplyAttachmentPointAPI(joint.GetPrim())
+            joint.GetPrim().GetAttribute(robot_schema.Attributes.FORWARD_AXIS.name).Set(UsdPhysics.Tokens.x)
+            for limit in ("rotX", "rotY", "rotZ", "transX", "transY", "transZ"):
+                lim = UsdPhysics.LimitAPI.Apply(joint.GetPrim(), limit)
+                lim.CreateHighAttr().Set(-1); lim.CreateLowAttr().Set(1)
+            joint.CreateBody0Rel().SetTargets([link_path])
+            tip = self.flange_offset_local + Gf.Vec3d(cx, cy, self.tool_length)
+            joint.CreateLocalPos0Attr().Set(Gf.Vec3f(tip[0], tip[1], tip[2]))
+            # x -> +z (forward along the tool, out of the cup); forward_sign=-1 flips it for tests.
+            joint.CreateLocalRot0Attr().Set(Gf.Quatf(0.70710678, 0, -0.70710678 * forward_sign, 0))
+            joint.CreateLocalPos1Attr().Set(Gf.Vec3f(0, 0, 0))
+            joint.CreateLocalRot1Attr().Set(Gf.Quatf(1, 0, 0, 0))
+            gprim.GetRelationship(robot_schema.Relations.ATTACHMENT_POINTS.name).SetTargets([joint.GetPath()])
+            self.gripper_paths.append(str(gprim.GetPath()))
+        self.gripper_path = self.gripper_paths[0]
+        self.gripper = GripperView(paths=self.gripper_paths)
+
+    JAW_ROOT = "/World/tool_jaws"
+
+    def _build_jaws(self, spec):
+        """Two fingertip pads as rigid bodies on prismatic joints along the flange's x axis.
+        Each jaw's origin is the centre of its pad's inner face; the joint position is that
+        x in the flange frame, so the opening is x_right - x_left. The joints are kept out
+        of the articulation (the arm's DOF count and Jacobian rows stay as they are) and a
+        linear drive on each, capped at the grip force, closes them: stiffness
+        grip_force / compliance (1e5 N/m when rigid), critically damped for the pad mass.
+        Must run before the timeline plays."""
+        link_path = str(self.link.GetPath())
+        UsdGeom.Xform.Define(self.stage, self.JAW_ROOT)
+        M = ik.link_world(self.link)
+        R, p0 = M.ExtractRotationMatrix(), M.ExtractTranslation()
+        f = self.flange_offset_local
+        zc = self.tool_length - spec.pad_height / 2
+        open_half = spec.stroke_mm / 2000.0
+        mat = UsdShade.Material.Define(self.stage, self.JAW_ROOT + "/pad_material")
+        pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
+        pm.CreateStaticFrictionAttr(float(spec.pad_friction)); pm.CreateDynamicFrictionAttr(float(spec.pad_friction) * 0.9)
+        pm.CreateRestitutionAttr(0.0)
+        k = spec.jaw_stiffness
+        mass = 0.05
+        damping = 2.0 * math.sqrt(k * mass)
+        self.jaws = {}
+        for side, sign in (("left", -1), ("right", 1)):
+            jpath = f"{self.JAW_ROOT}/{side}"
+            jaw = UsdGeom.Xform.Define(self.stage, jpath)
+            local = f + Gf.Vec3d(sign * open_half, 0, zc)
+            world = p0 + local * R
+            UsdGeom.Xformable(jaw.GetPrim()).AddTransformOp().Set(Gf.Matrix4d(R, world))
+            UsdPhysics.RigidBodyAPI.Apply(jaw.GetPrim())
+            UsdPhysics.MassAPI.Apply(jaw.GetPrim()).CreateMassAttr(mass)
+            pad = UsdGeom.Cube.Define(self.stage, jpath + "/pad")
+            pad.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(pad.GetPrim())
+            xf.AddTranslateOp().Set(Gf.Vec3d(sign * spec.pad_thickness / 2, 0, 0))
+            xf.AddScaleOp().Set(Gf.Vec3f(spec.pad_thickness, spec.pad_width, spec.pad_height))
+            pad.CreateDisplayColorAttr([Gf.Vec3f(0.15, 0.15, 0.16) if spec.compliance_mm <= 0 else Gf.Vec3f(0.3, 0.5, 0.6)])
+            UsdPhysics.CollisionAPI.Apply(pad.GetPrim())
+            try:
+                from pxr import PhysxSchema
+                pc = PhysxSchema.PhysxCollisionAPI.Apply(pad.GetPrim())
+                pc.CreateContactOffsetAttr(0.002); pc.CreateRestOffsetAttr(0.0)
+            except ImportError:                      # outside Kit: author the attributes by name
+                pad.GetPrim().CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(0.002)
+                pad.GetPrim().CreateAttribute("physxCollision:restOffset", Sdf.ValueTypeNames.Float).Set(0.0)
+            UsdShade.MaterialBindingAPI.Apply(pad.GetPrim()).Bind(mat, materialPurpose="physics")
+            joint = UsdPhysics.PrismaticJoint.Define(self.stage, f"{self.JAW_ROOT}/joint_{side}")
+            joint.CreateAxisAttr("X")
+            joint.CreateExcludeFromArticulationAttr().Set(True)
+            joint.CreateBody0Rel().SetTargets([link_path])
+            joint.CreateBody1Rel().SetTargets([jpath])
+            joint.CreateLocalPos0Attr().Set(Gf.Vec3f(f[0], f[1], f[2] + zc))
+            joint.CreateLocalRot0Attr().Set(Gf.Quatf(1, 0, 0, 0))
+            joint.CreateLocalPos1Attr().Set(Gf.Vec3f(0, 0, 0))
+            joint.CreateLocalRot1Attr().Set(Gf.Quatf(1, 0, 0, 0))
+            lo, hi = (-open_half, -spec.min_opening_mm / 2000.0) if sign < 0 else (spec.min_opening_mm / 2000.0, open_half)
+            joint.CreateLowerLimitAttr(float(lo)); joint.CreateUpperLimitAttr(float(hi))
+            drive = UsdPhysics.DriveAPI.Apply(joint.GetPrim(), "linear")
+            drive.CreateTypeAttr("force")
+            drive.CreateStiffnessAttr(float(k)); drive.CreateDampingAttr(float(damping))
+            drive.CreateMaxForceAttr(float(spec.grip_force_n))
+            drive.CreateTargetPositionAttr(float(sign * open_half))
+            self.jaws[side] = {"prim": jaw.GetPrim(), "drive": drive, "sign": sign}
+        self._jaw_cmd_mm = spec.stroke_mm
+        self._gripper_pos = spec.open_pulses
 
     def calibrate_zero(self):
         """Re-measure the frame correction and flange offset at the all-zero pose. Needs the
@@ -515,41 +634,122 @@ class SimArm(FakeArm):
                                     mvacc=mvacc_deg_s2 or 600.0, wait=True, timeout=timeout)
     SDK_ZERO_FLANGE_M = (0.150, 0.0, 0.238)   # UFACTORY 850 controller v2.4.0, get_position at all joints zero
 
-    def _gripper_closed(self) -> bool:
+    def _statuses(self) -> List[int]:
         if self.gripper is None:
-            return False
-        st = self.gripper.get_surface_gripper_status()[0]
-        try:
-            return int(st) == self.GRIPPER_CLOSED
-        except (TypeError, ValueError):
-            return "closed" in str(st).lower()
+            return []
+        out = []
+        for st in self.gripper.get_surface_gripper_status():
+            try:
+                out.append(int(st))
+            except (TypeError, ValueError):
+                out.append(self.GRIPPER_CLOSED if "closed" in str(st).lower() else 0)
+        return out
+
+    def _gripper_closed(self) -> bool:
+        return any(st == self.GRIPPER_CLOSED for st in self._statuses())
+
+    def cups_sealed(self) -> int:
+        """How many of the tool's cups hold something now (0 for a jaw tool)."""
+        return sum(1 for st in self._statuses() if st == self.GRIPPER_CLOSED)
+
+    def _cup_objects(self) -> List[Optional[str]]:
+        """The object each cup holds (None for an open cup)."""
+        if self.gripper is None:
+            return []
+        out = []
+        for o in self.gripper.get_gripped_objects():
+            flat = list(o) if isinstance(o, (list, tuple)) else [o]
+            flat = [str(v) for v in flat if str(v)]
+            out.append(flat[0] if flat else None)
+        return out
 
     def gripped_object(self) -> Optional[str]:
-        if self.gripper is None:
-            return None
-        objs = self.gripper.get_gripped_objects()
-        flat = []
-        for o in objs:
-            flat.extend(o if isinstance(o, (list, tuple)) else [o])
-        flat = [str(o) for o in flat if str(o)]
-        return flat[0] if flat else None
+        if self.tool.kind == "jaws":
+            return self._jaw_object()
+        for o in self._cup_objects():
+            if o is not None:
+                return o
+        return None
+
+    def _phone_prim_of(self, path: str):
+        """The phone root prim a gripped-object path belongs to (the mesh or a child may be named)."""
+        prim = self.stage.GetPrimAtPath(path)
+        while prim and prim.IsValid():
+            if prim.GetAttribute("phone:model"):
+                return prim
+            if prim.GetPath() == Sdf.Path.absoluteRootPath:
+                break
+            prim = prim.GetParent()
+        return None
+
+    def _check_cup_seals(self) -> dict:
+        """Apply the pad's seal rule (cell.tools.disc_on_face) to the cups the plugin reports
+        attached: a cup whose disc hangs over the phone's edge cannot seal, so it is opened.
+        Returns the counts; a cup on something that is not a phone is left to the loop."""
+        objs = self._cup_objects()
+        if not objs:
+            return {"sealed": 0, "overhang": 0, "on_other": 0}
+        p6, R6 = self._flange()
+        overhang, on_other, sealed = 0, 0, 0
+        release = []
+        for i, obj in enumerate(objs):
+            if obj is None:
+                continue
+            phone = self._phone_prim_of(obj)
+            if phone is None:
+                on_other += 1
+                sealed += 1
+                continue
+            cx, cy = self.tool.cups[i]
+            tip = p6 + (self.flange_offset_local + Gf.Vec3d(cx, cy, self.tool_length)) * R6
+            Mp = UsdGeom.Xformable(phone).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+            local = Mp.GetInverse().Transform(tip)
+            size = phone.GetAttribute("phone:size").Get() if phone.GetAttribute("phone:size") else (0.15, 0.075, 0.008)
+            if self.tool.seal_check and not T.disc_on_face(local[0], local[1], self.tool.cup_radius, float(size[0]), float(size[1])):
+                overhang += 1
+                release.append(i)
+            else:
+                sealed += 1
+        if release:
+            vals = [0.0] * len(objs)
+            for i in release:
+                vals[i] = -0.5
+            self.gripper.apply_gripper_action(vals)
+            for _ in range(2):
+                self._step()
+        return {"sealed": sealed, "overhang": overhang, "on_other": on_other}
 
     def set_vacuum_gripper(self, on, wait=False, timeout=3, delay_sec=None, sync=True, hardware_version=1) -> int:
         self._record("set_vacuum_gripper", on=on, wait=wait, timeout=timeout)
         if not self._connected:
             return CODE_NOT_CONNECTED
+        if self.tool.kind == "jaws":           # the pump call on a finger tool: nothing to switch
+            self._vacuum_on = bool(on)
+            return CODE_OK
+        if not on and self.gripper is not None:
+            self.grip_events.append({"kind": "release", "t": self.sim_time, "cups_at_release": self.cups_sealed(),
+                                     "object": self.gripped_object()})
         self._vacuum_on = bool(on)
         if self.gripper is not None:
-            self.gripper.apply_gripper_action([0.5 if on else -0.5])
+            self.gripper.apply_gripper_action([0.5 if on else -0.5] * len(self.gripper_paths))
         for _ in range(3):
             self._step()
+        code = CODE_OK
         if on and wait:
             t0 = self.sim_time
             while not self._gripper_closed():
                 self._step()
                 if timeout is not None and timeout > 0 and self.sim_time - t0 > timeout:
-                    return CODE_SUCTION_CUP_TOUT
-        return CODE_OK
+                    code = CODE_SUCTION_CUP_TOUT
+                    break
+        if on and self.gripper is not None:
+            for _ in range(2):
+                self._step()
+            seals = self._check_cup_seals()
+            if code == CODE_OK and not self._gripper_closed():
+                code = CODE_SUCTION_CUP_TOUT      # every attached cup overhung the phone
+            self.grip_events.append({"kind": "grip", "t": self.sim_time, "code": code, "object": self.gripped_object(), **seals})
+        return code
 
     def get_vacuum_gripper(self, hardware_version=1) -> Tuple[int, int]:
         if not self._connected:
@@ -558,12 +758,124 @@ class SimArm(FakeArm):
             return CODE_OK, VACUUM_OFF
         return CODE_OK, VACUUM_ON_HOLDING if self._gripper_closed() else VACUUM_ON_EMPTY
 
+    # ----- finger gripper (two pads on prismatic joints) -------------------------
+    def _jaw_x(self) -> Tuple[float, float]:
+        """The two pads' inner-face x in the flange frame (m): opening = right - left."""
+        p6, R6 = self._flange()
+        Ri = R6.GetInverse()
+        out = []
+        for side in ("left", "right"):
+            M = UsdGeom.Xformable(self.jaws[side]["prim"]).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+            d = (M.ExtractTranslation() - p6) * Ri
+            out.append(d[0] - self.flange_offset_local[0])
+        return out[0], out[1]
+
+    def jaw_opening_mm(self) -> float:
+        if self.jaws is None:
+            return float(self._gripper_pos) / self.tool.pulses_per_mm
+        xl, xr = self._jaw_x()
+        return (xr - xl) * 1000.0
+
+    def _set_jaw_targets(self, opening_mm: float) -> None:
+        half = max(0.0, opening_mm) / 2000.0
+        for side, j in self.jaws.items():
+            j["drive"].GetTargetPositionAttr().Set(float(j["sign"] * half))
+
+    def _jaw_object(self) -> Optional[str]:
+        """The phone between the pads, if the jaws stopped on something: the phone whose centre
+        lies nearest the pads' mid-point, within the opening across and a pad height up."""
+        if self.jaws is None or not T.jaw_holding(self.jaw_opening_mm(), self.tool):
+            return None
+        root = self.stage.GetPrimAtPath("/World/phones")
+        if not root:
+            return None
+        p6, R6 = self._flange()
+        Ri = R6.GetInverse()
+        mid = p6 + (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length - self.tool.pad_height / 2)) * R6
+        half_open = self.jaw_opening_mm() / 2000.0
+        best, best_d = None, None
+        for prim in root.GetChildren():
+            if not prim.GetAttribute("phone:model"):
+                continue
+            c = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+            d = (c - mid) * Ri
+            size = prim.GetAttribute("phone:size").Get() if prim.GetAttribute("phone:size") else (0.15, 0.075, 0.008)
+            if abs(d[0]) > half_open + 0.01 or abs(d[1]) > float(size[0]) / 2 or abs(d[2]) > self.tool.pad_height / 2 + float(size[2]):
+                continue
+            dist = math.hypot(d[0], d[1])
+            if best_d is None or dist < best_d:
+                best, best_d = str(prim.GetPath()), dist
+        return best
+
+    def set_gripper_enable(self, enable, **kwargs) -> int:
+        return super().set_gripper_enable(enable, **kwargs)
+
+    def set_gripper_position(self, pos, wait=False, speed=None, auto_enable=False, timeout=None, **kwargs) -> int:
+        """Drive the pads toward `pos` (pulses) at the close speed; stop when they arrive or
+        stall on something. The reported position is then the measured opening, as the real
+        gripper's position feedback would give it. Returns 0; the loop reads the width."""
+        if self.jaws is None:
+            return super().set_gripper_position(pos, wait=wait, speed=speed, auto_enable=auto_enable, timeout=timeout, **kwargs)
+        self._record("set_gripper_position", pos=pos, wait=wait, speed=speed)
+        if not self._connected:
+            return CODE_NOT_CONNECTED
+        if auto_enable:
+            self._gripper_enabled = True
+        if not self._gripper_enabled:
+            return CODE_STATE_NOT_READY
+        if not isinstance(pos, (int, float)) or not math.isfinite(pos) or pos < 0:
+            return CODE_PARAM_ERROR
+        spec = self.tool
+        target = max(spec.min_opening_mm, min(spec.stroke_mm, float(pos) / spec.pulses_per_mm))
+        rate = (spec.close_speed_mm_s if speed is None else max(1.0, float(speed))) * DT
+        cmd = self.jaw_opening_mm()
+        direction = 1.0 if target > cmd else -1.0
+        t0, last, stall, blocked = self.sim_time, cmd, 0, False
+        limit = 3.0 if timeout is None else float(timeout)
+        while True:
+            cmd = target if abs(target - cmd) <= rate else cmd + direction * rate
+            self._set_jaw_targets(cmd)
+            self._step()
+            now = self.jaw_opening_mm()
+            moved = abs(now - last)
+            last = now
+            if abs(now - target) < 0.5 and moved < 0.05:
+                break
+            stall = stall + 1 if moved < 0.1 else 0
+            if stall > 8 and abs(cmd - now) > 2.0:
+                blocked = True
+                break
+            if self.sim_time - t0 > limit:
+                blocked = abs(now - target) > 2.0
+                break
+        if blocked and direction < 0:
+            # Hold the squeeze at the grip force: the drive's spring compressed by force / stiffness
+            # (the compliance, for the soft fingers; half a millimetre for the rigid ones).
+            self._set_jaw_targets(now - spec.grip_force_n / spec.jaw_stiffness * 1000.0)
+            for _ in range(3):
+                self._step()
+            now = self.jaw_opening_mm()
+        self._jaw_cmd_mm = cmd
+        self._gripper_pos = now * spec.pulses_per_mm
+        closing = target <= spec.hold_threshold_mm          # a close aims below the hold threshold; anything else sets the opening
+        self.grip_events.append({"kind": "close" if closing else "open", "t": self.sim_time, "target_mm": target,
+                                 "opening_mm": now, "blocked": blocked, "holding": T.jaw_holding(now, spec) if closing else False,
+                                 "object": self._jaw_object() if closing else None})
+        return CODE_OK
+
+    def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
+        if not self._connected:
+            return CODE_NOT_CONNECTED, 0.0
+        if self.jaws is None:
+            return CODE_OK, self._gripper_pos
+        return CODE_OK, self.jaw_opening_mm() * self.tool.pulses_per_mm
+
     def emergency_stop(self) -> None:
         self._record("emergency_stop")
         q = self._q()
         self.arm.set_dof_position_targets(q[None])
         if self.gripper is not None:
-            self.gripper.apply_gripper_action([-0.5])
+            self.gripper.apply_gripper_action([-0.5] * len(self.gripper_paths))
         self._state = STATE_STOPPED
         self._stopped_by_estop = True
         self._vacuum_on = False

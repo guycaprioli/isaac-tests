@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 from cell import geometry as G
+from cell import tools as T
 
 
 @dataclass
@@ -52,7 +53,15 @@ class SortSettings:
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
+CODE_NO_OBJECT = 41                    # a jaw close that found nothing: the same soft code as the suction timeout
 BRAND_THRESHOLD = 0.8                  # below this brand confidence a phone goes to the unknown bin
+
+
+def tool_of(arm) -> T.ToolSpec:
+    """The arm's end effector: its `tool` ToolSpec when it has one, else the single cup every
+    backend had before cell/tools.py (so the fake arm and the real arm keep the cup path)."""
+    t = getattr(arm, "tool", None)
+    return t if isinstance(t, T.ToolSpec) else T.DEFAULT_TOOL
 
 
 def model_zone_of(det) -> str:
@@ -127,13 +136,38 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     With `s.station` and a `station_view(det, pose)` callback, a phone whose brand is
     still in doubt after the lift is carried over the under-view station; the callback
     captures the station camera, adds that view to the detection and returns it, and
-    the pad is chosen again from the fused answer."""
+    the pad is chosen again from the fused answer.
+
+    The tool (cell.sorting.tool_of) decides the grip: a cup tool descends to approach_mm
+    above the face centre and switches the vacuum; a jaw tool opens to the phone's width
+    plus a clearance, turns its jaws across the width, descends so the pads straddle the
+    phone (cell.tools.jaw_approach_z), closes until the pads stall and reads the width to
+    know it holds a phone, and releases by opening. Everything else is the same path."""
     zone_of = zone_of or model_zone_of
     zone_name = zone_of(det)
+    tool = tool_of(arm)
+    jaws = tool.kind == "jaws"
     px, py, ptop = det.pick_point()
     t0 = now_s(arm)
     codes = []
     errs = []
+
+    def grasp():
+        if not jaws:
+            return arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+        c = arm.set_gripper_position(tool.closed_pulses, wait=True, auto_enable=True)
+        if c != 0:
+            return c
+        c, pos = arm.get_gripper_position()
+        return 0 if c == 0 and T.jaw_holding(pos / tool.pulses_per_mm, tool) else CODE_NO_OBJECT
+
+    def release(width_m):
+        if not jaws:
+            return arm.set_vacuum_gripper(False)
+        return arm.set_gripper_position(T.jaw_open_mm(width_m, tool) * tool.pulses_per_mm, wait=True, auto_enable=True)
+
+    def grip_z_mm(d):
+        return T.jaw_approach_z(d.z_top, d.thickness, tool) * 1000 if jaws else d.z_top * 1000 + s.approach_mm
 
     def mv(x, y, z, yaw, fast, transit=False):
         sp = s.fast if fast else s.slow
@@ -147,10 +181,12 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
         return c
 
-    # A round cup does not care about yaw; try the phone's own yaw first (so the phone's
+    # A round cup does not care about yaw: try the phone's own yaw first (so the phone's
     # orientation relative to the tool is known) and turn by 90 deg if the pose is unreachable.
-    pick_yaw = det.yaw_deg
-    for cand in (det.yaw_deg, det.yaw_deg + 90.0, det.yaw_deg - 90.0):
+    # Jaws must close across the width, so they only get the quarter turns.
+    yaw_candidates = T.pick_yaw_candidates(det.yaw_deg, tool)
+    pick_yaw = yaw_candidates[0]
+    for cand in yaw_candidates:
         codes.append(mv(px * 1000, py * 1000, s.hover_mm, cand, True, transit=True))
         if codes[-1] == 0 and (errs[-1][1] is None or errs[-1][1] < 5.0):
             pick_yaw = cand
@@ -171,25 +207,30 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
                         log(f"RESULT   re-routed after the wrist view: {zone_name} -> {new_zone}")
                     zone_name, zone = new_zone, zones[new_zone]
                     stack_height_m = (stacks or {}).get(new_zone, 0) * det.thickness
-    codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm, pick_yaw, False))
+    if jaws:
+        if not T.jaw_fits(det.width, tool):
+            return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
+                              f"{det.width * 1000:.0f} mm phone wider than the {tool.stroke_mm:.0f} mm stroke less clearance", codes, zone_name)
+        codes.append(release(det.width))         # open the jaws for this phone before the descend
+    codes.append(mv(px * 1000, py * 1000, grip_z_mm(det), pick_yaw, False))
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes, zone_name)
-    grip = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+    grip = grasp()
     held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):
-        if held is not None and grip == 0:
-            arm.set_vacuum_gripper(False)           # holding the table or the like: let go before moving
-        codes.append(mv(px * 1000, py * 1000, ptop * 1000 + s.approach_mm - s.retry_lower_mm, pick_yaw, False))
-        grip = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+        if jaws or (held is not None and grip == 0):
+            release(det.width)                      # holding the table or the like (or closed jaws): let go before moving
+        codes.append(mv(px * 1000, py * 1000, grip_z_mm(det) - s.retry_lower_mm, pick_yaw, False))
+        grip = grasp()
         held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     codes.append(grip)
     picked = det
     if grip == 0 and held is not None and held != det.path:
         other = lookup(held) if lookup is not None else None
         if other is None:                           # not a phone
-            arm.set_vacuum_gripper(False)
+            release(det.width)
             codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
             return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                               f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
@@ -205,19 +246,27 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}")
     codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
     hang_m = 0.0          # how far the phone's top hangs below the cup tip once lifted
+    carry_live = None     # measured TCP height above the held phone's bottom face
     if live is not None and grip == 0:
         d1 = live(picked.path)
         c1, tcp1 = arm.get_position()
         if d1 is not None and c1 == 0:
-            hang_m = max(0.0, tcp1[2] / 1000 - (d1.z_centre + d1.thickness / 2))
+            if jaws:
+                carry_live = max(0.0, tcp1[2] / 1000 - (d1.z_centre - d1.thickness / 2))
+            else:
+                hang_m = max(0.0, tcp1[2] / 1000 - (d1.z_centre + d1.thickness / 2))
+                carry_live = hang_m + d1.thickness
         if log is not None:
             log(f"RESULT   after lift: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d1.z_centre * 1000 if d1 else float('nan'):.1f} mm, "
                 f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm")
     if grip != 0:
-        arm.set_vacuum_gripper(False)
+        release(det.width)
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes, zone_name)
     det = picked
+    # TCP height above the phone's bottom while carried: a cup holds the top (thickness plus
+    # the hang), jaws hold the sides (the part of the thickness below the pads).
+    carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
     detour_s, station_used = 0.0, False
     if s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
         t_st = now_s(arm)
@@ -248,7 +297,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
                 f"{'?' if conf is None else f'{conf:.2f}'} -> {zone_name}, detour {detour_s:.1f} s")
     # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
     place_yaw = zyaw + yaw_shift
-    place_z = stack_height_m + det.thickness + s.place_clearance_m + hang_m   # cup height at set-down
+    place_z = stack_height_m + s.place_clearance_m + carry_m   # TCP height at set-down (cup: stack + thickness + clearance + hang)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
     if codes[-1] != 0 and errs[-1][1] is not None and errs[-1][1] > 10.0:
@@ -258,7 +307,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         place_yaw += 180.0
         codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
         codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
-    codes.append(arm.set_vacuum_gripper(False))
+    codes.append(release(det.width))
     if hasattr(arm, "run"):
         arm.run(0.3)
     retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True)

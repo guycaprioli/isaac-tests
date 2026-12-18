@@ -1,0 +1,956 @@
+{
+ "tool": "vacuum5_dp15",
+ "describe": "vacuum5_dp15: 5 cup(s) of 15 mm, footprint 59 x 59 mm, 9.7 N pull-off and 4.9 N shear per cup, TCP 95 mm, 610 g",
+ "spec": {
+  "name": "vacuum5_dp15",
+  "kind": "cup",
+  "tool_length": 0.095,
+  "mass_kg": 0.61,
+  "cups": [
+   [
+    0.0,
+    0.0
+   ],
+   [
+    0.022,
+    0.022
+   ],
+   [
+    -0.022,
+    0.022
+   ],
+   [
+    -0.022,
+    -0.022
+   ],
+   [
+    0.022,
+    -0.022
+   ]
+  ],
+  "cup_radius": 0.0075,
+  "vacuum_kpa": 55.0,
+  "lip_friction": 0.5,
+  "coaxial_n": null,
+  "shear_n": null,
+  "max_grip_distance": 0.02,
+  "cup_height": 0.02,
+  "body_size": [
+   0.092,
+   0.092,
+   0.075
+  ],
+  "body_collides": true,
+  "seal_check": true,
+  "stroke_mm": 0.0,
+  "min_opening_mm": 0.0,
+  "grip_force_n": 0.0,
+  "pad_size": [],
+  "pad_friction": 0.5,
+  "compliance_mm": 0.0,
+  "hold_threshold_mm": 20.0,
+  "side_clearance_mm": 3.0,
+  "close_speed_mm_s": 100.0,
+  "pulses_per_mm": 10.0,
+  "sources": [
+   "docs.accessories.ufactory.cc/xArm_Vacuum_Gripper/4.Technical_Specifications.html",
+   "docs.accessories.ufactory.cc/xArm_Vacuum_Gripper/1.Introduction.html",
+   "xArm Vacuum Gripper User Manual V1.6.1, sections 2.1.1 and 4"
+  ],
+  "estimates": [
+   "cup layout: centre plus corners on a 44 x 44 mm square",
+   "cup height 20 mm (TCP 95 mm under the flange)",
+   "pad body as a 92 x 92 x 75 mm box",
+   "DP-15 cups fitted on the same ports"
+  ]
+ },
+ "oracle": "attached",
+ "layouts": 3,
+ "n_phones": 8,
+ "wall_min": 4.750768268108368,
+ "log": "tool-v2-vacuum5_dp15.log",
+ "records": [
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_04",
+   "model": "galaxy_s2",
+   "zone": "samsung",
+   "ok": true,
+   "cycle_s": 11.166666666667016,
+   "note": "5 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 0.00013163628156673878,
+   "width_mm": 66.10000133514404,
+   "z_top_mm": 18.09999439864229,
+   "approach_z_mm": 20.09999439864229,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 7.883333333333311,
+     "code": 0,
+     "object": "/World/phones/phone_04",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 14.23333333333362,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_04"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_05",
+   "model": "pixel",
+   "zone": "google",
+   "ok": true,
+   "cycle_s": 11.64999999999941,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 0.0052001612575082465,
+   "width_mm": 69.49999928474426,
+   "z_top_mm": 18.094948475439836,
+   "approach_z_mm": 20.094948475439836,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 19.650000000000166,
+     "code": 0,
+     "object": "/World/phones/phone_05",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 25.883333333333145,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_05"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_07",
+   "model": "iphone_x",
+   "zone": "apple",
+   "ok": false,
+   "cycle_s": 8.399999999999526,
+   "note": "landed 736 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 1.3570854070939662,
+   "width_mm": 70.90000063180923,
+   "z_top_mm": 15.308994312705211,
+   "approach_z_mm": 17.30899431270521,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 31.31666666666617,
+     "code": 0,
+     "object": "/World/phones/phone_07",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 34.83333333333264,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_07",
+   "model": "iphone_x",
+   "zone": "apple",
+   "ok": false,
+   "cycle_s": 7.399999999999579,
+   "note": "landed 736 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 1.4579861691548996,
+   "width_mm": 70.90000063180923,
+   "z_top_mm": 15.322229501848522,
+   "approach_z_mm": 17.322229501848522,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 38.73333333333242,
+     "code": 0,
+     "object": "/World/phones/phone_07",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 42.23333333333222,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_00",
+   "model": "moto_g_power",
+   "zone": "motorola",
+   "ok": true,
+   "cycle_s": 12.799999999999272,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00010802851623036236,
+   "width_mm": 75.80000162124634,
+   "z_top_mm": 9.600001387289575,
+   "approach_z_mm": 11.600001387289575,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 47.8333333333319,
+     "code": 0,
+     "object": "/World/phones/phone_00",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 54.48333333333152,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_00"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_03",
+   "model": "moto_g_power",
+   "zone": "motorola",
+   "ok": true,
+   "cycle_s": 12.633333333332622,
+   "note": "5 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00011709467429490316,
+   "width_mm": 75.80000162124634,
+   "z_top_mm": 9.600000455965509,
+   "approach_z_mm": 11.600000455965509,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 60.583333333331176,
+     "code": 0,
+     "object": "/World/phones/phone_03",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 67.14999999999748,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_03"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 0,
+   "path": "/World/phones/phone_01",
+   "model": "lg_g4",
+   "zone": "other",
+   "ok": true,
+   "cycle_s": 14.899999999999153,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00014055147358623936,
+   "width_mm": 76.09999924898148,
+   "z_top_mm": 9.799998719230452,
+   "approach_z_mm": 11.799998719230452,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 73.08333333333047,
+     "code": 0,
+     "object": "/World/phones/phone_01",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 82.0166666666633,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_01"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 1,
+   "path": "/World/phones/phone_05",
+   "model": "htc_one_m8",
+   "zone": "other",
+   "ok": false,
+   "cycle_s": 9.566666666666123,
+   "note": "landed 1227 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 2.3276294121148675,
+   "width_mm": 70.6000030040741,
+   "z_top_mm": 34.87668251133827,
+   "approach_z_mm": 36.87668251133827,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 100.08333333332894,
+     "code": 0,
+     "object": "/World/phones/phone_05",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 104.63333333332868,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 1,
+   "path": "/World/phones/phone_05",
+   "model": "htc_one_m8",
+   "zone": "other",
+   "ok": false,
+   "cycle_s": 9.433333333332797,
+   "note": "landed 1228 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 2.3724759386975016,
+   "width_mm": 70.6000030040741,
+   "z_top_mm": 34.3185092544768,
+   "approach_z_mm": 36.3185092544768,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 109.51666666666173,
+     "code": 0,
+     "object": "/World/phones/phone_05",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 114.08333333332814,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 1,
+   "path": "/World/phones/phone_07",
+   "model": "lumia_920",
+   "zone": "other",
+   "ok": false,
+   "cycle_s": 10.016666666666097,
+   "note": "landed 1273 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 5.645938393004928,
+   "width_mm": 70.79999893903732,
+   "z_top_mm": 26.84572844003925,
+   "approach_z_mm": 28.84572844003925,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 119.31666666666118,
+     "code": 0,
+     "object": "/World/phones/phone_07",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 124.13333333332757,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 1,
+   "path": "/World/phones/phone_07",
+   "model": "lumia_920",
+   "zone": "other",
+   "ok": false,
+   "cycle_s": 10.000000000005144,
+   "note": "landed 1273 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 5.672550767416461,
+   "width_mm": 70.79999893903732,
+   "z_top_mm": 26.899718034762177,
+   "approach_z_mm": 28.899718034762177,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 129.31666666666172,
+     "code": 0,
+     "object": "/World/phones/phone_07",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 134.13333333333222,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 1,
+   "path": "/World/phones/phone_04",
+   "model": "droid_razr",
+   "zone": "motorola",
+   "ok": false,
+   "cycle_s": 10.633333333341795,
+   "note": "landed 1134 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "tilted",
+   "tilt_deg": 8.623281883570492,
+   "width_mm": 68.89999657869339,
+   "z_top_mm": 16.817798216060886,
+   "approach_z_mm": 18.817798216060886,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 139.7000000000033,
+     "code": 0,
+     "object": "/World/phones/phone_04",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 144.81666666667405,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 1,
+   "path": "/World/phones/phone_04",
+   "model": "droid_razr",
+   "zone": "motorola",
+   "ok": false,
+   "cycle_s": 10.550000000008396,
+   "note": "landed 1130 mm off the zone centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "tilted",
+   "tilt_deg": 8.07432854056714,
+   "width_mm": 68.89999657869339,
+   "z_top_mm": 16.20853329638535,
+   "approach_z_mm": 18.20853329638535,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 150.31666666667843,
+     "code": 0,
+     "object": "/World/phones/phone_04",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 155.38333333334913,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_07",
+   "model": "galaxy_s5",
+   "zone": "samsung",
+   "ok": true,
+   "cycle_s": 9.300000000007401,
+   "note": "2 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 3.386480688912036,
+   "width_mm": 72.49999791383743,
+   "z_top_mm": 18.566035528486363,
+   "approach_z_mm": 20.566035528486363,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 168.46666666669287,
+     "code": 0,
+     "object": "/World/phones/phone_07",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 174.06666666669733,
+     "cups_at_release": 0,
+     "object": null
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_02",
+   "model": "iphone_11",
+   "zone": "apple",
+   "ok": true,
+   "cycle_s": 9.850000000007839,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "stacked",
+   "tilt_deg": 0.22138499428435995,
+   "width_mm": 75.69999992847443,
+   "z_top_mm": 16.691528480924536,
+   "approach_z_mm": 18.691528480924536,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 178.8333333333678,
+     "code": 0,
+     "object": "/World/phones/phone_02",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 183.8166666667051,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_02"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_03",
+   "model": "moto_g",
+   "zone": "motorola",
+   "ok": true,
+   "cycle_s": 11.616666666675911,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.0001960781842338234,
+   "width_mm": 65.89999794960022,
+   "z_top_mm": 11.59999845546068,
+   "approach_z_mm": 13.59999845546068,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 188.9666666667092,
+     "code": 0,
+     "object": "/World/phones/phone_03",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 195.45000000004768,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_03"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_00",
+   "model": "nexus_5",
+   "zone": "google",
+   "ok": true,
+   "cycle_s": 12.650000000010067,
+   "note": "5 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00015311377670940377,
+   "width_mm": 69.20000165700912,
+   "z_top_mm": 8.600000757708692,
+   "approach_z_mm": 10.600000757708692,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 201.46666666671914,
+     "code": 0,
+     "object": "/World/phones/phone_00",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 208.10000000005775,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_00"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_04",
+   "model": "galaxy_s5",
+   "zone": "samsung",
+   "ok": true,
+   "cycle_s": 11.016666666675434,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00011342664853970493,
+   "width_mm": 72.49999791383743,
+   "z_top_mm": 8.100002538404873,
+   "approach_z_mm": 10.100002538404873,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 213.58333333339544,
+     "code": 0,
+     "object": "/World/phones/phone_04",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 219.13333333339986,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_04"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_06",
+   "model": "galaxy_s20",
+   "zone": "samsung",
+   "ok": true,
+   "cycle_s": 12.366666666676508,
+   "note": "5 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00014377913232109784,
+   "width_mm": 69.09999996423721,
+   "z_top_mm": 7.899999152856548,
+   "approach_z_mm": 9.899999152856548,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 225.13333333340464,
+     "code": 0,
+     "object": "/World/phones/phone_06",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 231.5500000000764,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_06"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_05",
+   "model": "droid_razr",
+   "zone": "motorola",
+   "ok": true,
+   "cycle_s": 12.400000000009868,
+   "note": "1 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.00013326255259144278,
+   "width_mm": 68.89999657869339,
+   "z_top_mm": 7.099998882030779,
+   "approach_z_mm": 9.099998882030778,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 236.883333333414,
+     "code": 0,
+     "object": "/World/phones/phone_05",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 243.88333333341956,
+     "cups_at_release": 5,
+     "object": "/World/phones/phone_05"
+    }
+   ]
+  },
+  {
+   "tool": "vacuum5_dp15",
+   "layout": 2,
+   "path": "/World/phones/phone_01",
+   "model": "droid_razr",
+   "zone": "motorola",
+   "ok": true,
+   "cycle_s": 12.716666666673916,
+   "note": "4 mm off centre",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "condition": "flat",
+   "tilt_deg": 0.0001512987115061755,
+   "width_mm": 68.89999657869339,
+   "z_top_mm": 7.099999813350578,
+   "approach_z_mm": 9.099999813350578,
+   "events": [
+    {
+     "kind": "grip",
+     "t": 250.05000000009113,
+     "code": 0,
+     "object": "/World/phones/phone_01",
+     "sealed": 5,
+     "overhang": 0,
+     "on_other": 0
+    },
+    {
+     "kind": "release",
+     "t": 256.65000000009525,
+     "cups_at_release": 4,
+     "object": "/World/phones/phone_01"
+    }
+   ]
+  }
+ ]
+}

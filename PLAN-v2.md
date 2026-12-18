@@ -635,7 +635,7 @@ Steps:
    stacked fraction, or the difference is explained and the plan's numbers
    are corrected. Effort: one to two sessions.
 
-5. All three UFACTORY end effectors, measured (owner has bought all
+5. Done in the sim 2026-12-18 (results/area-8-tools.md step 5: cell/tools.py, SimArm(tool=), the jaw path in the loop, tool-v2.py; 3 x 8 catalogue phones: cup30 24/24 at 12.0 s, vacuum5 24/24 at 11.8 s but holding by its centre cup on every phone under 74 mm, the DP-15 fit 13/21, fingers 24/25 at 12.7 s, bio 24/24 at 13.1 s; recommendation: the vacuum gripper with one DP-30 cup and four plugs, fingers as the fallback for cases; the real-arm table waits for Area 6). All three UFACTORY end effectors, measured (owner has bought all
    three, 2026-12-18): the xArm Gripper (two-finger, 84 mm stroke), the
    xArm Vacuum Gripper (the five-cup pad) and the xArm Bio Gripper (soft
    adaptive fingers). Each gets a sim model from its published dimensions

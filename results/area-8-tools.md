@@ -135,3 +135,151 @@ not the drop; a 4 mm clearance is safe for the drop itself.
 Not modelled here, as in tool-v1: the seal on camera bumps, curved backs, cases and cracked glass;
 how a pile changes as phones are removed; and the sorter's choice of pick point (the geometry
 count asks only whether a landing spot exists).
+
+## Step 5: the three UFACTORY end effectors in the sim (cell/tools.py, tool-v2.py, 2026-12-18)
+
+The owner has bought all three (xArm Gripper G2, xArm Vacuum Gripper, BIO Gripper G2). Each has a
+model in `cell/tools.py` built from the published figures, `SimArm` takes a `ToolSpec`, the sorting
+loop grows a jaw path behind the spec, and `tool-v2.py` runs the sort-bench layouts with each.
+Tests: tests/test_tools.py (20: the specs, the pad footprint and seal rule, the jaw width logic,
+the jaw path on the fake arm); the suite is 328.
+
+### The specs and where the figures come from
+
+| Tool (`TOOLS` name) | Published (source) | Estimated here (not in the published text) | In the sim |
+|---|---|---|---|
+| `cup30` | SimArm's defaults: 30 mm cup on a 200 mm stalk, 40 N coaxial, 20 N shear (= 30 mm at 57 kPa, step 4) | the stalk and generator are a design, not a product | one surface gripper, as in every earlier run; unchanged |
+| `vacuum5`: xArm Vacuum Gripper | 122.5 x 91.6 x 75 mm, 610 g (620 on the web page), max -55 kPa (the manual says 78 % vacuum), > 4 L/min, payload 5 kg, five cups, digital IO, low/normal pressure feedback; the kit ships DP-6, DP-15 and DP-30 cups (five each) and M5 plugs for unused ports (docs.accessories.ufactory.cc xArm_Vacuum_Gripper 4.Technical_Specifications, 1.Introduction; manual V1.6.1 sections 2.1.1 and 4) | cup layout: one in the middle, four at the corners of a 44 x 44 mm square (the drawings show the pattern, not the pitch; 44 mm is the smallest square whose corner cups clear a 30 mm centre cup); cup height 20 mm, so the TCP is 95 mm under the flange; the body a 92 x 92 x 75 mm box | five surface grippers at those offsets, each 38.9 N pull-off and 19.4 N shear (a 30 mm cup at 55 kPa, mu 0.5), a colliding pad body, and a seal rule: a cup holds only if its whole disc lies on the phone's top face |
+| `vacuum5_dp15` (variant) | the same gripper with the kit's DP-15 cups | as above | 15 mm cups: 9.7 N pull-off, 4.9 N shear each |
+| `fingers`: xArm Gripper G2 (AG1200) | stroke 84 +-1 mm, force 10 to 50 N, closing 15 to 225 mm/s, 820 g, payload 5 kg, replaceable fingers, position feedback, Modbus RTU; 0 to 840 pulses; length 175.9 mm closed, 165.2 mm at 85 mm open (docs.accessories.ufactory.cc xArm_Gripper_G2 6.Technical_Specifications, 1.Introduction) | fingertip pad 20 x 25 x 10 mm (drawings only); TCP 172 mm under the flange; pad friction 0.5 on glass; 3 mm side clearance when opening for a phone | two rigid pads on prismatic joints along the tool's x, drive stiffness 1e5 N/m capped at 50 N, 100 mm/s close; closes until the pads stall, reports the measured opening; holds by PhysX friction |
+| `bio`: BIO Gripper G2 (AB1200) | stroke 80 mm, working range 71 to 150 mm with the default fingers, 4 to 83 mm with the fingers mounted reversed, max force 20 N (1 to 100 % programmable), 790 g with adapter, Modbus RTU; made for well plates and tubes, fingers described as flexible (docs.accessories.ufactory.cc Bio_Gripper_G2 6.technical_specifications, 1.introduction) | the reversed mounting (a phone is 59 to 76 mm wide; the default range cannot close on one); pads 30 x 40 x 8 mm, friction 0.6, compliance 4 mm (drive stiffness 5000 N/m: 20 N compresses it 4 mm), TCP 160 mm under the flange | the same jaw mechanism, 4 to 83 mm, capped at 20 N, 80 mm/s |
+
+Two things the figures alone decide:
+
+- Width against stroke. The catalogue runs 58.6 (iPhone 4) to 76.1 mm (LG G4). With a 5 mm
+  clearance each side the three widest phones (LG G4 76.1, Moto G Power 75.8, iPhone 11 75.7) do
+  not fit either jaw tool (84 and 83 mm strokes), so both specs open with 3 mm a side (the jaws
+  centre the phone as they close). A cased phone (about 82 mm, tool-v1) does not fit at all.
+- The five-cup pad on a phone (pure geometry, `cell.tools.cups_sealed_on_face` over the 20
+  catalogue models, pad centred on the face): with DP-30 cups all five seal on 5 of 20 phones
+  (the three widest plus two at 74 mm) and only the centre cup on the other 15, a mean of 2.0 cups;
+  3 mm off centre no phone keeps all five (mean 2.6). With DP-15 cups all five seal on 19 of 20
+  (mean 4.8; the iPhone 4 is 0.4 mm too narrow for its corner cups) and 3 mm off centre still 19
+  of 20. The DP-30 corner cups reach 37 mm from the pad centre and a phone is at most 38 mm to its
+  edge. So the pad as shipped is a one-cup tool on phones unless the DP-15 cups go on, which is
+  why the variant is in the run.
+
+### How the sim differs per tool (what the benchmark can and cannot show)
+
+- Cups: the surface gripper attaches a cup to whatever lies within 20 mm along its axis (phone,
+  neighbour or table), one joint per cup; `set_vacuum_gripper(True, wait=True)` returns once any
+  cup holds, then the seal rule opens every cup whose disc is not wholly on the held phone's face
+  (`seal_check`, on for the five-cup pads, off for `cup30` so its behaviour is the old one). A cup
+  on the table or a neighbour is left to the loop, which already releases and retries lower.
+  Lost cups show as fewer sealed at the release than at the grip. The pad body collides, so a
+  neighbour standing higher than 20 mm above the target's face stops the descend.
+- Jaws: the pads are rigid bodies on prismatic joints outside the articulation (the arm keeps six
+  DOF and its Jacobian rows). The loop turns the jaws across the phone's width (the only yaw
+  candidates), opens them to the width plus 3 mm a side, descends so the pads straddle the phone
+  (TCP at the phone's bottom plus 1 mm, pads 25 and 40 mm tall against 7 to 12 mm phones), closes
+  until the pads stall, and reads the width: above 20 mm something is held (a phone is 59 to 76
+  mm, nothing is 0 or 4 mm, a phone edge-on would be 7 to 12 mm). The hold during the lift and the
+  250 mm/s carry is PhysX friction at the capped drive force: 50 N and 22 N of capacity against a
+  2 N phone (0.25 g more in the fast transit), so a slip in the sim would be a contact-solver
+  artefact, not a friction margin; the margin itself is in `friction_capacity_n`. The BIO
+  compliance is only the drive spring (4 mm at 20 N); the fingers do not bend sideways.
+- What the sim cannot show for any of them: the seal on camera bumps, curved edges, cases and
+  cracked glass; the real cup diameters' leak rate; the finger pads' real friction on glass; the
+  gripper bodies' self-collision with the wrist camera (not modelled on either jaw tool).
+
+### The benchmark (tool-v2.py, 3 layouts x 8 catalogue phones, seeds 100 to 102, HEADLESS=1)
+
+sort-bench-v1's layouts: `random_pile` of 8 catalogue phones in the 0.36 m patch, ground-truth
+perception and brand, the six brand pads, `SortSettings()` defaults (hover 150 mm, approach
+80 mm/s, transit 250 mm/s and 60 deg/s in joint space through the controller's IK oracle), one
+Isaac session per tool, 5 to 6 min wall each, all under the GPU lock. A pick counts as a success
+when the loop's codes are all zero and perception finds the phone within 40 mm of the pad centre
+afterwards. The condition is the target's state at the try: flat (on the table, tilt under 5 deg),
+tilted (on the table, more), stacked (its lowest point more than 3 mm up: resting on another
+phone). Logs tool-v2-<tool>.log, records tool-v2-<tool>.json, the table from `TOOL=table`.
+
+| Tool | flat: ok / tried, cycle | tilted | stacked | all | what failed, and the tool's own numbers |
+|---|---|---|---|---|---|
+| cup30 (single 30 mm cup, 200 mm stalk) | 15 / 15 (100 %), 12.4 s | 2 / 2 (100 %), 11.8 s | 7 / 7 (100 %), 11.2 s | 24 / 24 (100 %), 12.0 s | nothing; 1 cup at the grip and at the release on every pick |
+| vacuum5 (xArm Vacuum Gripper, DP-30 cups) | 15 / 15 (100 %), 12.2 s | 2 / 2 (100 %), 11.8 s | 7 / 7 (100 %), 10.9 s | 24 / 24 (100 %), 11.8 s | nothing failed, but 21 of 24 picks lost cups to overhang at the grip (78 cups opened by the seal rule): a mean of 1.8 cups sealed at the grip, 1.6 at the release; 2 picks lost one more cup in the carry and kept the phone. On phones under 74 mm wide this pad is its centre cup |
+| vacuum5_dp15 (the same pad, DP-15 cups) | 9 / 9 (100 %), 12.6 s | 0 / 2 (0 %) | 4 / 10 (40 %), 10.5 s | 13 / 21 (62 %), 11.9 s | 8 picks (4 phones, each tried twice) came off during the lift from a stack or a tilt and landed 0.7 to 1.3 m away: all 5 cups sealed at the grip, 0 at the release; the per-cup limits (9.7 N pull-off, 4.9 N shear) are exceeded by the contact loads of lifting a phone out from under its neighbours, and once one cup lets go the rest cascade. 4.5 cups at the release on the picks that worked |
+| fingers (xArm Gripper G2) | 15 / 15 (100 %), 13.0 s | 1 / 2 (50 %), 13.2 s | 8 / 8 (100 %), 12.1 s | 24 / 25 (96 %), 12.7 s | 1 phone (a face-down Lumia 920, 10.7 mm thick, tilted 6 deg on a stack) held at 70.7 mm and lost in the carry, landing 1.26 m away; 25 of 25 closes held a phone (mean opening 70.4 mm), no close on nothing, no blocked descend, no retry; the pads reach a TCP 5.5 mm over the table on average (the phone's bottom plus 1 mm) |
+| bio (BIO Gripper G2, reversed fingers) | 15 / 15 (100 %), 13.5 s | 2 / 2 (100 %), 12.8 s | 7 / 7 (100 %), 12.2 s | 24 / 24 (100 %), 13.1 s | nothing; 24 of 24 closes held (mean 70.1 mm), no blocked descend, no retry; 80 mm/s close and the 4 mm spring cost 1.1 s a cycle over the cup |
+
+Reading, against the failure modes the plan asked about:
+
+- The pad overhanging a small or tilted phone and losing cups: measured, and it is the pad's
+  everyday state, not a failure case. With the DP-30 cups 21 of 24 picks lost their four corner
+  cups to overhang and the pad worked as a single centre cup (the same 100 % as cup30, because a
+  30 mm cup at 39 N holds a 2 N phone with room to spare). With DP-15 cups all five seal, and
+  then the pad fails where the single cup does not: 8 of 12 stacked-or-tilted picks let go in the
+  lift. The DP-15 cups' limits (9.7 and 4.9 N) are a fifth of a DP-30's, and five redundant
+  welds on one phone share the lift loads unevenly in PhysX, so the number is an upper bound on
+  how bad small cups are, not a measured leak rate; on the real pad it says: do not fit the small
+  cups for piles.
+- Fingers fouling a neighbour: not seen on these piles (0 blocked descends in 49 jaw picks).
+  tool-v1's 62 % counted phones whose sides were free of neighbours at the same level before any
+  pick; the loop picks the uncovered, highest phone first, the pads are 10 mm thick with 3 mm of
+  clearance, and a touching neighbour is pushed aside by the descend rather than blocking it (the
+  tracker's error stays under the 5 mm guard). The real arm's collision detection would react to
+  that push; the sim's arm does not. The physics also made every close find the phone (the jaws
+  centre it), with no close shutting on nothing.
+- Soft fingers slipping on a glossy back: not seen; the BIO's 22 N friction capacity against a
+  2.5 N peak load (0.2 kg at 1.25 g) is what the sim holds, and PhysX friction does not model
+  glass. The one jaw loss (the rigid fingers, a thick tilted phone off a stack) is the contact
+  solver letting a pinched box go under the transit acceleration, a thing to retest on the arm,
+  not a friction margin.
+- The extra approach height fingers need: none upward, the other way: the pads go to the
+  phone's bottom plus 1 mm (TCP 5.5 mm over the table on average, down to 1 mm on a flat phone)
+  where the cup stops 2 mm above the top face; the jaw tools need the table clear under the
+  phone's long edges and the 3 mm side clearance, which cases (82 mm) and the three widest phones
+  (76 mm, 4 mm a side) squeeze.
+- Cycle time: cup30 12.0 s, vacuum5 11.8 s (the 95 mm TCP shortens the wrist's travel a
+  little), fingers 12.7 s, bio 13.1 s; the jaw tools pay for the close and open at 100 and 80 mm/s
+  (0.7 and 1.1 s a cycle). sort-bench-v1 had 11.9 s with the cup on the same layouts.
+
+### Recommendation
+
+Default tool: a single 30 mm cup, and the cheapest way to have one is the xArm Vacuum Gripper
+the owner has bought with one DP-30 cup in the centre port and the four M5 plugs in the others
+(the kit ships both). That is `cup30`'s behaviour on a 95 mm TCP instead of the 200 mm stalk:
+same 100 % on flat, tilted and stacked phones, the pump, the pressure feedback bit and the
+IO control already driven by `set_vacuum_gripper` on the controller and the Viam module. The
+five-cup fit adds nothing on phones (four cups overhang every model under 74 mm wide) and the
+small cups lose phones in the lift. Keep the 92 mm body in mind in piles: it collided with
+nothing in these runs, but it is 3 times the stalk's footprint.
+
+When to switch: to the xArm Gripper G2 (`fingers`) when suction fails on the real lots, which
+the sim cannot show: cased, curved or cracked backs. It matched the cup on these piles (24 of 25)
+at 0.7 s more a cycle, with the conditions that the phone is under 78 mm wide (84 mm stroke less
+3 mm a side, so no cases) and that its long edges are free of the table's seam or a neighbour's
+body to 1 mm below its bottom. The BIO Gripper G2 (`bio`) only with the fingers mounted
+reversed (its default 71 to 150 mm range cannot close on a phone); it matched the cup too and
+is the gentlest (20 N), at 1.1 s more a cycle; a candidate for cracked screens where 50 N on the
+edges is unwelcome. The cup is the tool for the loop; the fingers are the fallback the loop
+already runs behind the same calls.
+
+### Hand-over
+
+Done: `cell/tools.py` (five specs with their sources and estimates, the pad seal rule, the jaw
+width and height logic), `SimArm(tool=ToolSpec)` (one surface gripper per cup with the seal
+check and a colliding pad body; jaws as rigid pads on prismatic joints outside the articulation,
+close-until-stall, measured opening, `grip_events`), the jaw path in `cell/sorting.py` behind
+`tool_of(arm)` (the cup path and every existing test unchanged), `tests/test_tools.py` (20; the
+suite is 328), `tool-v2.py` with the table above (24/24, 24/24, 13/21, 24/25, 24/24 over 3 x 8
+phones; cycles 12.0, 11.8, 11.9, 12.7, 13.1 s). Not done: the Viam side needs only a `tool`
+attribute on `ViamArm` (its `set_gripper_position` and `get_gripper_position` already map to the
+ufactory module's `move_gripper` and `get_gripper`, and the BIO gripper's own SDK calls,
+`set_bio_gripper_*` in millimetres, are not in the `Arm` contract: on the real arm the pulse-to-mm
+map in `ToolSpec.pulses_per_mm` is where that goes); the self-collision of the gripper bodies
+with the wrist camera; and, as the plan says, the same table from the real arm on presorted lots
+(Area 6), where the first things to measure are the real DP-30's leak on camera bumps and the
+jaw tools on cased phones. Open in the sim: whether five redundant cup welds in PhysX overstate
+the DP-15 losses (one phone, five joints), testable by welding once at the pad centre with the
+summed limits; and the one flung finger pick, worth a run at the slow transit profile. The next
+step starts in `tool-v2.py`: `TOOL=<name> HEADLESS=1 python tool-v2.py`, then `TOOL=table`.
