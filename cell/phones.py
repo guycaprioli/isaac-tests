@@ -1,10 +1,13 @@
-"""Phone stand-ins: textured USD boxes of phone size, one look per fake model.
+"""Phone stand-ins: textured USD boxes of phone size, one look per model.
 
-No real phone models exist yet, so the sim uses eight invented ones
-(`MODELS`): each has a body size, a back colour and finish, a camera bump
-layout, a logo mark and a bezel width, so a detector has something per model
-to learn. Small per-instance variation (colour shift, wear marks, wallpaper
-or an off screen) comes from a seed.
+Two catalogues share the `PhoneModel` type. `MODELS` here holds the eight
+invented stand-ins from phase 3 (brand "other"); `cell/catalogue.py` holds
+20 historic models across five brands with public dimensions, brand logos
+and camera layouts (PLAN-v2 area 1). Each model has a body size, back colour
+options and finish, a camera bump layout, a logo mark and bezel widths, so a
+detector has something per model, and a classifier something per brand, to
+learn. Small per-instance variation (colour choice and shift, wear marks,
+wallpaper or an off screen) comes from a seed.
 
 Each generated phone is a USD file with a 6-face `UsdGeom.Mesh` box, per-face
 UVs, three `UsdPreviewSurface` materials (screen, back, sides) reading PNG
@@ -47,8 +50,10 @@ class CameraBump:
     du: float
     dv: float
     lenses: int
-    layout: str  # "row", "column", "grid", "triangle", "single"
+    layout: str  # "row" (along the length), "column" (across the width), "grid", "triangle", "diagonal", "single"
     radius: float = 0.35  # corner radius as a fraction of the shorter side
+    flash: str = "none"  # a small flash dot beside the bump: "none", "right" (across the width), "below" (toward the bottom end)
+    lens_scale: float = 1.0  # multiplies the lens radius (pills and modules have larger lenses than the default)
 
 
 @dataclass(frozen=True)
@@ -58,15 +63,31 @@ class PhoneModel:
     back_colour: tuple  # linear-ish RGB 0..1
     back_roughness: float
     bump: CameraBump
-    logo: str  # "ring", "triangle", "bar", "diamond", "dot", "hexagon", "square", "chevron"
-    logo_light: bool  # light mark on the back (else dark)
-    bezel_mm: float
-    notch: str  # "hole", "notch", "none", "hole-left"
+    logo: str  # generic: "ring", "triangle", "bar", "diamond", "dot", "hexagon", "square", "chevron";
+    #            brand marks: "apple" (bitten apple), "samsung" (wordmark bar), "google" (ring G), "motorola" (batwing)
+    logo_light: bool  # light mark on the back (else dark); with back_colours the body luminance decides instead
+    bezel_mm: float  # side bezel (and end bezel unless end_bezel_mm is set)
+    notch: str  # "hole", "notch", "none", "hole-left", "home-round" (round home button), "home-pill", "keys" (capacitive keys)
     mass_kg: float
+    # Fields with defaults, added for the brand catalogue; the eight stand-ins above use the defaults.
+    brand: str = "other"  # the sort key: one of cell.catalogue.BRANDS
+    year: int = 0  # release year, 0 for an invented stand-in
+    label: str = ""  # display name ("iPhone 4"); empty means the name
+    back_colours: tuple = ()  # colour options; the seed picks one (empty: back_colour only)
+    end_bezel_mm: float = None  # bezel at the top and bottom ends (None: same as bezel_mm)
+    top_panel: float = 0.0  # fraction of the length at the top end in a darker glossy panel (Pixel-style two-tone)
 
     @property
     def size_m(self):
         return tuple(s / 1000.0 for s in self.size_mm)
+
+    @property
+    def display_name(self):
+        return self.label or self.name
+
+    @property
+    def end_bezel(self):
+        return self.bezel_mm if self.end_bezel_mm is None else self.end_bezel_mm
 
 
 MODELS = [
@@ -91,7 +112,31 @@ MODEL_BY_NAME = {m.name: m for m in MODELS}
 
 
 def get_model(model):
-    return model if isinstance(model, PhoneModel) else MODEL_BY_NAME[model]
+    """A PhoneModel from a PhoneModel or a name, looked up in MODELS then cell.catalogue.CATALOGUE."""
+    if isinstance(model, PhoneModel):
+        return model
+    if model in MODEL_BY_NAME:
+        return MODEL_BY_NAME[model]
+    from cell import catalogue  # the catalogue imports PhoneModel from here, so import lazily
+    if model in catalogue.CATALOGUE_BY_NAME:
+        return catalogue.CATALOGUE_BY_NAME[model]
+    raise KeyError(f"no phone model named {model!r}")
+
+
+def all_models():
+    """The eight stand-ins followed by the 20 catalogue models."""
+    from cell import catalogue
+    return list(MODELS) + list(catalogue.CATALOGUE)
+
+
+def models_by_brand(models=None):
+    """{brand: [PhoneModel, ...]} over the catalogue (default) or the given models, brands in BRANDS order."""
+    from cell import catalogue
+    models = list(catalogue.CATALOGUE) if models is None else [get_model(m) for m in models]
+    out = {b: [] for b in catalogue.BRANDS}
+    for m in models:
+        out.setdefault(m.brand, []).append(m)
+    return out
 
 
 # --- Textures -------------------------------------------------------------------
