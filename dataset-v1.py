@@ -23,12 +23,17 @@ from cell import geometry as G
 from cell import build as B
 from cell import phones as P
 from cell.perception import GroundTruthPerception
+from cell.depth_noise import realsense_like
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, os.environ.get("DATASET_DIR", "dataset-v1"))
 LAYOUTS = int(os.environ.get("LAYOUTS", "20"))
 SEED = int(os.environ.get("SEED", "0"))
-for sub in ("images", "depth"):
+# DEPTH_NOISE=realsense (default) writes RealSense-like depth (D435 overhead, D405 hand) and keeps the
+# exact depth beside it under depth_exact/; DEPTH_NOISE=0 writes exact depth only, as before.
+DEPTH_NOISE = os.environ.get("DEPTH_NOISE", "realsense") not in ("0", "none", "")
+DEPTH_PROFILE = {"cam1": "D435", "hand": "D405"}
+for sub in ("images", "depth") + (("depth_exact",) if DEPTH_NOISE else ()):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 rng = np.random.default_rng(SEED)
 
@@ -151,12 +156,20 @@ for layout in range(LAYOUTS):
         labels = {int(k): str(v) for k, v in seg["info"].get("idToLabels", {}).items()}
         name = f"{layout:05d}_{cam}"
         cv2.imwrite(os.path.join(OUT, "images", name + ".png"), cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR))
-        depth_mm = np.where(np.isfinite(depth), depth * 1000.0, 0.0).clip(0, 65535).astype(np.uint16)
+        exact_mm = np.where(np.isfinite(depth), depth * 1000.0, 0.0).clip(0, 65535).astype(np.uint16)
+        if DEPTH_NOISE:
+            cv2.imwrite(os.path.join(OUT, "depth_exact", name + ".png"), exact_mm)
+            noisy = realsense_like(depth, DEPTH_PROFILE.get(cam, "D435"), rng)
+            depth_mm = (noisy * 1000.0).clip(0, 65535).astype(np.uint16)
+        else:
+            depth_mm = exact_mm
         cv2.imwrite(os.path.join(OUT, "depth", name + ".png"), depth_mm)
         img_id += 1
         coco["images"].append({"id": img_id, "file_name": f"images/{name}.png", "depth_file": f"depth/{name}.png",
                                "width": W, "height": H, "camera": cam, "layout": layout,
-                               "fx": f, "fy": f, "cx": W / 2, "cy": H / 2, "camera_world": world_matrix(f"/World/{'cam1' if cam == 'cam1' else 'handcam'}")})
+                               "fx": f, "fy": f, "cx": W / 2, "cy": H / 2, "camera_world": world_matrix(f"/World/{'cam1' if cam == 'cam1' else 'handcam'}"),
+                               "depth_noise": DEPTH_PROFILE.get(cam, "D435") if DEPTH_NOISE else "none",
+                               "depth_exact_file": f"depth_exact/{name}.png" if DEPTH_NOISE else None})
         by_phone = {}
         for sid, lab in labels.items():
             m = PHONE_RE.search(lab)
