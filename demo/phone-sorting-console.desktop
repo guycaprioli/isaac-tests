@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Phone Sorting Console
+Comment=Phone sorting cell: development console (arm replay and live panels)
+Exec=/home/guy/code/isaac-tests/scripts/demo.sh
+Icon=/home/guy/code/isaac-tests/demo/phone-sorting-console.png
+Path=/home/guy/code/isaac-tests
+Terminal=false
+Categories=Development;
+StartupNotify=true
