@@ -45,3 +45,33 @@ Hand-over: Area 10 steps 1 to 5 are done. Not done: nothing from the
 plan; the attic scripts are not re-verified to run from their new place
 (calib-v2 needs calib-v1's board and poses copied beside it). Next piece of
 work starts from a clean `scripts/check.sh` on `fix/wrist-cam-tilt`.
+
+## Demo recording and console (2026-12-18)
+
+`demo-record-v1.py` (log `demo-record-v1.log`, run from the main checkout under the GPU
+lock at 20:02) recorded the sort-brand-v2 loop on a 10-phone catalogue pile with the
+station on and `runs/classify-v2` at threshold 0.95, from a 1920 x 1080 showcase camera
+at eye (1.0, -1.2, 1.3) m, target (0, 0, 0.1), HFOV 70, with the overhead and wrist views
+as insets in the top corners and a caption bar.
+
+```
+sort        8 of 10 picks OK, 1 skipped at the hover (covered), 9 placed, 0 unknown, 0 on the wrong pad,
+            3 station detours (4.6 s mean); cycle 12.3 s, 294 phones/hour (simulated time)
+recording   2514 frames, 0 duplicates, 1 empty read, over 125.8 simulated s in 6.7 min wall
+            (real-time factor 0.31), render products always on
+video       demo/phone-sort-full.mp4: 104.8 s at 24 fps (1.20 x simulated time), 15.1 MB, ffmpeg libx264
+poster      demo/poster.jpg from frame 201 (the first station visit), 111 kB
+numbers     demo/phone-sort-full.json (read by the console's "Latest numbers" panel)
+```
+
+The first full run at 19:29 (from the demo agent's worktree) captured 0 of 2565 frames: the
+pulsed render products (on for 2 of every 3 steps) read back empty every time although the
+single-frame preview with the same camera worked. The recorder now keeps the products on by
+default and falls back to that from pulse mode after eight empty reads (commit 9f0698e).
+
+Player: `demo-play-v1.py` under `~/env_viam/bin/python` (tkinter and PIL; the text is
+rendered with PIL because uv's Tk has no Xft; ffmpeg pipe decoder), 23.5 fps measured on
+DISPLAY=:0 over 70,000 frames with 0 errors. Launcher `~/Desktop/Phone Sorting Console.desktop`
+runs `scripts/demo.sh` from the main checkout (installed with `scripts/demo.sh
+--install-launcher`); the console rescans `demo/` every 10 s, so a new recording appears in
+its clip list by itself. Details in `docs/demo.md`.
