@@ -8,6 +8,8 @@ results/phase-2-sorting.md can be seen and fixed.
 
 HEADLESS=1 YAWS=8 PADS=all|brand|model PLACE_Z=15 (TCP mm) SEED=0 (the pile yaw per cycle)
 FIX=1 (default; FIX=0 runs the set-down yaw as the pad gives it, the pre-area-4 behaviour).
+HOLD=1 grips a flat phone at the pile centre first and carries it through every set-down (the
+loop always holds one; the pick descend is then skipped and the set-down height allows for it).
 Writes setdown-v1.json next to the log. Needs the Docker controller for the IK oracle.
 """
 import os
@@ -19,6 +21,7 @@ PADS = os.environ.get("PADS", "all")
 PLACE_Z = float(os.environ.get("PLACE_Z", "15"))
 SEED = int(os.environ.get("SEED", "0"))
 FIX = os.environ.get("FIX", "1") == "1"
+HOLD = os.environ.get("HOLD", "0") == "1"          # grip one phone first and carry it through every set-down (never released)
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
 import json, math, time
@@ -30,6 +33,7 @@ from isaacsim.core.experimental.prims import Articulation
 from isaacsim.storage.native import get_assets_root_path
 from cell import geometry as G
 from cell import build as B
+from cell import phones as P
 from cell.arm_sim import SimArm
 from cell.sorting import SortSettings, place_yaw_for
 
@@ -63,6 +67,19 @@ if PADS in ("all", "model"):
 s = SortSettings()
 rng = np.random.default_rng(SEED)
 px, py = G.PILE_CENTRE
+held = None
+if HOLD:
+    model = P.get_model(P.MODELS[0])
+    prim = P.spawn_phone(stage, "/World/phones/held", model, (px, py, model.size_m[2] / 2 + 0.02), 0.0, True, 0)
+    sim.run(2.0)
+    top = model.size_m[2]
+    sim.move_joint_space_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+    sim.move_to_pose_mm(px * 1000, py * 1000, top * 1000 + s.approach_mm, yaw_deg=0.0, speed=s.slow[0], mvacc=s.slow[1])
+    g = sim.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+    sim.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=0.0, speed=s.slow[0], mvacc=s.slow[1])
+    held = sim.gripped_object()
+    PLACE_Z = s.place_clearance_m * 1000 + top * 1000 + 4.0          # stack 0 + clearance + thickness + a hang allowance
+    print(f"RESULT holding: grip code {g}, object {held}, set-down TCP z {PLACE_Z:.1f} mm", flush=True)
 rows = []
 t_wall = time.time()
 
@@ -90,8 +107,10 @@ for name, (zx, zy, zyaw) in pads.items():
         row = {"pad": name, "k": k, "pile_yaw": round(pile_yaw, 1), "want_yaw": round(want_yaw, 1)}
         # the pick side: transit to the pile hover, descend, lift (as the loop does before a carry)
         c1 = sim.move_joint_space_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pile_yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
-        c2 = sim.move_to_pose_mm(px * 1000, py * 1000, 20.0, yaw_deg=pile_yaw, speed=s.slow[0], mvacc=s.slow[1])
-        c3 = sim.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pile_yaw, speed=s.slow[0], mvacc=s.slow[1])
+        c2 = c3 = 0
+        if not HOLD:
+            c2 = sim.move_to_pose_mm(px * 1000, py * 1000, 20.0, yaw_deg=pile_yaw, speed=s.slow[0], mvacc=s.slow[1])
+            c3 = sim.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pile_yaw, speed=s.slow[0], mvacc=s.slow[1])
         row["pick_codes"] = [c1, c2, c3]
         row["q_pile"] = joints()
         # the place side
@@ -114,6 +133,8 @@ for name, (zx, zy, zyaw) in pads.items():
         row["oracle"] = knot_stats(sim.last_oracle)
         c6 = sim.move_to_pose_mm(zx * 1000, zy * 1000, s.hover_mm, yaw_deg=place_yaw, speed=s.fast[0], mvacc=s.fast[1])
         row["retreat_code"] = c6
+        if HOLD:
+            row["still_held"] = sim.gripped_object() == held
         fault = c5 != 0 or row["setdown_short_mm"] > 10.0
         row["fault"] = bool(fault)
         o = row["oracle"]
@@ -122,7 +143,7 @@ for name, (zx, zy, zyaw) in pads.items():
               f"J5 {row['j5_place']:.1f} (min |J5| on the chain {o.get('j5_min_abs', float('nan'))}); "
               f"chain steps J4 {o.get('step_j4_max', float('nan'))} J6 {o.get('step_j6_max', float('nan'))} max {o.get('step_max', float('nan'))}, "
               f"fallback {o.get('fallback')}; settle {row['settle']}; q_hover {row['q_hover']} q_place {row['q_place']}"
-              + ("  <<< FAULT" if fault else ""), flush=True)
+              + (f"; held {row['still_held']}" if HOLD else "") + ("  <<< FAULT" if fault else ""), flush=True)
         rows.append(row)
         if c5 > 0 and c5 not in (100, 41):
             sim.recover()
@@ -134,7 +155,7 @@ for r in faults:
 print(f"RESULT summary: {len(faults)} faults in {len(rows)} set-downs over {len(pads)} pads x {YAWS} yaws (FIX={'1' if FIX else '0'}, place z {PLACE_Z:.0f} mm); "
       f"by pad {by_pad}; set-down time mean {np.mean([r['setdown_s'] for r in rows]):.2f} s (max {max(r['setdown_s'] for r in rows):.2f}); "
       f"{(time.time() - t_wall) / 60:.1f} min wall", flush=True)
-with open(os.path.join(OUT, f"setdown-v1{'' if FIX else '-nofix'}.json"), "w") as f:
+with open(os.path.join(OUT, f"setdown-v1{'' if FIX else '-nofix'}{'-hold' if HOLD else ''}.json"), "w") as f:
     json.dump(rows, f, indent=1)
 print("RESULT done.", flush=True)
 app.close()
