@@ -74,9 +74,10 @@ cycle in real time). Decision: the oracle arm is the daily driver, the
 mirror the verification mode. Cameras render only for snapshots. The loop
 now runs on camera perception (overhead masks + depth to locate, wrist depth
 to refine height and tilt): 10 of 10 at 12.3 s per cycle; only the per-phone
-mask and the model label are still synthetic. Next: the calibration board
-rendered in the sim and solved, speed tuning toward the 850's limits, the
-Phase 3 training-image writer and a first detector to replace the mask
+mask and the model label are still synthetic. The calibration board rendered
+in the sim on the flange solves the overhead camera to 0.4 mm and 0.03 deg
+(calib-v3); twice the motion speeds give 23 of 24 at 6.9 s per cycle, about
+520 phones/hour (sort-bench-fast.log). Next: the Phase 3 training-image writer and a first detector to replace the mask
 stand-in, and the Viam evaluation.
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m

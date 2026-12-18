@@ -735,3 +735,29 @@ CPU governor was on powersave.
   was a 74 deg joint transit that did not settle inside the 3 s wait (code
   100) and was retried later. 1200 deg/s² is refused with code -8, so the
   knobs are bounded by the SDK's own limits, as on the real arm.
+
+## Calibration in the simulator (calib-v2.py, calib-v3.py)
+
+- The printed ChArUco page (calib-v1-board.png, 10x7 of 40 mm) is mounted on
+  the flange at the nominal offset as a textured quad; the overhead camera
+  cam1 images it at each pose; `cell.calibration` detects the board and
+  solves camera-to-base and board-to-flange, then refines on reprojection.
+- The planned poses from calib-v1 (design transforms, reach sphere only)
+  were mostly unreachable: the controller's solutions put joint 2 at 135 to
+  152 deg, past its 132 deg limit, so 12 of 15 were refused with code -7.
+  The three that worked already gave the camera to 0.9 mm and 0.07 deg.
+- calib-v3 plans its poses through the controller's own IK instead: random
+  flange-up poses under the camera (board normal within 40 deg of up,
+  spread 8 cm or 15 deg apart) kept only when the solution is 2 deg inside
+  every limit; 16 kept from 202 candidates. All 16 detected (13 to 46
+  corners, 0.10 to 0.17 px reprojection, board 0.96 to 1.23 m from the
+  camera). Closed form (Shah): camera-to-base 0.6 mm and 0.017 deg off the
+  stage truth, board-to-flange 0.2 mm and 0.027 deg off the mounting used;
+  refined on reprojection: 0.40 mm, 0.034 deg, 0.10 px rms. Solved camera
+  position (0.5, 456.9, 1639.9) mm against truth (0, 457.2, 1640).
+- So the calibration pipeline (board, detector, solver, refinement) holds
+  together end to end on rendered images with the real arm's kinematics;
+  what the real cell adds is lens distortion, sensor noise and the true
+  board-mounting error, which the same solve absorbs into Y. The pose
+  planner should be reused on the real arm: plan through the controller's
+  IK, never from the design transforms alone.
