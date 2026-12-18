@@ -39,6 +39,7 @@ components); no Open3D.
 """
 from __future__ import annotations
 
+import logging
 import math
 import time
 from dataclasses import dataclass, field
@@ -69,8 +70,9 @@ try:                                                   # pragma: no cover - need
     PHONE_MIN_AREA = min(a * b for a, b, _ in _sizes)
     PHONE_MIN_WIDTH = min(b for _, b, _ in _sizes)
     PHONE_MIN_LENGTH = min(a for a, _, _ in _sizes)
-except Exception:
-    pass
+except Exception as _exc:
+    logging.getLogger(__name__).warning("perception_cloud: catalogue size limits not read (%s: %s); "
+                                        "using the written-in phone sizes", type(_exc).__name__, _exc)
 
 
 @dataclass

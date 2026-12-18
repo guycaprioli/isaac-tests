@@ -13,6 +13,7 @@ Units: metres and degrees in the arm's base frame (sim world frame).
 """
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass, field
 from typing import List, Optional
@@ -46,6 +47,7 @@ class Detection:
     brand_views: Optional[list] = None      # the camera names those vectors came from, in order
     wrist_seen: Optional[bool] = None       # the wrist camera found the face at the hover (None: not looked)
     wrist_shift_mm: float = 0.0             # how far the wrist's centre sat from the overhead's (the phone moved?)
+    face_from_seed: bool = False            # the wrist found under 50 face points and used the 20-point seed patch instead
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""
@@ -71,6 +73,9 @@ class Perception:
         return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, -round(d.z_top, 3), d.tilt_deg))
 
 
+_WARNED_BRAND_LOOKUP = False
+
+
 def brand_of_model(model_name: Optional[str]) -> Optional[str]:
     """The brand a stand-in model belongs to, from cell.phones (the eight original
     stand-ins carry no brand and count as "other"), else from cell.catalogue when
@@ -84,7 +89,12 @@ def brand_of_model(model_name: Optional[str]) -> Optional[str]:
         pass
     try:
         from cell import catalogue as C
-    except ImportError:
+    except ImportError as exc:
+        global _WARNED_BRAND_LOOKUP
+        if not _WARNED_BRAND_LOOKUP:
+            _WARNED_BRAND_LOOKUP = True
+            logging.getLogger(__name__).warning("brand_of_model(%r): cell.catalogue does not import (%s); brand is None "
+                                                "(further lookups are not logged)", model_name, exc)
         return None
     by_name = getattr(C, "MODEL_BY_NAME", None) or {m.name: m for m in getattr(C, "MODELS", ())}
     m = by_name.get(model_name)

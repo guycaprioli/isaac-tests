@@ -19,6 +19,7 @@ how sort-v5.py runs with DEPTH_NOISE=realsense.
 """
 from __future__ import annotations
 
+import logging
 import math
 from typing import Dict, List, Optional
 
@@ -335,7 +336,9 @@ class WristDepthRefiner:
         dist_plane = np.abs((allp - c0) @ n0)
         near = (dist_plane < 0.003) & (np.hypot(allp[:, 0] - det.x, allp[:, 1] - det.y) < 0.09)
         face = allp[near]
-        if len(face) < 50:
+        from_seed = len(face) < 50
+        if from_seed:
+            logging.getLogger(__name__).debug("wrist face: %d plane points (under 50), using the %d-point seed", len(face), len(seed))
             face = seed
         c, n = fit_plane(face)
         # The cup hides the middle of the face, so the mean of the visible points is lopsided;
@@ -362,6 +365,7 @@ class WristDepthRefiner:
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)
         det.wrist_seen = True
+        det.face_from_seed = bool(from_seed)
         self.last_reason = ""
         if self.check_covered:
             # Something on the face: points inside the footprint (the face's own extents along its

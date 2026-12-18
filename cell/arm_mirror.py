@@ -12,6 +12,7 @@ Times are wall-clock, since the controller runs in real time.
 """
 from __future__ import annotations
 
+import logging
 import math
 import time
 from typing import Any, List, Optional, Tuple
@@ -326,8 +327,9 @@ class MirrorArm(SimArm):
     def set_vacuum_gripper(self, on, wait=False, timeout=3, delay_sec=None, sync=True, hardware_version=1) -> int:
         try:
             self.api.set_vacuum_gripper(on, wait=False)
-        except Exception:
-            pass
+        except Exception as exc:
+            logging.getLogger(__name__).warning("MirrorArm.set_vacuum_gripper: the controller call failed (%s: %s); "
+                                                "Isaac's cup is switched anyway", type(exc).__name__, exc)
         return super().set_vacuum_gripper(on, wait=wait, timeout=timeout, delay_sec=delay_sec, sync=sync,
                                           hardware_version=hardware_version)
 
