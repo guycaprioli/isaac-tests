@@ -1008,3 +1008,9 @@ CPU governor was on powersave.
   declared take the same time as before (1.3 to 3.7 s). The frame pipes
   are all beyond the arm's reach, so in practice the tables and whatever
   else sits on them are the obstacles that matter.
+- Pass 5 of the Viam mirror sort with every move planned (transits through
+  the motion service with the tables, frame and cup declared): 8 of 8,
+  14.1 s per cycle (10.3 to 18.5), 255 phones/hour, against 13.2 s with
+  transits as the module's own joint moves. Planning each transit against
+  24 obstacles costs about 0.9 s per cycle; `ViamArm.plan_transits`
+  switches it off where speed matters more than clearance.
