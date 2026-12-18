@@ -990,3 +990,21 @@ CPU governor was on powersave.
   with joint-interpolated short moves; mirror fidelity unchanged (1.8 to
   3.1 mm, 0.2 deg). The SDK mirror's 12.7 s is now 0.5 s away, the rest
   being the 40 deg/s transit cap.
+
+### The tool and the cell in Viam's planner (viam-motion-v2.py)
+- A `cup` frame child of the arm at the TCP with a 15 mm x 200 mm capsule
+  back to the flange; `get_pose("cup", "world")` reads the TCP exactly
+  200 mm below the flange. `ViamArm.world_state()` declares both table
+  tops (15 mm margin) and the 22 frame pipes as capsules.
+- A 180 mm block under a 400 mm straight lateral path at hover height:
+  the flange alone (350 mm up) clears it, the cup does not; the planner
+  lifted the flange to 387 mm over the block (cup tip 187 against a 180
+  top) and swung 43 mm sideways, in 2.06 s against 1.44 s for the free
+  line. The same move under a linear constraint is refused outright:
+  "collision between block and cup_origin", in 50 ms, which is the right
+  answer for a line through an obstacle.
+- With the tables declared, a straight descend to the 10 mm pick height
+  plans and lands within 0.4 mm in 0.72 s; transits with the whole cell
+  declared take the same time as before (1.3 to 3.7 s). The frame pipes
+  are all beyond the arm's reach, so in practice the tables and whatever
+  else sits on them are the obstacles that matter.

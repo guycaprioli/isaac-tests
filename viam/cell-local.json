@@ -40,6 +40,39 @@
           }
         }
       }
+    },
+    {
+      "name": "cup",
+      "api": "rdk:component:generic",
+      "model": "rdk:builtin:fake",
+      "frame": {
+        "parent": "arm850",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 200
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "th": 0
+          }
+        },
+        "geometry": {
+          "type": "capsule",
+          "r": 15,
+          "l": 200,
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": -100
+          },
+          "label": "cup"
+        }
+      }
     }
   ],
   "services": []

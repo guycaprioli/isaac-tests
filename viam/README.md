@@ -39,3 +39,13 @@
   `yolo` on cam1 and `yolo-wrist` on wrist.
 - `../viam-vision-v1.py` (`~/env_viam`) scores the detections and object point
   clouds against the truth the publisher attaches to each frame.
+
+## The tool and the cell in the planner
+
+- Every config now carries a `cup` component (`rdk:builtin:fake` generic) whose
+  frame is a child of `arm850` at the TCP, 200 mm along the tool, with a capsule
+  geometry (radius 15 mm, length 200 mm) running back to the flange. The motion
+  service plans with it, and `get_pose("cup", "world")` is the TCP.
+- `ViamArm.world_state()` declares the two table tops (top face 15 mm below the
+  real one, so a 10 mm pick is not a collision) and the 22 frame pipes as
+  capsules from `cell.geometry`; every planned move passes it.

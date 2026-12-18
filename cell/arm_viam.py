@@ -134,16 +134,50 @@ class ViamArm(Arm):
 
     LINE_TOLERANCE_MM = 2.0
     LINE_ORIENTATION_TOLERANCE_DEG = 2.0
+    plan_transits = True            # transits through the motion service (obstacles, tool) rather than the module's IK
+    TABLE_TOP_MARGIN_MM = 15.0      # the declared table top sits this far below the real one: the cup works down to 10 mm
+
+    def world_state(self):
+        """The cell as obstacles for the motion service: the two table tops (their top face lowered by
+        TABLE_TOP_MARGIN_MM so a pick at 10 mm is not a collision) and every pipe of the frame as a
+        capsule. Built once from cell.geometry."""
+        if getattr(self, "_world_state", None) is not None:
+            return self._world_state
+        from viam.proto.common import WorldState, GeometriesInFrame, Geometry, RectangularPrism, Capsule, Pose, Vector3
+        from cell import geometry as G
+        geoms = []
+        thick = 60.0
+        for i, sy in ((1, 1), (2, -1)):
+            yc = sy * G.TABLE_CENTRE_Y * 1000
+            geoms.append(Geometry(center=Pose(x=0, y=yc, z=-self.TABLE_TOP_MARGIN_MM - thick / 2, o_z=1),
+                                  box=RectangularPrism(dims_mm=Vector3(x=G.TABLE_LENGTH * 1000, y=G.TABLE_WIDTH * 1000, z=thick)),
+                                  label=f"table{i}"))
+        for name, p0, p1 in G.frame_parts():
+            a = [v * 1000 for v in p0]; b = [v * 1000 for v in p1]
+            d = [b[k] - a[k] for k in range(3)]; L = math.sqrt(sum(v * v for v in d))
+            if L < 1e-6:
+                continue
+            u = [v / L for v in d]
+            # a capsule's axis is its local z: orient z along the pipe (orientation vector = the axis)
+            geoms.append(Geometry(center=Pose(x=(a[0] + b[0]) / 2, y=(a[1] + b[1]) / 2, z=(a[2] + b[2]) / 2,
+                                              o_x=u[0], o_y=u[1], o_z=u[2], theta=0),
+                                  capsule=Capsule(radius_mm=G.PIPE_R * 1000, length_mm=L + 2 * G.PIPE_R * 1000), label=name))
+        self._world_state = WorldState(obstacles=[GeometriesInFrame(reference_frame="world", geometries=geoms)])
+        self.n_obstacles = len(geoms)
+        return self._world_state
 
     def _move_coro(self, pose, linear: bool):
         """A plain move_to_position (the module's IK, joint-interpolated), or a straight line
         through the motion service under a linear constraint (viam-motion-v1: 0 mm off the line)."""
-        if linear and self._motion is not None:
+        if self._motion is not None and (linear or self.plan_transits):
             from viam.proto.common import PoseInFrame
             from viam.proto.service.motion import Constraints, LinearConstraint
-            c = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=self.LINE_TOLERANCE_MM,
-                                                                orientation_tolerance_degs=self.LINE_ORIENTATION_TOLERANCE_DEG)])
-            return self._motion.move(self.arm_name, PoseInFrame(reference_frame="world", pose=pose), constraints=c)
+            c = None
+            if linear:
+                c = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=self.LINE_TOLERANCE_MM,
+                                                                    orientation_tolerance_degs=self.LINE_ORIENTATION_TOLERANCE_DEG)])
+            return self._motion.move(self.arm_name, PoseInFrame(reference_frame="world", pose=pose),
+                                     world_state=self.world_state(), constraints=c)
         return self._arm.move_to_position(pose)
 
     def submit_tcp_move(self, vals, speed=None, mvacc=None, linear=False):
