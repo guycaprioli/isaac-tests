@@ -47,6 +47,7 @@ from cell.arm import (
 from cell.arm_fake import FakeArm
 from cell import ik
 from cell import tools as T
+from cell.profile import multi_trapezoid, trapezoid as _trapezoid
 
 DT = 1.0 / 60.0
 
@@ -71,33 +72,6 @@ def gf_to_rpy(R: Gf.Matrix3d) -> Tuple[float, float, float]:
         roll = 0.0
         yaw = math.atan2(-R[1][0], R[1][1])
     return math.degrees(roll), math.degrees(pitch), math.degrees(yaw)
-
-
-def _trapezoid(total, vmax, acc):
-    """Duration and a progress function s(t) in [0, 1] for a distance `total`."""
-    if total <= 1e-9:
-        return 0.0, (lambda t: 1.0)
-    t_acc = vmax / acc
-    d_acc = 0.5 * acc * t_acc ** 2
-    if 2 * d_acc >= total:                 # triangular
-        t_acc = math.sqrt(total / acc)
-        T = 2 * t_acc
-        def s(t):
-            t = max(0.0, min(T, t))
-            if t < t_acc:
-                return 0.5 * acc * t * t / total
-            return (total - 0.5 * acc * (T - t) ** 2) / total
-        return T, s
-    t_flat = (total - 2 * d_acc) / vmax
-    T = 2 * t_acc + t_flat
-    def s(t):
-        t = max(0.0, min(T, t))
-        if t < t_acc:
-            return 0.5 * acc * t * t / total
-        if t < t_acc + t_flat:
-            return (d_acc + vmax * (t - t_acc)) / total
-        return (total - 0.5 * acc * (T - t) ** 2) / total
-    return T, s
 
 
 class SimArm(FakeArm):
@@ -380,9 +354,22 @@ class SimArm(FakeArm):
                 return CODE_EMERGENCY_STOP, pe, ae
 
     # ----- Cartesian motion --------------------------------------------------
+    # A `set_position(..., radius=r, wait=False)` is the SDK's blended line: the controller runs
+    # it into the next line without stopping at the corner. The sim holds that segment back
+    # (`_pending_blend`) and runs it with the next set_position as one path under one speed
+    # profile (cell.profile.multi_trapezoid: continuous speed at the junction, one stop at the
+    # end). Anything else that needs the arm in place first flushes it as a plain line.
+    _pending_blend = None
+
+    def _flush_blend(self):
+        if self._pending_blend is not None:
+            pb, self._pending_blend = self._pending_blend, None
+            self._run_path([self._tcp_pose_sdk(), pb["target"]], [(pb["speed"], pb["acc"])], None)
+
     def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
                      mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
-        self._record("set_position", x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, speed=speed, mvacc=mvacc, relative=relative, wait=wait)
+        self._record("set_position", x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, speed=speed, mvacc=mvacc, relative=relative,
+                     wait=wait, radius=radius)
         code = self._ready_code()
         if code != CODE_OK:
             return code
@@ -390,66 +377,122 @@ class SimArm(FakeArm):
         if code != CODE_OK:
             return code
         cur = self._tcp_pose_sdk()
-        target = list(cur)
+        start = list(self._pending_blend["target"]) if self._pending_blend is not None else cur
+        target = list(start)
         for i, v in enumerate((x, y, z, roll, pitch, yaw)):
             if v is not None:
-                target[i] = cur[i] + float(v) if relative else float(v)
+                target[i] = start[i] + float(v) if relative else float(v)
         if speed is not None:
             self._last_tcp_speed = float(speed)
         if mvacc is not None:
             self._last_tcp_acc = float(mvacc)
-        p0, R0 = self._tcp()
-        p1 = Gf.Vec3d(target[0] / 1000, target[1] / 1000, target[2] / 1000)
-        R1 = rpy_to_gf(target[3], target[4], target[5])
-        dist_mm = (p1 - p0).GetLength() * 1000
-        D = (R0.GetInverse() * R1).ExtractRotation()
-        axis, ang = D.GetAxis(), D.GetAngle()
+        if radius is not None and radius >= 0 and not wait:
+            self._pending_blend = {"target": target, "speed": self._last_tcp_speed, "acc": self._last_tcp_acc, "radius": float(radius)}
+            return CODE_OK
+        waypoints, segs = [cur], []
+        if self._pending_blend is not None:
+            pb, self._pending_blend = self._pending_blend, None
+            waypoints.append(pb["target"])
+            segs.append((pb["speed"], pb["acc"]))
+        waypoints.append(target)
+        segs.append((self._last_tcp_speed, self._last_tcp_acc))
+        return self._run_path(waypoints, segs, timeout)
+
+    def _legs(self, waypoints):
+        """The path as legs: start point and rotation, end point, the turn (axis, signed angle)
+        and the length. The first leg starts from the model's own TCP pose."""
+        legs = []
+        p_prev, R_prev = self._tcp()
+        for w in waypoints[1:]:
+            p1 = Gf.Vec3d(w[0] / 1000, w[1] / 1000, w[2] / 1000)
+            R1 = rpy_to_gf(w[3], w[4], w[5])
+            D = (R_prev.GetInverse() * R1).ExtractRotation()
+            legs.append({"p0": p_prev, "p1": p1, "R0": R_prev, "axis": D.GetAxis(), "ang": D.GetAngle(),
+                         "d_mm": (p1 - p_prev).GetLength() * 1000, "pose": list(w)})
+            p_prev, R_prev = p1, R1
+        return legs
+
+    @staticmethod
+    def _pose_at(legs, u, total_mm):
+        """(p, R) at fraction u in [0, 1] of the path's length (of its turn when it has no length)."""
+        arc = u * total_mm
+        done = 0.0
+        for leg in legs:
+            if arc <= done + leg["d_mm"] + 1e-9 or leg is legs[-1]:
+                f = (arc - done) / leg["d_mm"] if leg["d_mm"] > 1e-9 else u
+                f = min(1.0, max(0.0, f))
+                return leg["p0"] + (leg["p1"] - leg["p0"]) * f, leg["R0"] * Gf.Matrix3d(Gf.Rotation(leg["axis"], leg["ang"] * f))
+            done += leg["d_mm"]
+        leg = legs[-1]
+        return leg["p1"], leg["R0"] * Gf.Matrix3d(Gf.Rotation(leg["axis"], leg["ang"]))
+
+    def _run_path(self, waypoints, segs, timeout):
+        """Straight lines through `waypoints` (SDK poses, the first the current one) with the
+        (speed, acc) of `segs` per leg, as one motion: the oracle's joint knots when a controller
+        is attached and can solve the whole path, else the Jacobian tracker. Returns the code."""
+        legs = self._legs(waypoints)
+        total_mm = sum(leg["d_mm"] for leg in legs)
+        if total_mm <= 1e-9 and len(legs) > 1:            # a turn in place: one leg start to end
+            legs = self._legs([waypoints[0], waypoints[-1]])
+            segs = [segs[-1]]
+        total_ang = sum(abs(leg["ang"]) for leg in legs)
+        T_lin, arc_of_t, _ = multi_trapezoid([(leg["d_mm"], v, a) for leg, (v, a) in zip(legs, segs)])
+        T_rot, s_rot = _trapezoid(total_ang, 90.0, 360.0)            # orientation at up to 90 deg/s
+        if total_mm <= 1e-9 or T_rot > T_lin:
+            T, u_of_t = T_rot, s_rot
+        else:
+            T, u_of_t = T_lin, (lambda t: arc_of_t(t) / total_mm)
+        target = legs[-1]["pose"]
+        t0 = self.sim_time
         if self.oracle is not None:
-            code = self._oracle_line(cur, target, dist_mm, abs(ang), timeout)
+            code = self._oracle_path(legs, total_mm, max(T, 0.05), u_of_t, timeout)
             if code is not None:
                 self._position = self._tcp_pose_sdk()
                 self._angles = list(np.degrees(self._q()))
                 return code
-        T_lin, s_lin = _trapezoid(dist_mm, self._last_tcp_speed, self._last_tcp_acc)
-        T_rot, s_rot = _trapezoid(abs(ang), 90.0, 360.0)            # orientation at up to 90 deg/s
-        T = max(T_lin, T_rot)
         self._state = STATE_MOVING
         targets = self.arm.get_dof_position_targets().numpy()[0].astype(float)
-        t, t0 = 0.0, self.sim_time
+        t = 0.0
         while t < T:
             t += DT
-            s = max(s_lin(t * T_lin / T) if T > 0 else 1.0, 0.0) if T_lin >= T_rot else s_rot(t * T_rot / T)
-            p = p0 + (p1 - p0) * s
-            R = R0 * Gf.Matrix3d(Gf.Rotation(axis, ang * s))
+            p, R = self._pose_at(legs, max(0.0, min(1.0, u_of_t(t))), total_mm)
             pg, Rg = self._flange_goal(p, R)
             targets, *_ = self._track(pg, Rg, targets)
             self._step()
             if self._stopped_by_estop:
                 self._state = STATE_STOPPED
                 return CODE_EMERGENCY_STOP
+        p1, R1 = self._pose_at(legs, 1.0, total_mm)
         pg, Rg = self._flange_goal(p1, R1)
         code, pe, ae = self._settle_to(pg, Rg, targets, self.settle_timeout_s if timeout is None else timeout)
         self._state = STATE_SLEEPING if code != CODE_EMERGENCY_STOP else STATE_STOPPED
         self._position = self._tcp_pose_sdk()
         self._angles = list(np.degrees(self._q()))
-        self.moves.append({"kind": "tcp", "target": target, "sim_s": self.sim_time - t0, "pos_err_mm": pe * 1000, "ang_err_deg": ae, "code": code})
+        self.moves.append({"kind": "tcp", "target": target, "sim_s": self.sim_time - t0, "pos_err_mm": pe * 1000, "ang_err_deg": ae,
+                           "code": code, "legs": len(legs)})
         return code
 
-    def _oracle_line(self, start, target, dist_mm, ang_deg, timeout):
-        """Straight TCP line executed as joint interpolation between oracle-solved waypoints
-        (every 20 mm or 5 deg), each in the branch nearest the previous one, timed by the
-        Cartesian trapezoid. Returns None if the oracle cannot solve the line (caller falls
-        back to the Jacobian tracker)."""
+    def _oracle_path(self, legs, total_mm, T, u_of_t, timeout):
+        """The path executed as joint interpolation between oracle-solved knots (every 20 mm or
+        5 deg of each leg), each in the branch nearest the previous one, timed by the path's
+        profile. Returns None if the oracle cannot solve the path (caller falls back to the
+        Jacobian tracker)."""
         from cell.arm import nearest_branch, wrist_half_turn
-        n = max(1, int(math.ceil(max(dist_mm / 20.0, ang_deg / 5.0))))
+        knots_u = [0.0]
+        done = 0.0
+        for leg in legs:
+            n = max(1, int(math.ceil(max(leg["d_mm"] / 20.0, abs(leg["ang"]) / 5.0))))
+            for i in range(1, n + 1):
+                knots_u.append((done + leg["d_mm"] * i / n) / total_mm if total_mm > 1e-9 else i / n)
+            done += leg["d_mm"]
+        n = len(knots_u) - 1
         q_prev = np.degrees(self._q())
         knots = [q_prev.copy()]
         self.last_oracle = {"n": n, "knots": knots, "fallback": None}      # diagnostics (setdown-v1.py)
-        for i in range(1, n + 1):
-            f = i / n
-            pose = [start[k] + (target[k] - start[k]) * f for k in range(3)]
-            rpy = [start[k] + ((target[k] - start[k] + 180.0) % 360.0 - 180.0) * f for k in range(3, 6)]
-            code, angles = self.oracle.get_inverse_kinematics(pose + rpy, input_is_radian=False, return_is_radian=False)
+        for i, u in enumerate(knots_u[1:], 1):
+            p, R = self._pose_at(legs, u, total_mm)
+            pose = [p[0] * 1000, p[1] * 1000, p[2] * 1000, *gf_to_rpy(R)]
+            code, angles = self.oracle.get_inverse_kinematics(pose, input_is_radian=False, return_is_radian=False)
             if code != CODE_OK:
                 self.last_oracle["fallback"] = f"ik code {code} at knot {i}"
                 return None
@@ -463,17 +506,19 @@ class SimArm(FakeArm):
         if float(np.max(np.abs(knots[-1] - knots[0]))) > 200.0:      # a branch flip hides in the line
             self.last_oracle["fallback"] = "branch flip"
             return None
-        T_lin, s_lin = _trapezoid(dist_mm, self._last_tcp_speed, self._last_tcp_acc)
-        T_rot, s_rot = _trapezoid(ang_deg, 90.0, 360.0)
-        T = max(T_lin, T_rot, 0.05)
-        prof = s_lin if T_lin >= T_rot else s_rot
         self._state = STATE_MOVING
         t0, t = self.sim_time, 0.0
+        j = 0
         while t < T:
             t += DT
-            f = prof(t * (T_lin if T_lin >= T_rot else T_rot) / T) * n
-            i = min(int(f), n - 1)
-            q = knots[i] + (knots[i + 1] - knots[i]) * (f - i)
+            u = max(0.0, min(1.0, u_of_t(t)))
+            while j + 1 < n and u > knots_u[j + 1]:
+                j += 1
+            while j > 0 and u < knots_u[j]:
+                j -= 1
+            span = knots_u[j + 1] - knots_u[j]
+            f = (u - knots_u[j]) / span if span > 1e-12 else 1.0
+            q = knots[j] + (knots[j + 1] - knots[j]) * min(1.0, max(0.0, f))
             self.arm.set_dof_position_targets(np.radians(q)[None])
             self._step()
             if self._stopped_by_estop:
@@ -485,8 +530,8 @@ class SimArm(FakeArm):
         self.arm.set_dof_position_targets(np.radians(knots[-1])[None])
         for _ in range(3):
             self._step()
-        p1 = Gf.Vec3d(target[0] / 1000, target[1] / 1000, target[2] / 1000)
-        R1 = rpy_to_gf(target[3], target[4], target[5])
+        target = legs[-1]["pose"]
+        p1, R1 = self._pose_at(legs, 1.0, total_mm)
         pg, Rg = self._flange_goal(p1, R1)
         code, pe, ae = self._settle_to(pg, Rg, self.arm.get_dof_position_targets().numpy()[0].astype(float),
                                        self.settle_timeout_s if timeout is None else timeout)
@@ -494,7 +539,7 @@ class SimArm(FakeArm):
         err = math.dist([p[0] * 1000, p[1] * 1000, p[2] * 1000], target[:3])
         self._state = STATE_SLEEPING
         self.moves.append({"kind": "tcp", "target": target, "sim_s": self.sim_time - t0, "pos_err_mm": err,
-                           "ang_err_deg": 0.0, "code": code, "oracle_knots": n})
+                           "ang_err_deg": 0.0, "code": code, "oracle_knots": n, "legs": len(legs)})
         return code
 
     def get_position(self, is_radian=None) -> Tuple[int, List[float]]:
@@ -502,6 +547,7 @@ class SimArm(FakeArm):
             return CODE_PARAM_ERROR, []
         if not self._connected:
             return CODE_NOT_CONNECTED, []
+        self._flush_blend()
         return CODE_OK, [round(v, 3) for v in self._tcp_pose_sdk()]
 
     # ----- joint motion ------------------------------------------------------
@@ -514,6 +560,7 @@ class SimArm(FakeArm):
         code = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian)
         if code != CODE_OK:
             return code
+        self._flush_blend()
         q0 = np.degrees(self._q())
         q1 = q0.copy()
         if servo_id is None or servo_id == 8:
@@ -566,6 +613,7 @@ class SimArm(FakeArm):
             return CODE_PARAM_ERROR, []
         if not self._connected:
             return CODE_NOT_CONNECTED, []
+        self._flush_blend()
         q = [round(float(v), 3) for v in np.degrees(self._q())]
         if servo_id is None or servo_id == 8:
             return CODE_OK, q
@@ -738,6 +786,7 @@ class SimArm(FakeArm):
         self._record("set_vacuum_gripper", on=on, wait=wait, timeout=timeout)
         if not self._connected:
             return CODE_NOT_CONNECTED
+        self._flush_blend()
         if self.tool.kind == "jaws":           # the pump call on a finger tool: nothing to switch
             self._vacuum_on = bool(on)
             return CODE_OK
@@ -840,6 +889,7 @@ class SimArm(FakeArm):
             return CODE_STATE_NOT_READY
         if not isinstance(pos, (int, float)) or not math.isfinite(pos) or pos < 0:
             return CODE_PARAM_ERROR
+        self._flush_blend()
         spec = self.tool
         target = max(spec.min_opening_mm, min(spec.stroke_mm, float(pos) / spec.pulses_per_mm))
         rate = (spec.close_speed_mm_s if speed is None else max(1.0, float(speed))) * DT
@@ -887,6 +937,7 @@ class SimArm(FakeArm):
 
     def emergency_stop(self) -> None:
         self._record("emergency_stop")
+        self._pending_blend = None
         q = self._q()
         self.arm.set_dof_position_targets(q[None])
         if self.gripper is not None:

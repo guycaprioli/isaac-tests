@@ -243,7 +243,7 @@ class FakeArm(Arm):
     def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
                      mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
         self._record("set_position", x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, speed=speed, mvacc=mvacc,
-                     relative=relative, wait=wait)
+                     relative=relative, wait=wait, radius=radius)
         code = self._ready_code()
         if code != CODE_OK:
             return code
