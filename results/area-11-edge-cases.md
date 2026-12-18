@@ -33,13 +33,17 @@ numbers before and after, goes here.)_
 Built: `scenario-v1.py` (one scenario per run, `SCENARIO=<name> SEED=<n> N_PHONES=<n> HEADLESS=1`), `cell/scenarios.py`
 (pile builders, clutter objects, lamp, calibration and noise perturbations, scoring), `scripts/scenarios.sh` and
 `scripts/scenario-row.py` (sequential runs under the GPU lock, one table row each), `SimArm.set_seal_failures`
-(seeded seal-leak injection), `tests/test_scenarios.py` (31 tests, suite 520 green). Not run: every scenario has only
-been checked as data and geometry; nothing has met the renderer or physics. Untested on the GPU and likely to need a
-first-run fix: the welded pair (a PhysX fixed joint added at run time), the torus and tray clutter colliders, the
-glare lamp's intensity and angle (5000, 6 deg off vertical, a guess), the lean angle of `on_edge`. Needs the loop
-changes in sorting.py that were not touched here: releasing a gripped object that is not a phone (`clutter`) and any
-cap or warning on a pad's stack height (`pads_full`). `drop_30` skips itself until the drop-recovery branch is
-merged (SimArm.set_drops). Start with `scripts/scenarios.sh` (all 19, seed 100), or one scenario for a first look.
+(seeded seal-leak injection), `tests/test_scenarios.py`. Merged `fix/wrist-cam-tilt` (b621a16): the pile is under cam1 at
+(0, 0.457), the pads come from `G.pad_layout()` on the south half under cam2, the station is at (0, -0.33); drop recovery is
+wired (`SimArm.set_drops`, `settings.expected_phones`, `scan_hooks`, `on_cleanup_start`, scoring reads `SortResults`:
+drops, strays found and re-sorted, operator items, clean-up log; the covered-skip count and the fallback rounds come from
+the log). Only cam1 is simulated: in the real cell cam1 (y -0.18 to 1.10 m) and cam2 (y -1.10 to 0.18 m) together cover
+all of the arm's reach, so `off_camera` puts two phones south of cam1's footprint, clear of the pads and the station, which
+cam2 would see in the real cell. Nothing has met the renderer or physics. Likely first-run fixes: the welded pair
+(a fixed joint added at run time), the torus and tray colliders, the glare lamp (5000, 6 deg off vertical, a guess), the
+lean angle of `on_edge`. Needs loop changes not made here (sorting.py is other agents'): releasing a gripped object that is
+not a phone (`clutter`), a cap or warning on a pad's stack height (`pads_full`). Start: `scripts/scenarios.sh` (all 21,
+seed 100).
 
 ## Scenarios
 
@@ -50,7 +54,7 @@ merged (SimArm.set_drops). Start with `scripts/scenarios.sh` (all 19, seed 100),
 | `on_edge` | a third of the phones stand on a long edge or lean on a neighbour (N 12) | skip or leave the tilted ones; no cup closing on a vertical edge, no fling |
 | `tight_stack` | 12 phones dropped on a 0.10 m patch, three or four deep (N 12) | pick from the top down; covered phones held until uncovered |
 | `reach_edge` | phones along the reach boundary, some just outside it and one beside the frame upright (N 13) | pick the reachable ones; leave the unreachable ones after two misses and report them |
-| `off_camera` | three phones outside the overhead camera's footprint but inside reach (N 9) | never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported |
+| `off_camera` | two phones outside cam1's footprint (south of y = -0.18) but inside reach, clear of the pads; only cam1 is simulated, cam2 would see them in the real cell (N 8) | never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported |
 | `clutter` | non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin (N 10) | detector rejects most; any gripped object that is not a phone is released and reported (loop change pending) |
 | `dark_backs` | every back plain dark with no logo (N 8) | unknown bin for all of them, never a wrong brand |
 | `glare` | the even light replaced by one strong directional lamp: screens reflect it (N 10) | detector and classifier hold up or the phones fall to the unknown bin; no wrong pads |
@@ -62,6 +66,8 @@ merged (SimArm.set_drops). Start with `scripts/scenarios.sh` (all 19, seed 100),
 | `suction_leak` | a quarter of the grips never seal (N 10) | the retry takes the second grip; gives up on a phone after two misses and moves on |
 | `controller_error` | a controller error injected after the third grip with auto_recover off (N 6) | the loop stops at once, reports the code, leaves the error standing, no further moves |
 | `stuck_pair` | two welded pairs of phones: one rigid footprint 0.15 m wide (N 8) | oversize check flags the pair; picks one phone off it or leaves it, reported |
+| `heap_covered` | 20 phones in a mound (pile kind high): most are covered at the hover (N 20) | free phones are picked first; once all free ones are held or out of tries the loop tries the highest covered one; reports how many hovers were skipped as covered (the demo saw 26 of 46) |
+| `dumped_spill` | 40 phones dumped from 0.25 m up in random orientations (pile kind dumped) (N 40) | some land off the patch or off the table; the clean-up scan finds the strays and re-sorts the reachable ones; the rest are reported to the operator |
 | `pads_full` | 24 phones of one brand: one pad's stack grows to 24 (N 24) | the set-down height rises with the stack; shows where it fails (reach in z, cap, instability) |
 | `sixty` | 60 phones on the standard patch (N 60) | throughput and the pile's heap behaviour; many covered phones held back |
 

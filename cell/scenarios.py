@@ -215,12 +215,12 @@ def reach_edge(n, seed, models) -> Layout:
 # cameras. These spots are outside cam1's footprint and inside reach, on the south side but clear of the pads
 # (arc radius 0.65 m, 200 to 340 deg) and the station (0, -0.33): the loop's overhead never sees them. In the
 # real cell cam2 would; here they test what the loop does with a phone its one camera cannot see.
-OFF_CAMERA_SPOTS = [(0.38, -0.28), (-0.38, -0.28), (0.30, -0.43), (-0.30, -0.43)]
+OFF_CAMERA_SPOTS = [(0.30, -0.30), (-0.30, -0.30)]    # 0.22 m or more from every pad centre and from the station box
 
 
 def off_camera(n, seed, models) -> Layout:
-    """n - 3 phones in the standard pile and three below cam1's footprint (south of y = -0.18), inside reach."""
-    n_off = min(3, n)
+    """n - 2 phones in the standard pile and two below cam1's footprint (south of y = -0.18), inside reach."""
+    n_off = min(len(OFF_CAMERA_SPOTS), n)
     specs = pile_specs(n - n_off, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
     aux = _aux(seed)
     ms = [P.get_model(m) for m in models]
@@ -576,8 +576,8 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
        "pick from the top down; covered phones held until uncovered", layout=tight_stack, default_n=12, settle_s=5.0),
     _s("reach_edge", "phones along the reach boundary, some just outside it and one beside the frame upright",
        "pick the reachable ones; leave the unreachable ones after two misses and report them", layout=reach_edge, default_n=13, keep="wide"),
-    _s("off_camera", "three phones outside the overhead camera's footprint but inside reach",
-       "never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported", layout=off_camera, default_n=9),
+    _s("off_camera", "two phones outside cam1's footprint (south of y = -0.18) but inside reach, clear of the pads; only cam1 is simulated, cam2 would see them in the real cell",
+       "never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported", layout=off_camera, default_n=8),
     _s("clutter", "non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin",
        "detector rejects most; any gripped object that is not a phone is released and reported (loop change pending)", layout=clutter),
     _s("dark_backs", "every back plain dark with no logo",
