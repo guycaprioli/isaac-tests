@@ -20,6 +20,7 @@ PHONE_SET=real), from the files this script writes under assets/phones/<model>_r
                                                         from the measurement (cell.phones.generic_model)
     python phones-v3.py --score <dataset dir>           classify-v2 on the crops of a rendered dataset,
                                                         per model: raw and confident brand accuracy
+    python phones-v3.py --sheet <dataset dir>           contact sheet of the rendered crops per model and face
 
 Options: --top auto|left|right|up|down (where the phone's top end points in the image; auto reads
 the bump end on a back and takes the protocol's placement, top to the image right, on a screen),
@@ -54,6 +55,7 @@ def parse_args(argv=None):
     what.add_argument("--selftest", action="store_true")
     what.add_argument("--capture", nargs="+", metavar="FOLDER")
     what.add_argument("--score", metavar="DATASET_DIR")
+    what.add_argument("--sheet", metavar="DATASET_DIR", help="contact sheet of the rendered crops, one row per model, screen and back")
     ap.add_argument("--selftest-assets", default=None, help="write the recovered selftest textures as real-texture folders here")
     ap.add_argument("--selftest-captures", default=None, help="also save the synthetic captures in capture-v1's layout here")
     ap.add_argument("--noise", default="D435", help="depth noise profile for the selftest (D435, D405, none)")
@@ -216,9 +218,17 @@ def run_selftest(args):
 
 # ----- classify-v2 on rendered crops --------------------------------------------------------------
 
+def screen_visible(truth: dict, camera: str):
+    """The writer's screen_visible, or before that key existed: face_up for the cameras that
+    look down, not face_up for the station camera that looks up (classify-v2's rule)."""
+    sv = truth.get("screen_visible")
+    if sv is None and truth.get("face_up") is not None:
+        sv = bool(truth["face_up"]) if camera != "station" else not bool(truth["face_up"])
+    return bool(sv)
+
+
 def run_score(args):
     from cell.brand import BrandClassifier, crop_from
-    from cell import catalogue
     coco = json.load(open(os.path.join(args.score, "annotations.json")))
     clf = BrandClassifier.from_dir(args.classifier)
     cats = {c["id"]: c for c in coco["categories"]}
@@ -242,7 +252,7 @@ def run_score(args):
             continue
         brand, conf, probs = clf.classify(crop)
         cat = cats[a["category_id"]]
-        screen = tr.get("screen_visible")
+        screen = screen_visible(tr, im["camera"])
         key = (cat["name"], im["camera"], "screen" if screen else "back")
         d = per.setdefault(key, {"n": 0, "confident": 0, "right": 0, "raw_right": 0, "screen_mass": 0.0, "brand": cat.get("brand")})
         d["n"] += 1
@@ -259,7 +269,75 @@ def run_score(args):
         print(f"RESULT score {key[0]} ({d['brand']}) {key[1]} {key[2]}: {d['n']} crops, raw right {d['raw_right'] / d['n']:.2f}, "
               f"confident {d['confident']} ({100 * d['confident'] / d['n']:.0f}%), confident right {d['right']} of {d['confident']}, "
               f"mean screen mass {d['screen_mass'] / d['n']:.2f}", flush=True)
+    for face in ("back", "screen"):
+        ds = [d for k, d in per.items() if k[2] == face]
+        if ds:
+            nn = sum(d["n"] for d in ds); nc = sum(d["confident"] for d in ds); nr = sum(d["right"] for d in ds)
+            print(f"RESULT score all {face} crops: {nn}, raw right {sum(d['raw_right'] for d in ds) / nn:.2f}, confident {nc} ({100 * nc / nn:.0f}%), "
+                  f"confident right {nr} of {nc}, mean screen mass {sum(d['screen_mass'] for d in ds) / nn:.2f}", flush=True)
     print(f"RESULT score: {n} uncovered crops from {args.score} with {args.classifier} (threshold {clf.threshold:.3f})", flush=True)
+
+
+def run_sheet(args, per_cell: int = 6, cell_px: int = 160):
+    """<dataset>/real-texture-sheet.png: for every model of the dataset one row per face with
+    up to `per_cell` uncovered crops from the overhead and hand cameras, each captioned with
+    the camera, beside the texture files the asset was built from."""
+    coco = json.load(open(os.path.join(args.score or args.sheet, "annotations.json")))
+    cats = {c["id"]: c for c in coco["categories"]}
+    imgs = {im["id"]: im for im in coco["images"]}
+    cells = {}
+    cache = {}
+    for a in coco["annotations"]:
+        tr = a.get("truth", {})
+        if tr.get("covered"):
+            continue
+        im = imgs[a["image_id"]]
+        key = (cats[a["category_id"]]["name"], "screen" if screen_visible(tr, im["camera"]) else "back")
+        if len(cells.setdefault(key, [])) >= per_cell:
+            continue
+        if im["file_name"] not in cache:
+            cache[im["file_name"]] = cv2.imread(os.path.join(args.sheet, im["file_name"]))
+        bgr = cache[im["file_name"]]
+        if bgr is None:
+            continue
+        x, y, w, h = [int(round(v)) for v in a["bbox"]]
+        pad = int(0.15 * max(w, h))
+        crop = bgr[max(0, y - pad):y + h + pad, max(0, x - pad):x + w + pad]
+        if crop.size == 0:
+            continue
+        sc = cell_px / max(crop.shape[:2])
+        crop = cv2.resize(crop, (max(1, int(crop.shape[1] * sc)), max(1, int(crop.shape[0] * sc))))
+        tile = np.full((cell_px, cell_px, 3), 40, np.uint8)
+        oy, ox = (cell_px - crop.shape[0]) // 2, (cell_px - crop.shape[1]) // 2
+        tile[oy:oy + crop.shape[0], ox:ox + crop.shape[1]] = crop
+        cv2.putText(tile, im["camera"], (4, cell_px - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+        cells[key].append(tile)
+    rows = []
+    label_w = 220
+    for key in sorted(cells):
+        name, face = key
+        tex = os.path.join(args.asset_dir, f"{name}_real", f"{face}.png")
+        src = cv2.imread(tex)
+        if src is not None:
+            sc = cell_px / max(src.shape[:2])
+            src = cv2.resize(src, (max(1, int(src.shape[1] * sc)), max(1, int(src.shape[0] * sc))))
+        srct = np.full((cell_px, cell_px, 3), 60, np.uint8)
+        if src is not None:
+            oy, ox = (cell_px - src.shape[0]) // 2, (cell_px - src.shape[1]) // 2
+            srct[oy:oy + src.shape[0], ox:ox + src.shape[1]] = src
+        cv2.putText(srct, "texture file", (4, cell_px - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+        lab = np.full((cell_px, label_w, 3), 25, np.uint8)
+        cv2.putText(lab, name, (6, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(lab, f"{face}: {len(cells[key])} crops", (6, 75), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1, cv2.LINE_AA)
+        tiles = cells[key] + [np.full((cell_px, cell_px, 3), 25, np.uint8)] * (per_cell - len(cells[key]))
+        rows.append(np.hstack([lab, srct] + tiles))
+    if not rows:
+        print("RESULT sheet: no uncovered crops in the dataset", flush=True)
+        return
+    sheet = np.vstack(rows)
+    out = os.path.join(args.sheet, "real-texture-sheet.png")
+    cv2.imwrite(out, sheet)
+    print(f"RESULT sheet: {len(rows)} rows (model x face) of up to {per_cell} crops each, {sheet.shape[1]} x {sheet.shape[0]} px, {out}", flush=True)
 
 
 def main(argv=None):
@@ -268,6 +346,8 @@ def main(argv=None):
         run_selftest(args)
     elif args.capture:
         run_capture(args)
+    elif args.sheet:
+        run_sheet(args)
     else:
         run_score(args)
     print("RESULT done.", flush=True)

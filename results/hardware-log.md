@@ -26,3 +26,31 @@ docs/camera-day.md and docs/arm-day.md; this file holds what was observed.
 - First aligned frame saved under data/real/first-light/ (colour.png,
   depth.png in millimetres, meta.json); see the RESULT lines in this
   session for the mode and depth coverage.
+
+## 2026-12-18 (later): first captures through capture-v1.py, camera lock
+
+- Same D435 (serial 244222072115, firmware 5.13.0.55, still USB 2.1). Modes
+  the link offers, enumerated through pyrealsense2 2.59.2: depth 1280x720 at
+  6 fps only, 848x480 at 6/8/10, 640x480 at 6/15/30; colour 1280x720 at
+  6/10/15, 640x480 at 6/15/30. `capture-v1.py` takes 1280x720 at 6 for both
+  and falls back down that list.
+- Streaming at 1280x720/6: 14 frames in the 3 s settle (4.7 fps achieved),
+  colour auto-exposure settled at 166 (units of 100 us) and gain 64, depth
+  exposure 8500 us gain 16, both on auto. Depth scale 1.000 mm. Colour
+  intrinsics at 1280x720 straight from the stream: fx 910.7, fy 911.0, cx
+  625.0, cy 364.6 (the same as the first-light frame).
+- The camera is pointed across the room (door, chair, desk), not at a
+  table: depth coverage 77 percent, centre pixel at 2.16 m, 10th/50th/90th
+  percentiles 1.6/3.1/4.2 m, nearest surface the pole at the left edge
+  (10k pixels under 0.6 m). Nothing phone-shaped within 1 m, so no phone
+  was photographed today; docs/photo-protocol.md says what to place and how.
+- The smoke capture went to `data/real/2026-12-18/smoke/1_room/` (in the
+  main checkout's ignored `data/`), and `label-v1.py` ran on it as a lot:
+  the sim-trained detector put 15 boxes on the furniture, 13 of them box
+  masks, and flagged the image (low confidence, overlap, oversize, box
+  mask), which is the right outcome for a frame with no phone.
+- A camera lock now exists beside the GPU and controller locks:
+  `~/.cell-locks/camera`, taken by `capture-v1.py` for the whole call
+  (`cell/locks.py`) or by `scripts/with-camera-lock.sh` round any command;
+  `scripts/check.sh --env` lists it. Nothing about the camera, its firmware
+  or the system was changed.
