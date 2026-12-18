@@ -24,7 +24,8 @@ v2.4.0 (results/control-stack.md).
 - [ ] Base position: the centre mark from camera day on the seam, within
       50 mm (`ARM_CENTRE_TOLERANCE`; the lower-ring clearance margin is
       98 mm centred, 48 mm at 50 mm off, clearance-v1). Base x axis along the
-      seam toward the pile side (+x, under cam1 which is at y = +0.457 m).
+      seam (+x); the pile side is +y, under cam1 at y = +0.457 m, and the
+      drop side -y, under cam2 at y = -0.457 m.
 - [ ] Mounting: the table top is 44 mm maple over the seam; the base must
       not flex. Through-bolt a steel plate under both table tops across the
       seam, or bolt to one top only if the seam gap is under 2 mm and the
@@ -259,12 +260,12 @@ v2.4.0 (results/control-stack.md).
       looking up (a D405 or a global-shutter RGB camera; depth is not used);
       a strip or ring light inside aimed up and shielded from the lens,
       switched with the bars. Cable out through the wall at the base.
-- [ ] Place: centre at (-0.286, -0.165) m, 0.33 m from the base at azimuth
-      210 degrees, between the motorola and other pads (`STATION`). This is
+- [ ] Place: centre at (0.0, -0.33) m, 0.33 m from the base at azimuth
+      270 degrees, between the google and motorola pads (`STATION`). This is
       the one sector the carries never sweep at small radius; the first sim
       placement at azimuth 80 degrees was knocked by a carry at the 0.15 m
       hover (results/area-1-brands.md). Mark its outline on the table.
-- [ ] Check: the TCP hover is at (-0.286, -0.165, 0.350) (0.15 m above the
+- [ ] Check: the TCP hover is at (0.0, -0.33, 0.350) (0.15 m above the
       rim); the controller solved it tool-down at yaw 0, 45, 90 and 135 in
       the sim (joints about [79, 17, -41, 0, -58, yaw]). Confirm with
       `get_inverse_kinematics` and one slow move. The view must cover 200 x
@@ -279,8 +280,8 @@ v2.4.0 (results/control-stack.md).
    (50 mm grid, tool down 12 mm above the table, yaw 0 or 90, 2 degree
    joint margin): the sim gave 0.15 to 0.80 m radius pickable with the
    0.20 m tool (861 points); with the 95 mm TCP expect the 0.10 m tool's
-   figure, 0.05 to 0.80 m. The pile patch (0.36 m at (0.52, 0.15)), all six
-   pads at 0.68 m and the station hover must be inside. Then slow moves
+   figure, 0.05 to 0.80 m. The pile patch (0.36 m at (0, 0.457)), all six
+   pads at 0.65 m and the station hover must be inside. Then slow moves
    (speed 100) to the four pile corners, each pad centre and the station
    hover, and back to a park pose above the station.
 2. First picks: one uncovered phone at `SortSettings` slow settings

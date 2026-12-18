@@ -4,7 +4,7 @@ Each layout: spawn a pile, settle, sort it with cell.sorting.sort_pile through
 the SimArm, remove the phones, next seed. Reports per-layout and overall
 success rate and cycle times. LAYOUTS=5 N_PHONES=10 HEADLESS=1.
 
-ZONES=brand sorts into the six brand pads (cell.geometry.brand_zones) by the
+ZONES=brand sorts into the six brand pads (cell.geometry.pad_layout) by the
 ground-truth brand with cell.sorting.brand_zone_of (THRESHOLD=0.8); the default
 ZONES=model is the Phase 2 layout. PHONE_SET=catalogue piles the 20 catalogue
 models when cell.catalogue exists, else the eight stand-ins.
@@ -136,7 +136,7 @@ def phone_set(name):
 
 MODELS, SET_NAME = phone_set(PHONE_SET)
 if ZONES == "brand":
-    zones = G.brand_zones()
+    zones = G.pad_layout()
     # with the detector the brand comes from the classifier's views, never from the model name
     zone_of = partial(brand_zone_of, lookup=None if DETECTOR else brand_lookup(MODELS), threshold=THRESHOLD)
 else:
@@ -152,6 +152,10 @@ stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+DROP_RATE = float(os.environ.get("DROP_RATE", "0"))          # carries that let go of the phone (drop injection, PLAN.md 2026-12-18)
+if DROP_RATE > 0:
+    sim.set_drops(DROP_RATE, SEED0)
+    print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
 omni.timeline.get_timeline_interface().play()
 app.update(); app.update()
 arm.set_dof_max_efforts(np.full((1, arm.num_dofs), 1000.0))
@@ -189,6 +193,10 @@ recorder = None
 if loop is not None:
     recorder = PickRecorder(hooks["identify"], hooks["refine"])
     hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
+    hooks.update(loop.scan_hooks())        # the clean-up pass after drops (cell.sorting, PLAN.md 2026-12-18)
+settings.expected_phones = N_PHONES
+if DROP_RATE > 0:       # the clean-up's own carries can drop too; CLEANUP_DROP_RATE sets how often (default: the same rate)
+    settings.on_cleanup_start = lambda: setattr(sim, "drop_rate", float(os.environ.get("CLEANUP_DROP_RATE", DROP_RATE)))
 print(f"RESULT speeds: transit {settings.fast[0]:.0f} mm/s, approach {settings.slow[0]:.0f} mm/s, joint transit {settings.transit_deg_s:.0f} deg/s; "
       f"approach {'blended (fast to ' + f'{settings.blend_slow_mm:.0f}' + ' mm above, slow below)' if BLENDED else 'one slow line'}, lift {'fast' if LIFT_FAST else 'slow'}", flush=True)
 
@@ -341,7 +349,8 @@ for layout in range(LAYOUTS):
         if m.startswith("RESULT   phase "):
             parts = m.split()
             phases.setdefault(" ".join(parts[2:-2]), []).append(float(parts[-2]))
-        if m.startswith(("RESULT pick", "RESULT skip", "RESULT   set-down fault")):
+        if m.startswith(("RESULT pick", "RESULT skip", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
+                         "RESULT   stray", "RESULT operator")):
             print(f"{m}  [layout {layout}]", flush=True)
     results = sort_pile(sim, perception, zones, settings, log=log,
                         zone_of=zone_of, station_view=station_view, **hooks)
@@ -355,6 +364,9 @@ for layout in range(LAYOUTS):
         pads = f"; pads: {placed} placed, {len(unknown)} unknown {unknown}, {len(wrong)} wrong {wrong}"
         records.extend(record_picks(layout, results, truth_before))
         recorder.per_pick = []
+    if results.drops or results.cleanup_ran:
+        print(f"RESULT drops layout {layout}: injected {len(sim.drop_events)}, detected {len(results.drops)}, strays found {results.strays_found}, "
+              f"re-sorted {results.strays_sorted}, operator items {len(results.operator_items)}, clean-up {results.cleanup_log}", flush=True)
     print(f"RESULT layout {layout}: {summarize(results)}; {len(left)} left in the pile; {sim.sim_time - t0:.0f} s simulated{pads}", flush=True)
     all_results.extend(results)
     for p in prims:

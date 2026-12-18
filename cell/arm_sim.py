@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import logging
 import math
+import random
 from typing import Any, List, Optional, Tuple
 
 import numpy as np
@@ -86,6 +87,17 @@ class SimArm(FakeArm):
         self.tool = tool if tool is not None else T.cup_spec(tool_length, cup_radius, coaxial_force_limit, shear_force_limit, max_grip_distance)
         self.tool_length = float(self.tool.tool_length)
         self.grip_events: List[dict] = []
+        # Drop injection (PLAN.md decisions of 2026-12-18): with drop_rate > 0, a carry move (a
+        # joint-space move while the gripper holds a phone; the lift, the station frame's pause
+        # and the straight set-down descend are not carries) is decided per carry with that
+        # probability, and the grip is let go at a uniformly random fraction of the move's
+        # path. drop_log gets the RESULT lines; drop_events keeps truth for the log and the
+        # tests only, the sorting loop never reads it.
+        self.drop_rate = 0.0
+        self.drop_rng = random.Random(0)
+        self.drop_log = lambda m: print(m, flush=True)
+        self.drop_events: List[dict] = []
+        self._drop_plan: Optional[dict] = None
         self.jaws = None
         self._jaw_cmd_mm = None
         self.lead_rad, self.settle_timeout_s = lead_rad, settle_timeout_s
@@ -552,6 +564,57 @@ class SimArm(FakeArm):
         return CODE_OK, [round(v, 3) for v in self._tcp_pose_sdk()]
 
     # ----- joint motion ------------------------------------------------------
+    # ----- drop injection ------------------------------------------------------
+    def set_drops(self, rate: float, seed: int = 0, log=None) -> None:
+        """Drop a held phone on `rate` of the carries, drawn from random.Random(seed)."""
+        self.drop_rate = float(rate)
+        self.drop_rng = random.Random(int(seed))
+        if log is not None:
+            self.drop_log = log
+
+    def _phone_xyz(self, path: Optional[str]):
+        prim = self._phone_prim_of(path) if path else None
+        if prim is None:
+            return None
+        t = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+        return float(t[0]) * 1000, float(t[1]) * 1000, float(t[2]) * 1000
+
+    def _drop_begin(self, duration_s: float) -> None:
+        """At the start of a carry move: decide whether this carry drops its phone and when."""
+        self._drop_plan = None
+        if self.drop_rate <= 0.0 or self.gripper is None or self.tool.kind == "jaws":
+            return
+        held = self.gripped_object()
+        if held is None or self._phone_prim_of(held) is None:
+            return
+        if self.drop_rng.random() < self.drop_rate:
+            frac = self.drop_rng.random()
+            self._drop_plan = {"at_s": frac * duration_s, "frac": frac, "path": held, "done": False}
+
+    def _drop_tick(self, t: float) -> None:
+        """Called each step of a carry move with the time into the move: let go when due."""
+        plan = self._drop_plan
+        if plan is None or plan["done"] or t < plan["at_s"]:
+            return
+        plan["done"] = True
+        plan["at"] = self._phone_xyz(plan["path"])
+        self.gripper.apply_gripper_action([-0.5] * len(self.gripper_paths))   # the cup opens, the pump stays on
+        self._step()
+
+    def _drop_end(self, move_name: str) -> None:
+        """After the carry move: let the phone come to rest and log truth (for the log only)."""
+        plan, self._drop_plan = self._drop_plan, None
+        if plan is None or not plan["done"]:
+            return
+        for _ in range(int(1.0 / DT)):          # fall and settle
+            self._step()
+        rest = self._phone_xyz(plan["path"])
+        name = plan["path"].rsplit("/", 1)[-1] if plan["path"] else "?"
+        at = plan.get("at") or (float("nan"),) * 3
+        self.drop_events.append({"phone": plan["path"], "move": move_name, "at": at, "rest": rest, "frac": plan["frac"]})
+        self.drop_log(f"RESULT   drop injected: {name} at ({at[0]:.0f}, {at[1]:.0f}, {at[2]:.0f}) mm during {move_name}"
+                      + (f"; came to rest at ({rest[0]:.0f}, {rest[1]:.0f}, {rest[2]:.0f}) mm" if rest else ""))
+
     def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
                         is_radian=None, wait=False, timeout=None, radius=None, **kwargs) -> int:
         self._record("set_servo_angle", servo_id=servo_id, angle=angle, speed=speed, mvacc=mvacc, relative=relative, wait=wait)
@@ -577,11 +640,13 @@ class SimArm(FakeArm):
         T, s_of = _trapezoid(span, self._last_joint_speed, self._last_joint_acc)
         self._state = STATE_MOVING
         t, t0 = 0.0, self.sim_time
+        self._drop_begin(T)
         while t < T:
             t += DT
             q = np.radians(q0 + (q1 - q0) * s_of(t))
             self.arm.set_dof_position_targets(q[None])
             self._step()
+            self._drop_tick(t)
             if self._stopped_by_estop:
                 self._state = STATE_STOPPED
                 return CODE_EMERGENCY_STOP
@@ -607,6 +672,9 @@ class SimArm(FakeArm):
         self._position = self._tcp_pose_sdk()
         self._angles = list(np.degrees(self._q()))
         self.moves.append({"kind": "joint", "target": list(q1), "sim_s": self.sim_time - t0, "code": code})
+        if self._drop_plan is not None:
+            tcp = self._tcp_pose_sdk()
+            self._drop_end(f"joint-space carry to ({tcp[0]:.0f}, {tcp[1]:.0f}, {tcp[2]:.0f})")
         return code
 
     def get_servo_angle(self, servo_id=None, is_radian=None, is_real=False) -> Tuple[int, Any]:

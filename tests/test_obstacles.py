@@ -50,16 +50,16 @@ def settings(**kw):
 
 
 def test_single_block_becomes_one_box_with_margin():
-    pts = np.vstack([table(), block(0.45, -0.30, 0.20, 0.20, 0.18)])
+    pts = np.vstack([table(), block(0.65, 0.40, 0.20, 0.20, 0.18)])
     boxes = O.cluster_boxes(pts, settings())
     assert len(boxes) == 1
     b = boxes[0]
-    assert abs(b.x - 0.45) < 0.005 and abs(b.y + 0.30) < 0.005
+    assert abs(b.x - 0.65) < 0.005 and abs(b.y - 0.40) < 0.005
     assert 0.20 + 0.04 - 0.01 <= b.sx <= 0.20 + 0.04 + 0.002
     assert 0.20 + 0.04 - 0.01 <= b.sy <= 0.20 + 0.04 + 0.002
     assert abs(b.z_top - 0.18) < 0.002
     assert abs(b.sz - 0.20) < 0.003 and abs(b.z - 0.10) < 0.003      # table top to top plus the 20 mm margin
-    assert b.contains_xy(0.45 + 0.11, -0.30) and not b.contains_xy(0.45 + 0.13, -0.30)
+    assert b.contains_xy(0.65 + 0.11, 0.40) and not b.contains_xy(0.65 + 0.13, 0.40)
 
 
 def test_empty_table_gives_no_box():
@@ -88,10 +88,10 @@ def test_arm_base_and_tcp_are_excluded():
 
 
 def test_two_objects_apart_and_touching():
-    apart = np.vstack([table(), block(0.40, -0.40, 0.10, 0.10, 0.10), block(0.40, -0.70, 0.10, 0.10, 0.05)])
+    apart = np.vstack([table(), block(0.60, 0.50, 0.10, 0.10, 0.10), block(0.60, 0.80, 0.10, 0.10, 0.05)])
     boxes = O.cluster_boxes(apart, settings())
     assert len(boxes) == 2 and sorted(round(b.z_top, 2) for b in boxes) == [0.05, 0.10]
-    touching = np.vstack([table(), block(0.40, -0.40, 0.10, 0.10, 0.10), block(0.40, -0.505, 0.10, 0.10, 0.05)])
+    touching = np.vstack([table(), block(0.60, 0.50, 0.10, 0.10, 0.10), block(0.60, 0.605, 0.10, 0.10, 0.05)])
     boxes = O.cluster_boxes(touching, settings())
     assert len(boxes) == 1 and abs(boxes[0].sy - (0.205 + 0.04)) < 0.012 and abs(boxes[0].z_top - 0.10) < 0.002
 
@@ -103,9 +103,9 @@ def test_scattered_noise_and_tall_points_are_ignored():
 
 
 def test_below_the_floor_is_table():
-    bump = block(0.50, -0.50, 0.20, 0.20, 0.004)             # a 4 mm texture ripple
+    bump = block(0.65, 0.50, 0.20, 0.20, 0.004)             # a 4 mm texture ripple
     assert O.cluster_boxes(np.vstack([table(), bump]), settings()) == []
-    assert len(O.cluster_boxes(np.vstack([table(), block(0.50, -0.50, 0.20, 0.20, 0.009)]), settings())) == 1
+    assert len(O.cluster_boxes(np.vstack([table(), block(0.65, 0.50, 0.20, 0.20, 0.009)]), settings())) == 1
 
 
 def test_max_boxes_and_order():

@@ -72,12 +72,16 @@ stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+DROP_RATE = float(os.environ.get("DROP_RATE", "0"))          # carries that let go of the phone (drop injection, PLAN.md 2026-12-18)
+if DROP_RATE > 0:
+    sim.set_drops(DROP_RATE, int(os.environ.get("SEED", "5")))
+    print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
 omni.timeline.get_timeline_interface().play()
 app.update(); app.update()
 for _ in range(60):
     app.update()
 B.build_cell(stage)
-zones = G.brand_zones()
+zones = G.pad_layout()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 st = B.station(stage, light_intensity=LIGHT)          # the box stands in both runs; only the detour is switched

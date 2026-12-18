@@ -174,7 +174,7 @@ from cell.perception import GroundTruthPerception   # noqa: E402
 from cell.sorting import SortSettings, brand_lookup, brand_zone_of, sort_pile, summarize   # noqa: E402
 
 MODELS = list(C.CATALOGUE)
-zones = G.brand_zones()
+zones = G.pad_layout()
 zone_of = partial(brand_zone_of, lookup=brand_lookup(MODELS), threshold=THRESHOLD)
 
 stage = omni.usd.get_context().get_stage()

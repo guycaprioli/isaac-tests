@@ -23,7 +23,7 @@ UsdGeom.SetStageMetersPerUnit(stage, 1.0)
 B.ensure_physics_scene(stage)
 B.build_cell(stage)
 omni.timeline.get_timeline_interface().play()      # the render products only deliver frames while the timeline runs
-zones = G.brand_zones()
+zones = G.pad_layout()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 

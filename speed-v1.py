@@ -79,7 +79,7 @@ try:
     SET_NAME = "catalogue"
 except ImportError:
     MODELS, SET_NAME = list(P.MODELS), "standins"
-zones = G.brand_zones()
+zones = G.pad_layout()
 zone_of = partial(brand_zone_of, lookup=brand_lookup(MODELS), threshold=0.8)
 
 stage = omni.usd.get_context().get_stage()

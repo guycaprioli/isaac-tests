@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import math
 import os
+
+import numpy as np
 from typing import Callable, Dict, Optional
 
 from cell import geometry as G
@@ -50,6 +52,9 @@ class DetectorLoop:
                                              noisy_mask=noisy_mask, noisy_policy="locate")
         self.depth_refiner = WristDepthRefiner(stage, rig, step, depth_noise="D405" if noise else "none", seed=seed + 1, split=wrist_split)
         self.brand_refiner = WristBrandRefiner(stage, rig, step, classifier) if classifier is not None else None
+        # The clean-up scan (cell.sorting clean-up pass): the same detector on wrist frames, no pile filter.
+        self.scan_perception = DetectorPerception(self.boxes, frames=None, keep=lambda det: det.z_top < 0.10, brand_classifier=classifier,
+                                                  noisy_mask="box", noisy_policy="full")
         self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "wrong_phone": 0,
                                        "identify_far": 0, "hang_unseen": 0, "wrist_split": 0, "seam_straddle": 0}
         self.before_refine: Optional[Callable] = None     # test hook, called with the detection before the wrist looks
@@ -119,6 +124,27 @@ class DetectorLoop:
         if d is None:
             self.events["hang_unseen"] += 1
         return d
+
+    def scan_frame(self):
+        """Clean-up scan: one wrist frame at the pose the arm is at, the detector on it, the boxes
+        projected to the table through the wrist camera model (detections in the base frame)."""
+        data = self.depth_refiner.capture()
+        rgb = np.ascontiguousarray(np.asarray(data["rgb"])[:, :, :3])
+        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        dets = self.scan_perception.find_phones_in(rgb, depth, self.depth_refiner.model, key="wrist")
+        self.events["scan_frames"] = self.events.get("scan_frames", 0) + 1
+        return dets
+
+    def overhead_all(self):
+        """Clean-up: the overhead camera's detections over the whole table, not only the pile."""
+        keep, self.perception.keep = self.perception.keep, (lambda det: det.z_top < 0.10)
+        try:
+            return self.perception.find_phones()
+        finally:
+            self.perception.keep = keep
+
+    def scan_hooks(self) -> dict:
+        return {"scan_frame": self.scan_frame, "overhead_all": self.overhead_all}
 
     def settings_kwargs(self) -> dict:
         hx, hy, hz = G.station_hover()        # clear of the pile and of the pads' approach

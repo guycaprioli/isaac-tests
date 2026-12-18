@@ -33,7 +33,7 @@ the console (demo-play-v1.py), and demo/poster.jpg is one frame under 300 kB.
                                                      when the full cut runs over 3 minutes
 
 Knobs: N_PHONES=10 MAX_PICKS=30 SEED=5 CLASSIFIER=runs/classify-v2 EVERY=3 WARM=2 TAG=full
-EYE="1.0,-1.2,1.3" TARGET="0,0,0.1" HFOV=70 KEEP_FRAMES=0 CAPTURE=always|pulse (pulse gave empty reads).
+EYE="-1.0,0.86,1.28" TARGET="0.14,0.09,0.11" HFOV=74 KEEP_FRAMES=0 CAPTURE=always|pulse (pulse gave empty reads).
 Needs the GPU lock: scripts/with-gpu-lock.sh <owner> env HEADLESS=1 python demo-record-v1.py.
 """
 import os
@@ -42,7 +42,8 @@ from isaacsim import SimulationApp
 HEADLESS = os.environ.get("HEADLESS", "1") == "1"
 PREVIEW = os.environ.get("PREVIEW") == "1"
 N_PHONES = int(os.environ.get("N_PHONES", "10"))
-MAX_PICKS = int(os.environ.get("MAX_PICKS", "30"))
+MAX_PICKS = int(os.environ.get("MAX_PICKS", str(3 * N_PHONES)))   # at least three tries per phone
+PILE = os.environ.get("PILE", "default")        # default | each | high | scattered | dumped
 STATION_RULE = os.environ.get("STATION_RULE", "fused")
 LIGHT = float(os.environ.get("LIGHT", "4000"))
 EVERY = int(os.environ.get("EVERY", "3"))
@@ -91,7 +92,7 @@ W, H = 1920, 1080
 INSET = (480, 270)
 # a person standing on the floor south of the table (-y), eye 1.6 m above the floor, looking slightly down at the arm
 STAND_EYE = tuple(float(v) for v in os.environ.get("STAND_EYE", f"0.35,{-G.TABLE_HALF_SPAN - 1.75:.3f},{G.FLOOR_Z + 1.6:.3f}").split(","))
-STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "-0.1,0,0.30").split(","))
+STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "0.0,-0.2,0.30").split(","))
 BAR_H = 118
 PROJECT = "Vision-guided phone sorting cell"
 SUBTITLE = "UFactory 850, RealSense D435 overhead and D405 on the wrist, under-view station; Isaac Sim replay"
@@ -102,9 +103,9 @@ def vec(env, default):
     return tuple(float(x) for x in v.split(",")) if v else default
 
 
-EYE = vec("EYE", (1.0, -1.2, 1.3))
-TARGET = vec("TARGET", (0.0, 0.0, 0.1))
-HFOV = float(os.environ.get("HFOV", "70"))
+EYE = vec("EYE", (-1.0, 0.86, 1.28))   # demo-frame-v1.py: arm, pile, station, six pads clear of the insets (layout of 2026-12-18)
+TARGET = vec("TARGET", (0.14, 0.09, 0.11))
+HFOV = float(os.environ.get("HFOV", "74"))
 
 
 def font(kind, size):
@@ -127,7 +128,7 @@ def compose(show, cam1, wrist, stand, cap, sim_t, path):
     d = ImageDraw.Draw(img, "RGBA")
     y_ins = 18 + 30            # the insets sit in the top corners, where the frame shows only wall and table
     y_low = H - BAR_H - 14 - INSET[1] - 4       # the third inset sits in the bottom-left corner above the caption bar
-    for arr, label, x, y_ins in ((cam1, "overhead camera, D435 at 1.64 m", 18, y_ins), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0], y_ins),
+    for arr, label, x, y_ins in ((cam1, "overhead camera 1, pick area", 18, y_ins), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0], y_ins),
                                  (stand, "standing view, south side", 18, y_low)):
         if arr is not None and arr.size:
             ins = Image.fromarray(arr).convert("RGB")
@@ -229,7 +230,7 @@ class Recorder:
         rate = ""
         if c["sorted"] and self.t_sort is not None and self.sim.sim_time > self.t_sort:
             rate = f"   {3600 * c['sorted'] / (self.sim.sim_time - self.t_sort):.0f} phones/h"
-        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}{rate}"
+        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}{rate}" + (f"   dropped {c['dropped']}" if c.get("dropped") else "")
 
     def finish(self):
         for f in self.pending:
@@ -240,6 +241,8 @@ class Recorder:
     def log(self, line):
         print(line, flush=True)
         c = self.cap
+        if self.drop_caption(line):
+            return
         m = re.match(r"RESULT try (\d+): \S+ \((.+?)\) at \(([-\d.]+), ([-\d.]+)\)", line)
         if m:
             label = m.group(2)
@@ -285,6 +288,34 @@ class Recorder:
         if line.startswith("RESULT stop:"):
             c["action"] = "pile sorted"
 
+    # --- drop recovery captions (PLAN.md 2026-12-18): one block, kept apart from the rest of the log parser
+    def drop_caption(self, line):
+        c = self.cap
+        if line.startswith("RESULT   dropped in transit"):
+            c["dropped"] = c.get("dropped", 0) + 1
+            c["action"] = "phone dropped in transit, collecting at the end"
+            return True
+        if line.startswith("RESULT pick") and "DROPPED" in line:
+            n = re.match(r"RESULT pick (\d+)", line)
+            if n:
+                self.marks[f"pick{n.group(1)}"] = self.frames
+            return True
+        if line.startswith("RESULT clean-up: starting"):
+            c["action"] = "clean-up: scanning the table with the wrist camera"
+            return True
+        m = re.match(r"RESULT clean-up: re-picking (\S+) / (\w+)", line)
+        if m:
+            c["action"] = f"clean-up: re-picking a dropped {m.group(2) if m.group(2) != 'None' else ''} phone".replace("  ", " ")
+            return True
+        m = re.match(r"RESULT clean-up try (\d+): \S+ \((.+?)\)", line)
+        if m:
+            c.update(pick=int(m.group(1)), model=m.group(2).split(" -> ")[0], brand="", conf=None)
+            return True
+        if line.startswith("RESULT operator:"):
+            c["action"] = "operator: " + line.split(":", 2)[1].strip()
+            return True
+        return False
+
     def on_transit(self, x_mm, y_mm, z_mm):
         c = self.cap
         hx, hy, _ = G.station_hover()
@@ -298,7 +329,7 @@ class Recorder:
                 conf = "" if c["conf"] is None else f" ({c['conf']:.2f})"
                 c["action"] = f"pick {c['pick']}: {c['brand'] or '?'}{conf}, carrying to the {name} pad"
                 return
-        if math.hypot(x_mm / 1000 - G.PILE_CENTRE[0], y_mm / 1000 - G.PILE_CENTRE[1]) < G.PILE_SIZE and c["pick"]:
+        if math.hypot(x_mm / 1000 - PILE_AT[0], y_mm / 1000 - PILE_AT[1]) < G.PILE_SIZE and c["pick"]:
             c["action"] = f"pick {c['pick']}: moving over the {c['model']} for a wrist view"
 
     def on_vacuum(self, on, code):
@@ -326,6 +357,10 @@ stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+DROP_RATE = float(os.environ.get("DROP_RATE", "0"))          # carries that let go of the phone (drop injection, PLAN.md 2026-12-18)
+if DROP_RATE > 0:
+    sim.set_drops(DROP_RATE, int(os.environ.get("SEED", "5")))
+    print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
 _orig_step = sim._step
 rec = None
 _station_tick = lambda: None   # noqa: E731  replaced once the station indicator exists
@@ -344,7 +379,7 @@ app.update(); app.update()
 for _ in range(60):
     app.update()
 B.build_cell(stage)                       # even light: the dome light
-ZONES = G.brand_zones()
+ZONES = G.pad_layout()
 for name, (zx, zy, zyaw) in ZONES.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 st = B.station(stage, light_intensity=LIGHT, style="slr")
@@ -362,8 +397,8 @@ oracle = sim.attach_ik_oracle()
 print(f"RESULT IK oracle (UFACTORY controller at 127.0.0.1): {'attached' if oracle else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
 rng = np.random.default_rng(int(os.environ.get("SEED", "5")))
-P.random_pile(stage, N_PHONES, G.PILE_SIZE, rng, centre=G.PILE_CENTRE, models=MODELS)
-sim.run(3.0)
+_prims, PILE_AT = P.pile_by_kind(stage, PILE, N_PHONES, rng, MODELS, G.PILE_CENTRE, G.PILE_SIZE)
+sim.run(6.0 if PILE in ("high", "dumped") else 3.0)    # the heap settles before the first frame
 
 frames_dir = os.path.join(DEMO, f"frames-{TAG}")
 if os.path.isdir(frames_dir):
@@ -409,6 +444,21 @@ def _station_tick_impl():
 _station_tick = _station_tick_impl
 sim.set_vacuum_gripper = _vac
 
+# --- PERCEPTION=detector (default: segmentation): the benchmark's detector perception with the clean-up wrist scan hooks.
+# One separated block: DETECTOR_LOOP is None with the default, so nothing else in this file changes.
+DETECTOR_LOOP, DETECTOR_KW = None, {}
+if os.environ.get("PERCEPTION", "segmentation") == "detector":
+    from cell.loop_detector import DetectorLoop
+    _w = os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt")
+    if not os.path.exists(_w):                 # runs/ is gitignored: a worktree borrows the main checkout's
+        _w = os.path.join("/home/guy/code/isaac-tests", _w)
+    _truth = GroundTruthPerception(stage)
+    DETECTOR_LOOP = DetectorLoop(stage, rig, sim._step, sim, _truth, classifier=clf, weights=_w, conf=float(os.environ.get("CONF", "0.25")),
+                                 device=os.environ.get("DETECTOR_DEVICE", "cpu"), noise=os.environ.get("DEPTH_NOISE", "realsense") not in ("", "none", "0"),
+                                 seed=0, log=lambda m: rec.log(m))
+    DETECTOR_KW = {**DETECTOR_LOOP.hooks(), **DETECTOR_LOOP.scan_hooks()}
+    print(f"RESULT perception: detector, {DETECTOR_LOOP.describe()}", flush=True)
+
 if PREVIEW:
     show_rig.set_enabled(True); inset_rig.set_enabled(True)
     for _ in range(8):
@@ -420,6 +470,9 @@ if PREVIEW:
         _indicator(True)
         for _ in range(8):
             sim._step()
+    if DETECTOR_LOOP is not None:              # prove the detector perception loads and sees the pile
+        _d = DETECTOR_LOOP.perception.find_phones()
+        print(f"RESULT preview: detector perception found {len(_d)} phones in the pile; wrist scan hooks {sorted(k for k in DETECTOR_KW if k.startswith(('scan', 'over')))}", flush=True)
     rec.start(); rec.active = False
     p = rec.grab()
     rec.finish()
@@ -430,7 +483,7 @@ if PREVIEW:
     app.close()
     sys.exit(0)
 
-perception = SegmentationPerception(stage, rig, sim._step, brand_classifier=clf)
+perception = DETECTOR_LOOP.perception if DETECTOR_LOOP is not None else SegmentationPerception(stage, rig, sim._step, brand_classifier=clf)
 truth = GroundTruthPerception(stage)
 depth_refiner = WristDepthRefiner(stage, rig, sim._step)
 brand_refiner = WristBrandRefiner(stage, rig, sim._step, clf)
@@ -438,14 +491,29 @@ station_view = StationView(stage, rig, sim._step, clf, save_dir=None)
 _view = station_view.view
 
 
+DWELL_BEFORE_S, DWELL_FLASH_S, DWELL_AFTER_S = 0.6, 0.25, 0.5
+
+
+def _hold(seconds):
+    """Step the simulation for `seconds` of simulated time; the arm's drives hold the pose and the recorder keeps capturing."""
+    t_end = sim.sim_time + seconds
+    while sim.sim_time < t_end:
+        sim._step()
+
+
 def indicated_view(det, pose, data=None):
-    """The station frame with the indicator light on: lit before the capture, held for INDICATOR_HOLD_S simulated seconds."""
-    _indicator(True, light=False)
-    for _ in range(2):
-        sim._step()                      # the flash window, strip and LED are lit before the frame is taken
-    out = _view(det, pose, data)
+    """Arm over the up-facing camera: hold still, fire the flash, take the station frame a moment later, keep the
+    indicator lit while the arm still holds, then switch it off and let the loop carry on."""
+    rec.cap["action"] = f"pick {rec.cap['pick']}: holding still for the underside picture"
+    _hold(DWELL_BEFORE_S)
+    rec.cap["action"] = f"pick {rec.cap['pick']}: flash, underside picture"
+    _ind["off_at"] = None
+    _indicator(True, light=False)        # the flash window, strip and LED come on
+    _hold(DWELL_FLASH_S)
+    out = _view(det, pose, data)         # the frame is taken without the table glow
     _indicator(True)                     # the flash's glow on the table comes on after the frame, so the read is not lit by it
-    _ind["off_at"] = sim.sim_time + INDICATOR_HOLD_S
+    _hold(DWELL_AFTER_S)
+    _indicator(False)
     return out
 
 
@@ -464,13 +532,16 @@ rec.start()
 sim.run(1.0)                                   # a second of the still pile before the first pick
 t_s0 = sim.sim_time
 truth_by_path = {d.path: d for d in truth.find_phones()}
-print(f"RESULT start: {N_PHONES} phones (catalogue) at {G.PILE_CENTRE}; station on, rule {STATION_RULE}; classifier {CLASSIFIER} "
+print(f"RESULT start: {N_PHONES} phones (catalogue, pile {PILE}) at {PILE_AT}; station on, rule {STATION_RULE}; classifier {CLASSIFIER} "
       f"threshold {THRESHOLD:.3f}; capture every {EVERY} steps ({SIM_FPS:.1f} frames per simulated second), warm {WARM}, mode {rec.mode}; "
       f"showcase eye {EYE} target {TARGET} hfov {HFOV}", flush=True)
 zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
 stacks = {name: 0 for name in ZONES}
-settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE)
-results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, refine=refine, zone_of=zone_of, station_view=indicated_view)
+settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE,
+                        **(DETECTOR_LOOP.settings_kwargs() if DETECTOR_LOOP is not None else {}))
+settings.expected_phones = N_PHONES
+_hooks = {"refine": refine, **DETECTOR_KW} if DETECTOR_LOOP is None else dict(DETECTOR_KW)   # the detector loop's refine takes the wrist look for both refiners
+results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, zone_of=zone_of, station_view=indicated_view, **_hooks)
 rec.cap["action"] = f"pile sorted: {rec.cap['sorted']} phones on their pads"
 rec.update_totals()
 sim.run(3.0)                                   # hold the finished layout
@@ -556,7 +627,7 @@ print(f"RESULT video: {clip} {duration:.1f} s ({n_frames} frames at {VIDEO_FPS} 
 
 # poster: the first station view (or lift), under 300 kB
 poster_idx = min(n_frames - 1, rec.marks.get("poster", rec.marks.get("lift", int(20 * SIM_FPS))) + int(2.5 * SIM_FPS))
-poster = os.path.join(DEMO, "poster.jpg")
+poster = os.path.join(DEMO, "poster.jpg" if TAG == "full" else f"poster-{TAG}.jpg")
 src = Image.open(os.path.join(frames_dir, f"{poster_idx:06d}.png")).convert("RGB")
 for size, q in (((1920, 1080), 85), ((1920, 1080), 70), ((1280, 720), 85), ((1280, 720), 70), ((960, 540), 75)):
     src.resize(size, Image.LANCZOS).save(poster, quality=q, optimize=True)
@@ -566,9 +637,10 @@ print(f"RESULT poster: {poster} from frame {poster_idx}, {os.path.getsize(poster
 
 # highlight: the first three picks when the full cut is over 3 minutes
 highlight = None
-if duration > 180 and "pick3" in rec.marks and encoder.startswith("ffmpeg"):
-    end_s = (rec.marks["pick3"] + int(1.5 * SIM_FPS)) / VIDEO_FPS
-    highlight = os.path.join(DEMO, f"phone-sort-highlight.mp4")
+_pick_marks = sorted(v for k, v in rec.marks.items() if k.startswith("pick"))   # skipped picks leave no mark
+if duration > 180 and len(_pick_marks) >= 3 and encoder.startswith("ffmpeg"):
+    end_s = (_pick_marks[2] + int(1.5 * SIM_FPS)) / VIDEO_FPS
+    highlight = os.path.join(DEMO, ("phone-sort-highlight.mp4" if TAG == "full" else f"phone-sort-highlight-{TAG}.mp4"))
     r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", clip, "-t", f"{end_s:.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
                         "-movflags", "+faststart", highlight], capture_output=True, text=True)
     if r.returncode == 0:

@@ -710,7 +710,7 @@ def pose_rotation(yaw_deg, face_up=True):
     return rot
 
 
-def spawn_phone(stage, path, model, position, yaw_deg=0.0, face_up=True, seed=None, asset_dir=None, real_texture=False):
+def spawn_phone(stage, path, model, position, yaw_deg=0.0, face_up=True, seed=None, asset_dir=None, real_texture=False, rotation=None):
     """Reference a generated phone into `stage` at `path`, posed; returns the prim.
 
     `position` is the body centre in metres. Face down = rotated 180 deg
@@ -725,7 +725,7 @@ def spawn_phone(stage, path, model, position, yaw_deg=0.0, face_up=True, seed=No
     xf = UsdGeom.Xformable(prim)
     xf.ClearXformOpOrder()
     xf.AddTranslateOp().Set(Gf.Vec3d(*position))
-    q = pose_rotation(yaw_deg, face_up).GetQuat()
+    q = (rotation if rotation is not None else pose_rotation(yaw_deg, face_up)).GetQuat()
     xf.AddOrientOp().Set(Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary())))
     prim.CreateAttribute("phone:faceUp", Sdf.ValueTypeNames.Bool).Set(bool(face_up))
     prim.CreateAttribute("phone:yaw", Sdf.ValueTypeNames.Float).Set(float(yaw_deg))
@@ -740,9 +740,10 @@ def _randint(rng, lo, hi):
 
 
 def random_pile(stage, n, patch_m, rng, prefix="/World/phones", centre=(0.0, 0.0), table_z=0.0,
-                seeds=(0, 1, 2), models=None, drop_m=0.03, asset_dir=None, real_texture=False):
+                seeds=(0, 1, 2), models=None, drop_m=0.03, asset_dir=None, real_texture=False, each=False, dz=0.012):
     """Scatter n phones over a square patch of side patch_m, a few centimetres up.
 
+    With each=True the models are used in the given order (models[i % len]) instead of at random.
     Random model, seed, yaw and face up or down. Each later phone starts a
     little higher than the one before so stacked drops do not start
     interpenetrating; physics settles them. Returns the list of prims."""
@@ -751,13 +752,86 @@ def random_pile(stage, n, patch_m, rng, prefix="/World/phones", centre=(0.0, 0.0
     prims = []
     half = patch_m / 2
     for i in range(n):
-        model = models[_randint(rng, 0, len(models) - 1)]
+        model = models[i % len(models)] if each else models[_randint(rng, 0, len(models) - 1)]
         seed = seeds[_randint(rng, 0, len(seeds) - 1)]
         x = centre[0] + float(rng.uniform(-half, half))
         y = centre[1] + float(rng.uniform(-half, half))
-        z = table_z + model.size_m[2] / 2 + drop_m + i * 0.012
+        z = table_z + model.size_m[2] / 2 + drop_m + i * dz
         yaw = float(rng.uniform(0.0, 360.0))
         face_up = bool(rng.uniform(0.0, 1.0) < 0.5)
         prims.append(spawn_phone(stage, f"{prefix}/phone_{i:02d}", model, (x, y, z), yaw, face_up,
                                  seed, asset_dir, real_texture))
     return prims
+
+
+def random_rotation(rng):
+    """A uniformly random 3D orientation (unit quaternion from four normals)."""
+    v = [float(rng.normal()) for _ in range(4)]
+    n = math.sqrt(sum(a * a for a in v)) or 1.0
+    v = [a / n for a in v]
+    return Gf.Rotation(Gf.Quatd(v[0], Gf.Vec3d(v[1], v[2], v[3])))
+
+
+def model_list(n, names, rng):
+    """n model names: every name n // len(names) times, the remainder drawn without replacement, shuffled."""
+    names = list(names)
+    out = names * (n // len(names))
+    rest = list(names)
+    rng.shuffle(rest)
+    out += rest[:n % len(names)]
+    rng.shuffle(out)
+    return out
+
+
+PILE_KINDS = ("default", "each", "high", "scattered", "dumped")
+# The scattered patch is a square around the pile centre (directly under cam1, layout of 2026-12-18, so
+# (0, 0.457)): half 0.23 m keeps its near edge 0.227 m from the base (outside the 0.20 m keep-out), its
+# farthest corner at 0.724 m (within the 0.80 m reach) and the whole patch inside cam1's footprint.
+SCATTER_SIZE = 0.46
+HIGH_SIZE = 0.18
+
+
+def pile_by_kind(stage, kind, n, rng, models, centre, patch_m, prefix="/World/phones", table_z=0.0, asset_dir=None):
+    """Build the pile for a recorder kind and return (prims, centre used). `models` is the catalogue's
+    name list; n above len(models) cycles through them with repeats.
+      default    random models (with replacement) over patch_m, small drops (the original pile)
+      each       the models in shuffled order (cycled for n > len), over patch_m
+      high       a small patch (0.18 m), phones released one above the other every 25 mm: a mound
+      scattered  spread over a 0.46 m in-reach patch around `centre` with centres at least 0.12 m apart
+      dumped     a loose column 0.25 m and up above a point near the centre, random 3D orientations"""
+    names = list(models)
+    if kind == "default":
+        return random_pile(stage, n, patch_m, rng, prefix, centre, table_z, models=names, asset_dir=asset_dir), centre
+    order = model_list(n, names, rng)
+    if kind == "each":
+        return random_pile(stage, n, patch_m, rng, prefix, centre, table_z, models=order, each=True, asset_dir=asset_dir), centre
+    if kind == "high":
+        return random_pile(stage, n, HIGH_SIZE, rng, prefix, centre, table_z, models=order, each=True, drop_m=0.03,
+                           asset_dir=asset_dir, dz=0.025), centre
+    stage.DefinePrim(prefix, "Xform")
+    prims = []
+    if kind == "scattered":
+        c, half = tuple(centre), SCATTER_SIZE / 2
+        pts, min_d = [], 0.12
+        for i in range(n):
+            for attempt in range(400):
+                x, y = c[0] + float(rng.uniform(-half, half)), c[1] + float(rng.uniform(-half, half))
+                if all(math.hypot(x - a, y - b) >= min_d for a, b in pts):
+                    break
+                if attempt % 100 == 99:
+                    min_d *= 0.9
+            pts.append((x, y))
+            m = get_model(order[i], asset_dir)
+            prims.append(spawn_phone(stage, f"{prefix}/phone_{i:02d}", m, (x, y, table_z + m.size_m[2] / 2 + 0.01),
+                                     float(rng.uniform(0, 360)), bool(rng.uniform(0, 1) < 0.5), _randint(rng, 0, 2), asset_dir))
+        return prims, c
+    if kind == "dumped":
+        mx, my = centre[0] + float(rng.uniform(-0.03, 0.03)), centre[1] + float(rng.uniform(-0.03, 0.03))
+        for i in range(n):
+            m = get_model(order[i], asset_dir)
+            x, y = mx + float(rng.normal(0, 0.06)), my + float(rng.normal(0, 0.06))
+            z = table_z + 0.25 + i * 0.0075 + float(rng.uniform(0, 0.01))
+            prims.append(spawn_phone(stage, f"{prefix}/phone_{i:02d}", m, (x, y, z), 0.0, True, _randint(rng, 0, 2), asset_dir,
+                                     rotation=random_rotation(rng)))
+        return prims, centre
+    raise ValueError(f"pile kind {kind!r}, expected one of {PILE_KINDS}")

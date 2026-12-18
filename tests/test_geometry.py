@@ -28,6 +28,16 @@ def _aabb(points):
     return min(xs), max(xs), min(ys), max(ys)
 
 
+def _rect_gap(A, B):
+    """Smallest distance between two convex quadrilaterals given by their corners (0 when they touch)."""
+    def seg(p, a, b):
+        ax, ay, bx, by = a[0], a[1], b[0], b[1]
+        L2 = (bx - ax) ** 2 + (by - ay) ** 2
+        t = max(0.0, min(1.0, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2))
+        return math.hypot(p[0] - (ax + t * (bx - ax)), p[1] - (ay + t * (by - ay)))
+    return min(seg(p, Q[i], Q[(i + 1) % 4]) for P, Q in ((A, B), (B, A)) for p in P for i in range(4))
+
+
 def _segment_min_horizontal_distance(p0, p1):
     """Closest approach of the segment p0-p1 to the z axis, in the xy plane."""
     ax, ay = p0[0], p0[1]
@@ -38,7 +48,8 @@ def _segment_min_horizontal_distance(p0, p1):
 
 
 # --- drop zones (model layout and brand layout share the arc) -----------------
-LAYOUTS = {"model": (G.drop_zones, G.DROP_ZONE_MODELS), "brand": (G.brand_zones, G.BRAND_ZONES)}
+LAYOUTS = {"model": (G.drop_zones, G.DROP_ZONE_MODELS), "brand": (G.pad_layout, G.BRAND_ZONES)}
+LAYOUT_ARC = {"model": (G.DROP_ZONE_RADIUS, G.DROP_ZONE_ARC_DEG), "brand": (G.PAD_RADIUS, G.PAD_ARC_DEG)}
 ZONE_CASES = [(layout, name) for layout, (_, names) in LAYOUTS.items() for name in names]
 
 
@@ -57,7 +68,7 @@ def test_zones_one_per_name(layout):
 @pytest.mark.parametrize("layout,name", ZONE_CASES)
 def test_zone_inside_reach(layout, name):
     x, y, yaw = _zones(layout)[name]
-    assert math.hypot(x, y) == pytest.approx(G.DROP_ZONE_RADIUS, abs=1e-9)
+    assert math.hypot(x, y) == pytest.approx(LAYOUT_ARC[layout][0], abs=1e-9)
     assert math.hypot(x, y) < G.ARM_REACH
     for cx, cy in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):   # the whole pad, not just its centre
         assert math.hypot(cx, cy) < G.ARM_REACH, f"{name} corner at {math.hypot(cx, cy):.3f} m"
@@ -99,28 +110,67 @@ def test_zone_yaw_is_tangential(layout):
 def test_zones_span_the_arc_evenly(layout):
     zones = _zones(layout)
     angles = [math.degrees(math.atan2(y, x)) % 360.0 for x, y, _ in zones.values()]
-    assert angles[0] == pytest.approx(G.DROP_ZONE_ARC_DEG[0])
-    assert angles[-1] == pytest.approx(G.DROP_ZONE_ARC_DEG[1])
+    arc = LAYOUT_ARC[layout][1]
+    assert angles[0] == pytest.approx(arc[0])
+    assert angles[-1] == pytest.approx(arc[1])
     steps = [b - a for a, b in zip(angles, angles[1:])]
     assert all(st == pytest.approx(steps[0]) for st in steps)
 
 
-def test_brand_zones_have_every_brand_and_the_unknown_bin_at_one_end():
-    zones = G.brand_zones()
+def test_pad_layout_has_every_brand_and_the_unknown_bin_at_one_end():
+    zones = G.pad_layout()
     assert set(G.BRAND_ZONES) == {"apple", "samsung", "google", "motorola", "other", "unknown"}
     assert G.UNKNOWN_ZONE in zones
     names = list(zones)
     assert names[-1] == G.UNKNOWN_ZONE or names[0] == G.UNKNOWN_ZONE
-    # Six pads 30 deg apart on the 0.68 m arc: the chord between neighbours is 0.35 m,
-    # a clear 0.13 m more than a pad is long.
+    # Six pads 28 deg apart on the 0.65 m arc: the chord between neighbours is 0.31 m.
     (ax, ay, _), (bx, by, _) = zones["apple"], zones["samsung"]
-    assert math.dist((ax, ay), (bx, by)) == pytest.approx(2 * G.DROP_ZONE_RADIUS * math.sin(math.radians(15)))
+    assert math.dist((ax, ay), (bx, by)) == pytest.approx(2 * G.PAD_RADIUS * math.sin(math.radians(14)))
+
+
+def test_pad_layout_on_the_south_half_under_cam2():
+    cx, cy, cz = G.OVERHEAD_CAMERAS[G.DROP_CAMERA]
+    assert cy < 0
+    w, h = G.footprint(G.D435_HFOV_DEG, cz)
+    for name, (x, y, yaw) in G.pad_layout().items():
+        for px, py in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):
+            assert py < 0, name
+            assert abs(px - cx) <= w / 2 and abs(py - cy) <= h / 2, f"{name} outside cam2's footprint"
+
+
+def test_pads_clear_of_each_other_by_60_mm():
+    z = G.pad_layout()
+    names = list(z)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            assert _rect_gap(_rect_corners(*z[a][:2], G.DROP_ZONE_SIZE, z[a][2]), _rect_corners(*z[b][:2], G.DROP_ZONE_SIZE, z[b][2])) >= 0.060, (a, b)
+
+
+def test_pads_clear_of_the_frame_columns():
+    for name, (x, y, yaw) in G.pad_layout().items():
+        for cx, cy in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):
+            assert math.hypot(abs(cx) - G.COLUMN_X, abs(cy) - G.COLUMN_Y) > 0.3, name
 
 
 def test_arc_zones_single_name_sits_at_the_arc_start():
     (x, y, yaw), = G.arc_zones(("only",)).values()
     assert math.degrees(math.atan2(y, x)) % 360.0 == pytest.approx(G.DROP_ZONE_ARC_DEG[0])
     assert yaw == pytest.approx((G.DROP_ZONE_ARC_DEG[0] + 90.0) % 180.0)
+
+
+def test_pile_directly_under_cam1_and_clear_of_the_base():
+    cx, cy, _ = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+    assert G.PILE_CENTRE == (cx, cy)
+    half = G.PILE_SIZE / 2
+    assert G.PILE_CENTRE[1] - half > 0.20                  # near edge clear of the base's keep-out radius
+
+
+def test_footprints_overlap_in_the_middle_and_hold_pile_and_pads():
+    _, y1, z1 = G.OVERHEAD_CAMERAS["cam1"]
+    _, y2, z2 = G.OVERHEAD_CAMERAS["cam2"]
+    _, h = G.footprint(G.D435_HFOV_DEG, z1)
+    lo, hi = max(y1 - h / 2, y2 - h / 2), min(y1 + h / 2, y2 + h / 2)
+    assert 0.0 < hi - lo < 0.5 and lo < 0.0 < hi        # a little overlap, spanning the seam
 
 
 def test_pile_inside_reach():
@@ -274,7 +324,7 @@ def test_station_clear_of_the_pile_with_a_phone_length_to_spare():
 
 @pytest.mark.parametrize("name", G.BRAND_ZONES)
 def test_station_clear_of_every_brand_pad(name):
-    zx, zy, yaw = G.brand_zones()[name]
+    zx, zy, yaw = G.pad_layout()[name]
     zx0, zx1, zy0, zy1 = _aabb(_rect_corners(zx, zy, G.DROP_ZONE_SIZE, yaw))
     x0, x1, y0, y1 = _station_aabb(margin=0.03)
     assert x1 < zx0 or x0 > zx1 or y1 < zy0 or y0 > zy1, f"the station touches pad {name}"
@@ -286,7 +336,7 @@ def test_station_out_of_the_transit_band_and_off_the_base():
     the arm's base plate (about 0.1 m radius)."""
     far = max(math.hypot(cx, cy) for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0))
     near = min(math.hypot(cx, cy) for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0))
-    assert far < G.DROP_ZONE_RADIUS - G.DROP_ZONE_SIZE[1] / 2 - G.PHONE_SIZE[0] / 2
+    assert far < G.PAD_RADIUS - G.DROP_ZONE_SIZE[1] / 2 - G.PHONE_SIZE[0] / 2
     assert near > 0.12
 
 
@@ -302,11 +352,11 @@ def test_station_on_one_table_and_out_of_the_carries():
     assert -G.TABLE_HALF_LENGTH < x0 and x1 < G.TABLE_HALF_LENGTH
     assert -G.TABLE_HALF_SPAN < y0 and y1 < G.TABLE_HALF_SPAN
     assert y1 < -0.01 or y0 > 0.01                            # on one table, not astride the seam
-    # Carries from the pile to the pads sweep azimuths -105 to 195 deg (see the comment in
-    # cell/geometry.py); every corner of the box must lie outside that sweep.
+    # The carries from the pile (azimuth 57 to 123 deg) to the pads (200 to 340 deg) sweep west
+    # round to the google pad and east round to the motorola pad and end 0.6 m or more out. The
+    # station must sit between those two pads, with every corner well short of the pads' inner edge.
+    pads = G.pad_layout()
+    az = lambda n: math.degrees(math.atan2(pads[n][1], pads[n][0])) % 360.0
+    assert az("google") < math.degrees(math.atan2(G.STATION[1], G.STATION[0])) % 360.0 < az("motorola")
     for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0):
-        az = math.degrees(math.atan2(cy, cx)) % 360.0
-        r = math.hypot(cx, cy)
-        if not 195.0 < az < 255.0:
-            # within 20 deg of the motorola pad a carry is in its last stretch, 0.6 m out or more
-            assert 175.0 <= az <= 195.0 and r < 0.5, f"station corner at azimuth {az:.0f} deg, {r:.2f} m is in the carry sweep"
+        assert math.hypot(cx, cy) < 0.5, f"station corner at {math.hypot(cx, cy):.2f} m is in the carries' last stretch"
