@@ -76,6 +76,8 @@ from PIL import Image as _I
 k0 = list(a)[0]
 _I.fromarray(np.clip(np.abs(a[k0]-b[k0])*8,0,255).astype(np.uint8)).save("station-diff-v1-map.png")
 _I.fromarray(a[k0].astype(np.uint8)).save("station-diff-v1-a.png"); _I.fromarray(b[k0].astype(np.uint8)).save("station-diff-v1-b.png")
+for k in a:
+    print(f"RESULT mean pixel value {k[0]} {'back' if k[1] else 'screen'}: box {a[k].mean():.2f}, slr {b[k].mean():.2f} ({100 * (b[k].mean() / a[k].mean() - 1):+.1f} %); phone centre (160 x 120 px): box {a[k][300:420, 560:720].mean():.2f}, slr {b[k][300:420, 560:720].mean():.2f} ({100 * (b[k][300:420, 560:720].mean() / a[k][300:420, 560:720].mean() - 1):+.1f} %)", flush=True)
 diffs = []
 for k in a:
     d = np.abs(a[k] - b[k])

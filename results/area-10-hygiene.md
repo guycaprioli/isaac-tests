@@ -72,7 +72,7 @@ default and falls back to that from pulse mode after eight empty reads (commit 9
 Station look (2026-12-18, check frames only, re-record pending): `station(stage, style="slr")` in
 `cell/build.py` (the demo's style; the default `style="box"` is unchanged for every benchmark, test and
 config) replaces the four walls with an SLR camera lying on its back, lens up, centred on the station:
-a 0.40 x 0.26 x 0.08 m rounded graphite body with a leatherette band, a grip at the -x end, a pentaprism
+a 0.20 x 0.13 x 0.04 m rounded graphite body (the camera is built full size and halved about the station) with a leatherette band, a grip at the -x end, a pentaprism
 hump with a hot shoe on the -y side, a mode dial and shutter button, and a lens barrel of outer radius
 0.07 m (cavity 0.055 m, a hollow mesh, matte black) reaching z = 0.155 m, with zoom and focus rings,
 a red line, a bezel and a lit strip. `station_indicator(stage, st, on)` lights the strip and a red record

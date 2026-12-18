@@ -260,7 +260,7 @@ def station(stage, root="/World/station", light_intensity=4000.0, collide=True, 
         ("wall_e", (t, W - 2 * t, H), (sx + L / 2 - t / 2, sy, H / 2)),
         ("wall_w", (t, W - 2 * t, H), (sx - L / 2 + t / 2, sy, H / 2)),
     )
-    for name, size, pos in wall_specs + (("floor", (L - 2 * t, W - 2 * t, 0.002), (sx, sy, 0.001)),):
+    for name, size, pos in wall_specs + (("floor", (0.05, 0.05, 0.002) if slr else (L - 2 * t, W - 2 * t, 0.002), (sx, sy, 0.001)),):
         cube = box(stage, f"{root}/{name}", size, pos, STATION_COLOUR, collide=collide and name != "floor")
         UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(mat)
         walls.append(f"{root}/{name}")
@@ -274,9 +274,15 @@ def station(stage, root="/World/station", light_intensity=4000.0, collide=True, 
     lights = []
     for name, dx in (("light_e", 0.07), ("light_w", -0.07)):
         light = UsdLux.RectLight.Define(stage, f"{root}/{name}")
-        light.CreateWidthAttr(0.05)
-        light.CreateHeightAttr(0.12)
-        light.CreateIntensityAttr(float(light_intensity))
+        if slr:       # the 0.07 m offset would be inside the half-size body: two small lamps in the lens cavity
+            dx = 0.018 if dx > 0 else -0.018
+            light.CreateWidthAttr(0.02)
+            light.CreateHeightAttr(0.04)
+            light.CreateIntensityAttr(float(light_intensity * SLR_LAMP_FACTOR))
+        else:
+            light.CreateWidthAttr(0.05)
+            light.CreateHeightAttr(0.12)
+            light.CreateIntensityAttr(float(light_intensity))
         # RectLight emits along its -Z: the same half turn makes it shine up at the phone.
         UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(
             roll * Gf.Matrix4d().SetTranslate(Gf.Vec3d(sx + dx, sy, G.STATION_CAMERA_Z - 0.004)))
@@ -369,9 +375,11 @@ def _hood_cap(stage, path, cx, cy, hx, hy, r, z, colour, n=24):
     return _mesh(stage, path, pts, counts, idx, colour)
 
 
-BODY_A, BODY_B, BODY_H = G.STATION_ENVELOPE[0] / 2 - 0.002, 0.128, 0.08    # the leatherette stands 1.5 mm proud
+BODY_A, BODY_B, BODY_H = 0.198, 0.128, 0.08    # the leatherette stands 1.5 mm proud
 BARREL_RO, BARREL_RI = 0.07, 0.055      # barrel outer and cavity radius, m
-BARREL_TOP = BODY_H + 0.075             # front of the lens, m
+BARREL_TOP = BODY_H + 0.075             # front of the lens, m (full-size numbers; the whole camera is then scaled)
+SLR_LAMP_FACTOR = 2.0                   # lamp intensity of the slr style relative to the box style's
+SLR_SCALE = 0.5                         # the demo's camera is half the size of the full-size drawing
 RECORD_RED = (16.0, 0.8, 0.5)
 FLASH_ON = (18.0, 18.0, 18.0)
 FLASH_LIGHT_INTENSITY = 60000.0      # the flash's glow on the table, while it is lit
@@ -425,8 +433,8 @@ def _station_housing(stage, root):
     leatherette band, a grip at the -x end, a pentaprism hump with a hot shoe on the side away
     from the arm (-y), a mode dial and shutter button by the grip. Lens: zoom and focus
     rings, a red line, a lit strip, a front ring and a light bezel."""
-    sx, sy = G.STATION
     H = BARREL_TOP
+    sx, sy = 0.0, 0.0       # built full size about the origin, then the group is halved about the station
     graphite = _metal_material(stage, f"{root}/Looks/graphite", (0.12, 0.13, 0.15), 0.40, 0.6)
     leather = matte_material(stage, f"{root}/Looks/leatherette", (0.035, 0.035, 0.04), 0.9)
     steel = _metal_material(stage, f"{root}/Looks/aluminium", (0.72, 0.73, 0.75), 0.28, 0.9)
@@ -436,7 +444,10 @@ def _station_housing(stage, root):
     redline = matte_material(stage, f"{root}/Looks/red_line", (0.55, 0.02, 0.02), 0.5)
     cavity = matte_material(stage, f"{root}/Looks/cavity", STATION_COLOUR)
     d = f"{root}/housing"
-    UsdGeom.Xform.Define(stage, d)
+    grp = UsdGeom.Xform.Define(stage, d)
+    gx = UsdGeom.Xformable(grp.GetPrim())
+    gx.AddTranslateOp().Set(Gf.Vec3d(G.STATION[0], G.STATION[1], 0.0))
+    gx.AddScaleOp().Set(Gf.Vec3f(SLR_SCALE, SLR_SCALE, SLR_SCALE))
     prims = []
     GR = (0.12, 0.13, 0.15)
 

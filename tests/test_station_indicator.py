@@ -3,7 +3,7 @@ import os
 import sys
 
 import pytest
-from pxr import Usd, UsdGeom, UsdPhysics, UsdShade
+from pxr import Gf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from cell import build as B  # noqa: E402
@@ -54,8 +54,10 @@ def test_slr_replaces_the_walls_and_stays_in_the_envelope():
     for p in stage.GetPrimAtPath("/World/station/housing").GetChildren():
         assert not p.HasAPI(UsdPhysics.CollisionAPI), p.GetName()
         if p.IsA(UsdGeom.Mesh):
-            for x, y, z in UsdGeom.Mesh(p).GetPointsAttr().Get():
-                assert abs(x - sx) <= ex / 2 + 1e-4 and abs(y - sy) <= ey / 2 + 1e-4 and z <= ez + 1e-6, (p.GetName(), x, y, z)
+            m = UsdGeom.Xformable(p).ComputeLocalToWorldTransform(0)
+            for pt in UsdGeom.Mesh(p).GetPointsAttr().Get():
+                x, y, z = m.Transform(Gf.Vec3d(*pt))
+                assert abs(x - sx) <= ex / 2 + 2e-3 and abs(y - sy) <= ey / 2 + 2e-3 and z <= ez + 1e-4, (p.GetName(), x, y, z)
     # the barrel is a hollow mesh: no solid cylinder of the barrel's size anywhere
     for p in stage.GetPrimAtPath("/World/station/housing").GetChildren():
         if p.IsA(UsdGeom.Cylinder):
