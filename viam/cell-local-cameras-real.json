@@ -1,0 +1,60 @@
+{
+  "network": {
+    "bind_address": "127.0.0.1:8080"
+  },
+  "modules": [
+    {
+      "type": "local",
+      "name": "realsense",
+      "executable_path": "/home/guy/viam/modules/realsense/run.sh"
+    }
+  ],
+  "components": [
+    {
+      "name": "cam1",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "244222072115",
+        "sensors": [
+          "color",
+          "depth"
+        ],
+        "width_px": 1280,
+        "height_px": 720,
+        "align_color_depth": true
+      }
+    },
+    {
+      "name": "cam2",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "243322071016",
+        "sensors": [
+          "color",
+          "depth"
+        ],
+        "width_px": 1280,
+        "height_px": 720,
+        "align_color_depth": true
+      }
+    },
+    {
+      "name": "wrist",
+      "api": "rdk:component:camera",
+      "model": "viam:camera:realsense",
+      "attributes": {
+        "serial_number": "",
+        "sensors": [
+          "color",
+          "depth"
+        ],
+        "width_px": 640,
+        "height_px": 480,
+        "align_color_depth": true
+      }
+    }
+  ],
+  "services": []
+}

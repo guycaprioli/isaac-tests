@@ -1,0 +1,104 @@
+=== [cam-live] 2026-12-18T17:22:07+00:00 starting viam-server on /tmp/claude-1000/s/245608159178/scratchpad/cam-live-640-8081.json
+[cam-live] pid 223037
+name  api     model                  state  error
+cam1  camera  viam:camera:realsense  ready  
+RESULT status: 1/1 ready after 1.0 s
+[cam-live] status exit 0
+2026-12-18T17:22:07.374Z	INFO	rdk.network-checks.dns	networkcheck/network-check-types.go:300	4/4 dns connection and 4/4 dns resolution tests succeeded	{"dns_tests":"[{test_type: connection, dns_server: 1.1.1.1:53, connect_time_ms: 1, query_time_ms: 8, response
+2026-12-18T17:22:07.398Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T17:22:07.398Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T17:22:07.399Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T17:22:07.399Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T17:22:07.399Z	INFO	cam1	module/realsense.hpp:239	[constructor] start for resource cam1 with serial number 
+2026-12-18T17:22:07.407Z	INFO	cam1	module/realsense.hpp:246	[constructor] start for resource cam1 number of devices found: 1
+2026-12-18T17:22:07.408Z	INFO	cam1	module/realsense.hpp:1558	[assign_and_initialize_device] starting device 
+2026-12-18T17:22:07.408Z	INFO	cam1	module/realsense.hpp:1562	[assign_and_initialize_device] Number of connected devices: 1
+2026-12-18T17:22:07.708Z	INFO	cam1	module/device_impl.hpp:259	DeviceInfo:
+  USB Type Descriptor:            2.1
+  Firmware Version:               5.13.0.55
+  Recommended Firmware Version:   5.17.0.10
+  Firmware Update ID:   308643020878
+  Physical Port:   /sys/devices/pci0000:00/0000:00:08.1/0000:bd:00.4/usb3/3-1/3-1.3/3-1.3:1.0/video4linux/video4
+2026-12-18T17:22:07.708Z	WARN	cam1	module/device_impl.hpp:267	[printDeviceInfo] Device is connected via USB 2.1. USB 3.x is recommended for depth streaming. Depth frames may be unavailable or unreliable at USB 2.x speeds. Check that the camera is plugged into 
+2026-12-18T17:22:07.709Z	WARN	cam1	module/device_impl.hpp:294	[printDeviceInfo] Device firmware (5.13.0.55) differs from recommended version (5.17.0.10). Consider updating firmware to avoid stability issues.
+2026-12-18T17:22:07.709Z	INFO	cam1	module/device_impl.hpp:305	[printDeviceInfo] Camera is locked. Advanced mode JSON presets (depth table tuning, etc.) cannot be modified. This does not affect normal operation.
+2026-12-18T17:22:07.709Z	INFO	cam1	module/realsense.hpp:1613	[assign_and_initialize_device] trying connecting to device: 244222072115
+2026-12-18T17:22:07.709Z	INFO	cam1	module/realsense.hpp:1623	[assign_and_initialize_device] grabbing device: 244222072115
+2026-12-18T17:22:07.709Z	INFO	cam1	module/realsense.hpp:1651	[assign_and_initialize_device] calling createDevice for: 244222072115
+2026-12-18T17:22:07.709Z	INFO	cam1	module/device_impl.hpp:677	[createDevice] creating device serial number: 244222072115
+2026-12-18T17:22:07.710Z	INFO	cam1	module/device_impl.hpp:686	[createDevice] Found camera model: D435
+2026-12-18T17:22:07.710Z	INFO	cam1	module/device_impl.hpp:704	[createDevice] Camera model is supported: D435
+2026-12-18T17:22:07.710Z	INFO	cam1	module/device_impl.hpp:570	[createConfig] Creating config with color and depth sensors
+2026-12-18T17:22:07.710Z	INFO	cam1	module/device_impl.hpp:39	[enableGlobalTimestamp] Enabled Global Timestamp for sensor: depth
+2026-12-18T17:22:07.711Z	INFO	cam1	module/device_impl.hpp:39	[enableGlobalTimestamp] Enabled Global Timestamp for sensor: color
+2026-12-18T17:22:07.712Z	INFO	cam1	module/device_impl.hpp:163	[disableAutoExposurePriority] Disabled Auto-Exposure Priority (constant FPS) for color sensor
+2026-12-18T17:22:07.713Z	INFO	cam1	module/device_impl.hpp:394	using width: 1280 height: 720 fps: 6
+2026-12-18T17:22:07.713Z	INFO	cam1	module/device_impl.hpp:394	using width: 640 height: 480 fps: 30
+2026-12-18T17:22:07.713Z	INFO	cam1	module/device_impl.hpp:543	[createSwD2CAlignConfig] Found matching color and depth stream profiles
+2026-12-18T17:22:07.713Z	INFO	cam1	module/device_impl.hpp:552	[createSwD2CAlignConfig] enabled color and depth streams
+2026-12-18T17:22:07.713Z	INFO	cam1	module/device_impl.hpp:718	[createDevice] Config created for: 244222072115
+2026-12-18T17:22:07.721Z	INFO	cam1	module/device_impl.hpp:729	[createDevice] created 244222072115
+2026-12-18T17:22:07.722Z	INFO	cam1	module/realsense.hpp:1660	[assign_and_initialize_device] calling startDevice for: 244222072115
+2026-12-18T17:22:07.722Z	INFO	cam1	module/device_impl.hpp:740	[startDevice] starting device 244222072115
+2026-12-18T17:22:07.756Z	INFO	cam1	module/device_impl.hpp:765	[startDevice]  device started 244222072115
+2026-12-18T17:22:07.757Z	INFO	cam1	module/realsense.hpp:1258	[watchdog] constructed for serial 
+RESULT 127.0.0.1:8081 resources: ['motion/builtin', 'camera/cam1']
+RESULT cam1 get_properties (2 ms): 640x480, fx 607.13 fy 607.33, pp (309.98, 243.05), distortion 'inverse_brown_conrady' [0.0, 0.0, 0.0, 0.0, 0.0], pcd True, frame rate 0.0
+RESULT cam1 horizontal field of view from fx: 55.59 deg (D435 colour design 69.4 at 1280 px: fx 924)
+RESULT cam1 intrinsics written to /home/guy/code/isaac-tests/.claude/worktrees/agent-a703aba49f2c9e831/results/area-6-hardware/cam1-intrinsics.json
+RESULT cam1 get_images x10: 5 to 246 ms, median 6 ms; sources [('color', 'image/jpeg', 25333), ('depth', 'image/vnd.viam.dep', 614424)]
+RESULT cam1 color: 640x480 RGB, mean 96.8, std 86.1, pixels at 255 6.58 percent
+RESULT cam1 depth: 640x480 uint16 mm, holes 11.3 percent, range 157 to 16305 mm, median 2365 mm
+RESULT cam1 get_point_cloud failed: (<Status.INTERNAL: 13>, '[CameraServer::GetPointCloud]: Failed with a std::exception: failed to create pointcloud: no recent depth frame: check USB connection, timestamp: 1.79761e+12ms, time diff: 1322.02ms', None)
+RESULT done.
+[cam-live] stopping server 223037
+=== [cam-live] 2026-12-18T17:22:14+00:00 starting viam-server on /tmp/claude-1000/s/245608159178/scratchpad/cam-live-1280-8081.json
+[cam-live] pid 223193
+name  api     model                  state  error
+cam1  camera  viam:camera:realsense  ready  
+RESULT status: 1/1 ready after 1.0 s
+[cam-live] status exit 0
+2026-12-18T17:22:15.190Z	INFO	rdk.network-checks.dns	networkcheck/network-check-types.go:300	4/4 dns connection and 4/4 dns resolution tests succeeded	{"dns_tests":"[{test_type: connection, dns_server: 1.1.1.1:53, connect_time_ms: 0, query_time_ms: 7, response
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T17:22:15.273Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T17:22:15.273Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T17:22:15.273Z	INFO	cam1	module/realsense.hpp:239	[constructor] start for resource cam1 with serial number 
+2026-12-18T17:22:15.282Z	INFO	cam1	module/realsense.hpp:246	[constructor] start for resource cam1 number of devices found: 1
+2026-12-18T17:22:15.283Z	INFO	cam1	module/realsense.hpp:1558	[assign_and_initialize_device] starting device 
+2026-12-18T17:22:15.283Z	INFO	cam1	module/realsense.hpp:1562	[assign_and_initialize_device] Number of connected devices: 1
+2026-12-18T17:22:15.582Z	INFO	cam1	module/device_impl.hpp:259	DeviceInfo:
+  USB Type Descriptor:            2.1
+  Firmware Version:               5.13.0.55
+  Recommended Firmware Version:   5.17.0.10
+  Firmware Update ID:   308643020878
+  Physical Port:   /sys/devices/pci0000:00/0000:00:08.1/0000:bd:00.4/usb3/3-1/3-1.3/3-1.3:1.0/video4linux/video4
+2026-12-18T17:22:15.583Z	WARN	cam1	module/device_impl.hpp:267	[printDeviceInfo] Device is connected via USB 2.1. USB 3.x is recommended for depth streaming. Depth frames may be unavailable or unreliable at USB 2.x speeds. Check that the camera is plugged into 
+2026-12-18T17:22:15.583Z	WARN	cam1	module/device_impl.hpp:294	[printDeviceInfo] Device firmware (5.13.0.55) differs from recommended version (5.17.0.10). Consider updating firmware to avoid stability issues.
+2026-12-18T17:22:15.583Z	INFO	cam1	module/device_impl.hpp:305	[printDeviceInfo] Camera is locked. Advanced mode JSON presets (depth table tuning, etc.) cannot be modified. This does not affect normal operation.
+2026-12-18T17:22:15.583Z	INFO	cam1	module/realsense.hpp:1613	[assign_and_initialize_device] trying connecting to device: 244222072115
+2026-12-18T17:22:15.583Z	INFO	cam1	module/realsense.hpp:1623	[assign_and_initialize_device] grabbing device: 244222072115
+2026-12-18T17:22:15.584Z	INFO	cam1	module/realsense.hpp:1651	[assign_and_initialize_device] calling createDevice for: 244222072115
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:677	[createDevice] creating device serial number: 244222072115
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:686	[createDevice] Found camera model: D435
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:704	[createDevice] Camera model is supported: D435
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:570	[createConfig] Creating config with color and depth sensors
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:39	[enableGlobalTimestamp] Enabled Global Timestamp for sensor: depth
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:39	[enableGlobalTimestamp] Enabled Global Timestamp for sensor: color
+2026-12-18T17:22:15.585Z	INFO	cam1	module/device_impl.hpp:163	[disableAutoExposurePriority] Disabled Auto-Exposure Priority (constant FPS) for color sensor
+2026-12-18T17:22:15.585Z	INFO	cam1	module/device_impl.hpp:394	using width: 1280 height: 720 fps: 6
+2026-12-18T17:22:15.585Z	INFO	cam1	module/device_impl.hpp:543	[createSwD2CAlignConfig] Found matching color and depth stream profiles
+2026-12-18T17:22:15.586Z	INFO	cam1	module/device_impl.hpp:552	[createSwD2CAlignConfig] enabled color and depth streams
+2026-12-18T17:22:15.586Z	INFO	cam1	module/device_impl.hpp:718	[createDevice] Config created for: 244222072115
+2026-12-18T17:22:15.594Z	INFO	cam1	module/device_impl.hpp:729	[createDevice] created 244222072115
+2026-12-18T17:22:15.594Z	INFO	cam1	module/realsense.hpp:1660	[assign_and_initialize_device] calling startDevice for: 244222072115
+2026-12-18T17:22:15.594Z	INFO	cam1	module/device_impl.hpp:740	[startDevice] starting device 244222072115
+2026-12-18T17:22:15.630Z	INFO	cam1	module/device_impl.hpp:765	[startDevice]  device started 244222072115
+2026-12-18T17:22:15.630Z	INFO	cam1	module/realsense.hpp:1258	[watchdog] constructed for serial 
+RESULT 127.0.0.1:8081 resources: ['motion/builtin', 'camera/cam1']
+RESULT cam1 get_properties (2 ms): 1280x720, fx 910.69 fy 911.00, pp (624.97, 364.58), distortion 'inverse_brown_conrady' [0.0, 0.0, 0.0, 0.0, 0.0], pcd True, frame rate 0.0
+RESULT cam1 horizontal field of view from fx: 70.20 deg (D435 colour design 69.4 at 1280 px: fx 924)
+RESULT cam1 failed: GRPCError: (<Status.INTERNAL: 13>, 'camera server GetImages could not call Images on the camera: camera client: could not get images from the camera rpc error: code = Internal desc = [CameraServer::GetImages]: Failed with a std::exception: failed to create images: no frameset available', None)
+RESULT done.
+[cam-live] stopping server 223193
+[cam-live] lock released 2026-12-18T17:22:22+00:00

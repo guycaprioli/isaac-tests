@@ -41,7 +41,7 @@ root = get_assets_root_path()
 stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850/uf850.usd", path="/World/uf850")
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
-mirror = ViamMirrorArm(app, stage, arm, link6, address="127.0.0.1:8080", tool_length=0.20)
+mirror = ViamMirrorArm(app, stage, arm, link6, address="127.0.0.1:8080", tool_length=0.20, sim=True)   # the Docker simulator behind viam-server
 omni.timeline.get_timeline_interface().play()
 app.update(); app.update()
 arm.set_dof_max_efforts(np.full((1, arm.num_dofs), 1000.0))

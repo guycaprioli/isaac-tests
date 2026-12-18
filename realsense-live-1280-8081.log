@@ -1,0 +1,134 @@
+2026-12-18T17:22:15.150Z	INFO	rdk.config	config/logging_level.go:45	Log level initialized: info
+2026-12-18T17:22:15.151Z	INFO	rdk	server/entrypoint.go:86	viam-server	{"version":"1.0.0","git_rev":"97e1c25f771582507d273cd62f498729bcbbf8b3"}
+2026-12-18T17:22:15.151Z	INFO	rdk	utils/env.go:219	Started with the following Viam environment variables	{"environment":["VIAM_HOME=/home/guy/.viam","HOME=/home/guy"]}
+2026-12-18T17:22:15.152Z	INFO	rdk.network-checks	networkcheck/network-check.go:39	Starting network checks
+2026-12-18T17:22:15.152Z	INFO	rdk.config	server/entrypoint.go:566	Processing initial robot config...
+2026-12-18T17:22:15.152Z	INFO	rdk	config/config.go:1230	Noisy log deduplication is now enabled
+2026-12-18T17:22:15.157Z	INFO	rdk	impl/local_robot.go:1930	Reconfiguring robot
+2026-12-18T17:22:15.158Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:service:motion/builtin","model":"rdk:builtin:builtin"}
+2026-12-18T17:22:15.158Z	INFO	rdk.resource_manager	impl/resource_manager.go:872	Successfully constructed resource	{"resource":"rdk:service:motion/builtin","model":"rdk:builtin:builtin"}
+2026-12-18T17:22:15.159Z	INFO	rdk	impl/local_robot.go:1986	Robot reconfigured
+2026-12-18T17:22:15.159Z	INFO	rdk.config	server/entrypoint.go:647	Robot created with minimal config	{"time_to_create":"6.864138ms"}
+2026-12-18T17:22:15.159Z	INFO	rdk.config	server/entrypoint.go:681	Config watcher started
+2026-12-18T17:22:15.159Z	WARN	rdk	web/web.go:455	disabling TLS for web server
+2026-12-18T17:22:15.159Z	WARN	rdk.modmanager.first_run	config/module.go:309	failed to parse meta.json, skipping first run	{"error":"local non-tarball: did not search for meta.json","unpackedModDir":"/home/guy/viam/modules/realsense","firstRunSuccessPath":"/home/guy/viam/modules/realsense.first_run_succeeded","localPackagesDir":"/home/guy/.viam/packages-local","cwd":"/home/guy/viam","envViamModuleRoot":"","module":"realsense"}
+2026-12-18T17:22:15.159Z	INFO	rdk	impl/local_robot.go:1930	Constructing robot
+2026-12-18T17:22:15.159Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:275	Now adding module	{"module":"realsense"}
+2026-12-18T17:22:15.159Z	INFO	rdk.modmanager.realsense	modmanager/module.go:268	Starting module in working directory	{"module":"realsense","dir":"/home/guy/viam/modules/realsense"}
+2026-12-18T17:22:15.160Z	INFO	rdk.modmanager.realsense	modmanager/module.go:330	Starting up module	{"module":"realsense","tcp_mode":false}
+2026-12-18T17:22:15.160Z	INFO	rdk.modmanager.realsense	utils/env.go:219	Starting module with following Viam environment variables	{"environment":["VIAM_HOME=/home/guy/.viam","VIAM_HOME=/home/guy/.viam","VIAM_MODULE_DATA=/home/guy/.viam/module-data/local/realsense","VIAM_MODULE_NAME=realsense","VIAM_MODULE_ROOT=/home/guy/viam/modules/realsense","VIAM_MODULE_ADDRESS=/tmp/viam-module-47330934/realsense-nvYZv.sock"]}
+2026-12-18T17:22:15.162Z	INFO	rdk.networking	rpc/server.go:731	Running internal signaling	{"signaling_address":"127.0.0.1:41587","for_hosts":["c69bd43d-e8c2-4d93-b89b-e0642ff0b4bf","127.0.0.1:8081","localhost:8081"]}
+2026-12-18T17:22:15.166Z	INFO	rdk	web/web.go:568	serving	{"url":"http://127.0.0.1:8081"}
+2026-12-18T17:22:15.171Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ Realsense C++ SDK version: 2.57.7
+2026-12-18T17:22:15.172Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 2026--12--18 17:22:15: [Viam C++ SDK] <info> [module/main.cpp:58] [serve] Starting Realsense module
+2026-12-18T17:22:15.180Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 2026--12--18 17:22:15: [Viam C++ SDK] <info> [module/service.cpp:353] Module listening on /tmp/viam-module-47330934/realsense-nvYZv.sock
+2026-12-18T17:22:15.180Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 2026--12--18 17:22:15: [Viam C++ SDK] <info> [module/service.cpp:354] Module handles the following API/model pairs:
+2026-12-18T17:22:15.180Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ API: rdk:service:discovery
+2026-12-18T17:22:15.180Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 	Model: viam:realsense:discovery
+2026-12-18T17:22:15.180Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ API: rdk:component:camera
+2026-12-18T17:22:15.180Z	INFO	rdk.modmanager.realsense.StdOut	pexec/managed_process.go:444	
+\_ 	Model: viam:camera:realsense
+2026-12-18T17:22:15.190Z	INFO	rdk.network-checks.dns	networkcheck/network-check-types.go:300	4/4 dns connection and 4/4 dns resolution tests succeeded	{"dns_tests":"[{test_type: connection, dns_server: 1.1.1.1:53, connect_time_ms: 0, query_time_ms: 7, response_size: 184},{test_type: connection, dns_server: 8.8.8.8:53, connect_time_ms: 0, query_time_ms: 8, response_size: 184},{test_type: connection, dns_server: 208.67.222.222:53, connect_time_ms: 0, query_time_ms: 4, response_size: 184},{test_type: connection, dns_server: 127.0.0.53:53, connect_time_ms: 0, query_time_ms: 0, response_size: 124},{test_type: resolution, hostname: cloudflare.com, resolution_time_ms: 0, resolved_ips: 104.16.133.229, 104.16.132.229, 2606:4700::6810:85e5, 2606:4700::6810:84e5},{test_type: resolution, hostname: google.com, resolution_time_ms: 0, resolved_ips: 108.177.122.100, 108.177.122.102, 108.177.122.113, 108.177.122.101, 108.177.122.138, 108.177.122.139, 2607:f8b0:4002:c05::8b, 2607:f8b0:4002:c05::65, 2607:f8b0:4002:c05::66, 2607:f8b0:4002:c05::8a},{test_type: resolution, hostname: github.com, resolution_time_ms: 5, resolved_ips: 140.82.112.4},{test_type: resolution, hostname: viam.com, resolution_time_ms: 10, resolved_ips: 64.68.202.16}]"}
+2026-12-18T17:22:15.263Z	INFO	rdk.modmanager.realsense	modmanager/module.go:131	Waiting for module to respond to ready request	{"module":"realsense"}
+2026-12-18T17:22:15.267Z	WARN	rdk.modmanager.realsense	modmanager/module.go:205	Unable to create PeerConnection with module. Ignoring.	{"err":"unexpected end of JSON input"}
+2026-12-18T17:22:15.271Z	INFO	rdk.modmanager.realsense	modmanager/module.go:452	Registering service API and model from module	{"module":"realsense","API":"rdk:service:discovery","model":"viam:realsense:discovery"}
+2026-12-18T17:22:15.271Z	INFO	rdk.modmanager.realsense	modmanager/module.go:438	Registering component API and model from module	{"module":"realsense","API":"rdk:component:camera","model":"viam:camera:realsense"}
+2026-12-18T17:22:15.271Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:402	Module successfully added	{"module":"realsense"}
+2026-12-18T17:22:15.271Z	INFO	rdk.modmanager	modmanager/manager.go:294	Modules successfully added	{"modules":["realsense"]}
+2026-12-18T17:22:15.271Z	INFO	Viam C++ SDK	module/realsense.hpp:1001	[validate] Validating sensors config
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1031	[validate] Validating that sensors is a string
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T17:22:15.272Z	INFO	rdk.resource_manager	impl/resource_manager.go:803	Now constructing resource	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1001	[validate] Validating sensors config
+2026-12-18T17:22:15.272Z	INFO	Viam C++ SDK	module/realsense.hpp:1031	[validate] Validating that sensors is a string
+2026-12-18T17:22:15.273Z	INFO	Viam C++ SDK	module/realsense.hpp:1059	[validate] Validating that serial_number is a string
+2026-12-18T17:22:15.273Z	INFO	Viam C++ SDK	module/realsense.hpp:1069	[validate] serial_number is empty, first available device will be used
+2026-12-18T17:22:15.273Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:560	Adding resource to module	{"resource":"cam1","module":"realsense"}
+2026-12-18T17:22:15.273Z	INFO	cam1	module/realsense.hpp:239	[constructor] start for resource cam1 with serial number 
+2026-12-18T17:22:15.282Z	INFO	cam1	module/realsense.hpp:246	[constructor] start for resource cam1 number of devices found: 1
+2026-12-18T17:22:15.283Z	INFO	cam1	module/realsense.hpp:1558	[assign_and_initialize_device] starting device 
+2026-12-18T17:22:15.283Z	INFO	cam1	module/realsense.hpp:1562	[assign_and_initialize_device] Number of connected devices: 1
+
+2026-12-18T17:22:15.582Z	INFO	cam1	module/device_impl.hpp:259	DeviceInfo:
+  Name:                           Intel RealSense D435
+  Serial Number:                  244222072115
+  Product Line:                   D400
+  Product ID:                      0B07
+  USB Type Descriptor:            2.1
+  Firmware Version:               5.13.0.55
+  Recommended Firmware Version:   5.17.0.10
+  Firmware Update ID:   308643020878
+  Physical Port:   /sys/devices/pci0000:00/0000:00:08.1/0000:bd:00.4/usb3/3-1/3-1.3/3-1.3:1.0/video4linux/video4
+  Debug OP Code:   15
+  Advanced Mode:   YES
+  Camera Locked:   YES
+  ASIC Serial Number:             308643020878
+  DFU Device Path:            
+
+2026-12-18T17:22:15.583Z	WARN	cam1	module/device_impl.hpp:267	[printDeviceInfo] Device is connected via USB 2.1. USB 3.x is recommended for depth streaming. Depth frames may be unavailable or unreliable at USB 2.x speeds. Check that the camera is plugged into a USB 3 port using a USB 3 cable, with no USB 2 hub in between.
+2026-12-18T17:22:15.583Z	WARN	cam1	module/device_impl.hpp:294	[printDeviceInfo] Device firmware (5.13.0.55) differs from recommended version (5.17.0.10). Consider updating firmware to avoid stability issues.
+2026-12-18T17:22:15.583Z	INFO	cam1	module/device_impl.hpp:305	[printDeviceInfo] Camera is locked. Advanced mode JSON presets (depth table tuning, etc.) cannot be modified. This does not affect normal operation.
+2026-12-18T17:22:15.583Z	INFO	cam1	module/realsense.hpp:1613	[assign_and_initialize_device] trying connecting to device: 244222072115
+2026-12-18T17:22:15.583Z	INFO	cam1	module/realsense.hpp:1623	[assign_and_initialize_device] grabbing device: 244222072115
+2026-12-18T17:22:15.584Z	INFO	cam1	module/realsense.hpp:1651	[assign_and_initialize_device] calling createDevice for: 244222072115
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:677	[createDevice] creating device serial number: 244222072115
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:686	[createDevice] Found camera model: D435
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:704	[createDevice] Camera model is supported: D435
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:570	[createConfig] Creating config with color and depth sensors
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:39	[enableGlobalTimestamp] Enabled Global Timestamp for sensor: depth
+2026-12-18T17:22:15.584Z	INFO	cam1	module/device_impl.hpp:39	[enableGlobalTimestamp] Enabled Global Timestamp for sensor: color
+2026-12-18T17:22:15.585Z	INFO	cam1	module/device_impl.hpp:163	[disableAutoExposurePriority] Disabled Auto-Exposure Priority (constant FPS) for color sensor
+2026-12-18T17:22:15.585Z	INFO	cam1	module/device_impl.hpp:394	using width: 1280 height: 720 fps: 6
+2026-12-18T17:22:15.585Z	INFO	cam1	module/device_impl.hpp:543	[createSwD2CAlignConfig] Found matching color and depth stream profiles
+2026-12-18T17:22:15.586Z	INFO	cam1	module/device_impl.hpp:552	[createSwD2CAlignConfig] enabled color and depth streams
+2026-12-18T17:22:15.586Z	INFO	cam1	module/device_impl.hpp:718	[createDevice] Config created for: 244222072115
+2026-12-18T17:22:15.594Z	INFO	cam1	module/device_impl.hpp:729	[createDevice] created 244222072115
+2026-12-18T17:22:15.594Z	INFO	cam1	module/realsense.hpp:1660	[assign_and_initialize_device] calling startDevice for: 244222072115
+2026-12-18T17:22:15.594Z	INFO	cam1	module/device_impl.hpp:740	[startDevice] starting device 244222072115
+2026-12-18T17:22:15.630Z	INFO	cam1	module/device_impl.hpp:765	[startDevice]  device started 244222072115
+2026-12-18T17:22:15.630Z	INFO	cam1	module/realsense.hpp:1258	[watchdog] constructed for serial 
+2026-12-18T17:22:15.630Z	INFO	cam1	module/watchdog.hpp:125	[watchdog] started
+2026-12-18T17:22:15.631Z	INFO	cam1	module/realsense.hpp:263	Realsense constructor end 
+2026-12-18T17:22:15.631Z	INFO	rdk.resource_manager	impl/resource_manager.go:872	Successfully constructed resource	{"resource":"rdk:component:camera/cam1","model":"viam:camera:realsense"}
+2026-12-18T17:22:15.655Z	INFO	rdk	impl/local_robot.go:1217	handling weak/optional update for resource	{"resource":"rdk:service:motion/builtin"}
+2026-12-18T17:22:15.655Z	INFO	rdk	impl/local_robot.go:1986	Robot constructed
+2026-12-18T17:22:15.655Z	INFO	rdk.config	server/entrypoint.go:401	Robot constructed with full config	{"time_to_construct":"495.998767ms"}
+2026-12-18T17:22:15.715Z	INFO	rdk.network-checks.udp	networkcheck/network-check-types.go:389	7/7 udp STUN tests succeeded	{"udp_tests":"[{stun_server_url: global.stun.twilio.com:3478, stun_server_addr: 54.172.60.36:3478, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 31},{stun_server_url: turn.viam.com:443, stun_server_addr: 34.57.11.228:443, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 41},{stun_server_url: turn.viam.com:3478, stun_server_addr: 34.57.11.228:3478, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 42},{stun_server_url: stun.l.google.com:3478, stun_server_addr: 74.125.250.129:3478, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 31},{stun_server_url: stun.l.google.com:19302, stun_server_addr: 74.125.250.129:19302, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 28},{stun_server_url: stun.sipgate.net:3478, stun_server_addr: 3.33.249.248:3478, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 130},{stun_server_url: stun.sipgate.net:3479, stun_server_addr: 3.33.249.248:3479, bind_response_addr: 108.66.208.128:36898, time_to_bind_response_ms: 142}]","udp_source_address":"[::]:36898"}
+2026-12-18T17:22:15.905Z	INFO	rdk.network-checks.tcp	networkcheck/network-check-types.go:389	2/2 tcp STUN tests succeeded	{"tcp_tests":"[{stun_server_url: turn.viam.com:443, tcp_source_address: 192.168.1.84:45950, stun_server_addr: 34.57.11.228:443, bind_response_addr: 108.66.208.128:45950, time_to_bind_response_ms: 42},{stun_server_url: turn.viam.com:3478, tcp_source_address: 192.168.1.84:50574, stun_server_addr: 34.57.11.228:3478, bind_response_addr: 108.66.208.128:50574, time_to_bind_response_ms: 41}]"}
+2026-12-18T17:22:16.095Z	INFO	rdk.network-checks.packet-loss	networkcheck/network-check-types.go:113	packet loss tests complete	{"packet_loss_tests":"[{target: 192.168.1.1, description: router, sent: 10, received: 10, loss_pct: 0%, avg_rtt_ms: 1},{target: 1.1.1.1, description: ISP (1.1.1.1), sent: 10, received: 10, loss_pct: 0%, avg_rtt_ms: 17}]"}
+2026-12-18T17:22:16.835Z	ERROR	realsense.rdk:component:camera/cam1	module/realsense.hpp:584	[get_images] no frameset available
+2026-12-18T17:22:16.836Z	ERROR	realsense.rdk:component:camera/cam1	module/realsense.hpp:715	[get_images] error: no frameset available
+2026-12-18T17:22:16.866Z	INFO	rdk	web/web.go:199	viam-server shutting down
+2026-12-18T17:22:16.866Z	INFO	rdk.networking	rpc/server.go:936	stopping
+2026-12-18T17:22:16.867Z	INFO	rdk.cam1	state/state.go:117	Closing streamState
+2026-12-18T17:22:16.867Z	INFO	rdk.networking	rpc/wrtc_server.go:120	waiting for handlers to complete
+2026-12-18T17:22:16.867Z	INFO	rdk.networking	rpc/wrtc_server.go:125	handlers complete
+2026-12-18T17:22:16.867Z	INFO	rdk.networking	rpc/wrtc_server.go:126	closing lingering peer connections
+2026-12-18T17:22:16.867Z	INFO	rdk.networking	rpc/wrtc_server.go:144	lingering peer connections closed
+2026-12-18T17:22:16.867Z	INFO	rdk.networking	rpc/server.go:968	stopped cleanly
+2026-12-18T17:22:16.867Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk-internal:service:packagemanager/builtin"}
+2026-12-18T17:22:16.867Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk-internal:service:cloud_connection/builtin"}
+2026-12-18T17:22:16.867Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk:service:motion/builtin"}
+2026-12-18T17:22:16.867Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk:component:camera/cam1"}
+2026-12-18T17:22:16.867Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:646	Removing resource for module	{"resource":"rdk:component:camera/cam1","module":"realsense"}
+2026-12-18T17:22:16.868Z	INFO	cam1	module/watchdog.hpp:147	[watchdog] stopped
+2026-12-18T17:22:16.869Z	INFO	realsense.rdk:component:camera/cam1	module/realsense.hpp:274	[destructor] Realsense destructor start 244222072115
+2026-12-18T17:22:16.971Z	INFO	realsense.rdk:component:camera/cam1	module/device_impl.hpp:631	[destroyDevice] destroying device 244222072115
+2026-12-18T17:22:16.972Z	INFO	realsense.rdk:component:camera/cam1	module/device_impl.hpp:643	[destroyDevice] clearing resources 244222072115
+2026-12-18T17:22:16.973Z	INFO	realsense.rdk:component:camera/cam1	module/device_impl.hpp:651	[destroyDevice] device destroyed: 244222072115
+2026-12-18T17:22:16.973Z	INFO	realsense.rdk:component:camera/cam1	module/realsense.hpp:287	[destructor] Realsense destructor end
+2026-12-18T17:22:16.974Z	INFO	rdk.resource_manager	impl/resource_manager.go:576	Now removing resource	{"resource":"rdk-internal:service:frame_system/builtin"}
+2026-12-18T17:22:16.974Z	INFO	rdk.modmanager.realsense	modmanager/module.go:371	Stopping module: realsense process
+2026-12-18T17:22:16.974Z	INFO	rdk.modmanager.realsense.realsense	pexec/managed_process_unix.go:100	stopping process 223237 with signal terminated
+2026-12-18T17:22:16.974Z	INFO	Viam C++ SDK	module/service.cpp:332	Shutting down gracefully.
+2026-12-18T17:22:18.974Z	WARN	rdk.modmanager.realsense	utils/ticker.go:22	Waiting for module to complete shutdown	{"module":"realsense","time_elapsed":"2s"}
+2026-12-18T17:22:20.288Z	INFO	rdk.modmanager.realsense	modmanager/manager.go:543	Module successfully closed	{"module":"realsense"}
+2026-12-18T17:22:20.288Z	INFO	rdk.job_manager	jobmanager/jobmanager.go:164	JobManager is shutting down.

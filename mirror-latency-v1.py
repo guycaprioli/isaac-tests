@@ -30,7 +30,7 @@ root = get_assets_root_path()
 stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850/uf850.usd", path="/World/uf850")
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
-mirror = MirrorArm(app, stage, arm, link6, tool_visual=False, gripper=False)
+mirror = MirrorArm(app, stage, arm, link6, tool_visual=False, gripper=False, sim=True)
 omni.timeline.get_timeline_interface().play()
 app.update(); app.update()
 for _ in range(60):

@@ -8,3 +8,5 @@ runs/
 data/real/
 data/
 assets/phones-selftest/
+calib-table-v1-sim*/
+calib-live-*/

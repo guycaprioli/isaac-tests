@@ -171,6 +171,13 @@ class Arm(ABC):
     """Abstract arm with the ``XArmAPI`` subset. Backends implement every
     abstract method; ``move_to_pose_mm`` is shared."""
 
+    #: May a program clear a controller error on its own (``recover()``) and carry on? True
+    #: for backends with nothing to break (FakeArm, SimArm); False for any backend that drives
+    #: a controller that may be a real arm (RealArm, ViamArm, MirrorArm unless told it is on
+    #: the simulator). ``cell.sorting`` reads it: with it False the loop stops on the first
+    #: controller error and leaves it standing for a person (docs/arm-day.md, section D).
+    auto_recover_allowed: bool = True
+
     # ----- connection, enable, mode, state ----------------------------------
     @abstractmethod
     def connect(self, port: Optional[str] = None, **kwargs) -> None:

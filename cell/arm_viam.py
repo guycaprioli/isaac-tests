@@ -64,8 +64,13 @@ def orientation_vector_to_rpy(o_x: float, o_y: float, o_z: float, theta_deg: flo
 class ViamArm(Arm):
     def __init__(self, address: str = "127.0.0.1:8080", arm_name: str = "arm850", tool_length_mm: float = 0.0,
                  insecure: bool = True, api_key: Optional[str] = None, api_key_id: Optional[str] = None,
-                 default_speed_deg_s: float = 60.0, default_acc_deg_s2: float = 600.0):
+                 default_speed_deg_s: float = 60.0, default_acc_deg_s2: float = 600.0, sim: bool = False):
+        """``sim=True`` says the arm behind viam-server is the Docker controller simulator, so the
+        sorting loop may clear controller errors on its own (cell.arm.Arm.auto_recover_allowed);
+        the default, a real arm, never does."""
         self.address, self.arm_name, self.tool_length_mm = address, arm_name, float(tool_length_mm)
+        self.sim = bool(sim)
+        self.auto_recover_allowed = self.sim
         self.insecure, self.api_key, self.api_key_id = insecure, api_key, api_key_id
         self._speed, self._acc = default_speed_deg_s, default_acc_deg_s2
         self._robot = None

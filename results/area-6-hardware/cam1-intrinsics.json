@@ -1,0 +1,19 @@
+{
+ "width": 640,
+ "height": 480,
+ "fx": 607.1251831054688,
+ "fy": 607.33203125,
+ "ppx": 309.9773254394531,
+ "ppy": 243.05039978027344,
+ "model": "inverse_brown_conrady",
+ "coeffs": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "supports_pcd": true,
+ "mime_types": [],
+ "frame_rate": 0.0
+}

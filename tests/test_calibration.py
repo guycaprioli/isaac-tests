@@ -285,3 +285,62 @@ def test_rendered_end_to_end_wrist(spec, k405):
     for res in (r0, r):
         dt, dr = C.pose_error(res.X, X_true)
         assert dt * 1000 < TARGET_MM and dr < TARGET_DEG
+
+
+# --- the table-frame solve without an arm (docs/camera-day.md section 7, calib-table-v1) ------
+def test_solve_table_camera_on_rendered_placements(spec, k435):
+    """Boards rendered at five tape-measured places under a camera 1 mm and 0.3 deg off its
+    design pose; the solve must find the camera within the day's acceptance from the renders."""
+    K, dist = k435
+    X_true = C.nominal_overhead_camera("cam1") @ C.transform(C.rot_x(0.3) @ C.rot_z(0.2), [0.001, -0.001, 0.0005])
+    places = [((0.0, 0.0), 0.0), ((0.5, 0.15), 0.0), ((-0.5, 0.15), 180.0), ((0.5, 0.75), 0.0), ((-0.5, 0.75), 180.0)]
+    boards, dets = [], []
+    for centre, yaw in places:
+        Tb = C.nominal_board_on_table(spec, centre, yaw)
+        det = C.detect_board(C.render_board_view(spec, C.invert(X_true) @ Tb, K, G.CAMERA_RES), K, dist, spec)
+        assert det.ok and len(det.ids) >= 30, (centre, yaw)
+        boards.append(Tb); dets.append(det)
+    res = C.solve_table_camera(boards, dets, spec, K, dist)
+    assert res.n_placements == 5 and len(res.per_placement_X) == 5
+    for X in (res.X, res.X_refined):
+        dt, dr = C.pose_error(X, X_true)
+        assert dt * 1000 < TARGET_MM and dr < TARGET_DEG, (dt * 1000, dr)
+    assert res.reproj_rms_px < 0.5 and res.reproj_rms_px <= res.reproj_rms_px_avg + 1e-9
+    assert res.per_placement_t_mm.max() < 5.0 and res.per_placement_rot_deg.max() < 0.3
+    # a placement seen by a second camera lands at the same place through both solved poses
+    X2_true = C.nominal_overhead_camera("cam2")
+    det2 = C.detect_board(C.render_board_view(spec, C.invert(X2_true) @ boards[0], K, G.CAMERA_RES), K, dist, spec)
+    assert det2.ok
+    via1 = res.X_refined @ dets[0].T_cam_board
+    via2 = X2_true @ det2.T_cam_board
+    dt, dr = C.pose_error(via1, via2)
+    assert dt * 1000 < TARGET_MM and dr < TARGET_DEG
+
+
+def test_solve_table_camera_rejects_bad_input(spec, k435):
+    K, dist = k435
+    with pytest.raises(ValueError):
+        C.solve_table_camera([], [], spec, K, dist)
+    Tb = C.nominal_board_on_table(spec, (0.5, 0.15), 0.0)
+    det = C.detect_board(C.render_board_view(spec, C.invert(C.nominal_overhead_camera()) @ Tb, K, G.CAMERA_RES), K, dist, spec)
+    with pytest.raises(ValueError):
+        C.solve_table_camera([Tb, Tb], [det], spec, K, dist)
+
+
+def test_detect_board_upsample_pass_maps_corners_back_exactly(spec, k435):
+    """The small-marker pass (image enlarged twice) must give the same pose as the direct pass on
+    a view both can read: the corner mapping back to the original pixels is the thing under test."""
+    K, dist = k435
+    T_cam_board = C.invert(C.nominal_overhead_camera("cam1")) @ C.nominal_board_on_table(spec, (0.3, 0.3), 0.0)
+    img = C.render_board_view(spec, T_cam_board, K, G.CAMERA_RES)
+    direct = C.detect_board(img, K, dist, spec, upsample_if_fewer=0)
+    forced = C.detect_board(img, K, dist, spec, upsample_if_fewer=10 ** 6)      # always take the second pass
+    assert direct.ok and forced.ok and len(forced.ids) >= len(direct.ids) - 2
+    dt, dr = C.pose_error(forced.T_cam_board, direct.T_cam_board)
+    assert dt * 1000 < 0.5 and dr < 0.15, (dt * 1000, dr)      # the planar tilt ambiguity moves with sub-pixel noise; the pixel check below is the mapping test
+    dt, dr = C.pose_error(forced.T_cam_board, T_cam_board)
+    assert dt * 1000 < 2.0 and dr < 0.2
+    common = sorted(set(direct.ids) & set(forced.ids))
+    a = np.array([direct.corners[list(direct.ids).index(i)] for i in common])
+    b = np.array([forced.corners[list(forced.ids).index(i)] for i in common])
+    assert np.abs(a - b).max() < 0.3          # same pixels, no half-pixel shift
