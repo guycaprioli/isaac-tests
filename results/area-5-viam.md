@@ -311,3 +311,114 @@ has not been started (three user-level commands in its header when wanted). viam
 running on `cell-local-vision.json` (pid in `~/viam/run/viam-server.pid`, started by run.sh, so
 the next `viam/run.sh <config>` replaces it) and both locks are released. The next step in Area 5
 is step 2 (the real D435s through `cell-local-real.json`) or step 6 (live obstacles).
+
+# Area 5 steps 6 and 7: live obstacles from the overhead cloud; the station camera (2026-12-18)
+
+Branch `worktree-agent-afd6eb0207126c0fd` (from `fix/wrist-cam-tilt` 1645ddc). Files: `cell/obstacles.py`,
+`cell/arm_viam.py` (live obstacles, two connection fixes), `viam-cam-pub-v2.py`, `viam-motion-v3.py`,
+`mirror-v2.py` (`LIVE_OBSTACLES=1`), `viam-cam-v1.py` (`CAMS=`), the four configs under `viam/`,
+`tests/test_obstacles.py` (17) and one test in `tests/test_arm_viam.py`; suite 459 in the Isaac venv
+(441 before), 20 passed and 4 skipped in `~/env_viam` (no scipy there). Logs named below are in the
+repository root. Every live run held the GPU lock (the publisher and the mirror are both Isaac
+processes) and the controller lock (viam-server restart, arm moves); the Area 4 agent held them
+before and between the runs, so each run waited its turn.
+
+## Step 7: the station camera as a fourth camera component
+
+- `viam-cam-pub-v2.py` is `viam-cam-pub-v1.py` plus `STATION=1` (default): `cell.build.station` is
+  built in the publisher's scene and its up-looking camera is rendered and published as the
+  exchange folder `station` next to `cam1` and `wrist`; `BOX=x,y,sx,sy,sz` stands an undeclared box
+  on the table (step 6). Three 1280 x 720 cameras cost 454 ms per round (2.3 Hz) while the mirror
+  shared the GPU, against 144 ms for two cameras alone in viam.md; frames stayed under the 5 s
+  `max_age_s`.
+- `station` stanzas: `isaac:camera:sim` on `/home/guy/viam/exchange/station` in
+  `cell-local-cameras.json`, `cell-local-vision.json`, `cell-local-capture.json`; in
+  `cell-local-real.json` a `viam:camera:realsense` at 640 x 480, aligned depth, `serial_number` "".
+  The owner's D405 (serial 261122272404) is either the station camera or the wrist camera: its
+  serial goes into whichever stanza it is mounted as and the other D405 stanza stays blank (or is
+  swapped for a USB camera module if a webcam is used there); `viam/README.md` says the same.
+- `viam/run.sh cell-local-vision` with the new stanza (`run-vision-station.log`): the exchange folder
+  was created, 7/7 resources ready in 6.0 s (`station` among them), 6.8 s in all. A camera whose
+  folder has no frames builds and answers stale-frame errors until the publisher runs, as cam1 and
+  wrist do.
+- `CAMS=cam1,wrist,station ~/env_viam/bin/python viam-cam-v1.py` (`viam-cam-v1-station.log`):
+  ```
+  station  1280x720 f 674.4 px (87 deg, the D405 field); colour JPEG 6 ms; colour+depth 13 ms, depth 125..1702 mm;
+           point cloud 84,354 pts (1.3 MB) in 18 ms; frame age 0.24 s; colour median 7 ms over 10 (133 per s)
+           world check: no table points (camera at (-286, -165, 20) mm looking up); world z 147..1700 mm (5th..95th)
+  cam1     unchanged: table 97% of points at z +0.6 mm (sd 0.5), 230,400-pt cloud in 43 ms
+  wrist    unchanged: table at +1.0 mm (sd 0.1), 84,539 phone points
+  ```
+  The station's depth reads 125 mm (the box rim and lights near the lens) to 1702 mm (the frame
+  and ceiling of the sim scene above the open top); with a phone held over the box the view is
+  the underside, as in sort-brand-v2.
+
+## Step 6: live obstacles for the planner
+
+### What `cell/obstacles.py` does
+1. The point cloud comes through Viam (`get_point_cloud` on `cam1`, the real module's PCD layout;
+   `parse_pcd` reads the header so `x y z` and `x y z rgb` both parse) in the camera's OpenCV
+   frame; `camera_to_world` puts it in the world frame through a USD camera-to-world matrix. In
+   the sim the matrix is the sim module's `meta` command (`camera_world_usd_rowvector`); on
+   hardware `ViamArm.live_camera_world` takes the overhead calibration's `T_world_usdcam`.
+2. Keep points 6 to 350 mm above the table plane (the table reads +0.6 mm, sd 0.5, on the sim
+   depth; the ceiling drops the arm's upper links and the frame, both declared already).
+3. Drop points inside the exclusion zones: the pile square plus 50 mm (the pick descends into
+   it), each drop pad plus 30 mm at its yaw (`ViamArm.live_zones`, the stacks grow there), a
+   200 mm disc at the arm base and a 140 mm disc round the TCP (the cup, the wrist and a held
+   phone, 80 mm from the TCP at most), read from `get_end_position` at refresh time.
+4. Bin into 20 mm cells over |x|, |y| <= 1.30 m, keep cells with 2 or more points, join
+   8-connected cells (scipy's labeller when importable, a plain numpy one otherwise; both give the
+   same partition on random grids, tested), drop clusters under 12 points, and box each cluster
+   from the table top to its highest point, widened 20 mm on every side. Largest first, 32 at most.
+5. `ViamArm.refresh_live_obstacles()` runs the fetch on the SDK loop and the clustering in the
+   caller's thread, keeps the boxes as Viam `RectangularPrism` geometries that `world_state()`
+   appends to the declared tables and frame, and logs fetch, cluster and total milliseconds,
+   point and box counts per refresh (`live_log`, `live_summary()`). `_move_coro` refreshes before
+   every transit (a planned, non-linear move) when `live_obstacles` is on; the approach, descend,
+   lift and retreat that follow reuse the boxes; a failed fetch keeps the previous boxes and
+   records the error. `live_obstacles` is off by default.
+
+### Two SDK findings on the way (both fixed in `ViamArm._connect`)
+- The Viam Python SDK registers a subtype's client class when that subtype's package is imported
+  (`Registry.register_api` in `viam/components/camera/__init__.py`, `viam/services/motion/__init__.py`),
+  and `RobotClient` builds a client per resource only for subtypes registered at connect time,
+  skipping the rest (`robot/client.py`, `_create_or_reset_client`). `ViamArm._connect` imported
+  `viam.components.arm` before `at_address` but `viam.services.motion` after it, and the camera
+  only inside `_fetch_cloud`. So in the first live pass every refresh failed with
+  `ResourceNotFoundError ('camera', 'cam1')` in 5 ms (the fallback kept zero boxes and the sort
+  went on, as designed), and, worse, `MotionClient.from_robot` had been failing the same way
+  whenever the calling script had not imported the motion package itself: `viam-motion-v1/v2` do,
+  `mirror-v2.py` does not, so `ViamArm._motion` was None in the mirror runs and every move,
+  transits and "straight lines" alike, was the module's own `move_to_position`. The commits
+  `2bba698` and `fc2b7fc` import both packages before the connect (`lookup_api` confirms
+  registration flips from False to True on import); `last_error` now records why the motion
+  service is missing when it is. The Area 4 mirror numbers on planned transits need a re-read in
+  that light; the SDK mirror and the Viam module speed findings are unaffected.
+- The first test box at (450, -300) was never in the cloud: cam1's footprint ends at y = -0.18 on
+  the table (the pile is placed for that reason). The box test moved to (325, 500), north of the
+  pile square; a box south of the seam needs `cam2` in the config (it is only in
+  `cell-local-real.json`).
+
+### The clustering on the live cloud, before the fix was in the loop
+Against the running server with the publisher up (`STATION=1`, the box at (450, -300), the sort of
+the first pass in progress): 230,400 points per cloud, 3 refreshes of 66, 55 and 51 ms (fetch 37
+to 44, cluster 7 to 12), 0 over the 300 ms budget, 5 boxes each time: the under-view station
+(250 x 200 x 200 mm at (-286, -165)) as three clusters, 262 x 151 x 221 at (-301, -119) with top
+201 mm, 80 x 68 x 39 at (-287, -157) and 40 x 95 x 165 at (-162, -145) (its 6 mm walls and the
+oblique view from cam1 at (0, 457, 1640) split it), and the two frame flange plates in view at
+(+-1099, 1078), 98 x 69 x 33 mm with top 13 mm (12.7 mm plates; they are not among the declared
+pipes, so the planner now knows them). The station is a real obstacle the drawing does not
+declare, so finding it is right; a merge of overlapping boxes would tidy the three clusters into
+one and is not done.
+
+### Baseline pass (`mirror-v2-live-baseline.log`, 18:41 to 18:44)
+`HEADLESS=1 N_PHONES=8 LIVE_OBSTACLES=1 mirror-v2.py` with the publisher sharing the GPU, before
+either fix: the one refresh failed (`('camera', 'cam1')`), transits were the module's servo moves,
+and the result was 2 of 8, mean cycle 14.1 s, six failures with code 100 (wait timeout at 15 s)
+or 1 on a transit; viam-server's log has `Linear speed exceeds limit in ServoJ mode (C60)` cleared
+by the module nine times in those three minutes and `motion not ready will enable it` after each.
+The mirror's worst lag was 15.0 deg (0.0 s backlog) with the sim at 0.91 real time next to the
+publisher. This is the known C60 behaviour of servo-streamed 60 deg/s moves on the module's own
+paths (results/area-4-motion.md), not the live obstacles, which added nothing to the WorldState
+in that pass. The planned run with both fixes follows.
