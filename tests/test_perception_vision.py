@@ -258,3 +258,15 @@ def test_mask_pose_through_the_overhead_camera(overhead):
     assert yaw_error(got_yaw, yaw) < 1.0
     assert length == pytest.approx(0.96 * L, abs=2 * px)
     assert width == pytest.approx(0.96 * W, abs=2 * px)
+
+
+# --- from_intrinsics (no USD needed) ---------------------------------------------------
+def test_from_intrinsics_matches_from_matrix(tilted):
+    M = tilted.world_matrix()
+    flat = [float(M[i][j]) for i in range(4) for j in range(4)]       # as dataset-v1.py writes camera_world
+    twin = CameraModel.from_intrinsics(tilted.f, tilted.f, tilted.cx, tilted.cy, flat, res=(tilted.W, tilted.H))
+    u, v, d = np.array([3.0, 600.0, 1000.0]), np.array([10.0, 300.0, 700.0]), np.array([0.3, 0.5, 0.9])
+    assert twin.pixels_to_world(u, v, d) == pytest.approx(tilted.pixels_to_world(u, v, d), abs=1e-9)
+    assert twin.world_to_pixel((0.3, -0.2, 0.0)) == pytest.approx(tilted.world_to_pixel((0.3, -0.2, 0.0)), abs=1e-9)
+    assert twin.position() == pytest.approx(position(tilted))
+    assert twin.world_matrix() == M

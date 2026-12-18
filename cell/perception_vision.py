@@ -16,56 +16,121 @@ import math
 from typing import Dict, List, Optional
 
 import numpy as np
-from pxr import Gf, Usd, UsdGeom
+
+try:
+    from pxr import Gf, Usd, UsdGeom
+except ImportError:                      # saved-frame work in a venv without USD: CameraModel.from_intrinsics still works
+    Gf = Usd = UsdGeom = None
 
 from cell import geometry as G
 from cell.perception import Detection, Perception
 
 
 class CameraModel:
-    """Pinhole model of a USD camera: 16:9 sensor, horizontal field of view, pose read from the stage."""
+    """Pinhole model of a camera: intrinsics plus a camera-to-world matrix in USD's row-vector
+    layout (translation in the last row). Built from a USD camera prim (16:9 sensor, horizontal
+    field of view, pose read from the stage), from a fixed Gf matrix, or from plain intrinsics
+    and a 4x4 list, which needs no USD at all (saved frames, another venv)."""
 
     def __init__(self, stage, path: str, hfov_deg: float, res=G.CAMERA_RES):
         self.stage, self.path = stage, path
         self.W, self.H = res
         self.f = (self.W / 2) / math.tan(math.radians(hfov_deg) / 2)
+        self.fx = self.fy = self.f
         self.cx, self.cy = (self.W - 1) / 2, (self.H - 1) / 2
-        self._fixed_matrix: Optional[Gf.Matrix4d] = None
+        self._fixed: Optional[np.ndarray] = None
 
     @classmethod
-    def from_matrix(cls, matrix: Gf.Matrix4d, hfov_deg: float, res=G.CAMERA_RES) -> "CameraModel":
+    def from_matrix(cls, matrix, hfov_deg: float, res=G.CAMERA_RES) -> "CameraModel":
         """The same model with a fixed camera-to-world matrix instead of a prim on a stage (tests,
         or a pose that came from somewhere other than USD)."""
         model = cls(None, None, hfov_deg, res)
-        model._fixed_matrix = Gf.Matrix4d(matrix)
+        model._fixed = _as_np4(matrix)
         return model
 
-    def world_matrix(self) -> Gf.Matrix4d:
-        if self._fixed_matrix is not None:
-            return self._fixed_matrix
-        return UsdGeom.Xformable(self.stage.GetPrimAtPath(self.path)).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+    @classmethod
+    def from_intrinsics(cls, fx, fy, cx, cy, world_matrix, res=G.CAMERA_RES) -> "CameraModel":
+        """Intrinsics in pixels and the camera-to-world matrix (a 4x4 array or 16 floats, row-vector
+        layout as dataset-v1.py writes it)."""
+        model = cls(None, None, 90.0, res)
+        model.fx, model.fy, model.cx, model.cy = float(fx), float(fy), float(cx), float(cy)
+        model.f = model.fx
+        model._fixed = _as_np4(world_matrix)
+        return model
+
+    def matrix(self) -> np.ndarray:
+        """Camera-to-world, 4x4 numpy, row-vector layout: world = [x y z 1] @ M."""
+        if self._fixed is not None:
+            return self._fixed
+        M = UsdGeom.Xformable(self.stage.GetPrimAtPath(self.path)).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+        return _as_np4(M)
+
+    def world_matrix(self):
+        """The same as a Gf.Matrix4d, for callers that use USD's API on it."""
+        M = self.matrix()
+        return Gf.Matrix4d(*[float(v) for v in M.ravel()]) if Gf is not None else M
+
+    def position(self) -> np.ndarray:
+        return self.matrix()[3, :3].copy()
 
     def world_to_pixel(self, xyz):
         """World point -> (u, v, depth along the optical axis); None if behind the camera."""
-        M = self.world_matrix().GetInverse()
-        pc = M.Transform(Gf.Vec3d(float(xyz[0]), float(xyz[1]), float(xyz[2])))
-        depth = -pc[2]
+        p = np.array([float(xyz[0]), float(xyz[1]), float(xyz[2]), 1.0]) @ np.linalg.inv(self.matrix())
+        depth = -p[2]
         if depth <= 0:
             return None
-        return self.cx + pc[0] / depth * self.f, self.cy - pc[1] / depth * self.f, depth
+        return self.cx + p[0] / depth * self.fx, self.cy - p[1] / depth * self.fy, depth
 
     def pixels_to_world(self, u, v, depth) -> np.ndarray:
         """Pixel columns u, rows v (row 0 at the top) and depth along the optical axis (m) to
         world points. USD cameras look down -Z with +Y up in the image."""
         u, v, depth = (np.asarray(a, dtype=float) for a in (u, v, depth))
-        xc = (u - self.cx) / self.f * depth
-        yc = -(v - self.cy) / self.f * depth
+        u, v, depth = np.broadcast_arrays(u, v, depth)
+        xc = (u - self.cx) / self.fx * depth
+        yc = -(v - self.cy) / self.fy * depth
         zc = -depth
-        M = self.world_matrix()
         pts = np.stack([xc, yc, zc, np.ones_like(xc)], axis=-1)
-        Mn = np.array([[M[i][j] for j in range(4)] for i in range(4)])     # row-vector layout
-        world = pts @ Mn
+        world = pts @ self.matrix()
         return world[..., :3]
+
+
+def _as_np4(m) -> np.ndarray:
+    """A Gf.Matrix4d, a 4x4 array or 16 floats (row-major, row-vector layout) -> 4x4 numpy copy."""
+    if Gf is not None and isinstance(m, Gf.Matrix4d):
+        return np.array([[m[i][j] for j in range(4)] for i in range(4)], dtype=float)
+    a = np.array(m, dtype=float)
+    return a.reshape(4, 4).copy()
+
+
+class FaceGeometry:
+    """What a set of top-face points says about a phone: footprint centre and long-axis yaw
+    (mask_pose), extents, the face plane (centroid, unit normal), the face height at the
+    footprint centre above table_z, and the tilt of the face from level."""
+
+    def __init__(self, centre, yaw_deg, length, width, plane_centre, normal, z_top, tilt_deg):
+        self.centre, self.yaw_deg, self.length, self.width = centre, yaw_deg, length, width
+        self.plane_centre, self.normal, self.z_top, self.tilt_deg = plane_centre, normal, z_top, tilt_deg
+
+    def height_at(self, x, y, table_z=0.0):
+        """The face plane evaluated at (x, y), above table_z."""
+        c, n = self.plane_centre, self.normal
+        return c[2] - (n[0] * (x - c[0]) + n[1] * (y - c[1])) / n[2] - table_z
+
+
+def face_geometry(pts: np.ndarray, table_z: float = 0.0, plane_points: Optional[np.ndarray] = None) -> FaceGeometry:
+    """Pose of a phone from the world points of its visible top face. The visible top face is
+    most of the mask: a plane through its upper part (or through `plane_points` when the caller
+    has a better face set), evaluated at the footprint centre, gives the face height there (not
+    the high corner of a tilted phone)."""
+    c_xy, yaw, length, width = mask_pose(pts[:, :2])
+    hi = plane_points if plane_points is not None else pts[pts[:, 2] >= np.percentile(pts[:, 2], 40)]
+    centre_pts, normal = fit_plane(hi) if len(hi) >= 20 else (pts.mean(axis=0), np.array([0, 0, 1.0]))
+    if abs(normal[2]) < 1e-6:
+        normal = np.array([0, 0, 1.0])
+    face = FaceGeometry(c_xy, yaw, length, width, centre_pts, normal, 0.0,
+                        math.degrees(math.acos(max(-1.0, min(1.0, normal[2])))))
+    face.z_top = float(face.height_at(c_xy[0], c_xy[1], table_z))
+    return face
 
 
 def fit_plane(points: np.ndarray):
@@ -133,15 +198,8 @@ class SegmentationPerception(Perception):
                 continue
             v, u = np.nonzero(mask)
             pts = self.model.pixels_to_world(u, v, depth[mask])
-            c_xy, yaw, length, width = mask_pose(pts[:, :2])
-            # The visible top face is most of the mask: a plane through it, evaluated at the
-            # footprint centre, gives the face height there (not the high corner of a tilted phone).
-            hi = pts[pts[:, 2] >= np.percentile(pts[:, 2], 40)]
-            centre_pts, normal = fit_plane(hi) if len(hi) >= 20 else (pts.mean(axis=0), np.array([0, 0, 1.0]))
-            if abs(normal[2]) < 1e-6:
-                normal = np.array([0, 0, 1.0])
-            top = centre_pts[2] - (normal[0] * (c_xy[0] - centre_pts[0]) + normal[1] * (c_xy[1] - centre_pts[1])) / normal[2] - self.table_z
-            tilt = math.degrees(math.acos(max(-1.0, min(1.0, normal[2]))))
+            face = face_geometry(pts, self.table_z)
+            c_xy, yaw, length, width, top, tilt = face.centre, face.yaw_deg, face.length, face.width, face.z_top, face.tilt_deg
             # Covered: another phone's pixels inside this one's image box sit higher than its face.
             v0, v1, u0, u1 = v.min(), v.max() + 1, u.min(), u.max() + 1
             box_ids = ids[v0:v1, u0:u1]
@@ -169,7 +227,7 @@ class SegmentationPerception(Perception):
         return dets
 
     def _expected_pixels(self, top_z):
-        cam_z = self.model.world_matrix().ExtractTranslation()[2]
+        cam_z = self.model.position()[2]
         scale = self.model.f / max(cam_z - top_z, 0.1)                  # px per metre at that height
         return G.PHONE_SIZE[0] * G.PHONE_SIZE[1] * scale * scale
 

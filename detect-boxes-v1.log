@@ -1,0 +1,4 @@
+RESULT boxes: 80 images, 1529 boxes (537 truth instances), 41 ms per image on 0; written to dataset-val20/boxes-phone-detector.json
+RESULT boxes: 80 images, 1540 boxes (516 truth instances), 21 ms per image on 0; written to dataset-val/boxes-phone-detector.json
+RESULT boxes: 80 images, 531 boxes (537 truth instances), 38 ms per image on 0; written to dataset-val20/boxes-phone-detector-v2.json
+RESULT boxes: 80 images, 503 boxes (516 truth instances), 15 ms per image on 0; written to dataset-val/boxes-phone-detector-v2.json
