@@ -98,7 +98,7 @@ Steps:
    answers are wrong, and the rest go to unknown. Done: on held-out sim
    crops, confident accuracy above 0.98 and the unknown rate reported per
    brand.
-4. Both-sides fusion in `cell/perception_vision.py`: overhead and wrist
+4. Done 2026-12-18 (cell/brand.py, WristBrandRefiner, view weights: overhead and wrist share one vote). Both-sides fusion in `cell/perception_vision.py`: overhead and wrist
    crops each give a brand distribution; combine them, and let the loop
    route by the fused answer. Done: sort-v5 reports phones per zone and the
    unknown count on a 20-model pile.
@@ -109,7 +109,7 @@ Steps:
    above 0.95 on a held-out real set and the unknown rate per brand; this
    is the number that decides whether the sim data earned its keep.
 
-6. The under-view station (owner's idea, 2026-12-18): a small box on the
+6. Done in the sim 2026-12-18 (sort-brand-v2: unknown bin 0 of 9 with the station against 4 of 9 without, 0 wrong pads, 1.6 s per sorted phone; station at azimuth 210 deg, 0.33 m, the only sector the carries do not sweep). The under-view station (owner's idea, 2026-12-18): a small box on the
    table within reach, open at the top, matte dark inside, with a camera
    looking up and its own light. When the brand confidence from the
    overhead and wrist crops is below the threshold, the loop carries the
@@ -211,14 +211,14 @@ detector in `runs/detector-v1`, `viam/sim_vision` (object point clouds from
 boxes, coarse: centroids 18 mm off, heights 12 mm high).
 
 Steps:
-1. `cell/perception_detector.py`: a Perception that takes boxes from the
+1. Done 2026-12-18 (results/area-3-perception.md: 3.1 mm, 1.2 deg on exact depth; at D435 noise the overhead gives centre and a height rank only). `cell/perception_detector.py`: a Perception that takes boxes from the
    detector (either in-process through ultralytics or through the Viam
    vision service) and turns each box into a mask by depth: inside the box,
    the pixels that stand above the box's own border depth, then the same
    plane fit, centre, yaw and height code as the mask path. Done: on the
    vision-v1 layout, centre within 3 mm and yaw within 3 deg of truth for
    uncovered phones, against 1 mm and 0.2 deg from the true masks.
-2. Covered-phone logic without truth: "something lies on it" from the depth
+2. Done 2026-12-18 (covered right 0.88, 0.93 on clearly covered). Covered-phone logic without truth: "something lies on it" from the depth
    step inside the box (a region higher than the fitted face by more than
    3 mm covering more than 3 percent of the box), and the pick order's
    fallback when every phone looks covered (pick the highest). Done: covered
@@ -323,7 +323,7 @@ service; probes viam-v1, viam-v2, viam-cam-v1, viam-vision-v1,
 viam-motion-v1 and v2.
 
 Steps:
-1. The RealSense module from source, ahead of the cameras: the module is
+1. Done 2026-12-18 (results/area-5-viam.md: built in the toolchain container in 2.5 min, runs on the host, loads with "number of devices found: 0"; udev rules need one sudo on hardware day). The RealSense module from source, ahead of the cameras: the module is
    C++ with Conan and CMake and its toolchain of record is the Docker image
    `ghcr.io/viamrobotics/cpp-sdk-conan-ubuntu:jammy`; build it in that
    container (Docker is on the machine, no sudo beyond what the owner has
@@ -345,7 +345,7 @@ Steps:
    later, joint positions at a low rate during runs into `~/viam/data`,
    sync off. Done: a run leaves captured images on disk; sizes per hour
    recorded; a `viam/data-README.md` says how to prune.
-4. The sim camera module as a RealSense stand-in: match the real module's
+4. Done 2026-12-18 (depth framing and point-cloud units verified against viam-server's transform camera, zero difference). The sim camera module as a RealSense stand-in: match the real module's
    source names and mime types (color and depth, the raw depth framing
    verified against a Viam consumer such as the `transform` camera, the
    point-cloud units), so swapping modules is the only change on hardware
@@ -563,7 +563,7 @@ Steps:
    logic), and a photograph from each camera compared with the sim's view
    from the same pose.
 
-4. The under-view station (owner's idea, 2026-12-18): a box of about
+4. The under-view station (owner's idea, 2026-12-18; placed in the sim at azimuth 210 deg, 0.33 m from the base, between the motorola and other pads, because carries at the 0.15 m hover sweep every other sector and knocked a phone off the first placement): a box of about
    250 x 200 x 200 mm, open top, matte black inside, a camera at the bottom
    looking up (a RealSense D405 or a small global-shutter RGB camera; depth
    is not needed), a ring or strip light inside aimed up and shielded from

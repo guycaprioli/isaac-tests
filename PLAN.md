@@ -34,7 +34,7 @@ the "Decisions needed" list at the end, not into guesses.
 | Tool | Suction is the default; all three UFACTORY end effectors (xArm Gripper, Vacuum Gripper, Bio Gripper) have been bought and all three get measured in the sim and on the real arm (PLAN-v2 Area 8 step 5). |
 | Viam | Stays local with no account; registry modules (RealSense next) are compiled from source like the arm module. |
 | Lighting | Bars aimed up at a white diffusing cover (the sim's canopy light), not the lower-ring bars as drawn. |
-| Under-view station | A small box with an upward camera and its own light, on the table within reach; a picked phone is carried over it for one underside frame only when the brand confidence is low. Adds the back view for the half of the phones that lie face up. (Owner's idea, 2026-12-18.) |
+| Under-view station | A small box with an upward camera and its own light, on the table within reach; a picked phone is carried over it for one underside frame only when the brand confidence is low. Adds the back view for the half of the phones that lie face up. (Owner's idea, 2026-12-18.) In the sim it sits at azimuth 210 deg, 0.33 m from the base, the one sector the carries do not sweep; it emptied the unknown bin on the test pile at 1.6 s per phone. |
 | Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
 
 ## The cell, as the sim will build it
