@@ -165,6 +165,15 @@ results = sort_pile(sim, perception, zones, SETTINGS, log=say, stacks=stacks, zo
 rig.save(sim._step, OUT, f"sort-{TAG}-after", names=[G.PILE_CAMERA])
 wall = time.time() - t_w0
 after = {d.path: d for d in truth.find_phones()}
+final = perception.find_phones()
+for d in sorted(final, key=lambda d: -d.z_top):
+    t, dist = loop.nearest_truth(d.x, d.y)
+    say(f"RESULT   final frame: {d.path} at ({d.x:.3f}, {d.y:.3f}) top {d.z_top * 1000:.1f} mm{' covered' if d.covered else ''} conf {d.confidence:.2f}: "
+        f"{t.model + (' covered' if t.covered else '') if t and dist < 0.05 else 'no phone within 50 mm'}")
+say(f"RESULT final boxes: {[(r['index'], r.get('reason') or 'kept', r.get('mode'), r['box'].conf and round(r['box'].conf, 2)) for r in perception.last]}")
+for d in after.values():
+    if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE:
+        say(f"RESULT   truth left: {d.path} {d.model} at ({d.x:.3f}, {d.y:.3f}) top {d.z_top * 1000:.1f} mm tilt {d.tilt_deg:.0f}{' covered' if d.covered else ''}")
 left = [d for d in after.values() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < G.PILE_SIZE]
 say(f"RESULT summary: {summarize(results)} (simulated time); {len(left)} phones still in the pile; stacks {stacks}; "
     f"real-time factor {(sim.sim_time - t_s0) / wall:.2f} over {wall / 60:.1f} min wall; classifier crops {clf.calls}")

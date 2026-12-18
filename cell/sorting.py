@@ -428,9 +428,12 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         return False
 
     while len(results) < s.max_picks:
-        order = [d for d in perception.pick_order()
+        offered = perception.pick_order()
+        order = [d for d in offered
                  if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)]   # sorted phones stay sorted
         if not order:
+            log(f"RESULT stop: perception offers {len(offered)} phones, {sum(1 for d in offered if ledger.misses(d) >= s.max_misses)} out of tries, "
+                f"{sum(1 for d in offered if ledger.held(d, n_ok))} held as covered, {sum(1 for d in offered if in_a_zone(d))} in a zone")
             break
         det = order[0]
         model = zone_of(det)
@@ -451,7 +454,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                              refine=refine, zone_of=zone_of, station_view=station_view)
         placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
         if res.skipped:
-            ledger.miss(det)
+            # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
+            # the pile to change. Nothing seen at the hover counts against the phone.
+            if "covered" not in res.note:
+                ledger.miss(det)
             ledger.hold(det, n_ok)                # not before the pile has changed
             results.append(res)
             log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")

@@ -422,6 +422,27 @@ def test_sort_pile_holds_a_wrist_covered_phone_until_the_pile_changes():
     assert "2 of 2 picks succeeded" in summarize(results) and "1 skipped" in summarize(results)
 
 
+def test_wrist_covered_skips_do_not_use_up_the_phone_s_tries():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    p2 = Detection("/World/phones/p2", "alpha", 0.70, 0.00, 0.008, 0.004, 0.0, True)
+    p1 = Detection("/World/phones/p1", "alpha", 0.60, 0.00, 0.008, 0.004, 0.0, True)
+    p0 = Detection("/World/phones/p0", "golf", 0.50, 0.00, 0.016, 0.012, 0.0, True)
+    per = ScriptedPerception([p2, p1, p0], zones, arm)
+    looks = []
+
+    def refine(d):
+        d = copy.copy(d)
+        looks.append(d.path)
+        d.wrist_seen = True
+        d.covered = d.path == "/World/phones/p0" and looks.count("/World/phones/p0") <= 2   # covered on two looks, free on the third
+        return d
+
+    results = sort_pile(arm, per, zones, SortSettings(max_misses=2), log=lambda m: None, refine=refine)
+    assert [r.path for r in results if r.ok] == ["/World/phones/p2", "/World/phones/p1", "/World/phones/p0"]
+    assert sum(1 for r in results if r.skipped) == 2
+
+
 def test_sort_pile_drops_a_phone_never_seen_at_the_hover_after_max_misses():
     arm = ready_fake()
     zones = G.drop_zones()
