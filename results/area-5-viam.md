@@ -422,3 +422,118 @@ The mirror's worst lag was 15.0 deg (0.0 s backlog) with the sim at 0.91 real ti
 publisher. This is the known C60 behaviour of servo-streamed 60 deg/s moves on the module's own
 paths (results/area-4-motion.md), not the live obstacles, which added nothing to the WorldState
 in that pass. The planned run with both fixes follows.
+
+### The live-server check of the old connect order
+With viam-server back up, the pre-fix `cell/arm_viam.py` (`git show fc2b7fc~1`) was loaded by path in
+a fresh `~/env_viam` interpreter with nothing else imported and connected: `_motion = None`; the
+fixed module in the same way: `MotionClient`. So every earlier `mirror-v2.py` run (results/viam.md
+passes 1 to 5, results/area-4-motion.md's mirror runs) moved through the module's own
+`move_to_position`, not the motion service; the 0.9 s per cycle attributed to planning in pass 5
+and the "straight lines through the motion service" in pass 4 did not come from the planner.
+`viam-motion-v1/v2.py` and `viam-speed-v1.py` import `MotionClient` themselves and are unaffected.
+
+### The box test (`viam-motion-v3.log`, 19:21, publisher `BOX=0.325,0.50,0.20,0.20,0.18 STATION=1`)
+viam-server restarted on `cell-local-vision.json` by `viam/run.sh` (7/7 ready at 7.0 s, 15.3 s with
+the stop of the previous server); fresh frames from all three cameras 10 s after the publisher
+launch (the scene was warm from the previous run's shader cache).
+```
+declared cell                        24 obstacles (2 table tops, 22 pipes)
+500 mm lateral at flange z 350, live OFF   planned and run in 1.81 s; over the box the flange's lowest z 359 mm,
+                                            cup tip 159 mm against a box top of 180: THROUGH the box, 88 mm sideways
+live refresh                          230,400 points -> 6 boxes in 78 ms (fetch 58, cluster 8)
+  the box                             centre (324, 501), off by (-1, +1) mm; 239 x 240 x 201 mm against
+                                      200 x 200 x 180 plus the 20 mm margin each side; top 181.0 mm against 180
+  the rest                            the station as 3 clusters (top 201 mm), the two flange plates (top 13 mm)
+WorldState                            30 geometries: 24 declared + 6 live
+the same lateral, live ON             planned and run; over the box the flange's lowest z 387 mm, cup tip 187 mm,
+                                      127 mm sideways: CLEAR (the planner lifted 28 mm and swung round the margin)
+the line back under a linear constraint, live ON    refused (the straight line crosses the box), as in viam-motion-v2
+refresh cost over 11                  total median 47 ms, max 78 (fetch median 34, cluster median 8); budget 300 ms, 0 over
+ViamArm.set_position(linear=False)    one refresh before the transit on its own, as _move_coro is meant to
+```
+That is step 6's "done" line: an undeclared box in the sim is picked up by the cloud and the planner
+routes the cup over it, at 47 ms per transit against the 0.3 s asked.
+
+### The sorting loop with live obstacles and planned transits (`mirror-v2-live.log`, 19:22 to 19:25)
+`HEADLESS=1 N_PHONES=8 LIVE_OBSTACLES=1 TAG=v2-live mirror-v2.py`, 60 deg/s transits, the publisher on
+the same GPU (sim at 0.87 real time), the box and the station in the publisher's scene. The first
+run in which the mirror's transits really go through the planner.
+```
+live obstacles      22 refreshes, 0 failed, 0 over 300 ms; total median 50 ms, max 94 (fetch 36, cluster 10);
+                    230,400 points and 6 boxes every time
+picks               4 of 9 succeeded; mean cycle 15.7 s (12.3 to 18.5); 0 phones left in the pile; worst mirror lag 26.4 deg
+failures            5: four transits returned code 1 (the move RPC failed in 0.2 to 1.8 s, the two retries in 0.2 s),
+                    one transit timed out (code 100, 13.5 s); all on the pile-to-pad transit (move 4 of each pick)
+viam-server log     6 x "cleared controller error: xArm: Linear speed exceeds limit in ServoJ mode (C60)" followed by
+                    "motion not ready will enable it" (the module re-enabling after the fault); 23 planning requests
+                    (findSeedsForFrame), none reported as failed; 5 subgoal attempts rejected by the planner's
+                    self-collision constraint (2 x link_2 against cup_origin, 1 x link_base against cup_origin,
+                    2 x link_2 against link_6), each plan still found
+```
+Two causes, neither the live boxes (the refreshes all succeeded and cost 50 ms):
+1. C60. The planner's transit paths are executed by the module as servo-streamed joint moves at the
+   joint speed asked (60 deg/s); on these paths the flange passes the controller's 1000 mm/s
+   Cartesian limit and the controller faults, the move RPC fails (code 1), and the module re-enables
+   motion, which makes the immediate retries fail in 0.2 s. Area 4 measured this at 80 deg/s on
+   planned paths and saw 60 deg/s clean, but on the module's own paths (see above); the planner's
+   paths are wider. The 40 deg/s run below is the test of planning in the loop with the limit respected.
+2. The cup capsule against the arm's own links. 5 of the planner's subgoal attempts were rejected
+   for self-collision between `cup_origin` (the capsule, r 15, l 200, centred 100 mm behind the cup
+   frame, so it runs from the TCP exactly to the flange face) and `link_2` or `link_base`, and
+   between `link_2` and `link_6`. These were intermediate rejections, not refused requests: the
+   planner tried other seeds and every one of the 23 requests produced a plan. The capsule's flange
+   end is coincident with `link_6`'s geometry, so any fold of the wrist that brings `link_2` near the
+   flange reads as a violation. A code-only suggestion, not tried: shorten the capsule to 195 mm
+   and move its centre to z -97.5 in the `cup` stanza (so it starts 5 mm below the flange face),
+   or keep l 200 and move the `cup` frame 5 mm further along the tool with the TCP shift in
+   `ViamArm.tool_length_mm` left at 200 (the planner's cup tip then sits 5 mm below the real one,
+   a conservative error). Either leaves a 5 mm gap at the flange; whether that clears `link_2` at the
+   folded poses needs a run.
+
+### The same loop at 40 deg/s (`mirror-v2-live40.log`, 19:27 to 19:29)
+`HEADLESS=1 N_PHONES=8 LIVE_OBSTACLES=1 TRANSIT_DEG_S=40 TAG=v2-live40 mirror-v2.py`, the one extra run
+agreed on: planned transits at the joint speed Area 4 found never trips C60, the same publisher scene
+(box and station), the publisher on the same GPU (sim at 0.57 real time during the checks).
+```
+picks               8 of 8 succeeded; mean cycle 15.4 s (11.8 to 19.7), 234 phones/hour; 0 phones left in the pile;
+                    worst mirror lag 0.2 deg (26.4 at 60 deg/s), backlog 0.0 s; 2.1 min of sorting
+moves               every sorting move code 0 (the one code 1 in try 1's list is the pre-sort mirror check's straight
+                    line to (-400, -550, 150), the known controller error there, cleared as always); planned transits
+                    2.5 to 5.5 s each
+live obstacles      17 refreshes, 0 failed, 0 over 300 ms; total median 48 ms, max 103 (fetch 35, cluster 9);
+                    230,400 points and 6 boxes every time (the box, the station x3, the two flange plates)
+viam-server log     0 C60 trips, 0 "motion not ready"; 18 planning requests, none failed; 1 subgoal attempt rejected
+                    for self-collision (link_base against cup_origin), the plan still found
+```
+So planning in the loop works once the controller's Cartesian limit is respected: 8 of 8 with every
+transit planned against the declared cell plus six live boxes, at 48 ms of refresh per transit. The
+cost against the module's own moves is the cycle time: 15.4 s here against 13.2 to 14.1 s in the
+earlier Viam-mirror runs (which, as above, were module moves at 40 to 60 deg/s), the planner's paths
+being longer and the transit speed lower; the IK-oracle route of Area 4 (direct mode-0 joint moves
+at 120 deg/s, 1.67 s a transit) bypasses the planner and so also the live boxes, and was not run
+tonight by agreement.
+
+## Hand-over (steps 6 and 7)
+Done. Step 7: `station` is a camera component in every sim config (served by the sim module from the
+third exchange folder that `viam-cam-pub-v2.py STATION=1` writes) and in `cell-local-real.json` as a
+D405 at 640 x 480 with a blank serial; through Viam it answers colour in 6 ms, colour and depth in
+13 ms and an 84k-point cloud in 18 ms, and viam-server comes up 7/7 with it. Step 6:
+`cell/obstacles.py` plus `ViamArm.live_obstacles` turn cam1's point cloud into axis-aligned boxes
+(table, pile, pads and the arm excluded; 20 mm grid and margin) and merge them into the planner's
+WorldState before each transit at 47 to 50 ms median (max 103) against the 300 ms budget; an
+undeclared 180 mm box is found within 1 mm and the planner that went through it with live obstacles
+off clears it with them on (cup tip 187 mm against 159); a mirror-v2 sort with live obstacles and
+planned transits is 8 of 8 at 40 deg/s (4 of 9 at 60 deg/s, where the controller's C60 limit faults
+on the planner's wider paths). Found and fixed on the way: `ViamArm` never had a motion client
+unless the calling script imported `viam.services.motion` itself (the SDK registers clients at
+import), so the earlier Viam-mirror runs were module moves; both subtypes are now imported before
+the connect. Not done: a merge of touching live boxes (the station comes out as three), `cam2` in
+the sim configs (cam1 sees y >= -0.18 only, so the south half of the table has no live obstacles),
+the cup-capsule 5 mm change (suggested above, untested), the real camera's `live_camera_world` from
+the calibration, and a re-read of results/viam.md passes 4 and 5 in the light of the motion-client
+finding. The next step is Area 5 step 2 when the D435s are mounted (the real module on
+`cell-local-real.json`, the serials from its log, `live_camera_world` from calib-table-v1's
+`T_world_usdcam`), and for the loop a choice between planned transits at 40 deg/s with live
+obstacles and the oracle's direct joint moves at 120 deg/s without them. viam-server is up on
+`cell-local-vision.json` (with `station`, pid in `~/viam/run/viam-server.pid`); both locks released;
+no sudo used.
