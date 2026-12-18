@@ -10,3 +10,6 @@ data/
 assets/phones-selftest/
 calib-table-v1-sim*/
 calib-live-*/
+demo/*.mp4
+demo/*.avi
+demo/frames*/
