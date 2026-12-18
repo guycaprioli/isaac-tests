@@ -17,6 +17,8 @@ versions, locks and GPU state.
 4. `RESULTS.md` as the index, then the `results/` file for each area.
 5. `docs/cell-decisions.md`, `docs/camera-day.md`, `docs/arm-day.md`: what
    the hardware days will do and the open decisions with recommendations.
+6. `docs/sdk-vs-viam.md`: the one decision the owner has to make about the
+   arm's control path, with the measured table and the flip conditions.
 
 ## 2. What is simulation-only, and what has touched real hardware
 
@@ -43,6 +45,8 @@ firmware but an idealised motion model and several quirks
 | Viam sorting loop with planning and live obstacles | 8 of 8 at 15.4 s a cycle at 40 deg/s; 4 of 9 at 60 deg/s (planner paths trip the controller's 1000 mm/s servo limit, C60) | mirror-v2 LIVE_OBSTACLES=1, logs mirror-v2-live40.log and mirror-v2-live.log (results/area-5-viam.md) | Verified, first run with the motion client attached; the earlier passes reported as planned were module moves (audit) |
 | Live obstacles from the overhead cloud | undeclared 180 mm box found within 1 mm; planner cleared it by 187 mm up, 127 mm sideways; refresh 47 ms median | viam-motion-v3.log (results/area-5-viam.md) | Verified; cam1 covers only the north half of the table |
 | Viam servo-mode speed cap | C60 at about 1000 to 1200 mm/s; cap 60 deg/s | viam-speed-v1 (results/area-4-motion.md) | Verified |
+| SDK speed sweep on the controller simulator | 112 of 112 placed at every setting; controller motion per pick 11.8 s at 60 deg/s down to 6.9 s with slow lines at 150 mm/s (519 phones/hour) | speed-v1 (results/area-4-motion.md, speed-v1.log) | Verified on the simulator; the first break is beyond the SDK's caps and belongs to the real arm |
+| Blended approach and fast lift | cycle 12.1 to 10.1 s, 8 of 8, identical placements | blend-probe-v1, sort-bench-step2-*.log (results/area-4-motion.md) | Verified on ground truth; off by default, the detector-noise bench with it on was not run |
 | MuJoCo second opinion | landing rates within 1 to 4 points of Isaac | mujoco-pile-v1 (results/area-8-tools.md) | Verified; cup capacities are arithmetic, not simulated |
 | Three effectors | single cup and vacuum pad 24 of 24, fingers 24 of 25, bio 24 of 24 | tool-v2 (results/area-8-tools.md) | Verified in sim; PhysX friction is not glass |
 | Detector on real frames | confident boxes on furniture, none on the phone at 1.1 to 1.5 m | results/hardware-log.md | Observed; expected before real training data |
