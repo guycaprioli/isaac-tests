@@ -94,6 +94,39 @@ Sort: 8 of 9 picks succeeded, 9 placed, 0 unknown, 0 on the wrong pad, cycle 12.
 station reads came back: 3 detours (3.5, 3.5, 6.8 s), brands read at the station motorola 1.00,
 apple 1.00 and motorola 1.00, all correct.
 
+### The 20-phone heap and the station dwell (2026-12-18, `demo-record-v1.log`, `PILE=each N_PHONES=20 MAX_PICKS=60 SEED=7`)
+
+Station timing: `indicated_view` now holds the arm still 0.6 simulated s over the camera (caption "holding
+still for the underside picture"), fires the flash (indicator on, the table glow stays off), takes the station
+frame 0.25 s later, keeps the indicator lit 0.5 s more while the arm still holds, then switches it off and
+returns. All of it is stepped through `sim._step`, so the recorder captures the dwell (1.35 s, about 32 video
+frames per visit). Checked on a 6-phone run: arm stationary at sim 9.5 to 10.2 s, "flash" caption at 10.5 s,
+carrying away at 11.3 s.
+
+The pile is one of each of the 20 catalogue models in shuffled order (`PILE=each`), the 0.36 m patch, drops
+12 mm apart in height, 3 s to settle: a heap with overlaps and tilts (`demo/heap-early.png`).
+
+```
+sort        19 of 46 picks OK, 26 skipped at the hover (covered), 20 placed, 1 unknown, 0 on the wrong pad,
+            10 station detours (5.1 s mean); cycle 13.4 s, 268 phones/hour (simulated time)
+station     brands read at the station: apple 3, motorola 2, other 2, google 1, samsung 1, unknown 1
+recording   6923 frames, 0 duplicates, 1 empty read, over 346.2 simulated s in 21.2 min wall (real-time factor 0.27)
+video       demo/phone-sort-full.mp4: 288.5 s at 24 fps, 44.6 MB, ffmpeg libx264; highlight 29.1 s (first three picks)
+```
+
+How the loop chose among the heap: 46 looks (each `try` re-captures the overhead view and takes the highest free,
+flattest phone), 26 of the 46 picks ended as a covered skip at the hover,
+19 wrist re-hovers (the wrist saw the phone had moved from the overhead estimate and re-aimed). The first run
+stopped after one pick: the overhead offered a single uncovered phone, it was skipped as covered at the hover and
+held, and the loop ended with 19 phones standing (`stop: ... 1 held as covered`). The fix in `cell/sorting.py`:
+when every free phone is held or out of tries, try the highest covered phone (8 times in this run, logged as
+"free phones all held"). With it all 20 phones were placed; 19 sorted to a pad by brand and 1 went to the unknown
+bin. Pads stacked to 4 phones (`demo/heap-late.png`, `demo/heap-station.png` shows the flash lit). The highlight
+step now takes the third pick mark that exists (skipped picks leave none); this run's highlight was cut by hand
+from the same rule with ffmpeg. Piles for the overnight batch (`PILE=high|scattered|dumped`, N above 20 cycles
+the models, MAX_PICKS defaults to 3 x N_PHONES) are in docs/demo.md; previews `demo/preview-high.png`,
+`preview-scattered.png`, `preview-dumped.png`.
+
 Player: `demo-play-v1.py` under `~/env_viam/bin/python` (tkinter and PIL; the text is
 rendered with PIL because uv's Tk has no Xft; ffmpeg pipe decoder), 23.5 fps measured on
 DISPLAY=:0 over 70,000 frames with 0 errors. Launcher `~/Desktop/Phone Sorting Console.desktop`
