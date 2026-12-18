@@ -4,7 +4,7 @@ Each layout: spawn a pile, settle, sort it with cell.sorting.sort_pile through
 the SimArm, remove the phones, next seed. Reports per-layout and overall
 success rate and cycle times. LAYOUTS=5 N_PHONES=10 HEADLESS=1.
 
-ZONES=brand sorts into the six brand pads (cell.geometry.brand_zones) by the
+ZONES=brand sorts into the six brand pads (cell.geometry.pad_layout) by the
 ground-truth brand with cell.sorting.brand_zone_of (THRESHOLD=0.8); the default
 ZONES=model is the Phase 2 layout. PHONE_SET=catalogue piles the 20 catalogue
 models when cell.catalogue exists, else the eight stand-ins.
@@ -136,7 +136,7 @@ def phone_set(name):
 
 MODELS, SET_NAME = phone_set(PHONE_SET)
 if ZONES == "brand":
-    zones = G.brand_zones()
+    zones = G.pad_layout()
     # with the detector the brand comes from the classifier's views, never from the model name
     zone_of = partial(brand_zone_of, lookup=None if DETECTOR else brand_lookup(MODELS), threshold=THRESHOLD)
 else:

@@ -48,8 +48,9 @@ over the table by hand or on a stand; its real work waits for the arm.
    tape or paper across the seam. The arm must end up within 50 mm of this
    mark (`ARM_CENTRE_TOLERANCE`; the lower-ring clearance margin is 98 mm
    centred and 48 mm at 50 mm off, results/phase-1-cell.md, clearance-v1).
-2. Mark the x axis: the seam itself. Mark +x (the pile side, where cam1 looks)
-   and +y (cam1's side, the north pipe at y = +0.457).
+2. Mark the x axis: the seam itself. Mark +x along the seam and +y
+   (cam1's side, the pile side, the north pipe at y = +0.457; cam2 and the pads
+   are on the -y side, its pipe at y = -0.457).
 3. Mark the 850's bolt pattern round the centre mark now if the base plate
    drawing is to hand; otherwise just the centre and the x direction.
 
@@ -158,8 +159,8 @@ over the table by hand or on a stand; its real work waits for the arm.
    how dark the line is (the detector was trained on seamless tables; a dark
    line through a phone's box is a sim-to-real difference to put in the
    writer) and whether the two tops differ in brightness.
-5. Phone pixel size: lay a phone of known size at (0.52, 0.15), the pile
-   centre, and measure its long and short side in pixels in cam1. Expected
+5. Phone pixel size: lay a phone of known size at (0, 0.457), the pile
+   centre, directly under cam1, and measure its long and short side in pixels in cam1. Expected
    0.56 px/mm: a 150 x 75 mm phone is 86 x 42 px (cell-v2); a 145 mm phone
    81 px. Acceptance: within 5 percent (0.53 to 0.59 px/mm); outside that,
    the lens height is off design and goes into `OVERHEAD_CAMERA_Z`.
@@ -316,7 +317,7 @@ detector scored on them).
    wrong-among-confident rule the threshold is set to; PLAN-v2). Include old
    and odd models, cases and no cases, cracked screens.
 2. Per lot, a dozen arrangements: dump the lot in the pile patch (a 0.36 to
-   0.45 m square centred at (0.52, 0.15), inside cam1's footprint), capture
+   0.45 m square centred at (0, 0.457), inside cam1's footprint), capture
    cam1 and cam2 colour and depth, shuffle by hand (turn some over, spread
    some, stack some), capture again. Vary across the arrangements: face up
    against face down (aim for half and half; the brand lives on the back,

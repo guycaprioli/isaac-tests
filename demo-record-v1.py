@@ -33,7 +33,7 @@ the console (demo-play-v1.py), and demo/poster.jpg is one frame under 300 kB.
                                                      when the full cut runs over 3 minutes
 
 Knobs: N_PHONES=10 MAX_PICKS=30 SEED=5 CLASSIFIER=runs/classify-v2 EVERY=3 WARM=2 TAG=full
-EYE="1.0,-1.2,1.3" TARGET="0,0,0.1" HFOV=70 KEEP_FRAMES=0 CAPTURE=always|pulse (pulse gave empty reads).
+EYE="-1.0,0.86,1.28" TARGET="0.14,0.09,0.11" HFOV=74 KEEP_FRAMES=0 CAPTURE=always|pulse (pulse gave empty reads).
 Needs the GPU lock: scripts/with-gpu-lock.sh <owner> env HEADLESS=1 python demo-record-v1.py.
 """
 import os
@@ -91,7 +91,7 @@ W, H = 1920, 1080
 INSET = (480, 270)
 # a person standing on the floor south of the table (-y), eye 1.6 m above the floor, looking slightly down at the arm
 STAND_EYE = tuple(float(v) for v in os.environ.get("STAND_EYE", f"0.35,{-G.TABLE_HALF_SPAN - 1.75:.3f},{G.FLOOR_Z + 1.6:.3f}").split(","))
-STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "-0.1,0,0.30").split(","))
+STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "0.0,-0.2,0.30").split(","))
 BAR_H = 118
 PROJECT = "Vision-guided phone sorting cell"
 SUBTITLE = "UFactory 850, RealSense D435 overhead and D405 on the wrist, under-view station; Isaac Sim replay"
@@ -102,9 +102,9 @@ def vec(env, default):
     return tuple(float(x) for x in v.split(",")) if v else default
 
 
-EYE = vec("EYE", (1.0, -1.2, 1.3))
-TARGET = vec("TARGET", (0.0, 0.0, 0.1))
-HFOV = float(os.environ.get("HFOV", "70"))
+EYE = vec("EYE", (-1.0, 0.86, 1.28))   # demo-frame-v1.py: arm, pile, station, six pads clear of the insets (layout of 2026-12-18)
+TARGET = vec("TARGET", (0.14, 0.09, 0.11))
+HFOV = float(os.environ.get("HFOV", "74"))
 
 
 def font(kind, size):
@@ -127,7 +127,7 @@ def compose(show, cam1, wrist, stand, cap, sim_t, path):
     d = ImageDraw.Draw(img, "RGBA")
     y_ins = 18 + 30            # the insets sit in the top corners, where the frame shows only wall and table
     y_low = H - BAR_H - 14 - INSET[1] - 4       # the third inset sits in the bottom-left corner above the caption bar
-    for arr, label, x, y_ins in ((cam1, "overhead camera, D435 at 1.64 m", 18, y_ins), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0], y_ins),
+    for arr, label, x, y_ins in ((cam1, "overhead camera 1, pick area", 18, y_ins), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0], y_ins),
                                  (stand, "standing view, south side", 18, y_low)):
         if arr is not None and arr.size:
             ins = Image.fromarray(arr).convert("RGB")
@@ -344,7 +344,7 @@ app.update(); app.update()
 for _ in range(60):
     app.update()
 B.build_cell(stage)                       # even light: the dome light
-ZONES = G.brand_zones()
+ZONES = G.pad_layout()
 for name, (zx, zy, zyaw) in ZONES.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 st = B.station(stage, light_intensity=LIGHT, style="slr")

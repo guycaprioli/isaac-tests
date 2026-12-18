@@ -30,7 +30,7 @@ def test_world_state_merges_live_boxes(monkeypatch):
     assert static == arm.n_obstacles and static > 2
     assert arm.live_obstacles is False
     pts = np.vstack([np.column_stack([np.random.uniform(-1, 1, 20000), np.random.uniform(-1, 1, 20000), np.zeros(20000)]),
-                     np.column_stack([np.random.uniform(0.35, 0.55, 3000), np.random.uniform(-0.40, -0.20, 3000), np.full(3000, 0.18)])])
+                     np.column_stack([np.random.uniform(0.55, 0.75, 3000), np.random.uniform(0.30, 0.50, 3000), np.full(3000, 0.18)])])
 
     async def fake_fetch():
         return pts, (0.45, -0.55), 0.012
@@ -49,7 +49,7 @@ def test_world_state_merges_live_boxes(monkeypatch):
     assert arm.live_log[-1]["error"] and "9.0 s old" in arm.live_log[-1]["error"]
     assert "2 refreshes, 1 failed" in arm.live_summary()
     # the pile region is excluded by default: a block there is not an obstacle
-    pile = np.column_stack([np.random.uniform(0.45, 0.55, 3000), np.random.uniform(0.10, 0.20, 3000), np.full(3000, 0.05)])
+    pile = np.column_stack([np.random.uniform(-0.05, 0.05, 3000), np.random.uniform(0.40, 0.50, 3000), np.full(3000, 0.05)])
 
     async def pile_fetch():
         return pile, (0.0, -0.6), 0.01

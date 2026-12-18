@@ -2,7 +2,7 @@
 
 Same cell, cameras and loop as sort-v4.py (overhead masks + depth locate, wrist
 depth inspects, ground-truth labels), but the pads are the six brand zones of
-cell.geometry.brand_zones() and the sort key is cell.sorting.brand_zone_of on
+cell.geometry.pad_layout() and the sort key is cell.sorting.brand_zone_of on
 the ground-truth brand (not scored, so nothing lands in unknown until a
 classifier supplies brand_confidence; THRESHOLD sets the cut for when it does).
 
@@ -71,7 +71,7 @@ app.update(); app.update()
 for _ in range(60):
     app.update()
 B.build_cell(stage)
-zones = G.brand_zones()
+zones = G.pad_layout()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]

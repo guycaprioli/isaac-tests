@@ -61,7 +61,7 @@ if not oracle:
 
 pads = {}
 if PADS in ("all", "brand"):
-    pads.update({f"brand:{k}": v for k, v in G.brand_zones().items()})
+    pads.update({f"brand:{k}": v for k, v in G.pad_layout().items()})
 if PADS in ("all", "model"):
     pads.update({f"model:{k}": v for k, v in G.drop_zones().items()})
 s = SortSettings()
