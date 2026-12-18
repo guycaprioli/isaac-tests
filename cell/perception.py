@@ -17,7 +17,10 @@ import math
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from pxr import Gf, Usd, UsdGeom
+try:
+    from pxr import Gf, Usd, UsdGeom
+except ImportError:                      # the detector path runs in a venv without USD; only GroundTruthPerception needs it
+    Gf = Usd = UsdGeom = None
 
 
 @dataclass
@@ -53,9 +56,14 @@ class Perception:
 
     def pick_order(self) -> List[Detection]:
         """Phones in the order to pick them: uncovered ones only; the ones a vertical
-        cup can take (flat enough) before tilted ones; highest first among those."""
+        cup can take (flat enough) before tilted ones; highest first among those.
+        When every phone looks covered (a vision verdict, never true of a real pile:
+        the top phone is free), fall back to the covered ones highest first, so the loop
+        tries the most likely top phone instead of stalling."""
         found = self.find_phones()
         free = [d for d in found if not d.covered]
+        if not free and found:
+            return sorted(found, key=lambda d: (-round(d.z_top, 3), d.tilt_deg))
         return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, -round(d.z_top, 3), d.tilt_deg))
 
 

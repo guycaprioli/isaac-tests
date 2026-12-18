@@ -1,0 +1,8 @@
+RESULT setup: dataset-val, boxes boxes-detector-v1.json (runs/detector-v1/weights/best.pt, conf 0.25), mask auto, depth ['exact', 'noisy'], principal point offset +0.0 px, cover fraction 0.03, hull dilation 3 px
+RESULT cam1 exact: truth 266 (+0 cut by the image edge, not scored), matched 190, missed 76, false boxes 10, merged boxes 3, oversize faces 35; {'depth': 245}; 74 ms per frame
+RESULT cam1 exact uncovered (94): centre mm mean 9.5 max 58.2; yaw deg mean 13.9 max 85.9; top mm signed mean -1.8 abs mean 3.1 max 26.1; tilt deg mean 0.9 max 10.7
+RESULT cam1 exact covered: right 139/190 (0.73); on truly covered 74/96 (clearly covered, >= 5 cm2: 73/84; sliver: 1/12); layouts at >= 0.8: 20/40, worst 0.00; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT cam1 noisy: truth 266 (+0 cut by the image edge, not scored), matched 175, missed 91, false boxes 4, merged boxes 5, oversize faces 84; {'colour': 245}; 16 ms per frame
+RESULT cam1 noisy uncovered (91): centre mm mean 13.1 max 77.7; yaw deg mean 14.4 max 72.3; top mm signed mean -1.4 abs mean 3.5 max 29.4; tilt deg mean 6.2 max 81.7
+RESULT cam1 noisy covered: right 92/175 (0.53); on truly covered 20/84 (clearly covered, >= 5 cm2: 19/72; sliver: 1/12); layouts at >= 0.8: 8/40, worst 0.00; all-covered fallback in 1 frames, its highest pick was free in 1
+RESULT done.

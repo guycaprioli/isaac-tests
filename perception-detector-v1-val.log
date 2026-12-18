@@ -1,0 +1,14 @@
+RESULT setup: dataset-val, boxes boxes-phone-detector-v2.json (runs/phone-detector-v2/weights/best.pt, conf 0.25), mask auto, depth ['exact', 'noisy'], principal point offset +0.0 px, cover fraction 0.03, hull dilation 3 px
+RESULT cam1 exact: truth 266 (+0 cut by the image edge, not scored), matched 199, missed 67, false boxes 19, merged boxes 0, oversize faces 19; {'depth': 239}; 60 ms per frame
+RESULT cam1 exact uncovered (100): centre mm mean 5.2 max 53.8; yaw deg mean 4.5 max 88.7; top mm signed mean +0.3 abs mean 1.2 max 19.0; tilt deg mean 0.6 max 7.4
+RESULT cam1 exact covered: right 156/199 (0.78); on truly covered 77/99 (clearly covered, >= 5 cm2: 76/87; sliver: 1/12); layouts at >= 0.8: 21/40, worst 0.33; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT cam1 noisy: truth 266 (+0 cut by the image edge, not scored), matched 194, missed 72, false boxes 13, merged boxes 0, oversize faces 57; {'colour': 238, 'depth': 1}; 14 ms per frame
+RESULT cam1 noisy uncovered (98): centre mm mean 9.8 max 52.1; yaw deg mean 12.5 max 82.6; top mm signed mean -1.3 abs mean 2.8 max 15.0; tilt deg mean 6.4 max 81.7
+RESULT cam1 noisy covered: right 112/194 (0.58); on truly covered 29/96 (clearly covered, >= 5 cm2: 27/84; sliver: 2/12); layouts at >= 0.8: 6/40, worst 0.00; all-covered fallback in 1 frames, its highest pick was free in 0
+RESULT hand exact: truth 116 (+134 cut by the image edge, not scored), matched 84, missed 32, false boxes 130, merged boxes 0, oversize faces 4; {'depth': 264}; 603 ms per frame
+RESULT hand exact uncovered (37): centre mm mean 6.3 max 45.2; yaw deg mean 4.8 max 67.8; top mm signed mean +1.4 abs mean 1.4 max 6.7; tilt deg mean 0.3 max 4.8
+RESULT hand exact covered: right 61/84 (0.73); on truly covered 30/47 (clearly covered, >= 5 cm2: 29/43; sliver: 1/4); layouts at >= 0.8: 20/34, worst 0.00; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT hand noisy: truth 116 (+134 cut by the image edge, not scored), matched 86, missed 30, false boxes 127, merged boxes 0, oversize faces 3; {'depth': 264}; 621 ms per frame
+RESULT hand noisy uncovered (37): centre mm mean 6.8 max 39.2; yaw deg mean 4.8 max 36.0; top mm signed mean +1.4 abs mean 1.5 max 9.3; tilt deg mean 0.4 max 4.9
+RESULT hand noisy covered: right 59/86 (0.69); on truly covered 29/49 (clearly covered, >= 5 cm2: 29/45; sliver: 0/4); layouts at >= 0.8: 19/35, worst 0.00; all-covered fallback in 0 frames, its highest pick was free in 0
+RESULT done.
