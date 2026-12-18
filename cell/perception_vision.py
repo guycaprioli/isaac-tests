@@ -30,8 +30,19 @@ class CameraModel:
         self.W, self.H = res
         self.f = (self.W / 2) / math.tan(math.radians(hfov_deg) / 2)
         self.cx, self.cy = (self.W - 1) / 2, (self.H - 1) / 2
+        self._fixed_matrix: Optional[Gf.Matrix4d] = None
+
+    @classmethod
+    def from_matrix(cls, matrix: Gf.Matrix4d, hfov_deg: float, res=G.CAMERA_RES) -> "CameraModel":
+        """The same model with a fixed camera-to-world matrix instead of a prim on a stage (tests,
+        or a pose that came from somewhere other than USD)."""
+        model = cls(None, None, hfov_deg, res)
+        model._fixed_matrix = Gf.Matrix4d(matrix)
+        return model
 
     def world_matrix(self) -> Gf.Matrix4d:
+        if self._fixed_matrix is not None:
+            return self._fixed_matrix
         return UsdGeom.Xformable(self.stage.GetPrimAtPath(self.path)).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
 
     def world_to_pixel(self, xyz):

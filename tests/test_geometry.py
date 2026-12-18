@@ -1,0 +1,207 @@
+"""Invariants of cell/geometry.py: the sorting layout fits the arm, the cameras hang
+inside the frame over the tables, the frame stays out of the arm's reach, and the
+optics helpers agree with the measured footprints in RESULTS.md. Run in the Isaac venv:
+    source ~/env_isaacsim/bin/activate && python -m pytest tests/test_geometry.py -q
+"""
+import math
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cell import geometry as G  # noqa: E402
+
+FRAME_CLEARANCE = 0.2            # m beyond ARM_REACH a frame part must keep, unless it is high up
+FRAME_SAFE_Z = 1.0               # m above the tabletop: higher than the arm plus any tool can get
+
+
+def _rect_corners(cx, cy, size, yaw_deg):
+    """Corners of a rectangle centred on (cx, cy) with its long side along yaw_deg."""
+    hl, hw = size[0] / 2, size[1] / 2
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    return [(cx + dx * c - dy * s, cy + dx * s + dy * c) for dx in (-hl, hl) for dy in (-hw, hw)]
+
+
+def _aabb(points):
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return min(xs), max(xs), min(ys), max(ys)
+
+
+def _segment_min_horizontal_distance(p0, p1):
+    """Closest approach of the segment p0-p1 to the z axis, in the xy plane."""
+    ax, ay = p0[0], p0[1]
+    bx, by = p1[0] - ax, p1[1] - ay
+    L2 = bx * bx + by * by
+    t = 0.0 if L2 == 0 else min(1.0, max(0.0, -(ax * bx + ay * by) / L2))
+    return math.hypot(ax + t * bx, ay + t * by)
+
+
+# --- drop zones ---------------------------------------------------------------
+def test_drop_zones_one_per_model():
+    zones = G.drop_zones()
+    assert set(zones) == set(G.DROP_ZONE_MODELS)
+    assert len(zones) == len(G.DROP_ZONE_MODELS)
+
+
+@pytest.mark.parametrize("name", G.DROP_ZONE_MODELS)
+def test_drop_zone_inside_reach(name):
+    x, y, yaw = G.drop_zones()[name]
+    assert math.hypot(x, y) == pytest.approx(G.DROP_ZONE_RADIUS, abs=1e-9)
+    assert math.hypot(x, y) < G.ARM_REACH
+    for cx, cy in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):   # the whole pad, not just its centre
+        assert math.hypot(cx, cy) < G.ARM_REACH, f"{name} corner at {math.hypot(cx, cy):.3f} m"
+
+
+@pytest.mark.parametrize("name", G.DROP_ZONE_MODELS)
+def test_drop_zone_outside_pile(name):
+    x, y, yaw = G.drop_zones()[name]
+    zx0, zx1, zy0, zy1 = _aabb(_rect_corners(x, y, G.DROP_ZONE_SIZE, yaw))
+    half = G.PILE_SIZE / 2
+    px0, px1 = G.PILE_CENTRE[0] - half, G.PILE_CENTRE[0] + half
+    py0, py1 = G.PILE_CENTRE[1] - half, G.PILE_CENTRE[1] + half
+    disjoint = zx1 < px0 or zx0 > px1 or zy1 < py0 or zy0 > py1
+    assert disjoint, f"{name} overlaps the pile"
+
+
+def test_drop_zones_do_not_overlap_each_other():
+    zones = G.drop_zones()
+    names = list(zones)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            (ax, ay, _), (bx, by, _) = zones[a], zones[b]
+            # Pads sit on an arc with the long side tangential; neighbours must be at least a long
+            # side apart along the arc for the pads not to touch.
+            assert math.dist((ax, ay), (bx, by)) > G.DROP_ZONE_SIZE[0], f"{a} and {b} touch"
+
+
+def test_drop_zone_yaw_is_tangential():
+    for name, (x, y, yaw) in G.drop_zones().items():
+        radial = math.degrees(math.atan2(y, x))
+        d = (yaw - (radial + 90.0)) % 180.0
+        assert min(d, 180.0 - d) < 1e-6, f"{name} long side not tangential"
+        assert 0.0 <= yaw < 180.0
+
+
+def test_pile_inside_reach():
+    half = G.PILE_SIZE / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            corner = (G.PILE_CENTRE[0] + sx * half, G.PILE_CENTRE[1] + sy * half)
+            assert math.hypot(*corner) < G.ARM_REACH
+
+
+# --- cameras ------------------------------------------------------------------
+@pytest.mark.parametrize("name", sorted(G.OVERHEAD_CAMERAS))
+def test_overhead_camera_above_tables_inside_frame(name):
+    x, y, z = G.OVERHEAD_CAMERAS[name]
+    assert z > 0.0                                    # above the tabletop plane
+    assert z >= G.CAMERA_MIN_UNDERSIDE_Z              # the build's minimum underside height
+    assert z < G.CAMERA_PIPE_Z                        # hangs below the pipe it clamps to
+    assert abs(x) < G.COLUMN_X and abs(y) < G.COLUMN_Y   # inside the column rectangle
+    assert abs(x) < G.TABLE_HALF_LENGTH and abs(y) < G.TABLE_HALF_SPAN   # over the table tops
+    assert abs(abs(y) - G.CAMERA_PIPE_Y) < 1e-9       # on one of the two camera pipes
+
+
+def test_overhead_cameras_on_both_pipes():
+    ys = sorted(v[1] for v in G.OVERHEAD_CAMERAS.values())
+    assert ys == pytest.approx([-G.CAMERA_PIPE_Y, G.CAMERA_PIPE_Y])
+
+
+def test_pile_camera_sees_the_pile():
+    cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+    w, h = G.footprint(G.D435_HFOV_DEG, cz)
+    half = G.PILE_SIZE / 2
+    assert abs(G.PILE_CENTRE[0] - cx) + half <= w / 2
+    assert abs(G.PILE_CENTRE[1] - cy) + half <= h / 2
+
+
+# --- frame --------------------------------------------------------------------
+def test_frame_parts_out_of_reach():
+    parts = G.frame_parts()
+    assert len(parts) == 4 + 8 + 8 + 2               # columns, two rings of four rails, braces, camera pipes
+    limit = G.ARM_REACH + FRAME_CLEARANCE
+    for name, p0, p1 in parts:
+        for p in (p0, p1):
+            horizontal = math.hypot(p[0], p[1])
+            assert horizontal > limit or p[2] > FRAME_SAFE_Z, f"{name} end {p} within reach"
+        # The whole pipe, not only its ends: the closest point of the segment must also be clear.
+        closest = _segment_min_horizontal_distance(p0, p1)
+        low_z = min(p0[2], p1[2])
+        assert closest > limit or low_z > FRAME_SAFE_Z, f"{name} passes within {closest:.3f} m at z {low_z:.3f}"
+
+
+def test_frame_part_lengths_match_the_build():
+    lengths = {name: math.dist(p0, p1) for name, p0, p1 in G.frame_parts()}
+    for i in range(1, 5):
+        assert lengths[f"column{i}"] == pytest.approx(G.COLUMN_HEIGHT)
+        assert lengths[f"brace{i}_side"] == pytest.approx(G.BRACE_LENGTH)
+        assert lengths[f"brace{i}_long"] == pytest.approx(G.BRACE_LENGTH)
+    for ring in ("top", "lower"):
+        assert lengths[f"{ring}_long_rail_n"] == pytest.approx(2 * G.COLUMN_X)
+        assert lengths[f"{ring}_side_rail_e"] == pytest.approx(2 * G.COLUMN_Y)
+    assert lengths["camera_pipe_n"] == pytest.approx(G.CAMERA_PIPE_LENGTH)
+
+
+def test_braces_end_on_the_top_rails():
+    for name, p0, p1 in G.frame_parts():
+        if not name.startswith("brace"):
+            continue
+        assert p1[2] == pytest.approx(G.TOP_RING_Z)
+        assert p0[2] < p1[2]
+        on_side_rail = abs(abs(p1[0]) - G.COLUMN_X) < 1e-9 and abs(p1[1]) < G.COLUMN_Y
+        on_long_rail = abs(abs(p1[1]) - G.COLUMN_Y) < 1e-9 and abs(p1[0]) < G.COLUMN_X
+        # The far end sits on the rail that leaves this column, inboard of the corner.
+        if name.endswith("_side"):
+            assert on_side_rail and not on_long_rail, name
+        else:
+            assert on_long_rail and not on_side_rail, name
+
+
+# --- optics -------------------------------------------------------------------
+def test_d435_footprint_at_camera_height_matches_results():
+    w, h = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    assert w == pytest.approx(2.27, rel=0.02)
+    assert h == pytest.approx(1.28, rel=0.02)
+    assert w / h == pytest.approx(16 / 9)
+
+
+def test_d405_footprint_at_hover_matches_results():
+    w, h = G.footprint(G.D405_HFOV_DEG, 0.25)
+    assert w == pytest.approx(0.47, rel=0.02)
+    assert h == pytest.approx(0.27, rel=0.02)
+
+
+def test_vfov_follows_from_hfov_and_aspect():
+    v = G.vfov_deg(G.D435_HFOV_DEG)
+    assert v < G.D435_HFOV_DEG
+    assert math.tan(math.radians(v) / 2) * (16 / 9) == pytest.approx(math.tan(math.radians(G.D435_HFOV_DEG) / 2))
+    assert G.vfov_deg(90.0, aspect=1.0) == pytest.approx(90.0)
+
+
+def test_focal_length_round_trip():
+    f = G.focal_length_mm(G.D435_HFOV_DEG)
+    hfov = math.degrees(2 * math.atan(20.955 / 2 / f))
+    assert hfov == pytest.approx(G.D435_HFOV_DEG)
+    assert G.focal_length_mm(G.D405_HFOV_DEG) < f   # wider view, shorter lens
+
+
+def test_pixels_per_mm_at_camera_height():
+    w, _ = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    px_per_mm = G.CAMERA_RES[0] / (w * 1000)
+    assert px_per_mm == pytest.approx(0.56, abs=0.01)   # RESULTS.md: 0.56 px/mm
+
+
+# --- lights -------------------------------------------------------------------
+def test_light_bars_four_on_the_lower_ring():
+    bars = G.light_bars()
+    assert len(bars) == 4
+    assert {b[0] for b in bars} == {"bar_n", "bar_s", "bar_e", "bar_w"}
+    for name, (x, y, z), axis in bars:
+        assert z == pytest.approx(G.LIGHT_BAR_Z)
+        assert G.LOWER_RING_Z < z < G.TOP_RING_Z          # on the lower ring, below the top one
+        assert math.hypot(*axis) == pytest.approx(1.0)
+        on_long_rail = abs(abs(y) - G.COLUMN_Y) < 1e-9 and abs(x) < 1e-9 and axis == (1, 0, 0)
+        on_side_rail = abs(abs(x) - G.COLUMN_X) < 1e-9 and abs(y) < 1e-9 and axis == (0, 1, 0)
+        assert on_long_rail or on_side_rail, f"{name} is not centred on a lower rail"
+        assert G.LIGHT_BAR_LENGTH < 2 * min(G.COLUMN_X, G.COLUMN_Y)   # fits between the columns

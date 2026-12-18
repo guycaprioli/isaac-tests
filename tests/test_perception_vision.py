@@ -1,0 +1,260 @@
+"""Camera geometry in cell/perception_vision.py without a stage: CameraModel built
+from an explicit camera-to-world matrix, pixel <-> world round trips, a plane fitted
+to synthetic depth, and mask_pose on a rotated rectangle. Run in the Isaac venv:
+    source ~/env_isaacsim/bin/activate && python -m pytest tests/test_perception_vision.py -q
+"""
+import math
+import os
+import sys
+
+import numpy as np
+import pytest
+from pxr import Gf
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cell import geometry as G  # noqa: E402
+from cell.perception_vision import CameraModel, fit_plane, mask_pose  # noqa: E402
+
+
+def pose(translation, rotation=None):
+    """Camera-to-world matrix in USD's row-vector convention: rotate, then translate."""
+    M = Gf.Matrix4d(1.0) if rotation is None else Gf.Matrix4d().SetRotate(rotation)
+    return M * Gf.Matrix4d().SetTranslate(Gf.Vec3d(*translation))
+
+
+@pytest.fixture
+def overhead():
+    # Looking straight down from the cam1 height: a USD camera looks along its -Z, so with no
+    # rotation the optical axis points down the world's -Z and the image's up (+Y) is world +Y.
+    return CameraModel.from_matrix(pose((0.0, 0.0, G.OVERHEAD_CAMERA_Z)), G.D435_HFOV_DEG)
+
+
+@pytest.fixture
+def tilted():
+    rot = Gf.Rotation(Gf.Vec3d(1, 0, 0), 25.0) * Gf.Rotation(Gf.Vec3d(0, 0, 1), 40.0)
+    return CameraModel.from_matrix(pose((0.30, -0.20, 0.90), rot), G.D405_HFOV_DEG)
+
+
+def forward(model):
+    return np.array(model.world_matrix().TransformDir(Gf.Vec3d(0, 0, -1)))
+
+
+def position(model):
+    return np.array(model.world_matrix().ExtractTranslation())
+
+
+# --- construction ---------------------------------------------------------------
+def test_from_matrix_keeps_intrinsics_and_pose(overhead):
+    assert (overhead.W, overhead.H) == G.CAMERA_RES
+    assert overhead.cx == pytest.approx((G.CAMERA_RES[0] - 1) / 2)
+    assert overhead.cy == pytest.approx((G.CAMERA_RES[1] - 1) / 2)
+    assert overhead.f == pytest.approx(G.CAMERA_RES[0] / 2 / math.tan(math.radians(G.D435_HFOV_DEG) / 2))
+    assert position(overhead) == pytest.approx([0.0, 0.0, G.OVERHEAD_CAMERA_Z])
+    assert forward(overhead) == pytest.approx([0.0, 0.0, -1.0])
+
+
+def test_from_matrix_copies_the_matrix():
+    m = pose((0.0, 0.0, 1.0))
+    model = CameraModel.from_matrix(m, 60.0, res=(640, 480))
+    m.SetTranslateOnly(Gf.Vec3d(5, 5, 5))
+    assert position(model) == pytest.approx([0.0, 0.0, 1.0])
+    assert (model.W, model.H) == (640, 480)
+
+
+# --- image layout ------------------------------------------------------------------
+def test_image_axes_straight_down(overhead):
+    u0, v0, d0 = overhead.world_to_pixel((0.0, 0.0, 0.0))
+    assert (u0, v0) == pytest.approx((overhead.cx, overhead.cy))
+    assert d0 == pytest.approx(G.OVERHEAD_CAMERA_Z)
+    u, v, _ = overhead.world_to_pixel((0.5, 0.0, 0.0))
+    assert u > u0 and v == pytest.approx(v0)          # +x is to the right
+    u, v, _ = overhead.world_to_pixel((0.0, 0.3, 0.0))
+    assert v < v0 and u == pytest.approx(u0)          # +y is up the image (row 0 at the top)
+    _, _, d = overhead.world_to_pixel((0.0, 0.0, 0.2))
+    assert d == pytest.approx(G.OVERHEAD_CAMERA_Z - 0.2)
+
+
+def test_footprint_agrees_with_geometry(overhead):
+    # The outer pixel centres at table depth span the footprint less one pixel.
+    left = overhead.pixels_to_world(0, overhead.cy, G.OVERHEAD_CAMERA_Z)
+    right = overhead.pixels_to_world(overhead.W - 1, overhead.cy, G.OVERHEAD_CAMERA_Z)
+    top = overhead.pixels_to_world(overhead.cx, 0, G.OVERHEAD_CAMERA_Z)
+    bottom = overhead.pixels_to_world(overhead.cx, overhead.H - 1, G.OVERHEAD_CAMERA_Z)
+    w, h = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    assert right[0] - left[0] == pytest.approx(w * (overhead.W - 1) / overhead.W, rel=1e-9)
+    assert top[1] - bottom[1] == pytest.approx(h * (overhead.H - 1) / overhead.H, rel=1e-9)
+    assert left[2] == pytest.approx(0.0, abs=1e-12) and top[2] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_point_behind_the_camera_is_none(overhead, tilted):
+    assert overhead.world_to_pixel((0.0, 0.0, G.OVERHEAD_CAMERA_Z + 0.1)) is None
+    assert tilted.world_to_pixel(position(tilted) - 0.5 * forward(tilted)) is None
+
+
+# --- round trips --------------------------------------------------------------------
+@pytest.mark.parametrize("model_name", ["overhead", "tilted"])
+def test_world_to_pixel_to_world_round_trip(model_name, request):
+    model = request.getfixturevalue(model_name)
+    rng = np.random.default_rng(1)
+    c, f = position(model), forward(model)
+    for _ in range(50):
+        # a point in front of the camera, well inside the view
+        p = c + f * rng.uniform(0.2, 1.6) + rng.uniform(-0.15, 0.15, 3)
+        res = model.world_to_pixel(p)
+        assert res is not None
+        u, v, d = res
+        back = model.pixels_to_world(u, v, d)
+        assert back == pytest.approx(p, abs=1e-9)
+        assert d == pytest.approx(float(np.dot(p - c, f)))   # depth is along the optical axis
+
+
+@pytest.mark.parametrize("model_name", ["overhead", "tilted"])
+def test_pixel_to_world_to_pixel_round_trip(model_name, request):
+    model = request.getfixturevalue(model_name)
+    rng = np.random.default_rng(2)
+    u = rng.uniform(0, model.W - 1, 200)
+    v = rng.uniform(0, model.H - 1, 200)
+    d = rng.uniform(0.1, 2.0, 200)
+    pts = model.pixels_to_world(u, v, d)
+    assert pts.shape == (200, 3)
+    for i in range(200):
+        uu, vv, dd = model.world_to_pixel(pts[i])
+        assert (uu, vv, dd) == pytest.approx((u[i], v[i], d[i]), abs=1e-8)
+
+
+def test_pixels_to_world_broadcasts_image_shapes(tilted):
+    vv, uu = np.mgrid[0:6, 0:9]
+    d = np.full(vv.shape, 0.4)
+    pts = tilted.pixels_to_world(uu, vv, d)
+    assert pts.shape == (6, 9, 3)
+    assert pts[2, 3] == pytest.approx(tilted.pixels_to_world(3, 2, 0.4))
+
+
+def test_tilted_camera_pixel_ray_passes_through_the_depth_plane(tilted):
+    # Depth is the distance along the optical axis, so every pixel at depth d lies on the
+    # plane d in front of the camera, whatever the tilt.
+    c, f = position(tilted), forward(tilted)
+    pts = tilted.pixels_to_world([0, tilted.W - 1, tilted.cx], [0, tilted.H - 1, tilted.cy], [0.5, 0.5, 0.5])
+    along = (pts - c) @ f
+    assert along == pytest.approx([0.5, 0.5, 0.5])
+    assert pts[2] == pytest.approx(c + 0.5 * f)
+
+
+# --- fit_plane on synthetic depth ---------------------------------------------------
+def synthetic_depth(model, normal, point, patch_px=120, noise_m=0.0003, seed=3):
+    """Depth image (along the optical axis) of the plane through `point` with unit `normal`,
+    over a central patch, with Gaussian noise. Returns (u, v, depth) arrays."""
+    rng = np.random.default_rng(seed)
+    r = patch_px // 2
+    vv, uu = np.mgrid[int(model.cy) - r:int(model.cy) + r, int(model.cx) - r:int(model.cx) + r]
+    u, v = uu.ravel().astype(float), vv.ravel().astype(float)
+    # unit-depth rays in world space: pixels at depth 1 minus the camera position
+    c = position(model)
+    rays = model.pixels_to_world(u, v, np.ones_like(u)) - c
+    denom = rays @ normal
+    t = ((np.asarray(point) - c) @ normal) / denom          # depth where the ray meets the plane
+    return u, v, t + rng.normal(0.0, noise_m, t.shape)
+
+
+@pytest.mark.parametrize("tilt_deg,azimuth_deg", [(0.0, 0.0), (8.0, 30.0), (15.0, 200.0)])
+def test_fit_plane_recovers_a_tilted_face_from_wrist_depth(tilt_deg, azimuth_deg):
+    # The wrist camera at its 0.25 m hover, looking straight down at a phone face tilted
+    # tilt_deg about an axis at azimuth_deg, depth noise 0.3 mm.
+    wrist = CameraModel.from_matrix(pose((0.40, 0.10, 0.25 + 0.008)), G.D405_HFOV_DEG)
+    t, a = math.radians(tilt_deg), math.radians(azimuth_deg)
+    normal = np.array([math.sin(t) * math.cos(a), math.sin(t) * math.sin(a), math.cos(t)])
+    point = np.array([0.40, 0.10, 0.008])
+    u, v, d = synthetic_depth(wrist, normal, point)
+    pts = wrist.pixels_to_world(u, v, d)
+    centre, n = fit_plane(pts)
+    assert n[2] > 0 and np.linalg.norm(n) == pytest.approx(1.0)
+    angle = math.degrees(math.acos(min(1.0, abs(float(n @ normal)))))
+    assert angle < 0.1
+    assert abs(float((centre - point) @ normal)) < 0.001     # the centroid lies on the plane
+
+
+def test_fit_plane_from_the_overhead_camera(overhead):
+    normal = np.array([0.0, 0.0, 1.0])
+    u, v, d = synthetic_depth(overhead, normal, np.array([0.0, 0.0, 0.008]), patch_px=80, noise_m=0.001)
+    centre, n = fit_plane(overhead.pixels_to_world(u, v, d))
+    assert math.degrees(math.acos(min(1.0, float(n[2])))) < 0.1
+    assert centre[2] == pytest.approx(0.008, abs=0.0005)
+
+
+def test_fit_plane_normal_points_up():
+    rng = np.random.default_rng(4)
+    xy = rng.uniform(-0.1, 0.1, (500, 2))
+    z = 0.3 - 0.2 * xy[:, 0] + 0.1 * xy[:, 1]
+    _, n = fit_plane(np.column_stack([xy, z]))
+    assert n[2] > 0
+    assert n == pytest.approx(np.array([0.2, -0.1, 1.0]) / math.sqrt(1.05), abs=1e-9)
+
+
+# --- mask_pose ---------------------------------------------------------------------
+def rectangle_points(centre, length, width, yaw_deg, spacing=0.001):
+    """Pixel-like samples filling a length x width rectangle at yaw_deg (long side along yaw)."""
+    xs = np.arange(-length / 2 + spacing / 2, length / 2, spacing)
+    ys = np.arange(-width / 2 + spacing / 2, width / 2, spacing)
+    gx, gy = np.meshgrid(xs, ys)
+    local = np.column_stack([gx.ravel(), gy.ravel()])
+    c, s = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    R = np.array([[c, -s], [s, c]])
+    return local @ R.T + np.asarray(centre)
+
+
+def yaw_error(a, b):
+    d = abs(a - b) % 180.0
+    return min(d, 180.0 - d)
+
+
+@pytest.mark.parametrize("yaw", [0.0, 30.0, 90.0, 123.4, 170.0])
+def test_mask_pose_recovers_a_rotated_phone(yaw):
+    L, W = G.PHONE_SIZE[0], G.PHONE_SIZE[1]
+    centre = (0.52, 0.15)
+    pts = rectangle_points(centre, L, W, yaw)
+    c, got_yaw, length, width = mask_pose(pts)
+    assert c == pytest.approx(centre, abs=0.001)
+    assert 0.0 <= got_yaw < 180.0
+    assert yaw_error(got_yaw, yaw) < 0.5
+    # Extents are the 2nd to 98th percentile span, so a uniformly filled rectangle reads 96
+    # percent of its true size: 144 mm for the 150 mm phone, 72 mm for its 75 mm width.
+    assert length == pytest.approx(0.96 * L, abs=0.001)
+    assert width == pytest.approx(0.96 * W, abs=0.001)
+    assert length < L + 0.001 and width < W + 0.001
+    assert length > width
+
+
+def test_mask_pose_is_robust_to_pixel_noise():
+    rng = np.random.default_rng(5)
+    pts = rectangle_points((-0.3, 0.6), 0.15, 0.075, 60.0, spacing=0.002)
+    pts = pts + rng.normal(0.0, 0.0003, pts.shape)
+    c, yaw, length, width = mask_pose(pts)
+    assert c == pytest.approx((-0.3, 0.6), abs=0.001)
+    assert yaw_error(yaw, 60.0) < 0.5
+    assert length == pytest.approx(0.96 * 0.15, abs=0.0015)
+    assert width == pytest.approx(0.96 * 0.075, abs=0.0015)
+
+
+def test_mask_pose_through_the_overhead_camera(overhead):
+    # Project a phone's footprint to the overhead image, pick its pixels off the image grid at
+    # the table depth, lift them back and measure: the pose survives the pixel quantisation.
+    L, W = G.PHONE_SIZE[0], G.PHONE_SIZE[1]
+    centre, yaw = (0.45, 0.20), 35.0
+    corners = rectangle_points(centre, L, W, yaw, spacing=0.0005)
+    uv = np.array([overhead.world_to_pixel((x, y, 0.0))[:2] for x, y in corners[::7]])
+    # every pixel whose centre falls inside the projected footprint
+    u0, u1 = int(uv[:, 0].min()) - 1, int(uv[:, 0].max()) + 2
+    v0, v1 = int(uv[:, 1].min()) - 1, int(uv[:, 1].max()) + 2
+    vv, uu = np.mgrid[v0:v1, u0:u1]
+    depth = np.full(uu.size, G.OVERHEAD_CAMERA_Z)      # depth must match u and v in shape, as depth[mask] does
+    world = overhead.pixels_to_world(uu.ravel(), vv.ravel(), depth)[:, :2]
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    local = (world - centre) @ np.array([[c, s], [-s, c]]).T
+    inside = (np.abs(local[:, 0]) <= L / 2) & (np.abs(local[:, 1]) <= W / 2)
+    assert inside.sum() > 2500                       # about 0.56 px/mm: 84 x 42 px
+    got_c, got_yaw, length, width = mask_pose(world[inside])
+    px = 1000 / 0.56 / 1000                           # one pixel at the table, in metres
+    assert got_c == pytest.approx(centre, abs=px)
+    assert yaw_error(got_yaw, yaw) < 1.0
+    assert length == pytest.approx(0.96 * L, abs=2 * px)
+    assert width == pytest.approx(0.96 * W, abs=2 * px)
