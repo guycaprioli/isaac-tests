@@ -98,3 +98,105 @@
   fall from about 34 percent overall toward the face-down figure of 12
   percent, at one detour per face-up phone. Per camera the two views are
   now level (0.81 overhead, 0.83 hand) once border-cut crops are gone.
+
+## Steps 4 and 6: the classifier in the loop, view fusion and the under-view station (2026-12-18, branch area-1-fusion-station)
+
+What was built (all under `cell/`, tests in `tests/`):
+- `cell/brand.py`: `BrandClassifier` wraps classify-v1's resnet18 (weights
+  `runs/classify-v1/brand-resnet18.pt`, temperature 1.00 and threshold 0.826
+  from `brand-calibration.json`, the same crop: bounding box plus 15 percent
+  of the longer side, resized to 224 px). Torch 2.11 cu130 imports in the
+  Isaac venv, so it runs in the simulator's process on the GPU; no server.
+  On 58 validation crops the wrapper gives raw accuracy 0.71, confident
+  accuracy 1.00 on 30, in line with classify-v1 (sanity check, CPU).
+  `fuse(views, threshold, weights)` is a product of experts over calibrated
+  probability vectors, renormalised, exponents per view. `VIEW_WEIGHTS`:
+  overhead 0.5, wrist 0.5, station 1.0, because the overhead and wrist
+  cameras see the same face and are not independent witnesses (see pass 1).
+- `cell/perception_vision.py`: `SegmentationPerception(brand_classifier=...)`
+  scores every detection from its overhead mask box; `WristBrandRefiner`
+  adds the wrist crop at the hover (the footprint projected through the
+  camera model; one capture shared with the depth refiner); `StationView`
+  adds the underside from the station camera, cropped by the hover geometry
+  (TCP pose, the phone's size and yaw). `Detection` carries `brand_probs`
+  and `brand_views`; `brand` and `brand_confidence` are always the fused
+  answer. Depth stays the renderer's exact depth in the live rig
+  (`cell/depth_noise.py` is used by the dataset writer only); noted in the
+  module docstring, not fixed here.
+- `cell/geometry.py`: `STATION = (-0.286, -0.165)` (0.33 m from the base,
+  azimuth 210 deg, between the motorola and other pads), `STATION_SIZE =
+  (0.25, 0.20, 0.20)`, `STATION_CAMERA_Z = 0.02`, `STATION_HOVER_M = 0.15`
+  (TCP at 0.35 m), `station_hover()`, `station_view_width()` (420 x 332 mm
+  at the phone, limited by the opening in width and the D405 field in
+  height). `cell/build.py` `station()`: four matte dark walls and a floor,
+  the camera on the floor rolled 180 deg, two 50 x 120 mm area lights beside
+  the lens below its plane, a D405 body; `CameraRig` entry "station".
+- `cell/sorting.py`: `SortSettings(station, station_threshold, station_rule,
+  station_pause_s, station_hover)`; `wants_station`; after the lift, a
+  joint-space transit to the station hover, a 0.3 s pause, the
+  `station_view(det, pose)` callback, re-routing by the fused brand;
+  `PickResult.detour_s`, `station_used`, `brand`, `brand_confidence`,
+  `brand_views`; the pick is also re-routed after the wrist view (step 4's
+  "route by the fused answer"). The sorting tests caught one real bug on
+  the fake arm: the pad coordinates were unpacked before the detour, so a
+  re-routed phone would have been carried to the pre-detour pad.
+- Tests: 244 -> 281 (`tests/test_brand.py` 12: crop geometry, fusion;
+  `tests/test_geometry.py` +10: station inside reach, clear of the pile with
+  a phone length to spare, clear of every pad by 30 mm, on one table, out of
+  the carry sweep, view covers 200 x 200 mm; `tests/test_perception_vision.py`
+  +3: projected footprint boxes under cam1 and from the station camera, the
+  fused record; `tests/test_sorting.py` +7: wants_station rules, detour
+  re-routes, unsure stays unknown, station off, sort_pile counts detours,
+  wrist re-route).
+
+station-v1.py (the station alone, station-v1.log): catalogue phones held
+kinematically at the hover, yaw 25 deg, light 4000, crop by hover geometry.
+Back to the station (the phone lay face up in the pile): iphone_x apple 0.97,
+galaxy_s8 samsung 0.91, pixel_3 google 0.50 (unknown), moto_g5_plus motorola
+0.93, oneplus_7t other 0.96: 4 of 5 confident, all right. Screen to the
+station: 1 of 5 confident (moto_g5_plus 0.83), the rest 0.40 to 0.80. Phone
+box about 340 x 266 px at 1280 x 720; crop mean 200 of 255 (bright but not
+clipped; the view above the box is the dome sky and the frame pipes, where
+the training crops had the maple table). The controller's IK solves the
+station hover tool-down at yaw 0, 45, 90 and 135 (joints [79, 17, -41, 0,
+-58, yaw-dependent]). Preview needed the timeline playing (render products
+deliver no frames otherwise). Images station-v1-<model>-{back,screen}.png.
+
+sort-brand-v2.py, 10-phone catalogue pile, seed 5 (the sort-brand-v1 pile: 4
+face up; brands motorola 3, google 3, apple 2, samsung 1, other 1), threshold
+0.826, classifier in the loop, ground truth only for scoring:
+- Pass 1 (sort-brand-v2-pass1.log), station at azimuth 80 deg, 0.33 m, plain
+  product fusion, detour on fused confidence: the first carry (a phone picked
+  at 0.37 m from the base) crossed the box at the 0.15 m hover, below the
+  0.20 m rim, and the phone was knocked 1.1 m off (two failed picks of the
+  same phone); the detour never fired because the wrist screen view of the
+  face-up iphone_x read "other" at 0.97 (overhead 0.42), a confident wrong
+  answer from the uninformative face, and the fused 0.97 was taken as sure.
+  The phone still went to unknown, but only because the pre-pick routing was
+  not updated after the wrist view. Three changes followed, all committed
+  with tests: the station moved to azimuth 210 deg (the one sector no carry
+  crosses at small radius; a carry ends there at 0.6 m or more), the
+  same-face weights (overhead and wrist 0.5 each), and the pick re-routed
+  after the wrist fusion. Unknown 1, wrong 0, 8 of 10 picks.
+- Station on, rule any_view (sort-brand-v2.log): a detour fires when the
+  fused confidence or any single view is below the threshold. 9 picks, 7
+  detours (3 on face-up phones, 4 face-down), mean detour 4.0 s (the segment
+  from the lift to the end of the station frame: 2.5 to 3.5 s of joint-1
+  transit at 60 deg/s, 0.3 s pause, 0.13 s capture; one 6.8 s outlier),
+  0 phones in the unknown bin, 0 on the wrong pad, 7 of 9 picks OK (the two
+  failures are the known set-down issues: pixel_4a code 100 at the unknown
+  pad retried half a turn round and left 110+ mm off, moto_g_power 42 mm
+  off at the motorola pad, both also in sort-brand-v1 and in the run below).
+  Cycle 13.7 s mean (detoured picks 14.4 s, others 12.1 s; the whole-run
+  mean is 1.7 s above the no-station run). The station turned the face-up
+  iphone_x from "other 0.78" into apple 0.86 and the face-up moto_g_power
+  from 0.82 into 0.99; on the face-down pixel_4a it fired on an overhead
+  0.77 and the station's screen view ("apple" 0.50, a full vote) pulled a
+  right google 0.86 down to 0.50, so that phone went to unknown: the
+  symmetric cost of the any_view rule.
+- Station off (sort-brand-v2-nostation.log, STATION=0; the box stands,
+  only the detour is off): 9 picks, 8 OK, 4 phones in the unknown bin
+  (iphone_x face up 0.77, moto_g_power face up 0.82, two pixel_3 face down
+  0.72 and 0.74), 0 on the wrong pad, cycle 12.0 s mean (299 phones/hour).
+  Of the 9 scored phones, the wrist view re-routed 5 from unknown to their
+  brand (the overhead alone sat at 0.62 to 0.79 on them).
