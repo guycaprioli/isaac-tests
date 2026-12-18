@@ -22,6 +22,10 @@ log = logging.getLogger("cell.arm_real")
 
 
 class RealArm(Arm):
+    #: Never clear a controller error unattended on hardware (also in dry run, so the dry run
+    #: exercises the policy the real arm will get). See cell.arm.Arm.auto_recover_allowed.
+    auto_recover_allowed = False
+
     def __init__(self, port: Optional[str] = None, dry_run: bool = False, is_radian: bool = False,
                  do_not_open: bool = False, **kwargs):
         """``port``: the controller's IP. ``dry_run``: log instead of send.

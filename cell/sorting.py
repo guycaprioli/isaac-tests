@@ -25,6 +25,8 @@ class PickResult:
     brand_confidence: Optional[float] = None
     brand_views: str = ""              # e.g. "cam1+wrist+station"
     skipped: bool = False              # the pick was given up at the hover (nothing seen, or covered): no descend, no grip
+    stopped: bool = False              # a controller error with auto_recover off: the pick ended there, the error is left standing
+    error_code: int = 0                # the controller's error code when stopped (get_err_warn_code), else 0
 
 
 @dataclass
@@ -70,11 +72,38 @@ class SortSettings:
     # When perception offers nothing, look this many times in all before the loop ends (a
     # detector can miss a phone in one frame and find it in the next).
     final_looks: int = 1
+    # The error-recovery policy (docs/arm-day.md, section D). A move that comes back with a
+    # controller code outside CODES_SOFT (a collision, a speed fault, the reduced-mode boundary,
+    # "has error") is either cleared on the spot with arm.recover() and the loop carries on
+    # (True, fine on the fake and Isaac arms, where nothing can break), or it ends the pick and
+    # the loop at once with the error left standing for a person to clear in Studio or by a
+    # deliberate recover() at the console (False). The setting is ANDed with the backend's
+    # arm.auto_recover_allowed, which is False on RealArm and on ViamArm and MirrorArm unless
+    # built with sim=True: against a real controller the loop stops whatever this says.
+    auto_recover: bool = True
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
 CODE_NO_OBJECT = 41                    # a jaw close that found nothing: the same soft code as the suction timeout
 BRAND_THRESHOLD = 0.8                  # below this brand confidence a phone goes to the unknown bin
+
+
+class ControllerError(Exception):
+    """A move returned a controller error and the policy says not to clear it."""
+
+    def __init__(self, code: int, where: str, error_code: int = 0):
+        super().__init__(f"controller code {code} on {where}, error {error_code} left standing")
+        self.code, self.where, self.error_code = int(code), where, int(error_code)
+
+
+def auto_recover_allowed(arm) -> bool:
+    """Whether this backend lets a program clear controller errors unattended (cell.arm.Arm)."""
+    return bool(getattr(arm, "auto_recover_allowed", True))
+
+
+def will_auto_recover(arm, s: "SortSettings") -> bool:
+    """The effective policy: the setting, and the backend allows it."""
+    return bool(s.auto_recover) and auto_recover_allowed(arm)
 
 
 def tool_of(arm) -> T.ToolSpec:
@@ -138,10 +167,11 @@ def wants_station(det, threshold: float, rule: str = "fused") -> bool:
     return rule == "any_view" and any(max(p) < threshold for p in probs)
 
 
-def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False, skipped=False):
+def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False, skipped=False, stopped=False, error_code=0):
     conf = getattr(det, "brand_confidence", None)
     return PickResult(det.path, det.model or "?", ok, t, note, codes, zone_name, detour_s, station_used,
-                      getattr(det, "brand", None) or "", conf, "+".join(getattr(det, "brand_views", None) or []), skipped)
+                      getattr(det, "brand", None) or "", conf, "+".join(getattr(det, "brand_views", None) or []), skipped,
+                      stopped, error_code)
 
 
 class PhoneLedger:
@@ -204,7 +234,26 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     above the face centre and switches the vacuum; a jaw tool opens to the phone's width
     plus a clearance, turns its jaws across the width, descends so the pads straddle the
     phone (cell.tools.jaw_approach_z), closes until the pads stall and reads the width to
-    know it holds a phone, and releases by opening. Everything else is the same path."""
+    know it holds a phone, and releases by opening. Everything else is the same path.
+
+    A controller error with the recovery policy off (SortSettings.auto_recover and the
+    backend's auto_recover_allowed) ends the pick where it is: the result has `stopped`
+    True, the controller's error code and a note; the arm is left as it was, with the
+    error standing and the vacuum untouched."""
+    t0 = now_s(arm)
+    try:
+        return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view)
+    except ControllerError as exc:
+        note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
+                f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
+        if log is not None:
+            log("RESULT   STOP: " + note)
+        return _result(det, False, now_s(arm) - t0, note, [exc.code], (zone_of or model_zone_of)(det),
+                       stopped=True, error_code=exc.error_code)
+
+
+def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view) -> PickResult:
+    """pick_and_place's body; raises ControllerError when the policy says to stop."""
     zone_of = zone_of or model_zone_of
     zone_name = zone_of(det)
     tool = tool_of(arm)
@@ -237,8 +286,13 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             c = arm.move_joint_space_to_pose_mm(x, y, z, yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
         else:
             c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
-        if c > 0 and c not in (CODES_SOFT):               # a controller error: clear it so the next call can run
-            arm.recover()
+        if c > 0 and c not in (CODES_SOFT):               # a controller error
+            if will_auto_recover(arm, s):
+                arm.recover()                             # clear it so the next call can run (sim backends only)
+            else:
+                ec, ew = arm.get_err_warn_code()
+                raise ControllerError(c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}",
+                                      ew[0] if ec == 0 and ew else 0)
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
         return c
@@ -465,6 +519,12 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                              refine=refine, zone_of=zone_of, station_view=station_view)
         placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
+        if res.stopped:
+            results.append(res)
+            log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: STOPPED, {res.cycle_s:.1f} s, {res.note}")
+            log(f"RESULT stop: controller error {res.error_code} left standing after {n_ok} placed; "
+                f"a person clears it (Studio, or arm.recover() at the console) and restarts the loop")
+            break
         if res.skipped:
             # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
             # the pile to change. Nothing seen at the hover counts against the phone.
@@ -518,6 +578,8 @@ def summarize(results: List[PickResult]) -> str:
     detours = [r.detour_s for r in results if r.station_used]
     station = f"; station detours {len(detours)}" + (f", mean {sum(detours) / len(detours):.1f} s" if detours else "")
     skips = f"; {len(skipped)} skipped at the hover ({sum(r.cycle_s for r in skipped):.1f} s)" if skipped else ""
+    stopped = [r for r in results if r.stopped]
+    stop = f"; STOPPED on controller error {stopped[-1].error_code} (left standing)" if stopped else ""
     return (f"{len(done)} of {len(attempted)} picks succeeded; mean cycle {mean:.1f} s"
             + (f" (min {min(cycles):.1f}, max {max(cycles):.1f}), {3600 / mean:.0f} phones/hour" if cycles else "")
-            + (station if detours else "") + skips)
+            + (station if detours else "") + skips + stop)

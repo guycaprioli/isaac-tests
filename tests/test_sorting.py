@@ -555,3 +555,87 @@ def test_loop_looks_again_before_giving_up_when_asked():
     arm = ready_fake()
     results = sort_pile(arm, Flaky(), zones, SortSettings(final_looks=1, max_picks=1), log=lambda m: None)
     assert results == []
+
+
+# --- the error-recovery policy switch (docs/arm-day.md section D, PLAN-v2 area 6) ----------
+def _two_phones(arm, zones):
+    dets = [Detection(f"/World/phones/p{i}", "alpha", 0.5 + 0.02 * i, -0.1 * i, 0.008, 0.004, 0.0, True) for i in range(2)]
+    return ScriptedPerception(dets, zones, arm)
+
+
+def _names(arm):
+    return [c["name"] if isinstance(c, dict) else c[0] for c in arm.calls]
+
+
+def test_auto_recover_on_clears_the_error_and_the_loop_carries_on():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    arm.inject_error(16)                               # a collision, as the controller would report it
+    results = sort_pile(arm, _two_phones(arm, zones), zones, SortSettings(auto_recover=True), log=lambda m: None)
+    assert "clean_error" in _names(arm)
+    assert arm.get_err_warn_code() == (0, [0, 0])
+    assert len(results) == 2 and not results[0].stopped and results[1].ok
+    assert "STOPPED" not in summarize(results)
+
+
+def test_auto_recover_off_stops_the_loop_and_leaves_the_error_standing():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    arm.inject_error(16)
+    seen = []
+    results = sort_pile(arm, _two_phones(arm, zones), zones, SortSettings(auto_recover=False), log=seen.append)
+    assert len(results) == 1 and results[0].stopped and not results[0].ok
+    assert results[0].error_code == 16 and "16" in results[0].note and "left standing" in results[0].note
+    assert "clean_error" not in _names(arm)
+    assert arm.get_err_warn_code() == (0, [16, 0])      # still there for a person
+    assert not any(n == "set_vacuum_gripper" for n in _names(arm))   # the pick ended at the first move
+    assert any("STOPPED" in m for m in seen) and any("left standing" in m for m in seen)
+    assert "STOPPED on controller error 16" in summarize(results)
+
+
+def test_auto_recover_off_mid_pick_stops_where_it_is():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    det = Detection("/World/phones/p0", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    n_moves = []
+
+    class Trip(FakeArm):
+        """A fake whose second move (the descend) raises a controller error: it hit something."""
+        def set_position(self, *a, **kw):
+            n_moves.append(1)
+            if len(n_moves) == 2:
+                self.inject_error(22)
+            return super().set_position(*a, **kw)
+
+    arm = Trip(); arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0); arm.object_under_cup = True
+    res = pick_and_place(arm, det, zones["alpha"], 0.0, SortSettings(auto_recover=False))
+    assert res.stopped and res.error_code == 22 and "move" in res.note
+    assert arm.get_err_warn_code() == (0, [22, 0]) and "clean_error" not in _names(arm)
+    assert not arm.vacuum_on                            # the grip never happened
+
+
+def test_real_arm_never_auto_recovers_even_when_asked():
+    from cell.arm_real import RealArm
+    arm = RealArm("192.0.2.10", dry_run=True)
+    arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0)
+    arm.shadow.object_under_cup = True
+    zones = G.drop_zones()
+    arm.shadow.inject_error(16)
+    results = sort_pile(arm, _two_phones(arm.shadow, zones), zones, SortSettings(auto_recover=True), log=lambda m: None)
+    assert len(results) == 1 and results[0].stopped and results[0].error_code == 16
+    assert "clean_error" not in _names(arm) and "clean_error" not in _names(arm.shadow)
+    assert arm.get_err_warn_code() == (0, [16, 0])
+
+
+def test_backend_flags_for_auto_recovery():
+    from cell.sorting import auto_recover_allowed, will_auto_recover
+    from cell.arm_real import RealArm
+    from cell.arm_viam import ViamArm
+    assert auto_recover_allowed(FakeArm()) is True
+    assert auto_recover_allowed(RealArm("192.0.2.10", dry_run=True)) is False
+    assert auto_recover_allowed(ViamArm()) is False                      # a real arm behind viam-server
+    assert auto_recover_allowed(ViamArm(sim=True)) is True               # the Docker simulator behind it
+    assert will_auto_recover(FakeArm(), SortSettings()) is True
+    assert will_auto_recover(FakeArm(), SortSettings(auto_recover=False)) is False
+    assert will_auto_recover(ViamArm(sim=True), SortSettings(auto_recover=False)) is False
+    assert will_auto_recover(RealArm("192.0.2.10", dry_run=True), SortSettings(auto_recover=True)) is False

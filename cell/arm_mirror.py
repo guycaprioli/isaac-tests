@@ -34,8 +34,11 @@ class MirrorArm(SimArm):
     MAX_STEP_DEG = 1.0        # per simulation frame: 60 deg/s of simulated motion, never a jump
 
     def __init__(self, app, stage, articulation, link_prim, ip: str = "127.0.0.1", tool_length: float = 0.20,
-                 settle_tol_mm: float = 1.0, **sim_kwargs):
+                 settle_tol_mm: float = 1.0, sim: bool = False, **sim_kwargs):
         from xarm.wrapper import XArmAPI
+        # The mirror drives a controller: only a mirror told it is on the Docker simulator
+        # (sim=True) lets the sorting loop clear controller errors by itself.
+        self.auto_recover_allowed = bool(sim)
         self.api = None                 # before the base constructor, which may read properties
         self.mirroring = False
         self.max_mirror_error_deg = 0.0
