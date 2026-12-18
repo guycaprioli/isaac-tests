@@ -266,15 +266,34 @@ def tool_standin(root, tip, yaw_deg):
         xf.AddRotateZOp().Set(float(yaw_deg))
 
 
+ghosts = 0
 if STATION_VIEWS:
     station_lights = [UsdLux.RectLight(stage.GetPrimAtPath(p)) for p in station["lights"]]
     hx, hy, hz = G.station_hover()
     seeds = (0, 1, 2)
 
 
+def ghost_pixels(d, path, d_under):
+    """Pixels at the hover depth (within 35 mm of the held phone's underside) that are not
+    the held phone's own instance: a stale phone the renderer kept."""
+    depth = np.asarray(d["distance_to_image_plane"], dtype=float)
+    if depth.ndim != 2:
+        return 0
+    seg = d["instance_segmentation"]
+    ids = np.asarray(seg["data"]).astype(np.int64)
+    own = [int(k) for k, v in seg["info"].get("idToLabels", {}).items() if path in str(v)]
+    band = np.isfinite(depth) & (np.abs(depth - d_under) < 0.035)
+    if own:
+        band &= ~np.isin(ids, own)
+    else:
+        return 0                                   # no label to separate the phone from a ghost: judged by the mask fallback
+    return int(band.sum())
+
+
 def station_views(layout):
     """Hold each model at the station hover in turn, capture the station camera, write the
     instance. Returns (captures written, seconds)."""
+    global ghosts
     t_s = time.time()
     level = float(rng.uniform(2000, 6000))
     for light in station_lights:
@@ -313,6 +332,18 @@ def station_views(layout):
                 break
         held = HeldTruth(model.name, centre[0], centre[1], centre[2] + T / 2, yaw, face_up, tilt)
         d_under = centre[2] - T / 2 - G.STATION_CAMERA_Z          # the underside's distance from the camera plane
+        # A ghost check: the renderer once kept a removed held phone as a stale instance at the
+        # hover (dataset-station20a, from layout 3 on: a pale phone fixed in the frame, depth at
+        # the hover, no instance label). Anything at the hover depth outside the held phone's
+        # own instance mask is such a ghost: the frame is skipped and /World/held flushed.
+        ghost_px = ghost_pixels(d, path, d_under)
+        if ghost_px > 2000:
+            ghosts += 1
+            print(f"RESULT layout {layout}: ghost geometry at the hover in the {model.name} frame ({ghost_px} px); frame skipped, held root flushed", flush=True)
+            stage.RemovePrim("/World/held")
+            for _ in range(5):
+                step()
+            continue
         n = write_capture("station", d, layout, f"{layout:05d}_station_{model.name}", {path: held},
                           lambda lab, path=path: path if path in lab else None,
                           extra_truth={"held": True, "station": True, "z_bottom": centre[2] - T / 2, "tip": list(tip), "cup_offset": list(off),
@@ -364,7 +395,7 @@ for layout in range(LAYOUTS):
 
 dt = time.time() - t0
 n_station = sum(1 for im in coco["images"] if im["camera"] == "station")
-print(f"RESULT dataset: {LAYOUTS} layouts, {len(coco['images'])} images ({n_station} station views), {len(coco['annotations'])} instances in {dt / 60:.1f} min "
+print(f"RESULT dataset: {LAYOUTS} layouts, {len(coco['images'])} images ({n_station} station views, {ghosts} ghost frames skipped), {len(coco['annotations'])} instances in {dt / 60:.1f} min "
       f"({3600 * len(coco['images']) / dt:.0f} images/hour); written to {OUT}", flush=True)
 print("RESULT done.", flush=True)
 app.close()
