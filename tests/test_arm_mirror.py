@@ -243,3 +243,20 @@ def test_reset_forgets_everything():
     assert buf.last_applied[0] == 9.0 and buf.last_step_deg == 0.0
     buf.reset()
     assert buf.last_applied is None
+
+
+def test_mirror_set_vacuum_gripper_logs_the_controller_failure(monkeypatch, caplog):
+    import logging
+    pytest.importorskip("pxr")
+    from cell.arm_mirror import MirrorArm
+    from cell.arm_sim import SimArm
+    arm = object.__new__(MirrorArm)
+
+    class BadApi:
+        def set_vacuum_gripper(self, on, wait=False):
+            raise ConnectionError("controller unreachable")
+    arm.api = BadApi()
+    monkeypatch.setattr(SimArm, "set_vacuum_gripper", lambda self, on, **kw: 0)
+    with caplog.at_level(logging.WARNING, logger="cell.arm_mirror"):
+        assert arm.set_vacuum_gripper(True) == 0                 # return value unchanged
+    assert any("controller unreachable" in r.getMessage() for r in caplog.records)

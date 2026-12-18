@@ -25,6 +25,9 @@ in both venvs: ultralytics is imported lazily and USD is not needed.
 """
 from __future__ import annotations
 
+import logging
+
+_WARNED_OVERSIZE = False       # the oversize-check skip is logged once per process
 import json
 import math
 import os
@@ -534,8 +537,12 @@ class DetectorPerception(Perception):
             if (u1 - u0) * (v1 - v0) > self.max_box_scale * G.PHONE_SIZE[0] * G.PHONE_SIZE[1] * scale * scale:
                 rec["reason"] = "box too big"
                 return rec
-        except Exception:                        # a camera model without a pose: no size check
-            pass
+        except Exception as exc:                 # a camera model without a pose: no size check
+            global _WARNED_OVERSIZE
+            if not _WARNED_OVERSIZE:
+                _WARNED_OVERSIZE = True
+                logging.getLogger(__name__).warning("oversize box check skipped (%s: %s); further skips are not logged",
+                                                    type(exc).__name__, exc)
         d = depth[v0:v1, u0:u1]
         valid = np.isfinite(d) & (d > 0.01)
         if valid.sum() < self.min_pixels:

@@ -383,7 +383,7 @@ def _estimate(x, y, z_top=0.008, yaw=0.0):
 def test_wrist_sees_a_flat_phone_and_reads_its_height():
     model, depth = wrist_scene([(0.0, 0.0, 0.008, 20.0, 0.15, 0.075)])
     det = refiner_over(model, depth).refine(_estimate(0.002, -0.001))
-    assert det.wrist_seen is True and det.covered is False
+    assert det.wrist_seen is True and det.covered is False and det.face_from_seed is False
     assert det.z_top == pytest.approx(0.008, abs=0.001)
     assert det.tilt_deg < 1.0 and det.wrist_shift_mm < 6.0
     assert abs((det.yaw_deg - 20.0 + 90) % 180 - 90) < 3.0
@@ -482,3 +482,7 @@ def test_held_phone_gives_the_top_under_the_cup():
 def test_held_phone_is_none_with_nothing_under_the_cup():
     model, depth = wrist_scene([], cam=(0.06, 0.0, 0.35))
     assert refiner_over(model, depth).held_phone((0.0, 0.0, 150.0)) is None
+
+
+def test_seed_face_flag_defaults_to_false_on_a_detection():
+    assert _estimate(0.0, 0.0).face_from_seed is False

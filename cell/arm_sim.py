@@ -32,6 +32,7 @@ for the benchmarks.
 """
 from __future__ import annotations
 
+import logging
 import math
 from typing import Any, List, Optional, Tuple
 
@@ -605,11 +606,13 @@ class SimArm(FakeArm):
         super().connect(port, **kwargs)
         try:
             self.tune_drives()
-        except Exception:
-            pass                      # physics not running yet (FakeArm's constructor connects early)
+        except Exception as exc:      # physics not running yet (FakeArm's constructor connects early)
+            logging.getLogger(__name__).warning("tune_drives skipped (%s: %s); joint drives stay at the asset's defaults",
+                                                type(exc).__name__, exc)
 
     # ----- the controller as IK oracle ----------------------------------------
     oracle = None
+    ik_oracle_error = None        # why attach_ik_oracle returned False (None: not tried or it worked)
 
     def attach_ik_oracle(self, ip: str = "127.0.0.1") -> bool:
         """Use a UFACTORY controller (the Docker simulator or the real arm) only for inverse
@@ -620,13 +623,18 @@ class SimArm(FakeArm):
             from xarm.wrapper import XArmAPI
             api = XArmAPI(ip, is_radian=False, baud_checkset=False, check_joint_limit=False)
             if not api.connected:
+                self.ik_oracle_error = f"no controller answered at {ip}"
+                logging.getLogger(__name__).warning("attach_ik_oracle: %s", self.ik_oracle_error)
                 return False
             api.clean_error(); api.motion_enable(True); api.set_mode(0); api.set_state(0)
             api.set_tcp_offset([0, 0, self.tool_length * 1000, 0, 0, 0]); api.set_state(0)
             self.oracle = api
+            self.ik_oracle_error = None
             return True
-        except Exception:
+        except Exception as exc:
             self.oracle = None
+            self.ik_oracle_error = f"{type(exc).__name__}: {exc}"
+            logging.getLogger(__name__).warning("attach_ik_oracle(%s) failed: %s", ip, self.ik_oracle_error)
             return False
 
     def inverse_kinematics(self, x, y, z, roll, pitch, yaw):

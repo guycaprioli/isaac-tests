@@ -22,6 +22,7 @@ process without torch can still use fuse() and the thresholding, which are numpy
 """
 from __future__ import annotations
 
+import logging
 import json
 import os
 from typing import Iterable, List, Optional, Sequence, Tuple
@@ -211,6 +212,7 @@ class BrandClassifier:
         net.load_state_dict(torch.load(self.weights_path, map_location="cpu"))
         net.eval().to(dev)
         self._net, self._torch, self._dev = net, torch, dev
+        logging.getLogger(__name__).info("brand classifier on %s (%s)", dev, "requested" if self.device_name else "chosen: cuda if available")
 
     def _tensor(self, crop: np.ndarray):
         from PIL import Image
