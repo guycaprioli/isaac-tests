@@ -109,6 +109,25 @@ Steps:
    above 0.95 on a held-out real set and the unknown rate per brand; this
    is the number that decides whether the sim data earned its keep.
 
+6. The under-view station (owner's idea, 2026-12-18): a small box on the
+   table within reach, open at the top, matte dark inside, with a camera
+   looking up and its own light. When the brand confidence from the
+   overhead and wrist crops is below the threshold, the loop carries the
+   picked phone over the box at about 150 mm, takes one frame of the
+   underside (the back when the phone was picked face up, the screen
+   otherwise), classifies that crop, fuses it with the other two, and only
+   then chooses the pad. Half the phones lie face up, and for those the
+   overhead and wrist views show only the screen, so this is the view that
+   carries the brand. `cell/sorting.py` gains the detour (hover over the
+   station, pause, frame, continue) behind a flag and a confidence
+   threshold; `cell/perception_vision.py` fuses three views; `sort-v5`
+   reports how often the detour fires, its cost per pick (about 2 s) and
+   the unknown rate with and without it. Done in the sim first (a third
+   camera looking up from inside a box in `cell/build.py`, the catalogue
+   phones rendered from below while held): unknown rate per brand with the
+   detour on against off, at the same 2 percent wrong-among-confident
+   rule, and the extra seconds per sorted phone.
+
 Needs from the owner: the first real phones to photograph (a few per brand,
 including odd and old ones) when the cameras are up; a view on how large
 the unknown bin may be before it is a problem. Risks: brand cues are small
@@ -161,6 +180,13 @@ Steps:
    accuracy, sim versus real.
 5. Fine-tuning on real: `detector-v3.py` mixes sim and real; report what
    fraction of real images closes the gap.
+
+5. Under-view images for the station (added 2026-12-18): the writer
+   renders the catalogue phones from below as the station camera will see
+   them, held under the cup at 150 mm with the station's light and box
+   interior, both faces, so the brand classifier has training crops for
+   that view before the box is built; later real under-view photos come
+   from the presorted lots the same way as the other views.
 
 Needs from the owner: the table finish and the D435 resolution and frame
 rate (open decisions 4 and 5 in PLAN.md) so the writer renders the right
@@ -344,6 +370,11 @@ Steps:
    Shared resources for this step: the GPU for the publisher, the
    controller and viam-server for the live run.
 
+7. The station camera as a fourth camera component (added 2026-12-18):
+   `station` in the configs next to cam1, cam2 and wrist, served by the
+   RealSense module if it is a D405 or by a USB camera module otherwise,
+   and in the sim by the sim camera module from a fourth published view.
+
 Needs from the owner: nothing beyond the hardware; no account, by
 decision 5. Risks: the RealSense module's build may need system libraries
 inside the container only, which is fine, but the binary links against the
@@ -478,6 +509,20 @@ Steps:
    rebuilt in the sim, the coverage and reach rerun (cell-v2 and reach-v2
    logic), and a photograph from each camera compared with the sim's view
    from the same pose.
+
+4. The under-view station (owner's idea, 2026-12-18): a box of about
+   250 x 200 x 200 mm, open top, matte black inside, a camera at the bottom
+   looking up (a RealSense D405 or a small global-shutter RGB camera; depth
+   is not needed), a ring or strip light inside aimed up and shielded from
+   the lens, placed on the table inside the arm's reach between the pile
+   and the brand pads so the detour is short (about 0.45 m from the base
+   on the pads' side; `cell/geometry.py` gets `STATION` with its position
+   and camera height). The phone is held over the opening at 150 mm, so
+   the field of view at that distance must cover 200 x 200 mm with the
+   stalk out of frame. Needs a mount for the camera, a cable run, and the
+   light switched with the bars. Done: the box exists and is in the sim at
+   the same place; one frame of a held phone from the real camera reads
+   the logo at a size the classifier was trained on.
 
 Needs from the owner: the decisions above (choose or confirm), the build
 itself, and the measurements after. Effort: one session now, one after
