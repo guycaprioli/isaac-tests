@@ -7,8 +7,9 @@ cell.perception_detector.DetectorPerception, in one place:
 - the overhead frames with optional D435 noise (RigFrames), the detections kept to the
   pickup area, the brand classifier on the box crops,
 - the wrist camera at the hover (WristDepthRefiner with optional D405 noise, the covered
-  check; WristBrandRefiner for the brand), as one `refine` hook that takes one capture for
-  both,
+  check and, with wrist_split, the split of the face under the cup from a coplanar touching
+  neighbour, Area 3 step 5 at the wrist; WristBrandRefiner for the brand), as one `refine`
+  hook that takes one capture for both,
 - `identify`: the simulator reports which prim the cup holds; the detections carry no stage
   path, so the held prim's true position picks the detection within 50 mm (the real arm will
   only know that the cup holds something, which is the `intended` fallback),
@@ -38,34 +39,45 @@ class DetectorLoop:
     def __init__(self, stage, rig, step, arm, truth, classifier=None, weights: str = DEFAULT_DETECTOR, conf: float = 0.25,
                  device: str = "cpu", noise: bool = False, seed: int = 0, noisy_mask: str = "box",
                  pile_centre=G.PILE_CENTRE, pile_radius: float = G.PILE_SIZE, log: Callable = print,
-                 moved_mm: float = 15.0):
+                 moved_mm: float = 15.0, wrist_split: bool = True):
         self.arm, self.truth, self.classifier, self.log = arm, truth, classifier, log
-        self.noise, self.moved_mm = noise, moved_mm
+        self.noise, self.moved_mm, self.wrist_split = noise, moved_mm, wrist_split
         self.boxes = SubprocessBoxes(weights if os.path.isabs(weights) else os.path.join(HERE, weights), conf=conf, imgsz=1280, device=device).start()
         self.frames = RigFrames(stage, rig, step, depth_noise="D435" if noise else "none", seed=seed)
         cx, cy = pile_centre
         self.in_pile = lambda det: math.hypot(det.x - cx, det.y - cy) < pile_radius and det.z_top < 0.10
         self.perception = DetectorPerception(self.boxes, frames=self.frames, keep=self.in_pile, brand_classifier=classifier,
                                              noisy_mask=noisy_mask, noisy_policy="locate")
-        self.depth_refiner = WristDepthRefiner(stage, rig, step, depth_noise="D405" if noise else "none", seed=seed + 1)
+        self.depth_refiner = WristDepthRefiner(stage, rig, step, depth_noise="D405" if noise else "none", seed=seed + 1, split=wrist_split)
         self.brand_refiner = WristBrandRefiner(stage, rig, step, classifier) if classifier is not None else None
         self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "wrong_phone": 0,
-                                       "identify_far": 0, "hang_unseen": 0}
+                                       "identify_far": 0, "hang_unseen": 0, "wrist_split": 0, "seam_straddle": 0}
         self.before_refine: Optional[Callable] = None     # test hook, called with the detection before the wrist looks
 
     # --- hooks for cell.sorting.sort_pile ---------------------------------------------------
-    def refine(self, det):
+    def refine(self, det, wrist_split: Optional[bool] = None):
         """One wrist capture for both refiners: depth for the pick (height, tilt, yaw, centre,
-        covered), RGB for the brand."""
+        covered, and the split of a touching neighbour when `wrist_split`, the loop's
+        SortSettings.wrist_split; None keeps the refiner's own setting), RGB for the brand."""
         if self.before_refine is not None:
             self.before_refine(det)
         data = self.depth_refiner.capture()
         self.events["wrist_looks"] += 1
-        det = self.depth_refiner.refine(det, data=data)
+        det = self.depth_refiner.refine(det, data=data, split=wrist_split)
         if det.wrist_seen is False:
             self.events["not_seen"] += 1
             self.log(f"RESULT   wrist: nothing at the hover ({self.depth_refiner.last_reason})")
             return det
+        if det.wrist_split_applied:
+            self.events["wrist_split"] += 1
+            self.events["seam_straddle"] += bool(det.wrist_seam_straddle)
+            i = self.depth_refiner.last_split
+            self.log(f"RESULT   wrist split: {i.get('reason')}; {i.get('candidates')} candidates, {i.get('coplanar')} on the face plane, "
+                     f"{i.get('merged')} strips merged back, kept piece {i.get('kept_area_cm2', 0):.0f} cm2 "
+                     f"{i.get('kept_size_mm', (0, 0))[0]:.0f} x {i.get('kept_size_mm', (0, 0))[1]:.0f} mm, clearance to the seam {i.get('clearance_mm', float('inf')):.0f} mm, {i.get('ms', 0):.0f} ms")
+        elif self.depth_refiner.last_split:
+            i = self.depth_refiner.last_split
+            self.log(f"RESULT   wrist split: not applied ({i.get('reason')}; {i.get('candidates')} candidates, {i.get('ms', 0):.0f} ms)")
         if det.wrist_shift_mm > self.moved_mm:
             self.events["moved"] += 1
         if det.covered:
@@ -110,20 +122,23 @@ class DetectorLoop:
 
     def settings_kwargs(self) -> dict:
         hx, hy, hz = G.station_hover()        # clear of the pile and of the pads' approach
-        return {"match_mm": 25.0, "moved_mm": self.moved_mm, "park_mm": (hx * 1000, hy * 1000, hz * 1000), "final_looks": 2}
+        return {"match_mm": 25.0, "moved_mm": self.moved_mm, "park_mm": (hx * 1000, hy * 1000, hz * 1000), "final_looks": 2,
+                "wrist_split": self.wrist_split}
 
     def hooks(self) -> dict:
         return {"refine": self.refine, "identify": self.identify, "live": self.live}
 
     def describe(self) -> str:
         return (f"detector {os.path.relpath(self.boxes.weights, HERE)} conf {self.boxes.conf} on {self.boxes.worker_device}; "
-                f"depth noise {'D435 overhead, D405 wrist (overhead mask ' + self.perception.noisy_mask + ', policy locate)' if self.noise else 'none'}")
+                f"depth noise {'D435 overhead, D405 wrist (overhead mask ' + self.perception.noisy_mask + ', policy locate)' if self.noise else 'none'}; "
+                f"wrist split {'on' if self.wrist_split else 'off'}")
 
     def stats(self) -> str:
         p, b = self.perception, self.boxes
         return (f"{p.frames_seen} overhead frames, {b.calls} detector calls at {b.ms_total / max(1, b.calls):.0f} ms, "
                 f"{p.noisy_boxes} boxes on noisy depth, {p.dropped} detections dropped outside the pile; "
-                f"wrist captures {self.depth_refiner.captures}; events {self.events}")
+                f"wrist captures {self.depth_refiner.captures}, split looks {self.depth_refiner.split_looks} ({self.depth_refiner.splits} applied, "
+                f"{self.depth_refiner.split_ms / max(1, self.depth_refiner.split_looks):.0f} ms each); events {self.events}")
 
     def nearest_truth(self, x, y):
         best, bd = None, 1e9

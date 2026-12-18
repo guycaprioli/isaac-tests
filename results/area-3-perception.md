@@ -530,3 +530,72 @@ visible face's own extents midpoint, the floor for a phone whose face is partly 
   (shift over 70 mm, so the loop re-hovers); the smallest next to the largest catalogue phone,
   a 10-degree tilted neighbour, a stalk strip across a phone: within 2 to 4 mm; one phone alone:
   the plain answer to the number.
+
+## Numbers (sort-v5 at RealSense noise, headless under the GPU lock)
+
+Seeds for a pile with touching coplanar phones came from `pile-scan-v1.py` (`pile-scan-v1.log`:
+sort-v5's own pile for seeds 0 to 19, settled 4 s, pairs of uncovered phones within 3 mm in height
+whose footprints come within 6 mm): seed 9 has three pairs among seven uncovered phones, two of
+them identical moto_g5_plus lying flat on the table 2 mm apart (the no-cue case), seed 16 two pairs
+(an iphone_4 and a moto_g flat at 9 and 12 mm among them), seed 17 three tilted pairs, seed 5 (the
+sort-v4 layout) none. All runs: 10 catalogue phones, `DEPTH_NOISE=realsense`, station on, the
+detector on the CPU; "without" leaves out the station detour.
+
+| run (log) | picks | skipped at the hover (covered) | wrist events: split applied / moved / wrong phone | pads right / unknown / wrong | cycle mean, without detour | wall |
+|---|---|---|---|---|---|---|
+| seed 9, split on (`sort-v5-noise-seed9.log`) | 10 of 10 | 3 (17.7 s) | 8 of 13 looks / 0 / 0 | 10 / 0 / 0 | 13.0 s, 12.1 s | 2.8 min |
+| seed 9, `WRIST_SPLIT=0` (`sort-v5-noise-seed9-nosplit.log`) | 10 of 10 | 5 (30.0 s) | 0 / 6 / 2 | 9 / 1 / 0 | 13.8 s, 13.0 s | 3.2 min |
+| seed 5, the sort-v4 layout, split on (`sort-v5-noise-split.log`) | 10 of 10 | 0 | 3 of 10 / 0 / 0 | 9 / 0 / 1 (the iphone_x to "other", the step 3 classifier case) | 13.4 s, 12.4 s | 2.5 min |
+| seed 5, step 3 code for reference (`sort-v5-noise.log`) | 10 of 10 | 0 | - / 1 / 0 | 10 / 0 / 1 | 14.0 s, 12.9 s | 2.6 min |
+| seed 16, split on (`sort-v5-noise-seed16.log`) | 10 of 10 | 2 (15.0 s) | 4 of 13 / 2 / 0 | 8 / 2 / 0 | 13.7 s, 11.6 s | 2.9 min |
+
+- The touching layout (seed 9): with the split every pick landed on its own phone (0 moved events,
+  0 wrong-phone grips, every phone on the right pad). The two identical moto_g5_plus on the table
+  were parted at the hover (try 11: 2 candidates, both on the face plane, kept piece 149 x 75 mm,
+  the neighbour reported at (0.364, -0.028), the pick re-centred 4 mm from the overhead's) and
+  picked one after the other. Without the split the same pile cost 6 "moved" re-hovers of 22 to
+  34 mm (the plain face pulled towards a coplanar neighbour, the phone had not moved), two grips on
+  the wrong phone (pick 7 aimed at box4 came up with box5), 5 skips instead of 3 and one phone in the
+  unknown bin: 13.8 s per pick against 13.0 s, 3.2 min against 2.8 min wall.
+- Nothing regressed on the sort-v4 layout (seed 5): 10 of 10, 0 skips, as step 3 had at noise; the
+  split applied on 3 of 10 looks (a coplanar neighbour in reach on two, an oversize plain face once),
+  each time re-centring by 3 to 7 mm, the two "moved" re-hovers step 3 saw on this pile are gone
+  (0 moved events), 12.4 s per pick without the detour against 12.9 s. The one wrong pad is the
+  iphone_x face up read "other" at 0.85, the Area 1 threshold case of step 3, unchanged.
+- Seed 16: 10 of 10 with 2 covered skips; the one seam-straddle report of all runs: on the first
+  pick the overhead's box aimed 38 mm off the kept piece (a thin 50 cm2 piece with clearance 0 to
+  its neighbour; no move fits), the loop re-hovered over the kept piece as the moved handler does
+  and the second look kept a whole 88 cm2 piece with 48 mm of clearance, picked clean.
+- Cost: 49 to 63 ms per split look on the CPU (30 to 145 ms), one look per hover; 24 to 34 overhead
+  frames per run as before.
+
+## Hand-over
+
+Done: the touching-phone split now runs at the hover on the wrist depth, where the D405's half
+millimetre separates coplanar phones that the overhead at D435 noise cannot (step 5: 3 of 10):
+`WristDepthRefiner(split=True)` parts the face under the cup from a coplanar touching neighbour,
+keeps the piece under the aimed point (strips the tool hides merged back across the blind gap),
+re-centres the pick on it and reports the neighbour and whether the cup would straddle the seam;
+wired behind `SortSettings.wrist_split`, on by default with the detector perception
+(`DetectorLoop`), `WRIST_SPLIT=0` in sort-v5 to turn it off; 449 tests. On the hand frames of
+dataset-val20 at D405 noise: 15 of 16 aimed trials and 8 of 9 pairs right (the miss a neighbour
+under the phone-size count, not a merge), the kept piece 2.5 mm mean from the visible face's own
+midpoint (13 of 16 within 3 mm; 4.1 mm from the truth centre, where the visible midpoint itself is
+2.9 mm off), 15 of 16 merged-box aims right, 126 ms per look, against the plain refiner's 14.8 mm
+(3 of 16 within 3 mm). In the loop at RealSense noise: 10 of 10 on the touching layout seed 9 with
+0 moved re-hovers and 0 wrong-phone grips (without the split: 6 and 2, 5 skips, one phone unknown),
+10 of 10 on the sort-v4 layout with 0 skips and the step 3 "moved" events gone, 10 of 10 on seed 16.
+Not done, and known: (1) two like phones with no seam cue (same colour, no height step) are parted
+by the aim prior and the 5 mm cells, so the seam can sit up to 2.5 mm off and the far edge erodes
+under the noise's edge holes (a synthetic pair came out 4 mm off; the cup is 15 mm); (2) the seam
+check only ever fires on a kept piece narrower than the cup across the seam, where no move helps,
+so the 15 mm move along the long axis is written and tested but has not fired on a real frame;
+(3) the kept piece of a partly hidden face is centred on its visible part (the floor every
+visible-face method shares; up to 10 mm from the truth on these frames), which is where the cup
+should land anyway; (4) tilted pairs meeting at a shallow angle are parted by the plane split with
+a band of ambiguity of a few centimetres (one kept piece 8 mm off); (5) the hand frames are a free
+hover at 0.2 to 0.4 m, so the dataset numbers are a lower bound for the loop's fixed hover, where
+the sort runs show re-centres of 1 to 13 mm; (6) the worktree needs `runs` linked from the main
+checkout (gitignored) to run sort-v5. The next step for this area is step 4 (the segmentation head)
+or, for the loop, Area 4's set-down fault and Area 1's threshold case; the wrist split costs about
+60 ms per hover and needs nothing from the overhead but its aim.

@@ -24,10 +24,16 @@ Ground truth is read only for scoring (pads against true brands, phones left) an
 simulator's "object under the cup" report to a detection (identify), which stands in for the
 real arm's "the cup holds a phone".
 
+WRIST_SPLIT=1 (default): at the hover the wrist depth is split round the aim (Area 3 step 5 at
+the wrist): a coplanar touching neighbour, which the overhead at D435 noise cannot part from the
+target (and may have boxed with it), is separated and the pick re-centred on the piece under
+the aimed point (SortSettings.wrist_split); WRIST_SPLIT=0 runs the plain refiner of step 3.
+
 N_PHONES=10 MAX_PICKS=30 SEED=5 HEADLESS=1 STATION=1 STATION_RULE=fused LIGHT=4000
 DEPTH_NOISE=none|realsense DETECTOR=runs/phone-detector-v2/weights/best.pt CONF=0.25
 DETECTOR_DEVICE=cpu|0 NOISY_MASK=box|colour MOVE_TEST=0|1 (teleport the first target 30 mm
-after the overhead image, to exercise the moved-phone handler) TAG=<log and image name>.
+after the overhead image, to exercise the moved-phone handler) WRIST_SPLIT=1|0
+TAG=<log and image name>.
 """
 import os
 from isaacsim import SimulationApp
@@ -46,8 +52,10 @@ CONF = float(os.environ.get("CONF", "0.25"))
 DETECTOR_DEVICE = os.environ.get("DETECTOR_DEVICE", "cpu")
 NOISY_MASK = os.environ.get("NOISY_MASK", "box")
 MOVE_TEST = os.environ.get("MOVE_TEST", "0") == "1"
+WRIST_SPLIT = os.environ.get("WRIST_SPLIT", "1") == "1"
 SEED = int(os.environ.get("SEED", "5"))
-TAG = os.environ.get("TAG", "v5" + ("-noise" if NOISE else "") + ("-nostation" if not STATION else "") + ("-move" if MOVE_TEST else ""))
+TAG = os.environ.get("TAG", "v5" + ("-noise" if NOISE else "") + ("-nostation" if not STATION else "") + ("-move" if MOVE_TEST else "")
+                     + ("-nosplit" if not WRIST_SPLIT else ""))
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
 import math, time
@@ -119,7 +127,7 @@ sim.run(4.0)
 
 truth = GroundTruthPerception(stage)
 loop = DetectorLoop(stage, rig, sim._step, sim, truth, classifier=clf, weights=DETECTOR, conf=CONF, device=DETECTOR_DEVICE,
-                    noise=NOISE, seed=SEED, noisy_mask=NOISY_MASK, log=say)
+                    noise=NOISE, seed=SEED, noisy_mask=NOISY_MASK, log=say, wrist_split=WRIST_SPLIT)
 perception = loop.perception
 station_view = StationView(stage, rig, sim._step, clf, save_dir=OUT, tag=f"sort-{TAG}-station")
 
@@ -153,7 +161,7 @@ for d in truth_by_path.values():
     piled[d.brand or "?"] = piled.get(d.brand or "?", 0) + 1
 n_up = sum(1 for d in truth_by_path.values() if d.face_up)
 first = perception.find_phones()
-say(f"RESULT start: {N_PHONES} phones ({SET_NAME}, {len(MODELS)} models) at {G.PILE_CENTRE}, by brand {piled}, {n_up} face up; "
+say(f"RESULT start: seed {SEED}, {N_PHONES} phones ({SET_NAME}, {len(MODELS)} models) at {G.PILE_CENTRE}, by brand {piled}, {n_up} face up; "
     f"zones {list(zones)}; station {'on, rule ' + STATION_RULE if STATION else 'off'}; threshold {THRESHOLD:.3f}; {loop.describe()}; "
     f"cameras {list(rig.rps)} rendered on demand")
 lines, summary = loop.first_frame_report(first, N_PHONES)
