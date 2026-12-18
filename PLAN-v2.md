@@ -223,7 +223,7 @@ Steps:
    3 mm covering more than 3 percent of the box), and the pick order's
    fallback when every phone looks covered (pick the highest). Done: covered
    right on at least 8 of 10 on the vision-v1 layout.
-3. `sort-v5.py`: the loop on the detector perception with the wrist refiner,
+3. Done 2026-12-18 (results/area-3-perception.md: 10 of 10 at RealSense noise and 23 of 24 on three benchmark layouts, 12.1 to 12.9 s per pick without the station detour; the one exact-depth failure is a set-down motion fault, Area 4). `sort-v5.py`: the loop on the detector perception with the wrist refiner,
    and three failure handlers: no detection at the hover (re-image once, then
    skip the phone), a phone that moved between the overhead image and the
    hover (the wrist centre disagrees by more than 15 mm: trust the wrist),
