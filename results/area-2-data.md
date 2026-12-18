@@ -329,3 +329,55 @@ blurred edge pixels counted as phone); before the box became a hint the
 pixel_3 back at the tilt-0 pose came out 15 mm short with the wrong top
 (`phones-v3-selftest.log` keeps only the final run; the earlier numbers are
 in this paragraph).
+
+### Step 3: real data (none today), the render and the classifier check
+
+No phone was under the camera (results/hardware-log.md, the second
+2026-12-18 entry), so the real-texture path was run end to end on the
+self-test's recovered textures instead: `phones-v3.py --selftest
+--selftest-assets assets/phones-selftest` wrote the five models' recovered
+screen and back (the pose-2 capture of each, 0.42 m, 12 deg tilt) as
+real-texture folders; `ensure_asset(real_texture=True)` built the five
+`phone.usda` files with `phone:realFaces` = screen, back, sides; and
+`HEADLESS=1 LAYOUTS=3 SEED=3 PHONE_SET=real ASSET_DIR=assets/phones-selftest
+DATASET_DIR=dataset-real-selftest python dataset-v1.py` under the GPU lock
+(`dataset-real-selftest.log`) piled them: 3 layouts, 6 images, 42
+instances, 2.2 to 2.5 s a layout, the same rate as the drawn set. The
+contact sheet `phones-v3-real-selftest-sheet.png` (`phones-v3.py --sheet`)
+shows each texture file beside its rendered crops from the overhead and hand
+cameras: the recovered faces render the right way up with the top end at the
+cameras' end, no mirroring, no seam.
+
+classify-v2 on the rendered crops (`phones-v3.py --score dataset-real-selftest`,
+`phones-v3-score-selftest.log`; the same scorer on dataset-val20's drawn
+textures is the baseline, `phones-v3-score-val20.log`):
+
+| uncovered crops | recovered textures (selftest render) | drawn textures (val20) |
+|---|---|---|
+| backs: n, raw right, confident, confident right | 10, 0.90, 9 (90%), 9 of 9 | 137, 0.87, 113 (82%), 112 of 113 |
+| screens: n, raw "screen", confident brand | 4, 1.00, 0 | 92, 0.96, 0 |
+
+So the classifier reads the recovered copies of its own drawn textures as
+well as the originals, which is the pipeline check (rectification, scale,
+orientation and colour survive a photograph-and-recover round trip at D435
+noise); whether it reads real logos is still the open question, and the
+same two commands answer it the day a phone is photographed.
+
+Hand-over (real data, day one). Done: `capture-v1.py` (lot and texture
+layouts, series, probe, the camera lock), `cell/texture_capture.py` and
+`phones-v3.py` (texture pipeline, self-test, score, sheet),
+`real_texture` assets in `cell/phones.py` and `PHONE_SET=real` in
+`dataset-v1.py`, `docs/photo-protocol.md`; 418 tests in the Isaac venv
+(396 before, plus 4 lock, 12 texture, 6 asset), 10 in the Viam venv, all
+green; one smoke frame through the lot layout and `label-v1.py`. Not done:
+no real phone photographed (the camera points across the room), so no
+real texture, no real pile, no real classifier number; the second D435 the
+owner mentions is not seen by `rs.context()` yet (one device enumerated),
+and `capture-v1.py` takes one serial per call (`--serial`, `--cam cam2`
+for the second); the screen face's top end is placement or `--top`, not
+detected; the length reads 0.6 mm short on average after the one-pixel
+erosion (a half-pixel cast would centre it). Where the next step starts:
+point the camera down at a grey mat 0.4 m up, run the texture commands of
+docs/photo-protocol.md on one phone, both faces, then `PHONE_SET=real
+python dataset-v1.py` and `phones-v3.py --score` on its output; for piles,
+`capture-v1.py --lot ...` and the ten lines of docs/labelling.md.
