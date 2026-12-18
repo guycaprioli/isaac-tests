@@ -186,6 +186,19 @@ Steps:
    labelled real images across the brands, the sim-trained detector and
    brand classifier scored on them, the gap stated as mAP50 and confident
    accuracy, sim versus real.
+
+   Status 2026-12-18 (results/area-2-data.md step 4): the tool part is
+   done before any camera exists. `label-v1.py` (with `cell/labelling.py`)
+   proposes boxes with the lot's brand, masks by plane fit on depth or by
+   colour, writes the writer-format COCO with `truth.lot_brand` and
+   `screen_visible` null, review flags and contact sheets, exports to and
+   imports from LabelMe, fills the face from classify-v2 and scores itself
+   against a truth file; on dataset-val20 regrouped as five fake lots:
+   every uncovered phone found, polygon IoU 0.85 mean / 0.95 median on the
+   overhead view with exact depth (colour or box masks at D435 noise), face
+   filled on 87 percent of boxes at 0.90 agreement. The photo protocol is
+   docs/camera-day.md section 9, the person's workflow docs/labelling.md.
+   The 300 labelled real images wait for camera day.
 5. Fine-tuning on real: `detector-v3.py` mixes sim and real; report what
    fraction of real images closes the gap.
 
