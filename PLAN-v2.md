@@ -62,6 +62,50 @@ hot spot, see area 10), and claims a shared resource by writing a note in
 the shared notes folder before a GPU or controller run and removing it
 after.
 
+## Status 2026-12-18, end of day, and the first steps for the next session
+
+Done today, all merged on `fix/wrist-cam-tilt` (433 tests, scripts/check.sh green):
+Area 10 (hygiene, results split, protocol); Area 1 steps 1 to 4 and 6 plus
+classify-v2 and the 5 x 10 benchmark (48 of 50 picks, 4 percent unknown, 0
+wrong pads with the station); Area 2's depth noise, station renders,
+labelling tool, capture tool and photo-texture pipeline; Area 3 steps 1, 2,
+3 and 5 (the loop on detector perception at RealSense noise, touching-phone
+clustering); Area 4 (the set-down fault found and fixed: tilted phones' low
+corner, not the wrist singularity; the Viam cap measured and raised to 60
+deg/s); Area 5 steps 1, 3, 4, 5 (RealSense module from source, drop-in sim
+camera verified, cold start, data capture); Area 8 steps 4 and 5 (MuJoCo
+agrees; all three effectors measured, single-cup vacuum gripper the
+default); Area 9 (libxml2 fixed in user space, PCIe and governor
+explained); docs/camera-day.md, docs/arm-day.md, docs/cell-decisions.md,
+docs/photo-protocol.md, docs/labelling.md. Area 6's scripts
+(calib-table-v1, the camera-only config, real-v1, the auto-recover switch)
+were in progress in the last agent at the time of writing.
+
+Hardware on agent1 (results/hardware-log.md): two D435s (serials
+244222072115 and 243322071016) and one D405 (261122272404), all on USB 3,
+on a boom stand over a floor patch in the office; the D435s at 1.13 and
+1.49 m, one of them tilted; the D405 at 0.46 m; a phone lying in view.
+
+Next session, in order (the owner wants the live calibration done with him
+present):
+1. Clear the floor patch under the boom (cables, the two amps, the pedal
+   board sit in the cameras' overlap) and level both D435s to within two
+   degrees, checking with `~/env_viam/bin/python camera-check-v1.py` after
+   each adjustment; bring the lower one up toward the other's height.
+2. Print calib-a4-board.png at 100 percent, measure a square (40 mm), tape
+   it to something stiff.
+3. Run the table-frame calibration live (`calib-table-v1.py`, LIVE mode
+   with both D435 serials, BOARD=a4) at four or five placements across the
+   overlap; acceptance in docs/camera-day.md (2 mm and 0.2 deg between
+   cameras, 0.5 px reprojection).
+4. Textures: one phone at a time under the D405 at 0.35 to 0.50 m, display
+   off, per docs/photo-protocol.md, both faces (`capture-v1.py --texture`,
+   then `phones-v3.py`), and render the real-texture stand-ins
+   (`PHONE_SET=real dataset-v1.py`, `phones-v3.py --score`).
+5. First real pile frames from both D435s into the lot layout
+   (`capture-v1.py --lot`), through `label-v1.py` and the detector
+   perception, and the first real-crop scoring of classify-v2.
+
 ## Area 1: brand recognition with an unknown bin
 
 Goal: name the brand of a phone (Apple, Samsung, Google, Motorola, other)
