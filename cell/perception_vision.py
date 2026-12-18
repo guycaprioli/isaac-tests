@@ -253,16 +253,20 @@ class WristDepthRefiner:
 
     `depth_noise` names a cell.depth_noise profile ("D405") applied to every capture, so the
     refiner runs at the real camera's noise. With `check_covered` the points inside the face's
-    footprint that stand more than `cover_height` above the face plane are counted: over
-    `cover_fraction` of the footprint and the detection is marked covered (another phone's
-    corner lies on it), which the loop treats as "not this phone yet". The detection's
+    footprint that stand more than `cover_height` above the face plane are counted, and the
+    detection is marked covered when they are more than `cover_fraction` of the footprint (a
+    phone lying across it) or when more than `cover_near_fraction` of the points within
+    `cover_near_mm` of the pick centre stand above it (something under the cup). A neighbour's
+    corner resting on the far rim is neither: the cup lands on the centre and lifts the phone
+    from under it (sort-v5 did, results/area-3-perception.md). The loop treats covered as
+    "not this phone yet". The detection's
     wrist_seen says whether a face was found at all (False: no detection at the hover) and
     wrist_shift_mm how far the wrist's centre sat from the overhead's (the phone moved)."""
 
     def __init__(self, stage, rig, step, camera_name="wrist", hfov_deg=G.D405_HFOV_DEG, patch_px: int = 120,
                  depth_noise: str = "none", seed: int = 0, check_covered: bool = True,
-                 cover_height: float = 0.003, cover_fraction: float = 0.03,
-                 model: Optional[CameraModel] = None, source=None):
+                 cover_height: float = 0.003, cover_fraction: float = 0.15, cover_near_mm: float = 40.0,
+                 cover_near_fraction: float = 0.02, model: Optional[CameraModel] = None, source=None):
         """`model` and `source` (a callable returning {"distance_to_image_plane": depth_m, ...})
         replace the stage and rig for a camera outside USD (tests, a Viam camera later)."""
         self.rig, self.step, self.cam_name = rig, step, camera_name
@@ -271,9 +275,10 @@ class WristDepthRefiner:
         self.patch = patch_px
         self.depth_noise, self.rng = depth_noise, np.random.default_rng(seed)
         self.check_covered, self.cover_height, self.cover_fraction = check_covered, cover_height, cover_fraction
+        self.cover_near_m, self.cover_near_fraction = cover_near_mm / 1000.0, cover_near_fraction
         self.captures = 0
         self.last_reason = ""
-        self.last_cover = (0, 0)
+        self.last_cover = (0, 0, 0, 0)      # (above, inside, above near the centre, near the centre)
 
     def capture(self):
         data = dict(self.source() if self.source is not None else self.rig.capture(self.step, [self.cam_name])[self.cam_name])
@@ -368,10 +373,13 @@ class WristDepthRefiner:
             all_across = -allp[:, 0] * sa + allp[:, 1] * ca - mid_c
             inside = (np.abs(all_along) <= half_a) & (np.abs(all_across) <= half_c)
             height = (allp - c) @ n
-            n_above = int(np.sum(inside & (height > self.cover_height)))
-            n_inside = int(inside.sum())
-            det.covered = n_inside > 0 and n_above > self.cover_fraction * n_inside
-            self.last_cover = (n_above, n_inside)
+            above = inside & (height > self.cover_height)
+            n_above, n_inside = int(above.sum()), int(inside.sum())
+            near = inside & (np.hypot(all_along, all_across) < self.cover_near_m)
+            n_near, n_near_above = int(near.sum()), int((near & above).sum())
+            det.covered = n_inside > 0 and (n_above > self.cover_fraction * n_inside
+                                            or (n_near > 0 and n_near_above > self.cover_near_fraction * n_near))
+            self.last_cover = (n_above, n_inside, n_near_above, n_near)
         return det
 
     def held_phone(self, tcp_mm, thickness: float = G.PHONE_SIZE[2], table_z: float = 0.0, data=None) -> Optional[Detection]:

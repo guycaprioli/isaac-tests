@@ -70,8 +70,8 @@ class DetectorLoop:
             self.events["moved"] += 1
         if det.covered:
             self.events["wrist_covered"] += 1
-            above, inside = self.depth_refiner.last_cover
-            self.log(f"RESULT   wrist: covered, {above} of {inside} footprint points above the face")
+            above, inside, near_above, near = self.depth_refiner.last_cover
+            self.log(f"RESULT   wrist: covered, {above} of {inside} footprint points above the face, {near_above} of {near} within 40 mm of the centre")
         if self.brand_refiner is not None:
             before = det.brand_confidence
             det = self.brand_refiner.refine_brand_from_wrist(det, data=data)
@@ -110,7 +110,7 @@ class DetectorLoop:
 
     def settings_kwargs(self) -> dict:
         hx, hy, hz = G.station_hover()        # clear of the pile and of the pads' approach
-        return {"match_mm": 25.0, "moved_mm": self.moved_mm, "park_mm": (hx * 1000, hy * 1000, hz * 1000)}
+        return {"match_mm": 25.0, "moved_mm": self.moved_mm, "park_mm": (hx * 1000, hy * 1000, hz * 1000), "final_looks": 2}
 
     def hooks(self) -> dict:
         return {"refine": self.refine, "identify": self.identify, "live": self.live}

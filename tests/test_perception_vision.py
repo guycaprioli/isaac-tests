@@ -397,23 +397,46 @@ def test_wrist_sees_nothing_over_bare_table():
     assert det.wrist_seen is False and "table" in ref.last_reason
 
 
-def test_wrist_sees_a_corner_lying_on_the_phone_as_covered():
+def test_wrist_covered_by_a_piece_over_the_middle_or_a_corner_under_the_cup():
+    # The face at the hover is the highest surface near the estimate, so a whole phone lying
+    # across becomes the face itself (and is picked first); what "covered" catches is a piece
+    # of another phone on this one's face that is too small to be the face.
     phone = (0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
-    corner = (0.06, 0.02, 0.016, 0.0, 0.04, 0.03)                  # a 40 x 30 mm patch 8 mm up, on the phone
-    model, depth = wrist_scene([phone, corner])
+    piece = (0.0, 0.01, 0.016, 90.0, 0.05, 0.04)                    # a 50 x 40 mm end of another phone over the middle
+    model, depth = wrist_scene([phone, piece])
     ref = refiner_over(model, depth)
     det = ref.refine(_estimate(0.0, 0.0))
-    assert det.wrist_seen is True and det.covered is True
-    above, inside = ref.last_cover
-    assert above > 0.03 * inside
-    # the same scene without the corner is not covered
+    assert det.wrist_seen is True and det.z_top == pytest.approx(0.008, abs=0.001) and det.covered is True
+    above, inside, near_above, near = ref.last_cover
+    assert above > 0.15 * inside and near_above > 0.02 * near
+    under_cup = (0.01, 0.0, 0.016, 0.0, 0.03, 0.03)                 # a 30 mm corner right where the cup lands
+    model, depth = wrist_scene([phone, under_cup])
+    ref = refiner_over(model, depth)
+    assert ref.refine(_estimate(0.0, 0.0)).covered is True
+    above, inside, near_above, near = ref.last_cover
+    assert above <= 0.15 * inside and near_above > 0.02 * near      # the near rule alone
+    # the same scene without anything on the phone is not covered
     model, depth = wrist_scene([phone])
     assert refiner_over(model, depth).refine(_estimate(0.0, 0.0)).covered is False
 
 
-def test_wrist_covered_check_can_be_switched_off():
+def test_wrist_does_not_call_a_corner_on_the_far_rim_covered():
+    # A neighbour's end resting on the phone's rim, 60 mm from the centre: the cup lands clear of
+    # it and the phone lifts from under it (sort-v5 picked such a phone); 40 x 30 mm is 11
+    # percent of the face.
     phone = (0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
     corner = (0.06, 0.02, 0.016, 0.0, 0.04, 0.03)
+    model, depth = wrist_scene([phone, corner])
+    ref = refiner_over(model, depth)
+    det = ref.refine(_estimate(0.0, 0.0))
+    assert det.wrist_seen is True and det.covered is False
+    above, inside, near_above, near = ref.last_cover
+    assert 0.05 * inside < above < 0.15 * inside and near_above <= 0.02 * near
+
+
+def test_wrist_covered_check_can_be_switched_off():
+    phone = (0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
+    corner = (0.01, 0.0, 0.016, 0.0, 0.03, 0.03)
     model, depth = wrist_scene([phone, corner])
     det = refiner_over(model, depth, check_covered=False).refine(_estimate(0.0, 0.0))
     assert det.wrist_seen is True and det.covered is False

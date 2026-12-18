@@ -530,3 +530,28 @@ def test_park_after_a_skip_moves_the_arm_clear_of_the_pile():
     assert results and results[0].skipped
     code, pos = arm.get_position()
     assert code == 0 and abs(pos[0] + 286.0) < 1e-3 and abs(pos[1] + 165.0) < 1e-3 and abs(pos[2] - 350.0) < 1e-3
+
+
+def test_loop_looks_again_before_giving_up_when_asked():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    det = Detection("cam1:box0", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    frames = []
+
+    class Flaky(Perception):
+        """Misses the phone on every other frame, as a detector can."""
+        def find_phones(self):
+            frames.append(1)
+            released = any((c.get("name") if isinstance(c, dict) else c[0]) == "set_vacuum_gripper"
+                           and not (c.get("on") if isinstance(c, dict) else c[1].get("on")) for c in arm.calls)
+            return [] if released or len(frames) % 2 == 1 else [det]
+
+        def classify(self, d):
+            return d.model
+
+    results = sort_pile(arm, Flaky(), zones, SortSettings(final_looks=2, max_picks=1), log=lambda m: None)
+    assert len(results) == 1 and results[0].ok
+    frames.clear()
+    arm = ready_fake()
+    results = sort_pile(arm, Flaky(), zones, SortSettings(final_looks=1, max_picks=1), log=lambda m: None)
+    assert results == []

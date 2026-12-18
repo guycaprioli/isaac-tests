@@ -67,6 +67,9 @@ class SortSettings:
     # ids are stable), or by position within this many millimetres when the perception numbers
     # its detections per frame (detector boxes).
     match_mm: float = 0.0
+    # When perception offers nothing, look this many times in all before the loop ends (a
+    # detector can miss a phone in one frame and find it in the next).
+    final_looks: int = 1
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -432,9 +435,14 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         return False
 
     while len(results) < s.max_picks:
-        offered = perception.pick_order()
-        order = [d for d in offered
-                 if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)]   # sorted phones stay sorted
+        for look in range(max(1, s.final_looks)):
+            offered = perception.pick_order()
+            order = [d for d in offered
+                     if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)]   # sorted phones stay sorted
+            if order or offered:
+                break
+            if look + 1 < s.final_looks:
+                log("RESULT   nothing offered, looking again")
         if not order:
             log(f"RESULT stop: perception offers {len(offered)} phones, {sum(1 for d in offered if ledger.misses(d) >= s.max_misses)} out of tries, "
                 f"{sum(1 for d in offered if ledger.held(d, n_ok))} held as covered, {sum(1 for d in offered if in_a_zone(d))} in a zone")
