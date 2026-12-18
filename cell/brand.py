@@ -107,6 +107,35 @@ def brand_mass(p: Sequence[float], brands: Sequence[str] = BRANDS) -> np.ndarray
     return p
 
 
+SCREEN_LABEL_MIN = 0.5                  # mean screen mass over the views from which an unsure reading is logged as "screen"
+
+
+def screen_mass(views: Sequence[Sequence[float]], brands: Sequence[str] = BRANDS) -> float:
+    """Mean "screen" probability over the views (0 for five-class vectors or no views)."""
+    if SCREEN not in brands:
+        return 0.0
+    k = list(brands).index(SCREEN)
+    vals = [float(v[k]) for v in views if v is not None and len(v) == len(brands)]
+    return float(np.mean(vals)) if vals else 0.0
+
+
+def label(brand: Optional[str], fused: Sequence[float], views: Sequence[Sequence[float]],
+          brands: Sequence[str] = BRANDS) -> str:
+    """The name a reading goes by in the log and on the detection. The fused brand when it
+    cleared the threshold; else "screen" when the views mostly saw the screen face (mean
+    screen mass at least SCREEN_LABEL_MIN: the face carries no brand, so no brand name
+    belongs in the log); else the brand the unsure reading leans to (the fused argmax).
+    Never a zone key past the threshold: a name other than a brand only comes with an
+    unsure confidence, which cell.sorting.brand_zone_of sends to the unknown bin."""
+    if brand is not None:
+        return brand
+    if screen_mass(views, brands) >= SCREEN_LABEL_MIN:
+        return SCREEN
+    fused = np.asarray(fused, dtype=float)
+    idx = brand_indices(brands)
+    return brands[max(idx, key=lambda i: fused[i])]
+
+
 def fuse(views: Sequence[Sequence[float]], threshold: float, brands: Sequence[str] = BRANDS,
          weights: Optional[Sequence[float]] = None) -> Tuple[Optional[str], float, np.ndarray]:
     """Product of experts over calibrated probability vectors, renormalised, then the

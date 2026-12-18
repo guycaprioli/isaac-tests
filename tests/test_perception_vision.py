@@ -333,6 +333,21 @@ def test_brand_from_crops_records_views_and_fuses():
     assert det.brand_views == ["cam1", "station"]
 
 
+def test_brand_from_crops_names_a_screen_view_screen_until_a_back_view_decides():
+    from cell.perception import Detection
+    from cell.perception_vision import brand_from_crops
+    rgb = np.zeros((720, 1280, 4), dtype=np.uint8)
+    det = Detection("/World/phones/p0", None, 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    clf = _FakeClassifier([[0.01, 0.01, 0.01, 0.01, 0.01, 0.95], [0.02, 0.0, 0.0, 0.0, 0.0, 0.98], [0.97, 0.01, 0.01, 0.005, 0.005, 0.0]])
+    clf.brands, clf.threshold = ["apple", "samsung", "google", "motorola", "other", "screen"], 0.95
+    brand_from_crops(clf, rgb, [det], [(600, 300, 80, 40)], "cam1")
+    assert det.brand == "screen" and det.brand_confidence == pytest.approx(0.2, abs=0.01)   # the log line, not a 0.20 argmax brand
+    brand_from_crops(clf, rgb, [det], [(600, 300, 80, 40)], "wrist")
+    assert det.brand == "screen" and det.brand_views == ["cam1", "wrist"]
+    brand_from_crops(clf, rgb, [det], [(600, 300, 80, 40)], "station")
+    assert det.brand == "apple" and det.brand_confidence > 0.95 and det.brand_views == ["cam1", "wrist", "station"]
+
+
 # --- the wrist at the hover: seen, moved, covered, the hang (PLAN-v2 area 3 step 3) --------
 from cell.perception import Detection  # noqa: E402
 from cell.perception_vision import WristDepthRefiner  # noqa: E402
