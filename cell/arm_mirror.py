@@ -22,6 +22,7 @@ from pxr import Gf
 from cell.arm import (CODE_NOT_CONNECTED, CODE_OK, CODE_PARAM_ERROR, CODE_WAIT_FINISH_TIMEOUT, STATE_MOVING,
                       STATE_SLEEPING, STATE_STOPPED)
 from cell.arm_sim import SimArm
+from cell.replay import ReplayBuffer
 from cell import ik
 
 
@@ -38,9 +39,7 @@ class MirrorArm(SimArm):
         self.api = None                 # before the base constructor, which may read properties
         self.mirroring = False
         self.max_mirror_error_deg = 0.0
-        self._samples = []
-        self._replay_origin = None
-        self._last_applied = None
+        self.replay = ReplayBuffer(self.MAX_STEP_DEG)
         self.max_backlog_s = 0.0
         self.max_target_step_deg = 0.0
         super().__init__(app, stage, articulation, link_prim, tool_length=tool_length, calibrate_zero=False, **sim_kwargs)
@@ -52,7 +51,8 @@ class MirrorArm(SimArm):
     # Isaac steps slower than real time, so the controller's live angles cannot be copied
     # straight in: the model would lag, then slam to catch up and fling whatever the cup
     # holds. Instead every step records (wall time, angles) and applies the sample whose wall
-    # time matches the elapsed *simulated* time, a faithful replay at simulation pace.
+    # time matches the elapsed *simulated* time, a faithful replay at simulation pace. The
+    # buffer logic lives in cell.replay.ReplayBuffer (self.replay) so it can be tested alone.
     def _controller_angles(self):
         """The controller's joint angles right now (degrees), polled synchronously: the SDK's
         background report only refreshes every 80 to 100 ms, a poll costs about 0.1 ms here."""
@@ -66,52 +66,46 @@ class MirrorArm(SimArm):
             now = time.time()
             q = self._controller_angles()
             if q is not None:
-                ref = self._samples[-1][1] if self._samples else self._last_applied
-                if ref is not None:          # unwrap: a report crossing +-180 must not become a 360 deg jump
-                    q = ref + (q - ref + 180.0) % 360.0 - 180.0
-                # Only motion is recorded: a sample that repeats the last angles is dropped, so idle
-                # time costs nothing; when the buffer is empty the replay clock re-anchors to now.
-                if not self._samples:
-                    if self._last_applied is None or np.max(np.abs(q - self._last_applied)) > 0.02:
-                        self._replay_origin = (now, self.sim_time)
-                        if self._last_applied is not None:   # ramp from where the model is, no jump
-                            self._samples.append((now - 0.05, self._last_applied.copy()))
-                        self._samples.append((now, q))
-                elif np.max(np.abs(q - self._samples[-1][1])) > 0.02:
-                    self._samples.append((now, q))
-            if self._samples and self._replay_origin is not None:
-                due = self._replay_origin[0] + (self.sim_time - self._replay_origin[1])
-                while len(self._samples) > 1 and self._samples[1][0] <= due:
-                    self._samples.pop(0)
-                # Interpolate between the bracketing samples: the drive then sees a small target
-                # change every frame instead of a 4 deg jump every few frames, which would hammer
-                # whatever hangs on the cup.
-                if len(self._samples) > 1 and self._samples[1][0] > self._samples[0][0]:
-                    (t0, q0), (t1, q1) = self._samples[0], self._samples[1]
-                    f = min(1.0, max(0.0, (due - t0) / (t1 - t0)))
-                    applied = q0 + (q1 - q0) * f
-                else:
-                    applied = self._samples[0][1]
-                if self._last_applied is not None:
-                    # Hard rate limit on what the drives are asked to do, in degrees per frame.
-                    delta = np.clip(applied - self._last_applied, -self.MAX_STEP_DEG, self.MAX_STEP_DEG)
-                    applied = self._last_applied + delta
-                    self.max_target_step_deg = max(self.max_target_step_deg, float(np.max(np.abs(delta))))
-                self._last_applied = applied
+                self.replay.push(now, self.sim_time, q)
+            applied = self.replay.applied(self.sim_time, self.MAX_STEP_DEG)
+            if applied is not None:
+                self.max_target_step_deg = max(self.max_target_step_deg, self.replay.last_step_deg)
                 self.arm.set_dof_position_targets(np.radians(applied)[None])
-                if len(self._samples) == 1 and self._samples[0][0] <= due:
-                    self._samples.clear()            # drained: the next motion starts fresh
         super()._step()
+
+    # The buffer's state under the names the latency probe (mirror-latency-v1.py) reads.
+    @property
+    def _samples(self):
+        return self.replay.samples
+
+    @_samples.setter
+    def _samples(self, value):
+        self.replay.samples = value
+
+    @property
+    def _replay_origin(self):
+        return self.replay.origin
+
+    @_replay_origin.setter
+    def _replay_origin(self, value):
+        self.replay.origin = value
+
+    @property
+    def _last_applied(self):
+        return self.replay.last_applied
+
+    @_last_applied.setter
+    def _last_applied(self, value):
+        self.replay.last_applied = value
 
     def replay_backlog_s(self) -> float:
         """How far the replay is behind the controller, in seconds of wall time."""
-        if not self.mirroring or self._replay_origin is None or not self._samples:
+        if not self.mirroring:
             return 0.0
-        due = self._replay_origin[0] + (self.sim_time - self._replay_origin[1])
-        return max(0.0, self._samples[-1][0] - due)
+        return self.replay.backlog_s(self.sim_time)
 
     def replay_pending(self) -> bool:
-        return bool(self._samples)
+        return self.replay.pending
 
     def mirror_error_deg(self) -> float:
         q = self._controller_angles()
@@ -137,9 +131,7 @@ class MirrorArm(SimArm):
         q = self._controller_angles()
         if q is not None:                                 # jump the model to the controller's pose
             self._teleport(np.radians(q))
-            self._last_applied = q
-        self._samples = []
-        self._replay_origin = None
+        self.replay.reset(last_applied=q)
         self.mirroring = True
         for _ in range(10):
             self._step()
