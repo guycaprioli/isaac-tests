@@ -210,6 +210,17 @@ Steps:
    as the mask path, within 1 mm, if the masks are good enough; otherwise
    step 1 remains the path.
 
+5. Point-cloud clustering as the fallback for touching phones (added
+   2026-12-18): when boxes merge or the depth split inside a box fails,
+   take the overhead point cloud (depth plus intrinsics, as
+   `viam/sim_camera` and `cell/perception_vision.py` already build it),
+   drop the table plane, and cluster the remaining points by height and
+   surface normal (Open3D or a plain DBSCAN in `cell/perception_cloud.py`);
+   each cluster becomes a candidate phone fed to the same plane fit.
+   Done: on dataset-val layouts where two phones touch, the cluster count
+   matches the truth on at least 9 of 10 cases, and the centre error stays
+   within 3 mm; the run time per frame is reported.
+
 Needs from the owner: nothing to start; decision 3 (where the pickup area
 is) sets the pile camera and the detector's expected scale. Risks: boxes
 on touching phones merge; the depth split in step 1 is the mitigation, and
@@ -320,6 +331,18 @@ Steps:
    started as a Viam process or a systemd user unit without sudo; module
    versions pinned by git tag. Done: a cold start of the whole stack by one
    command in under a minute, documented in `viam/README.md`.
+
+6. Live obstacles for the planner from the overhead point cloud (added
+   2026-12-18): before each transit, take the overhead camera's point cloud
+   through Viam, remove the table plane and the pile region, cluster what
+   is left (bins, a stray phone, a hand) into boxes, and pass them in the
+   WorldState alongside the tables and frame that `ViamArm.world_state()`
+   declares from the drawing. Done: a box placed on the table in the sim
+   is picked up by the cloud and the planner routes the cup over it, as
+   viam-motion-v2 showed for a declared block; the cost per transit is
+   under 0.3 s; a mirror-v2 run keeps 8 of 8 with the live obstacles on.
+   Shared resources for this step: the GPU for the publisher, the
+   controller and viam-server for the live run.
 
 Needs from the owner: nothing beyond the hardware; no account, by
 decision 5. Risks: the RealSense module's build may need system libraries
