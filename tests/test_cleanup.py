@@ -54,6 +54,15 @@ class WorldArm(FakeArm):
             self.object_under_cup = False
         return super().set_vacuum_gripper(on, wait=wait, timeout=timeout)
 
+    @staticmethod
+    def _default_drop(tx, ty):
+        """Where a phone lost on the way to (tx, ty) comes to rest: on the line from the pile centre,
+        0.15 m clear of the pile patch, so the loop does not just pick it up again as a pile phone."""
+        cx, cy = G.PILE_CENTRE
+        d = math.hypot(tx - cx, ty - cy) or 1.0
+        r = G.PILE_SIZE + 0.15
+        return cx + (tx - cx) * r / d, cy + (ty - cy) * r / d
+
     def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None, wait=True, timeout=None):
         x0, y0 = self._tcp()[:2]
         holding = self.held is not None
@@ -61,7 +70,7 @@ class WorldArm(FakeArm):
         if holding and code == 0:
             p = self.phones[self.held]
             if self.carries in self.drop_carries:
-                p["x"], p["y"] = self.drop_xy or ((x0 + x) / 2000, (y0 + y) / 2000)
+                p["x"], p["y"] = self.drop_xy or self._default_drop(x / 1000, y / 1000)
                 under = sum(1 for k, q in self.phones.items() if k != self.held and not q["held"]
                             and math.hypot(q["x"] - p["x"], q["y"] - p["y"]) < 0.03)
                 p["z_top"], p["held"] = (under + 1) * THICK, False
@@ -108,7 +117,7 @@ def world(n_pile=2, **kw):
     zones = G.drop_zones()
     arm = WorldArm(zones)
     for i in range(n_pile):
-        arm.add(f"/World/phones/p{i}", "alpha", 0.50 + 0.04 * i, 0.10 - 0.05 * i)
+        arm.add(f"/World/phones/p{i}", "alpha", G.PILE_CENTRE[0] + 0.04 * i, G.PILE_CENTRE[1] - 0.05 * i)   # on the pile, under cam1
     per = WorldPerception(arm)
     return arm, per, zones
 

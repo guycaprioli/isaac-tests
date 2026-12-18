@@ -59,4 +59,4 @@ preview, benchmark. Not done: cam2 is not yet in the sim camera publisher (`viam
 wrist) or in the Viam sim configs (`viam/cell-local-*.json` declare cam1 only; the real configs already name cam2), so
 placement checks over the drop area need it added; the station detour and the detector-mode benchmark on this layout; the
 carry-sweep argument for the station at azimuth 270 deg rests on the geometry and the preview, not on a detour run;
-`cell/sorting.py`'s `sort_pile` docstring still says `brand_zones()` (left alone, another agent is editing it).
+`sort_pile`'s docstring now says `pad_layout()`; `tests/test_cleanup.py` builds its pile positions from `G.PILE_CENTRE`.
