@@ -15,7 +15,9 @@ Readiness, error and stop semantics follow the SDK:
 * ``emergency_stop`` ends the move where it is and leaves state 4.
 
 Test hooks: ``inject_error(code)``, ``object_under_cup`` (suction holds only
-when True), ``calls`` (every call with its arguments), ``clock``/``advance``.
+when True), ``jaw_stop_pulses`` (a finger close stops there, as on an object between
+the pads; None closes fully), ``calls`` (every call with its arguments),
+``clock``/``advance``.
 """
 from __future__ import annotations
 
@@ -68,6 +70,7 @@ class FakeArm(Arm):
         self.object_under_cup = False
         self._gripper_enabled = False
         self._gripper_pos = GRIPPER_OPEN_PULSES
+        self.jaw_stop_pulses = None
         self.calls: List[Tuple[str, dict]] = []
         if not do_not_open:
             self.connect()
@@ -371,6 +374,8 @@ class FakeArm(Arm):
             return CODE_STATE_NOT_READY
         if not isinstance(pos, (int, float)) or not math.isfinite(pos) or not 0 <= pos <= GRIPPER_OPEN_PULSES:
             return CODE_PARAM_ERROR
+        if self.jaw_stop_pulses is not None and pos < self.jaw_stop_pulses:
+            pos = self.jaw_stop_pulses          # something between the pads stops the close there
         self._gripper_pos = float(pos)
         return CODE_OK
 
