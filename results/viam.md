@@ -207,3 +207,23 @@ Moved from RESULTS.md on 2026-12-18 (PLAN-v2 area 10 step 2); text unchanged exc
   transits as the module's own joint moves. Planning each transit against
   24 obstacles costs about 0.9 s per cycle; `ViamArm.plan_transits`
   switches it off where speed matters more than clearance.
+
+## Correction pending (2026-12-18, late): were the mirror-v2 passes 4 and 5 really planned?
+
+The Area 5 agent found that the Viam Python SDK builds a client for a
+resource type only if that type's package was imported before the robot
+connected, and that `ViamArm._connect` imported the motion client after
+connecting, inside a try/except that silently left `_motion` as None.
+The standalone probes viam-motion-v1 and v2 imported the motion client at
+the top of the file, so their measurements (straight lines within 0.4 mm,
+planning round declared obstacles, the cup geometry) stand. The mirror-v2
+passes 4 ("motion-service lines", 13.2 s) and 5 ("every move planned",
+14.1 s) were run from mirror-v2.py, which does not import that package, so
+their moves may have been the module's own joint interpolation, and the
+cycle-time differences between passes 3, 4 and 5 may be noise rather than
+the effect of planning. The fix is in `cell/arm_viam.py` (imports before
+connect, a refresh fallback); the check is a five-line connect test with
+the old code against a live server, then a rerun of mirror-v2 with
+transits actually planned. Until that is done, treat the pass 4 and 5
+claims about planning in the loop as unverified; the 8 of 8 results
+themselves are unaffected.
