@@ -197,3 +197,7 @@ CATALOGUE_BY_NAME = {m.name: m for m in CATALOGUE}
 def by_brand():
     """{brand: [PhoneModel, ...]} in BRANDS order."""
     return {b: [m for m in CATALOGUE if m.brand == b] for b in BRANDS}
+
+# Aliases other modules expect (cell/perception.py, sort-brand-v1.py)
+MODELS = CATALOGUE
+MODEL_BY_NAME = CATALOGUE_BY_NAME
