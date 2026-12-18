@@ -210,8 +210,8 @@ say(f"RESULT pads: {by_pad}; {len(placed)} phones placed, {len(unknown)} unknown
     f"{len(wrong)} on the wrong pad" + (f": {[(w[1], w[2], 'up' if w[3] else 'down', w[4]) for w in wrong]}" if wrong else ""))
 say(f"RESULT unknown: {[(u[1], u[2], 'up' if u[3] else 'down') for u in unknown]}")
 on_pads = {p for p, _, _, _, _ in placed}
-say("RESULT unplaced: " + "; ".join(f"{p} {truth_by_path[p].model} at ({d.x:.3f}, {d.y:.3f}, z {d.z_centre * 1000:.0f} mm)"
-                                    for p, d in after.items() if p not in on_pads) or "RESULT unplaced: none")
+say("RESULT unplaced: " + ("; ".join(f"{p} {truth_by_path[p].model} at ({d.x:.3f}, {d.y:.3f}, z {d.z_centre * 1000:.0f} mm)"
+                                     for p, d in after.items() if p not in on_pads) or "none"))
 say(f"RESULT detours: {len(det_res)} of {len(results) - len(skipped)} picks, mean {np.mean([r.detour_s for r in det_res]) if det_res else float('nan'):.1f} s, "
     f"brands after the station {[(r.brand, None if r.brand_confidence is None else round(r.brand_confidence, 2), r.zone) for r in det_res]}")
 say(f"RESULT cycle: mean {np.mean(cyc) if cyc else float('nan'):.1f} s over {len(ok)} good picks; with detour "
