@@ -274,3 +274,156 @@ the table) belongs to area 3. Where the next step starts: `speed-v1.py` for step
 `setdown-v1.py`'s cycle (transit, line down, line up) with `SortSettings.fast`, `slow`,
 `transit_deg_s` swept and `setdown_diagnostics` on every fault; for the Viam decision memo the
 numbers are in the two tables above and in results/viam.md.
+
+# Area 4 steps 1, 2 and 4 (2026-12-18, branch `area-4-speed`)
+
+The pieces left after the set-down fix and the Viam cap: the SDK speed sweep, the blended
+approach, and the decision memo (`docs/sdk-vs-viam.md`). Same controller simulator (firmware
+v2.4.0) and Isaac Sim 6.2.0-rc.14; every run under the GPU and controller locks with viam-server
+stopped for the SDK runs and restarted on `cell-local-vision` afterwards (`viam/run.sh`).
+
+## Step 1: the SDK speed sweep (speed-v1.py)
+
+The sorting loop through the SDK mirror (`cell/arm_mirror.py`: the controller plans and runs every
+move in mode 0, Isaac replays its joint angles and supplies the physics, the cup and the phones),
+2 piles x 8 catalogue phones (seeds 100 and 101), brand pads, ground-truth perception, the same
+piles at every setting. Per setting: picks placed, the wall cycle, the controller's own motion
+time per pick (`MirrorArm.last_ctrl_s`, the wall time from each send to the controller reporting
+the move finished, summed over the pick's moves and so free of Isaac's replay catch-up),
+controller errors (the code is read before the loop clears it), set-down faults (the loop's
+diagnostics line), and the Isaac side: a phone no longer held after the lift, a phone set down
+off its pad, a phone left neither on a pad nor in the pile, a phone off the table or in the air.
+Joint acceleration is 10x the speed capped at the SDK's 1100 deg/s^2; Cartesian acceleration 10x
+the speed (at least 1000 mm/s^2). `speed-v1.log`, `speed-v1.json` (per pick cycle and controller
+times); 23.8 min in all. An earlier start (`speed-v1-aborted-park.log`) was stopped after one
+setting because the script's own park move between piles was a straight line from the far pads
+to (500, 0, 250), which the controller refuses with its self-collision error 22; the park is a
+joint-space move now, and the first setting's 15 of 16 in that log is that artefact.
+
+| transit deg/s (deg/s^2) | lines mm/s | slow mm/s | placed | cycle s wall (min to max) | controller motion s a pick (min to max) | phones/hour by controller time | controller errors | set-down faults | drops (lift, pad, lost, flung) |
+|---|---|---|---|---|---|---|---|---|---|
+| 60 (600), the default | 250 | 80 | 16 of 16 | 12.6 (11.5 to 14.1) | 11.8 (10.7 to 13.3) | 305 | 0 | 0 | 0, 0, 0, 0 |
+| 90 (900) | 250 | 80 | 16 of 16 | 12.0 (10.9 to 13.6) | 10.2 (9.4 to 11.3) | 352 | 0 | 0 | 0, 0, 0, 0 |
+| 120 (1100) | 250 | 80 | 16 of 16 | 12.1 (10.7 to 14.5) | 9.5 (8.9 to 10.3) | 381 | 0 | 0 | 0, 0, 0, 0 |
+| 150 (1100) | 250 | 80 | 16 of 16 | 12.2 (11.0 to 14.2) | 9.0 (8.4 to 9.7) | 400 | 0 | 0 | 0, 0, 0, 0 |
+| 150 (1100) | 150 | 80 | 16 of 16 | 12.3 (11.1 to 14.0) | 9.3 (8.6 to 10.0) | 389 | 0 | 0 | 0, 0, 0, 0 |
+| 150 (1100) | 400 | 80 | 16 of 16 | 11.7 (10.5 to 13.3) | 8.9 (8.4 to 9.6) | 405 | 0 | 0 | 0, 0, 0, 0 |
+| 150 (1100) | 250 | 150 | 16 of 16 | 10.0 (8.7 to 11.8) | 6.9 (6.5 to 7.6) | 519 | 0 | 0 | 0, 0, 0, 0 |
+
+Readings:
+- Nothing broke inside the SDK's caps: 112 of 112 picks placed, no controller error, no set-down
+  fault, no drop and no fling at any setting, the worst mirror lag 0.23 deg throughout. The
+  first break the sweep was to find is not inside the grid; the next things to push are the
+  joint speed past 150 deg/s (the SDK allows 229, the 850's rated speed is 180) and the lines
+  past 400 mm/s (the SDK's 1000 mm/s), and those belong to the real arm (area 6 step 5), since
+  the simulator takes any acceleration the SDK passes and knows nothing of the tool's mass.
+- The controller's own motion per pick goes from 11.8 s at the defaults to 9.0 s at 150 deg/s
+  transits (the two transits are 5.5 s of the default cycle, 2.6 s at 150), to 6.9 s with the
+  approach and set-down at 150 mm/s as well; the lines' speed (lift and retreat, 150 to 400
+  mm/s) is worth 0.4 s. Against the sim-only benchmark of results/phase-2-sorting.md (6.9 s at
+  twice the settings, 23 of 24), the controller lands on the same figure with no failure: the
+  one failure there was Isaac's drives not settling a 74 deg transit in 3 s, not the arm.
+- The wall cycle barely moves (12.6 to 12.2 s) while the controller gets faster, and the gap grows
+  from 0.8 to 3.2 s a pick: that is the mirror's replay, which feeds Isaac the controller's
+  angles at most 1 deg a frame (`MirrorArm.MAX_STEP_DEG`, 60 deg/s of simulated motion, so the cup
+  never flings what it holds) and then waits for the model to catch up (`_catch_up`) before the
+  next command. It is a property of the mirror, not of the arm; the controller time column is
+  the one the real cell will see. The slow speed is the exception: Isaac follows a 150 mm/s line
+  as easily as an 80 mm/s one, so that row's wall cycle drops too (10.0 s).
+- Recommended setting, written as `SortSettings.swept()`: transit 150 deg/s at 1100 deg/s^2,
+  lines 250 mm/s, slow 150 mm/s (6.9 s a pick on the controller, 519 phones/hour). Not the
+  defaults: every existing benchmark number is at the defaults, the real arm runs in reduced
+  mode (200 mm/s, 60 deg/s) for its first days, and acceleration limits follow from the tool
+  mass the owner has yet to name.
+
+## Step 2: the blended approach and the fast lift
+
+### On the controller (blend-probe-v1.py, SDK only, 3 repeats each)
+From the 150 mm hover at (500, 0) straight down to 12 mm, timed from the first send to the
+controller still within 1 mm of the target (`blend-probe-v1.log`):
+
+| descend | s |
+|---|---|
+| one line at 80 mm/s, 1000 mm/s^2 (the loop today) | 1.95 |
+| `set_position` to 32 mm at 250 mm/s, `radius=0`, `wait=False`, then the slow line to 12 mm | 0.93 |
+| the same with `radius=5` | 1.13 |
+| the same two lines with `wait=True` on the first (a stop at 32 mm) | 1.33 |
+| lift 138 mm at 80 mm/s / at 250 mm/s | 1.95 / 0.94 |
+
+The controller runs a `radius >= 0` line (MoveArcLine) into the next command without stopping:
+0.93 s is the continuous two-speed profile's 0.85 s plus the settle, 0.4 s under the two-move
+version with its stop; a 5 mm radius on a colinear path costs 0.2 s more than radius 0, so the
+default is 0. Codes 0 throughout, no controller error, z 12.0 mm every time. A first run of the
+probe failed every move with error 22 because its first line to the hover crossed the base from
+where the aborted sweep had left the arm; the probe now starts with a joint-space move.
+
+### In the loop (sort-bench-v1.py, SimArm with the oracle)
+
+The loop's descend was one straight line from the 150 mm hover to 2 mm above the face at the
+slow speed (80 mm/s, 1000 mm/s^2): 1.86 s for about 140 mm, and the lift back to the hover the
+same line the other way at the same speed. `SortSettings.blended_approach` sends the descend as
+the SDK's blended line: `set_position` to `blend_slow_mm` (20 mm) above the end point at the fast
+speed with `radius=blend_radius_mm` (5 mm) and `wait=False`, then the slow line to the end point
+with `wait=True`; the controller runs a MoveArcLine into the next command without a stop, and
+SimArm runs the two as one path under one speed profile (`cell/profile.py` `multi_trapezoid`:
+the speed is continuous at the junction, 80 mm/s there, and the only stop is at the end; the
+oracle knots and the Jacobian tracker both consume it). `SortSettings.lift_fast` lifts at the
+fast speed. The loop logs `RESULT   phase <name> <s>` per phase; sort-bench averages them per
+layout and sums the cup's grip and release events (`seal_summary`).
+
+`ZONES=brand PHONE_SET=catalogue LAYOUTS=1 N_PHONES=8` (seed 100, ground truth, defaults
+elsewhere), one run each:
+
+| run | approach | lift | picks | cycle s (min to max) | descend s | lift s | set-down s | transits s | grips sealed | empty releases | log |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| base | one slow line | slow | 8 of 8 | 12.1 (10.6 to 14.9) | 1.86 | 1.84 | 1.74 | 2.59 + 2.92 | 8 of 8, 0 overhang | 0 | `sort-bench-step2-base.log` |
+| blended | fast to 20 mm above, slow below | slow | 8 of 8 | 11.2 (9.6 to 13.9) | 0.92 | 1.84 | 1.74 | 2.59 + 2.92 | 8 of 8, 0 overhang | 0 | `sort-bench-step2-blended.log` |
+| blended + lift | the same | fast | 8 of 8 | 10.1 (8.5 to 12.8) | 0.92 | 0.73 | 1.74 | 2.63 + 2.91 | 8 of 8, 0 overhang | 0 | `sort-bench-step2-blended-lift.log` |
+
+- The blend saves 0.94 s a descend (1.86 to 0.92 s, what the profile predicts: 0.85 s of motion
+  plus the settle) and 0.9 s a cycle; the fast lift another 1.1 s (1.84 to 0.73 s) and 1.1 s a
+  cycle: 12.1 to 10.1 s, 298 to 357 phones/hour, on the same 8 picks with the same landings (the
+  placement offsets are identical pick for pick, 2 to 5 mm off centre) and no change at the cup:
+  8 of 8 grips sealed, no overhang, no release that found the phone already gone, no approach
+  guard trip, no oracle fallback.
+- The set-down (1.74 s) and the two transits (2.6 and 2.9 s at 60 deg/s) are now the cycle: the
+  set-down could take the same blend (the carry height is tilt-aware since piece 1), the
+  transits are step 1's business.
+- `SortSettings.blended_approach` and `lift_fast` stay off by default: the task's bar for a new
+  default is clearly better, and 8 picks of one ground-truth pile plus the controller probe show
+  the time saved and no cost, but not the detector bench at RealSense noise, where the descend's
+  fast segment ends 20 mm above a face height that came from a depth image. That bench (3
+  layouts x 8 phones, `BLENDED=1 LIFT_FAST=1`, the run of `sort-bench-area4-fixed2.log` with the
+  two switches) is the one measurement that should flip them; see the hand-over.
+
+## Step 4: the decision memo
+`docs/sdk-vs-viam.md`: what the SDK and Viam paths measured (cycle times, accuracy, failure
+modes, the servo cap, planning, tool and cell geometry, error handling, what runs where), what
+each costs to operate, what the real controller changes, and the recommendation: the SDK path
+(`RealArm`) for the first real runs with Viam on the cameras, vision and data capture; the
+production choice after two arm-day measurements (the cost of a mode switch on the real
+controller, whether the module's self-recovery can be turned off), with the conditions that flip
+it. Done when the owner has read it and chosen.
+
+## Hand-over (steps 1, 2 and 4)
+Done: the SDK speed sweep (`speed-v1.py`, 7 settings x 16 picks through the SDK mirror): 112 of
+112 placed with no controller error, set-down fault, drop or fling anywhere inside the SDK's
+caps; the controller's motion per pick 11.8 s at the defaults, 9.0 s at 150 deg/s transits, 6.9 s
+with the approach and set-down at 150 mm/s (519 phones/hour by controller time), the setting
+written as `SortSettings.swept()`; the first break is beyond the grid and belongs to the real arm.
+The blended approach (`SortSettings.blended_approach`, the SDK's `radius` line into the slow last
+20 mm; `SimArm` runs blended paths under one speed profile, `cell/profile.py`; `MirrorArm` passes
+the blend through): the descend 1.86 to 0.92 s in the sim and 1.95 to 0.93 s on the controller,
+the cycle 12.1 to 11.2 s, and 10.1 s with `lift_fast` (1.84 to 0.73 s), 8 of 8 with identical
+landings and seals; both off by default. The memo `docs/sdk-vs-viam.md`. `MirrorArm.connect` sets
+the motion state before the TCP offset (a paused controller never answers it, seen after
+viam-server was stopped mid-connection), `scripts/with-controller-lock.sh`, `MirrorArm` move
+records carry `ctrl_s`. Tests 453 (12 added). Not done: the detector bench at RealSense noise
+with `BLENDED=1 LIFT_FAST=1` (queued behind area 5's live run as this was written; the weights
+live in the main checkout's `runs/`, so pass `CLASSIFIER=/home/guy/code/isaac-tests/runs/classify-v1
+DETECTOR=/home/guy/code/isaac-tests/runs/phone-detector-v2/weights/best.pt` from a worktree); the
+same blend on the set-down (1.74 s a cycle, the carry height is tilt-aware now); the owner's
+choice on the memo. Where the next step starts: run that bench; if it keeps the 24 placements and
+0 set-down faults of `sort-bench-area4-fixed2.log`, flip the two defaults and rerun
+`sort-bench-truth-fixed` (32 of 32 at 11.7 s) for the new reference numbers; then area 6 step 5
+re-measures the swept speeds on the arm in reduced mode first.
