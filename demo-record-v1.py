@@ -4,7 +4,7 @@ showcase frames and encoded to H.264.
 
 Each frame: a three-quarter oblique camera over the arm, pile, station and the six brand pads
 under the even (dome) light; the overhead camera and the wrist camera as 480 x 270 insets in
-the top corners and a "standing view, south side" camera (eye 1.6 m above the floor, 1.3 m
+the top corners and a "standing view, south side" camera (eye 1.6 m above the floor, 1.75 m
 south of the table, looking slightly down at the arm and frame) as a third inset in the
 bottom-left corner above the caption bar; a caption bar with the project name, the current pick (phone found, brand
 read with its confidence, "checking the underside" during a station detour, the pad chosen),
@@ -90,7 +90,7 @@ FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 W, H = 1920, 1080
 INSET = (480, 270)
 # a person standing on the floor south of the table (-y), eye 1.6 m above the floor, looking slightly down at the arm
-STAND_EYE = tuple(float(v) for v in os.environ.get("STAND_EYE", f"0.35,{-G.TABLE_HALF_SPAN - 1.3:.3f},{G.FLOOR_Z + 1.6:.3f}").split(","))
+STAND_EYE = tuple(float(v) for v in os.environ.get("STAND_EYE", f"0.35,{-G.TABLE_HALF_SPAN - 1.75:.3f},{G.FLOOR_Z + 1.6:.3f}").split(","))
 STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "-0.1,0,0.30").split(","))
 BAR_H = 118
 PROJECT = "Vision-guided phone sorting cell"
@@ -347,14 +347,14 @@ B.build_cell(stage)                       # even light: the dome light
 ZONES = G.brand_zones()
 for name, (zx, zy, zyaw) in ZONES.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
-st = B.station(stage, light_intensity=LIGHT, indicator=True)
+st = B.station(stage, light_intensity=LIGHT, style="slr")
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
 B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 B.camera(stage, "/World/view_show", HFOV, B.look_at(EYE, TARGET), res=(W, H))
 rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path(), B.STATION_CAMERA_NAME: st["camera"]},
                   annotators=("rgb", "distance_to_image_plane", "instance_segmentation", "semantic_segmentation"))
 show_rig = B.CameraRig({"show": "/World/view_show"}, res=(W, H), annotators=("rgb",))
-B.camera(stage, "/World/view_stand", 60.0, B.look_at(STAND_EYE, STAND_TARGET), res=INSET)
+B.camera(stage, "/World/view_stand", 70.0, B.look_at(STAND_EYE, STAND_TARGET), res=INSET)
 inset_rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path(), "stand": "/World/view_stand"}, res=INSET, annotators=("rgb",))
 
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)

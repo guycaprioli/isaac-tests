@@ -53,7 +53,7 @@ rig = None
 stage.RemovePrim("/World/station")
 for _ in range(5):
     step()
-st2 = B.station(stage, light_intensity=4000.0, indicator=True)
+st2 = B.station(stage, light_intensity=4000.0, style="slr")
 B.station_indicator(stage, st2, True)
 for nm in os.environ.get("HIDE", "").split(","):
     if nm:

@@ -3,7 +3,7 @@ import os
 import sys
 
 import pytest
-from pxr import Usd, UsdGeom, UsdShade
+from pxr import Usd, UsdGeom, UsdPhysics, UsdShade
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from cell import build as B  # noqa: E402
@@ -14,15 +14,16 @@ def _emissive(stage, path):
     return tuple(UsdShade.Shader(stage.GetPrimAtPath(path + "/Shader")).GetInput("emissiveColor").Get())
 
 
-def test_indicator_off_by_default_and_changes_nothing():
+def test_default_style_is_the_plain_box():
     plain = Usd.Stage.CreateInMemory()
     st = B.station(plain)
     assert "indicator" not in st and not plain.GetPrimAtPath("/World/station/housing")
+    assert len(st["walls"]) == 5 and plain.GetPrimAtPath("/World/station/wall_n").IsValid()
 
 
 def test_indicator_prims_created_off_and_switch():
     stage = Usd.Stage.CreateInMemory()
-    st = B.station(stage, indicator=True)
+    st = B.station(stage, style="slr")
     assert len(st["indicator_prims"]) >= 2 and len(st["indicator_materials"]) == 2
     for p in st["indicator_prims"]:
         assert stage.GetPrimAtPath(p).IsValid()
@@ -36,20 +37,21 @@ def test_indicator_prims_created_off_and_switch():
         assert _emissive(stage, path) == (0.0, 0.0, 0.0)
 
 
-def test_housing_leaves_the_box_open_and_adds_no_light():
+def test_slr_replaces_the_walls_and_stays_in_the_envelope():
     stage = Usd.Stage.CreateInMemory()
-    B.station(stage, indicator=True)
+    st = B.station(stage, style="slr")
+    assert st["walls"] == ["/World/station/floor"]               # no rectangular walls
     assert [p.GetPath().pathString for p in stage.Traverse() if "Light" in p.GetTypeName()] == \
         ["/World/station/light_e", "/World/station/light_w"]
-    L, W, H = G.STATION_SIZE
+    ex, ey, ez = G.STATION_ENVELOPE
     sx, sy = G.STATION
-    # the hood encloses the box corners; no housing prim stands over the interior or reaches the lens
-    assert B.HOOD_R > (L ** 2 + W ** 2) ** 0.5 / 2
     for p in stage.GetPrimAtPath("/World/station/housing").GetChildren():
-        if p.GetName().startswith("body_") and not p.GetName().startswith("body_corner"):
-            c = UsdGeom.Xformable(p).ComputeLocalToWorldTransform(0).ExtractTranslation()
-            s = p.GetAttribute("xformOp:scale").Get()
-            x0, x1, y0, y1 = c[0] - s[0] / 2, c[0] + s[0] / 2, c[1] - s[1] / 2, c[1] + s[1] / 2
-            e = 1e-6
-            overlap = x0 < sx + L / 2 - e and x1 > sx - L / 2 + e and y0 < sy + W / 2 - e and y1 > sy - W / 2 + e
-            assert not overlap, p.GetName()
+        assert not p.HasAPI(UsdPhysics.CollisionAPI), p.GetName()
+        if p.IsA(UsdGeom.Mesh):
+            for x, y, z in UsdGeom.Mesh(p).GetPointsAttr().Get():
+                assert abs(x - sx) <= ex / 2 + 1e-4 and abs(y - sy) <= ey / 2 + 1e-4 and z <= ez + 1e-6, (p.GetName(), x, y, z)
+    # the barrel is a hollow mesh: no solid cylinder of the barrel's size anywhere
+    for p in stage.GetPrimAtPath("/World/station/housing").GetChildren():
+        if p.IsA(UsdGeom.Cylinder):
+            assert UsdGeom.Cylinder(p).GetRadiusAttr().Get() < B.BARREL_RI
+    assert stage.GetPrimAtPath("/World/station/housing/cavity").IsValid()

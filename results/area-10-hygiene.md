@@ -69,15 +69,19 @@ pulsed render products (on for 2 of every 3 steps) read back empty every time al
 single-frame preview with the same camera worked. The recorder now keeps the products on by
 default and falls back to that from pulse mode after eight empty reads (commit 9f0698e).
 
-Station look (2026-12-18, pending re-record): `station(indicator=True)` in `cell/build.py` dresses the
-under-view box as an upward-looking camera, outside only: a graphite lens-hood cylinder (r 0.172 m)
-round the box with three grip rings, a bright bevel ring at the rim, on a 0.38 x 0.36 x 0.035 m
-camera-body slab (open over the box footprint) with a shutter button; `station_indicator(stage, st, on)`
-lights a warm rim strip and a red record dot (emissive only, no light object), which
-`demo-record-v1.py` switches on when the station view is called and off 0.8 simulated s later. Station
-frame, plain vs housing with the indicator on (`station-diff-v1.py`, 6 frames): mean absolute pixel
-difference 0.47/255 against 0.17/255 for plain vs plain rebuilt (render noise). A third 480 x 270 inset,
-"standing view, south side", sits bottom-left. Checks: `demo/station-closeup.png`, `demo/station-showcase-check.png`.
+Station look (2026-12-18, check frames only, re-record pending): `station(stage, style="slr")` in
+`cell/build.py` (the demo's style; the default `style="box"` is unchanged for every benchmark, test and
+config) replaces the four walls with an SLR camera lying on its back, lens up, centred on the station:
+a 0.40 x 0.26 x 0.08 m rounded graphite body with a leatherette band, a grip at the -x end, a pentaprism
+hump with a hot shoe on the -y side, a mode dial and shutter button, and a lens barrel of outer radius
+0.07 m (cavity 0.055 m, a hollow mesh, matte black) reaching z = 0.155 m, with zoom and focus rings,
+a red line, a bezel and a lit strip. `station_indicator(stage, st, on)` lights the strip and a red record
+LED on the body top; `demo-record-v1.py` switches it on when the station view is called and off 0.8
+simulated s later. Nothing collides. The camera prim, the lamps, the floor patch and STATION_CAMERA_Z are
+unchanged; the surround the station camera sees is now the round cavity, so the station reads are only
+checked by the recording's own RESULT lines. `G.STATION_ENVELOPE` is the slr style's outer size. A third
+480 x 270 inset, "standing view, south side" (eye 1.75 m south of the table), sits bottom-left.
+Checks: `demo/station-closeup.png`, `demo/station-showcase-check.png`.
 
 Player: `demo-play-v1.py` under `~/env_viam/bin/python` (tkinter and PIL; the text is
 rendered with PIL because uv's Tk has no Xft; ffmpeg pipe decoder), 23.5 fps measured on
