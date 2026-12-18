@@ -42,6 +42,8 @@ class Detection:
     z_max: float = 0.0        # highest point of the phone (a corner when tilted)
     brand: Optional[str] = None             # one of cell.geometry.BRAND_ZONES[:-1], None when unknown
     brand_confidence: Optional[float] = None   # the brand classifier's calibrated probability; None = not scored
+    brand_probs: Optional[list] = None      # one calibrated probability vector per view seen so far (cell.brand.fuse input)
+    brand_views: Optional[list] = None      # the camera names those vectors came from, in order
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""

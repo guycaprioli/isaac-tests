@@ -270,3 +270,64 @@ def test_from_intrinsics_matches_from_matrix(tilted):
     assert twin.world_to_pixel((0.3, -0.2, 0.0)) == pytest.approx(tilted.world_to_pixel((0.3, -0.2, 0.0)), abs=1e-9)
     assert twin.position() == pytest.approx(position(tilted))
     assert twin.world_matrix() == M
+
+# --- brand views: the projected footprint box and the fused record ----------------
+class _FakeClassifier:
+    """Stands in for cell.brand.BrandClassifier: a fixed probability vector per call."""
+    brands = ["apple", "samsung", "google", "motorola", "other"]
+    threshold = 0.826
+
+    def __init__(self, vectors):
+        self.vectors, self.calls = list(vectors), 0
+
+    def probabilities(self, crops):
+        out = []
+        for _ in crops:
+            out.append(self.vectors[min(self.calls, len(self.vectors) - 1)]); self.calls += 1
+        return np.asarray(out, dtype=float)
+
+    def fuse(self, views, weights=None, view_names=None):
+        from cell.brand import fuse
+        return fuse(views, self.threshold, self.brands, weights)
+
+
+def test_footprint_box_of_a_phone_under_the_overhead_camera(overhead):
+    from cell.perception_vision import footprint_box
+    box = footprint_box(overhead, 0.0, 0.0, 0.008, 0.0, 0.15, 0.075)
+    x, y, w, h = box
+    px_per_m = overhead.f / (G.OVERHEAD_CAMERA_Z - 0.008)
+    assert w == pytest.approx(0.15 * px_per_m, rel=1e-6) and h == pytest.approx(0.075 * px_per_m, rel=1e-6)
+    assert x + w / 2 == pytest.approx(overhead.cx) and y + h / 2 == pytest.approx(overhead.cy)
+    turned = footprint_box(overhead, 0.0, 0.0, 0.008, 90.0, 0.15, 0.075)
+    assert turned[2] == pytest.approx(h) and turned[3] == pytest.approx(w)
+
+
+def test_footprint_box_from_the_station_camera_looking_up():
+    from cell.perception_vision import footprint_box
+    from cell import build  # noqa: F401  (pxr only; the station camera pose is built here by hand)
+    roll = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 180.0))
+    cam = CameraModel.from_matrix(roll * Gf.Matrix4d().SetTranslate(Gf.Vec3d(G.STATION[0], G.STATION[1], G.STATION_CAMERA_Z)),
+                                  G.STATION_CAMERA_HFOV_DEG)
+    z = G.STATION_HOVER_Z - 0.012
+    box = footprint_box(cam, G.STATION[0], G.STATION[1], z, 30.0, 0.15, 0.075)
+    assert box is not None
+    x, y, w, h = box
+    assert x + w / 2 == pytest.approx(cam.cx, abs=1e-6) and y + h / 2 == pytest.approx(cam.cy, abs=1e-6)
+    assert 150 < w < 500 and 100 < h < 400                      # a phone fills a usable crop, not the frame
+    assert footprint_box(cam, G.STATION[0], G.STATION[1], -0.5, 0.0, 0.15, 0.075) is None   # behind the lens
+
+
+def test_brand_from_crops_records_views_and_fuses():
+    from cell.perception import Detection
+    from cell.perception_vision import brand_from_crops
+    rgb = np.zeros((720, 1280, 4), dtype=np.uint8)
+    det = Detection("/World/phones/p0", None, 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    clf = _FakeClassifier([[0.55, 0.25, 0.1, 0.05, 0.05], [0.97, 0.01, 0.01, 0.005, 0.005]])
+    brand_from_crops(clf, rgb, [det], [(600, 300, 80, 40)], "cam1")
+    assert det.brand == "apple" and det.brand_confidence == pytest.approx(0.55) and det.brand_views == ["cam1"]
+    brand_from_crops(clf, rgb, [det], [(600, 300, 80, 40)], "station")
+    assert det.brand == "apple" and det.brand_confidence > 0.95 and det.brand_views == ["cam1", "station"]
+    assert len(det.brand_probs) == 2
+    # a border-cut box adds no view
+    brand_from_crops(clf, rgb, [det], [(0, 300, 80, 40)], "wrist")
+    assert det.brand_views == ["cam1", "station"]

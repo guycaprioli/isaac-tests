@@ -231,6 +231,52 @@ def phone(stage, path, pos, colour, yaw=0.0, size=G.PHONE_SIZE, collide=False, g
     return cube
 
 
+STATION_CAMERA_NAME = "station"       # the CameraRig entry for the under-view camera
+STATION_COLOUR = (0.03, 0.03, 0.03)   # matte dark inside and out
+
+
+def station(stage, root="/World/station", light_intensity=4000.0, collide=True, camera_body=True):
+    """The under-view station of PLAN-v2 area 1 step 6: an open-top box at G.STATION with
+    matte dark walls, a camera on its floor looking straight up (D405 field of view, rolled
+    180 deg so the image's up is the world's -y), and two small up-facing area lights beside
+    the lens, below its plane so they stay out of the frame. Returns the paths: root, camera,
+    lights, walls, and the rim height."""
+    sx, sy = G.STATION
+    L, W, H = G.STATION_SIZE
+    t = G.STATION_WALL
+    UsdGeom.Xform.Define(stage, root)
+    mat = matte_material(stage, f"{root}/Looks/matte_dark", STATION_COLOUR)
+    walls = []
+    for name, size, pos in (
+        ("wall_n", (L, t, H), (sx, sy + W / 2 - t / 2, H / 2)),
+        ("wall_s", (L, t, H), (sx, sy - W / 2 + t / 2, H / 2)),
+        ("wall_e", (t, W - 2 * t, H), (sx + L / 2 - t / 2, sy, H / 2)),
+        ("wall_w", (t, W - 2 * t, H), (sx - L / 2 + t / 2, sy, H / 2)),
+        ("floor", (L - 2 * t, W - 2 * t, 0.002), (sx, sy, 0.001)),
+    ):
+        cube = box(stage, f"{root}/{name}", size, pos, STATION_COLOUR, collide=collide and name != "floor")
+        UsdShade.MaterialBindingAPI.Apply(cube.GetPrim()).Bind(mat)
+        walls.append(f"{root}/{name}")
+    # The camera: looks down its -Z; a half turn about x points it up (+Z) with image up = -y.
+    roll = Gf.Matrix4d().SetRotate(Gf.Rotation(Gf.Vec3d(1, 0, 0), 180.0))
+    cam_world = roll * Gf.Matrix4d().SetTranslate(Gf.Vec3d(sx, sy, G.STATION_CAMERA_Z))
+    cam_path = f"{root}/camera"
+    camera(stage, cam_path, G.STATION_CAMERA_HFOV_DEG, cam_world, near=0.01)
+    if camera_body:    # D405 42 x 42 x 23 mm on its back under the lens
+        box(stage, f"{root}/camera_body", (0.042, 0.042, 0.016), (sx, sy, G.STATION_CAMERA_Z - 0.010), CAMERA_COLOUR)
+    lights = []
+    for name, dx in (("light_e", 0.07), ("light_w", -0.07)):
+        light = UsdLux.RectLight.Define(stage, f"{root}/{name}")
+        light.CreateWidthAttr(0.05)
+        light.CreateHeightAttr(0.12)
+        light.CreateIntensityAttr(float(light_intensity))
+        # RectLight emits along its -Z: the same half turn makes it shine up at the phone.
+        UsdGeom.Xformable(light.GetPrim()).AddTransformOp().Set(
+            roll * Gf.Matrix4d().SetTranslate(Gf.Vec3d(sx + dx, sy, G.STATION_CAMERA_Z - 0.004)))
+        lights.append(f"{root}/{name}")
+    return {"root": root, "camera": cam_path, "lights": lights, "walls": walls, "rim_z": H}
+
+
 # --- Readouts ------------------------------------------------------------------
 
 def camera_world(pose_annotator):
