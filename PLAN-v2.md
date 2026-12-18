@@ -309,13 +309,28 @@ Steps:
    segment only for the last 20 mm; the xArm SDK's `radius` blending for
    consecutive lines), and a higher retreat speed once the suction holds.
    Done: cycle time per phase before and after, in RESULTS.md.
-3. The Viam cap: test the ufactory module's trajectory options (its
-   `speed_degs_per_sec` and acceleration attributes, the `direct` mode that
-   uses point-to-point joint moves instead of servo streaming, and the
-   motion service's own velocity options if any) for the transit, and
-   measure which lets a 60 deg/s transit pass without C60. Done: either the
-   cap raised with the setting named, or the cap confirmed as the module's
+3. Done 2026-12-18 (results/area-4-motion.md): C60 is the controller's servo-mode Cartesian
+   limit, in the 1000 to 1200 mm/s band of flange speed as sampled; the loop's transits run 11 to
+   13 mm/s per deg/s, 60 deg/s never tripped in 72 legs, 70 once, 80 and up as a rule; planned
+   paths trip no less than the module's own interpolation; the module's `direct` (mode 0) moves
+   never trip and ran 120 deg/s at 1.67 s a transit. Cap raised to 60 (`ViamArm.MAX_SERVO_DEG_S`,
+   `ViamMirrorArm.MAX_TRANSIT_DEG_S`): the Viam mirror sort at 11.9 s a cycle against 13.2 s.
+   Direct transits need an IK (the SDK oracle) and cost a mode switch per transit, which on the
+   simulator is a 5 s servo-enable timeout each (30 s cycles); to be re-measured on the real
+   controller (area 6) before they are used. The Viam cap: test the ufactory module's trajectory
+   options (its `speed_degs_per_sec` and acceleration attributes, the `direct` mode that uses
+   point-to-point joint moves instead of servo streaming, and the motion service's own velocity
+   options if any) for the transit, and measure which lets a 60 deg/s transit pass without C60.
+   Done: either the cap raised with the setting named, or the cap confirmed as the module's
    limit with the module issue written up for its maintainers.
+3b. Done 2026-12-18 (results/area-4-motion.md): the set-down fault ("near the wrist
+   singularity", code 100 and the TCP 18 to 50 mm short) was a tilted carried phone meeting the
+   stack before the arm reached the set-down height (a cup grip keeps the pile tilt; the carry
+   height assumed a level phone), reproduced bit for bit on sort-bench layout 0 and gone with the
+   tilt-aware carry height and the arrived-on-timeout rule: 32 of 32 on the ground-truth bench
+   that failed 2 of 32 before. The wrist is never nearer than 33 deg to its singularity at the
+   pads; the per-pad set-down yaw choice and the one-wrist-family rule for straight lines are in
+   as prevention (sort-v5 0.4 s a cycle faster from the shorter wrist turn).
 4. Decision memo `sdk-vs-viam.md` (in the repo): the criteria (cycle time,
    failure modes, straight-line accuracy, obstacle handling, what each adds
    when the real cameras and a second machine arrive, operational burden,

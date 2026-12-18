@@ -99,8 +99,36 @@ Readings:
   the branch chosen by `nearest_branch` as in the SDK mirror, and the capped planned pose move
   otherwise.
 
-### Mirror cycle time
-(mirror-v2.py, GPU and controller locks: see below once run.)
+### Mirror cycle time (mirror-v2.py, GPU and controller locks, viam-server restarted first)
+`mirror-v2.py` now takes `TRANSIT_DEG_S`, `ORACLE=1` (attach the SDK oracle for direct transits)
+and `TAG`. Same pile (SEED 5, 8 phones) as the Phase 2 passes.
+
+| run | transits | picks | cycle s (wall) | log |
+|---|---|---|---|---|
+| pass 4 (results/viam.md) | servo pose moves, cap 40 | 8 of 8 | 13.2 (10.3 to 14.8) | `mirror-v2-pass4.log` |
+| cap 60 | servo pose moves, cap 60 | 6 of 8 | 11.9 (9.6 to 13.8) over the 6 | `mirror-v2-cap60.log` |
+| direct 120 | oracle IK + direct mode-0 joint moves at 120 | 8 of 8 | 30.0 (24.0 to 32.4) | `mirror-v2-direct120.log` |
+
+- Cap 60: 1.3 s a cycle less than cap 40, no C60. The two failed picks were the first two
+  transits after the fresh start: each errored at once (code 1) and the loop's recovery and the
+  module's re-enable took the move past its budget (35.8 and 39.3 s cycles); the module's log
+  shows a cleared controller error at 17:24 and 17:25 and nothing after. results/viam.md saw the
+  same one-time start-up cost; here it took two moves. Picks 3 to 8 ran clean.
+- Direct 120: every pick succeeded (the controller's planner, no C60) but at 30 s a cycle, and
+  the module's log says why: 36 "servo enable (0x0B) timed out" lines in the 5 minutes, one per
+  switch between mode 0 (the direct transit) and mode 1 (the planned lines), each a 5 s wait on
+  this simulator (`VIAM_XARM_TOLERATE_ENABLE_TIMEOUT` lets the module carry on). The loop
+  switches three times a pick. The speed sweep hid this because its direct legs ran back to back
+  (only the first, 8.51 s, paid it). On the real controller the enable write answers, so the
+  switch should cost the module's set-up round trips, not 5 s; that is for the arm-day checks
+  (area 6) to measure before direct transits are worth having. Until then the Viam path runs
+  servo-mode transits at 60 deg/s.
+- An earlier pair of mirror runs without the viam-server restart (17:02 to 17:05, the first
+  `=== mirror ... start` block in each of the two logs) found the module stuck in its re-enable
+  loop after the SDK oracle of the preceding sort-bench run had put the controller in mode 0:
+  three picks of eight, then a TimeoutError out of a Viam read. `ViamArm.get_position`
+  and `get_servo_angle` now return a code instead of raising when the module answers late, and
+  a Viam run after an SDK-oracle run should start with `viam/run.sh` (the mirror runs above did).
 
 ## Piece 1: the set-down fault
 
@@ -195,4 +223,54 @@ retry lifts a phone that is already resting on its corner, or no phone at all.
    changed nothing measured; it closes the hypothesis the first-pass note made.
 
 ### Verification
-(bench runs below, filled in from `sort-bench-truth-fixed.log` and `sort-bench-area4-fixed.log`.)
+- `setdown-v1.py`: 0 faults in 112 set-downs (14 pads x 8 yaws, no phone) and 0 in 48 with a
+  flat phone held, 1.83 s a set-down; with the yaw as given, since the choice does not change the
+  outcome here. These runs are the proof that the set-down itself is sound.
+- `sort-bench-v1.py ZONES=model LAYOUTS=4 N_PHONES=8` (ground truth): 32 of 32, 11.7 s a cycle
+  (9.3 to 14.0), 309 phones/hour (`sort-bench-truth-fixed.log`), against 30 of 32 before the fix
+  on the same piles (`sort-bench-truth-area4.log`); layout 0's picks 1 and 2 now land (9.3 and
+  11.5 s, 4 and 5 mm off centre).
+- `sort-bench-v1.py ZONES=brand PHONE_SET=catalogue PERCEPTION=detector STATION=1
+  DEPTH_NOISE=realsense LAYOUTS=3 N_PHONES=8`: before the fix (`sort-bench-area4.log`) 24 of 25
+  attempts, 24 phones on their pads, 0 set-down faults, 13.2 s a cycle; with the tilt rule from
+  the live view only (`sort-bench-area4-fixed.log`) 23 of 25, one set-down fault left: layout 1's
+  first pick at the other pad stopped 63 mm high and 50 mm out with the tool 11 deg off, the
+  half-turn retry then placed it. The wrist camera's held-phone measurement carries no tilt, so
+  the rule had nothing to add there; the tilt the phone was picked at (the wrist refiner's
+  measurement at the hover) now stands in. Rerun with that (`sort-bench-area4-fixed2.log`):
+  24 of 25 attempts, all 24 phones on the right pads (3 in the unknown bin, 0 wrong), 0 set-down
+  faults, 13.3 s a cycle (11.4 to 18.1), 12.5 s without the station detour and 14.5 s with it,
+  271 phones/hour, 6.8 min wall. The one failure is a cup that closed on the table top at a
+  detector box with no phone under it (area 3's business); the one skip is a covered phone,
+  picked later. That is the area's done criterion: the bench keeps its 24 placements with no
+  set-down fault, and the ground-truth bench that carried the fault since Phase 2 is 32 of 32.
+
+## Hand-over
+Done: the set-down fault is explained and fixed. It was never the wrist singularity (joint 5
+stays 33 to 44 deg from zero at every pad, whatever the yaw; `ik_study`, 112 descents): a phone
+gripped as it lay tilted in the pile keeps the tilt on the cup and its low corner meets the stack
+13 to 45 mm before the level carry model says, the drives wind up against the contact and the
+settle times out (code 100), the seal yields or the arm bends round it. `cell/sorting.py` adds
+the low corner's sag (half the diagonal times sin tilt, from the live view after the lift or the
+tilt the phone was picked at) to the carry height, counts a set-down wait timeout within 5 mm as
+arrived, logs a `set-down fault` diagnostics line, chooses the set-down yaw per pad
+(`place_yaw_for`: wrist clearance, then the shorter turn), and keeps one wrist family along any
+straight line (`nearest_branch(..., allow_flip=False)`, `wrist_half_turn`). Ground-truth bench
+32 of 32 at 11.7 s (was 30 of 32); detector bench at RealSense noise 24 of 24 placed, 0
+set-down faults, 13.3 s (12.5 s without the detour); `setdown-v1.py` 0 faults in 160
+set-downs. The Viam cap: C60 is the controller's servo-mode Cartesian limit (1000 to 1200 mm/s
+of flange speed as sampled); 60 deg/s is the clean cap with margin (72 legs, peak 758 mm/s; 70
+tripped once, 80 and up as a rule), planned paths are no safer than the module's own
+interpolation, and the module's `direct` mode-0 moves never trip (120 deg/s at 1.67 s a transit)
+but need an IK and cost a mode switch per transit that the simulator turns into a 5 s
+servo-enable timeout (30 s cycles). Caps set: `ViamArm.MAX_SERVO_DEG_S` and
+`ViamMirrorArm.MAX_TRANSIT_DEG_S` 60; the Viam mirror sort 11.9 s a cycle against 13.2 s.
+Tests 371 in the Isaac venv (358 before), 6 in env_viam. Not done: PLAN steps 1 (the SDK speed
+sweep, `speed-v1.py`), 2 (the blended approach and faster retreat) and 4 (the decision memo);
+the two start-up transits the Viam mirror lost after a fresh viam-server (the module's
+re-enable at its first moves) and the cost of a mode switch on the real controller are open
+questions for area 6's arm day; the detector bench's one miss (a box with no phone, the cup on
+the table) belongs to area 3. Where the next step starts: `speed-v1.py` for step 1 can reuse
+`setdown-v1.py`'s cycle (transit, line down, line up) with `SortSettings.fast`, `slow`,
+`transit_deg_s` swept and `setdown_diagnostics` on every fault; for the Viam decision memo the
+numbers are in the two tables above and in results/viam.md.
