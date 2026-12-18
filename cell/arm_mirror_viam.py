@@ -13,9 +13,10 @@ through ``ViamArm`` (gRPC to viam-server, which runs the ufactory module):
   until the move's future is done and the arm reports still;
 - there is no inverse-kinematics call in the Viam arm API, so a joint-space
   transit becomes ``move_to_position``: the module solves its own IK and
-  runs a joint-interpolated move, which is what the transit wanted. Straight
-  lines are not available either (that is Viam's motion service, next), so
-  approach and retreat moves are joint-interpolated too, over 150 mm at most.
+  runs a joint-interpolated move, which is what the transit wanted;
+- approach, descend, lift, place and retreat go through Viam's motion service
+  under a linear constraint (2 mm, 2 deg), which viam-motion-v1 measured as
+  straight to the sampling and landing within 0.4 mm.
 """
 from __future__ import annotations
 
@@ -114,7 +115,9 @@ class _ViamShim:
         if relative:
             vals = [a + b for a, b in zip(cur, vals)]
         try:
-            self._future = self.varm.submit_tcp_move(vals, speed, mvacc)
+            # approach, descend, lift and retreat are straight lines through the motion service;
+            # a transit (move_joint_space_to_pose_mm) passes transit=True and goes joint-interpolated
+            self._future = self.varm.submit_tcp_move(vals, speed, mvacc, linear=not kwargs.get("transit", False))
         except Exception as exc:
             self.last_exception = str(exc)
             return CODE_HAS_ERROR
@@ -164,7 +167,7 @@ class ViamMirrorArm(MirrorArm):
         sp = min(speed_deg_s or 90.0, self.MAX_TRANSIT_DEG_S) / 0.15
         acc = min(mvacc_deg_s2 or 900.0, 600.0) / 0.15
         return self.set_position(x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, speed=min(sp, 1000.0), mvacc=min(acc, 50000.0),
-                                 wait=True, timeout=timeout)
+                                 wait=True, timeout=timeout, transit=True)
 
     def last_exception(self) -> str:
         return self.api.last_exception

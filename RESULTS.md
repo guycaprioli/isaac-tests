@@ -964,3 +964,23 @@ CPU governor was on powersave.
   mlmodel service or a registry YOLO module would sit on the real cell.
   Accuracy is the detector's and the per-box segmenter's, not the
   transport's; the loop keeps the mask-based geometry for picking.
+
+### Viam motion service (viam-motion-v1.py)
+- get_pose reports the flange in the world frame (the arm's `frame` entry
+  in the config makes this work). Moves are flange poses; the tool-down
+  flange sits 200 mm above the TCP.
+- Straight lines: under a linear constraint (2 mm, 2 deg) a 130 mm descend
+  and lift and a 300 mm lateral move stayed on the line to within the
+  20 Hz sampling (0.0 mm) and landed within 0.2 to 0.4 mm, taking 0.67 s
+  and 2.2 s at the 40 deg/s joint setting; the same moves unconstrained
+  (the module's joint interpolation) bowed 3.3 mm over 130 mm and 19.6 mm
+  over 300 mm and were faster (0.42 s, 1.44 s).
+- Obstacles: a 0.6 x 0.05 x 0.5 m wall declared in the world state across
+  the pile-to-zone path made the planner route round it: 7.1 s instead of
+  3.7 s, the flange clearing the slab by 265 mm where the unconstrained
+  path went straight through its volume. The planner knows the arm's own
+  geometry, not the 200 mm tool, so tool clearance is ours to add (a tool
+  geometry on the arm frame, or padding on the obstacles).
+- Consequence for the loop: ViamArm.set_position now plans a straight line
+  through the motion service by default and ViamMirrorArm uses it for
+  approach, descend, lift, place and retreat; transits stay joint moves.

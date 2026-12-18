@@ -70,6 +70,7 @@ class ViamArm(Arm):
         self._speed, self._acc = default_speed_deg_s, default_acc_deg_s2
         self._robot = None
         self._arm = None
+        self._motion = None
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, name="viam-arm", daemon=True)
         self._thread.start()
@@ -98,6 +99,11 @@ class ViamArm(Arm):
         opts = RobotClient.Options(dial_options=dial, refresh_interval=0)
         self._robot = await RobotClient.at_address(self.address, opts)
         self._arm = VArm.from_robot(self._robot, self.arm_name)
+        try:
+            from viam.services.motion import MotionClient
+            self._motion = MotionClient.from_robot(self._robot, "builtin")
+        except Exception:
+            self._motion = None
 
     async def _close(self):
         if self._robot is not None:
@@ -126,12 +132,26 @@ class ViamArm(Arm):
         ov = rpy_to_orientation_vector(vals[3], vals[4], vals[5])
         return Pose(x=fx, y=fy, z=fz, o_x=ov.o_x, o_y=ov.o_y, o_z=ov.o_z, theta=math.degrees(ov.theta))
 
-    def submit_tcp_move(self, vals, speed=None, mvacc=None):
-        """Non-blocking move_to_position; returns a concurrent.futures.Future (for a mirror
-        that must keep stepping while the controller moves)."""
+    LINE_TOLERANCE_MM = 2.0
+    LINE_ORIENTATION_TOLERANCE_DEG = 2.0
+
+    def _move_coro(self, pose, linear: bool):
+        """A plain move_to_position (the module's IK, joint-interpolated), or a straight line
+        through the motion service under a linear constraint (viam-motion-v1: 0 mm off the line)."""
+        if linear and self._motion is not None:
+            from viam.proto.common import PoseInFrame
+            from viam.proto.service.motion import Constraints, LinearConstraint
+            c = Constraints(linear_constraint=[LinearConstraint(line_tolerance_mm=self.LINE_TOLERANCE_MM,
+                                                                orientation_tolerance_degs=self.LINE_ORIENTATION_TOLERANCE_DEG)])
+            return self._motion.move(self.arm_name, PoseInFrame(reference_frame="world", pose=pose), constraints=c)
+        return self._arm.move_to_position(pose)
+
+    def submit_tcp_move(self, vals, speed=None, mvacc=None, linear=False):
+        """Non-blocking TCP move; returns a concurrent.futures.Future (for a mirror that must keep
+        stepping while the controller moves). linear=True plans a straight line."""
         if speed is not None:
             self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
-        return asyncio.run_coroutine_threadsafe(self._arm.move_to_position(self._pose_from_tcp(vals)), self._loop)
+        return asyncio.run_coroutine_threadsafe(self._move_coro(self._pose_from_tcp(vals), linear), self._loop)
 
     def submit_joint_move(self, target, speed=None, mvacc=None):
         """Non-blocking move_to_joint_positions; returns a Future."""
@@ -228,7 +248,7 @@ class ViamArm(Arm):
         if speed is not None:
             self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
         try:
-            self._do("move_to_position", self._arm.move_to_position(pose), timeout)
+            self._do("move_to_position", self._move_coro(pose, linear=kwargs.get("linear", True)), timeout)
         except Exception as exc:
             self.last_error = str(exc)
             return CODE_WAIT_FINISH_TIMEOUT if "timeout" in str(exc).lower() else CODE_HAS_ERROR
