@@ -152,6 +152,10 @@ stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+DROP_RATE = float(os.environ.get("DROP_RATE", "0"))          # carries that let go of the phone (drop injection, PLAN.md 2026-12-18)
+if DROP_RATE > 0:
+    sim.set_drops(DROP_RATE, SEED0)
+    print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
 omni.timeline.get_timeline_interface().play()
 app.update(); app.update()
 arm.set_dof_max_efforts(np.full((1, arm.num_dofs), 1000.0))
