@@ -50,7 +50,9 @@ sim = SimArm(app, stage, arm, link6, tool_length=0.20, gripper=False, tool_visua
 # The page flat on the table, printed face up, at a known place in front of the arm.
 BOARD_XY = (0.45, 0.15)
 T_fb = C.matrix_from_xarm_pose(poses["board_on_flange_nominal"])   # unused here, kept for the import pattern
-T_base_board_true = C.compose(C.transform(t=[BOARD_XY[0] - 0.2, BOARD_XY[1] - 0.14, 0.004]), C.transform(R=C.rot_x(180)))  # OpenCV board frame: z into the page
+# OpenCV board frame: x along the page, z into the page; after Rx(180) the board y runs toward -y,
+# so the origin sits at the board corner with the larger y for the centre to land on BOARD_XY.
+T_base_board_true = C.compose(C.transform(t=[BOARD_XY[0] - 0.2, BOARD_XY[1] + 0.14, 0.004]), C.transform(R=C.rot_x(180)))
 Hinv = np.linalg.inv(spec.H_px_from_board)
 Hpx, Wpx = spec.image.shape[:2]
 page_px = np.array([[0, 0, 1], [Wpx, 0, 1], [Wpx, Hpx, 1], [0, Hpx, 1]], dtype=float)
@@ -152,6 +154,7 @@ print(f"RESULT board: {spec.describe()}", flush=True)
 print(f"RESULT truth: board at {BOARD_XY} on the table; wrist camera on the flange at "
       f"{np.round(flange_cam_truth()[:3, 3] * 1000, 1).tolist()} mm (OpenCV frame)", flush=True)
 
+flange_T, board_T, used = [], [], 0
 dets = []
 for i, pose in enumerate(plan_poses()):
     code = go(pose)

@@ -830,3 +830,15 @@ CPU governor was on powersave.
   model identity is the weak part and is where real photos and more
   images go. The detector's job in the loop is the mask or box per phone;
   the centre, yaw, height and tilt still come from the depth geometry.
+- Wrist camera (calib-v4.py): the board flat on the table at (0.45, 0.15),
+  the wrist D405 (60 mm off the tool axis, looking along it, the stalk in
+  view) imaging it from 16 tool-down poses 0.25 to 0.5 m up with up to
+  25 deg of tilt, planned through the controller's IK (16 of 19 candidates
+  reachable). All 16 detected (16 to 54 corners, 0.08 to 0.23 px).
+  Camera-to-flange from the closed form: 0.50 mm, 0.013 deg off the stage
+  truth; refined on reprojection 0.27 mm, 0.033 deg, 0.11 px rms; solved
+  offset (60.4, 0.3, 0.0) mm against (60, 0, 0). Board-in-base 0.14 mm,
+  0.038 deg off where it was put. So both hand-eye solves (overhead
+  eye-to-hand, wrist eye-in-hand) close to a fraction of a millimetre on
+  rendered images; the procedure is what the real cell will run, with the
+  real arm's reported flange poses.
