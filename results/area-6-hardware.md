@@ -241,9 +241,17 @@ other side's two near placements cut by its image edge (7 placements per camera,
   which is why check 5a scores the board centre's position and only reports the rotation.
 - Against the plan's targets: the refined pose meets 2 mm and 0.2 degrees on every run; the
   plain per-placement average does not at this marker size (3 to 7 mm), so the script saves the
-  refined pose and the doc now says so. A poster board (`SCALE=2`: 80 mm squares, 60 mm markers,
-  34 px at 1.64 m) is the way to get the first pass to read the board outright; its sim run
-  is queued as `calib-table-v1-x2.log` (the GPU lock was held by other agents all evening).
+  refined pose and the doc now says so.
+- Poster board, `SCALE=2` (80 mm squares, 60 mm markers, 34 px at 1.64 m; `calib-table-v1-x2.log`,
+  renders in `calib-table-v1-sim-x2/`, frame `calib-table-v1-a3x2-cam1.png`; render and solve in
+  one run, 5 min with the GPU): every whole board in view read 54 of 54 corners at 0.13 to
+  0.15 px; the 0.8 x 0.56 m board at (0, 0) straddles both footprints and is cut to 36 corners
+  in each camera, and the near placements of the other side to 18. cam1 refined 1.32 mm,
+  0.003 deg (average 3.53 mm), cam2 refined 0.97 mm, 0.012 deg (average 2.09 mm), rms 0.11 px,
+  1.0 to 1.3 mm from the tape, S0 centres 0.18 mm apart, cam1 to cam2 914.0 mm against 914.4.
+  PASS. So the poster board reads outright and lands where the A3 board with the second pass
+  does, about 1 mm; the refinement's floor here is the render (0.11 to 0.15 px) and the
+  single-view tilt ambiguity, not the marker size.
 
 ## Hand-over
 
@@ -259,7 +267,7 @@ over USB 2 at 640x480 (fx 607.13) and both at 1280x720 over USB 3 (fx 910.69 and
 clouds in 67 to 82 ms); the controller simulator's flange at zero [150, 0, 238] and the plan's
 IK joints reproduced once the 200 mm TCP offset it carries is taken off. Not done: a controller
 error provoked through the sorting loop against the Docker simulator (mirror-v1 without
-`sim=True`); the `SCALE=2` sim run (queued); the D405 (serial 261122272404) is not yet in the
+`sim=True`); the D405 (serial 261122272404) is not yet in the
 cameras config and `viam-cam-v1.py`'s plane fit was not run on the real frames (check 5c). Next
 step starts at the rehearsal: hang the two D435s, `LIVE=1 CAMERAS=244222072115,243322071016
 RES=1280x720 FPS=15 BOARD=a4` (or `a3`, better) with the board wholly in view at four or five
