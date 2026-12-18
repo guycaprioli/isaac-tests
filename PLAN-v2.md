@@ -390,6 +390,13 @@ Goal: get the cameras and the frame producing real images and a real
 calibration months before the arm, then bring the arm up against a cell
 that already sees, with the simulation as the reference at each step.
 
+Written (2026-12-18, no hardware): `docs/camera-day.md` (stage 1 steps 1 to
+4 as a protocol, plus the presorted-lot photos and the photo protocol of
+area 2 step 4) and `docs/arm-day.md` (stage 2 steps 5 to 10 as the
+checklist the plan calls `bringup-checklist.md`, with the workaround list
+below as a tick list). Measured results from those days go in
+`results/area-6-cameras.md` and `results/area-6-arm.md`.
+
 What exists: `cell/calibration.py` (board, detector, both hand-eye solves,
 `camera_matrix_from_realsense`), `calib-v1.py` to v4, `cell/arm_real.py`
 (RealArm over XArmAPI, dry run mode, untested on a real 850),
@@ -514,6 +521,12 @@ simulator steps aside.
 Goal: build the frame and tables so that the cameras, lighting and zones
 match what the simulation has verified, and close the open decisions with
 the evidence already collected.
+
+Written (2026-12-18): `docs/cell-decisions.md` (every decision from PLAN.md
+with its evidence and reversal cost, and a recommendation for each open
+item below and in the questions list); the mounting positions and
+tolerances of step 2 are in `docs/camera-day.md` steps 1 to 3 and the
+station box of step 4 in `docs/arm-day.md` section H.
 
 What exists: `cell/geometry.py` (every dimension from the build
 instructions v3, braced), `cell/build.py`, cell-v1 to v3 and clearance-v1
