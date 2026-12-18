@@ -1,0 +1,29 @@
+{
+  "network": {
+    "bind_address": "127.0.0.1:8080"
+  },
+  "modules": [
+    {
+      "type": "local",
+      "name": "ufactory",
+      "executable_path": "/home/guy/viam/src/viam-ufactory-xarm/bin/viam-xarm",
+      "env": {
+        "VIAM_XARM_TOLERATE_ENABLE_TIMEOUT": "1"
+      }
+    }
+  ],
+  "components": [
+    {
+      "name": "arm850",
+      "api": "rdk:component:arm",
+      "model": "viam:ufactory:xArm850",
+      "attributes": {
+        "host": "127.0.0.1",
+        "port": 502,
+        "speed_degs_per_sec": 60,
+        "acceleration_degs_per_sec_per_sec": 600
+      }
+    }
+  ],
+  "services": []
+}

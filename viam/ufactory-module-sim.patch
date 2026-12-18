@@ -1,0 +1,40 @@
+diff --git a/arm/comm.go b/arm/comm.go
+index c6dafa7..ee8a92f 100644
+--- a/arm/comm.go
++++ b/arm/comm.go
+@@ -1,6 +1,8 @@
+ package arm
+ 
+ import (
++	"strings"
++	"os"
+ 	"context"
+ 	"encoding/binary"
+ 	"errors"
+@@ -264,7 +266,10 @@ func (x *xArm) send(ctx context.Context, c cmd, checkError bool) (cmd, error) {
+ 	if x.closed.Load() {
+ 		return cmd{}, errors.New("closed")
+ 	}
+-	return x.cmdConn.send(ctx, c, checkError)
++	t0 := time.Now()
++	r, err := x.cmdConn.send(ctx, c, checkError)
++	x.logger.Debugf("TRACE reg 0x%02x params %d -> err %v in %s", c.reg, len(c.params), err, time.Since(t0))
++	return r, err
+ }
+ 
+ func (x *xArm) getErrorParams(ctx context.Context) ([]byte, error) {
+@@ -399,6 +404,14 @@ func (x *xArm) toggleServos(ctx context.Context, enable bool) error {
+ 	c.params = append(c.params, 8, enByte)
+ 	_, err := x.send(ctx, c, true)
+ 	x.markStateWrite()
++	// Local patch for UFACTORY's Docker controller simulator: it never answers the servo
++	// enable register (0x0B), while the xArm SDK only skips that call when the arm already
++	// reports ready. With VIAM_XARM_TOLERATE_ENABLE_TIMEOUT set, a timeout here is logged
++	// and the arm is taken as enabled. A real controller answers, so this never triggers there.
++	if err != nil && os.Getenv("VIAM_XARM_TOLERATE_ENABLE_TIMEOUT") != "" && strings.Contains(err.Error(), "timeout") {
++		x.logger.Warnf("servo enable (0x0B) timed out; VIAM_XARM_TOLERATE_ENABLE_TIMEOUT is set, carrying on: %v", err)
++		return nil
++	}
+ 	return err
+ }
+ 

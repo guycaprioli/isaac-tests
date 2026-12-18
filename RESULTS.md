@@ -842,3 +842,28 @@ CPU governor was on powersave.
   eye-to-hand, wrist eye-in-hand) close to a fraction of a millimetre on
   rendered images; the procedure is what the real cell will run, with the
   real arm's reported flange poses.
+- Module built from source (`go build`, 109 MB binary) and declared as a
+  local module: viam-server loads it, detects device type 12 (the 850)
+  on the Docker controller and constructs the arm with its xArm850
+  kinematics. Through the Viam Python SDK: get_joint_positions 0.6 ms,
+  get_end_position 0.8 ms, joints identical to the xArm SDK's reading
+  (0.00 deg); Viam reports the flange pose while the SDK reports the TCP
+  with the 200 mm tool offset still set in the controller (z 450 vs 250).
+- One simulator quirk: the Docker controller never answers the
+  servo-enable register 0x0B (a raw SDK `motion_en` waits out a 15 s
+  timeout too; the SDK wrapper only skips the call because the arm
+  already reports ready). The module sends it on every setup, waits 5 s,
+  and then refuses to move ("clear the error status"). A 12-line patch
+  (viam/ufactory-module-sim.patch, behind an environment flag) logs the
+  timeout and carries on; with it, a joint move through Viam (+20 deg J1,
+  +15 deg J4) lands within 0.06 deg of the target, the SDK sees the same
+  angles, the return move takes 0.43 s, and do_command get_state answers.
+  The first move after a module start pays the 5 s timeout once.
+- What Viam adds over the bare SDK: a typed network API for the arm (and
+  the same for cameras and vision models), a motion service with
+  kinematics and collision geometry for the 850 built in, logging,
+  and fleet tools once a cloud account exists; the CLI and registry need
+  that login. What it costs: one more process and protocol between us
+  and the controller, mode 1 servo streaming (the module paces the
+  trajectory itself) instead of the controller's planner, and simulator
+  quirks like the one above.
