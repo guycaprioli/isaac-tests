@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<robot name="tool">
+  <link name="base">
+    <inertial><mass value="0.2"/><inertia ixx="1e-4" iyy="1e-4" izz="1e-4" ixy="0" ixz="0" iyz="0"/></inertial>
+    <visual><geometry><box size="0.04 0.04 0.02"/></geometry></visual>
+    <collision><geometry><box size="0.04 0.04 0.02"/></geometry></collision>
+  </link>
+  <link name="shaft">
+    <inertial><mass value="0.05"/><inertia ixx="1e-5" iyy="1e-5" izz="1e-5" ixy="0" ixz="0" iyz="0"/></inertial>
+    <visual><origin xyz="0 0 0.03"/><geometry><cylinder radius="0.005" length="0.06"/></geometry></visual>
+    <collision><origin xyz="0 0 0.03"/><geometry><cylinder radius="0.005" length="0.06"/></geometry></collision>
+  </link>
+  <link name="tip">
+    <inertial><mass value="0.02"/><inertia ixx="1e-6" iyy="1e-6" izz="1e-6" ixy="0" ixz="0" iyz="0"/></inertial>
+    <visual><geometry><mesh filename="cube.obj"/></geometry></visual>
+    <collision><geometry><mesh filename="cube.obj"/></geometry></collision>
+  </link>
+  <joint name="base_to_shaft" type="fixed"><parent link="base"/><child link="shaft"/><origin xyz="0 0 0.01"/></joint>
+  <joint name="shaft_to_tip" type="revolute"><parent link="shaft"/><child link="tip"/><origin xyz="0 0 0.08"/>
+    <axis xyz="0 0 1"/><limit lower="-1.57" upper="1.57" effort="1" velocity="1"/></joint>
+</robot>
