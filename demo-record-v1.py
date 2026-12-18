@@ -25,7 +25,7 @@ the console (demo-play-v1.py), and demo/poster.jpg is one frame under 300 kB.
                                                      when the full cut runs over 3 minutes
 
 Knobs: N_PHONES=10 MAX_PICKS=30 SEED=5 CLASSIFIER=runs/classify-v2 EVERY=3 WARM=2 TAG=full
-EYE="1.0,-1.2,1.3" TARGET="0,0,0.1" HFOV=70 KEEP_FRAMES=0 CAPTURE=pulse|always.
+EYE="1.0,-1.2,1.3" TARGET="0,0,0.1" HFOV=70 KEEP_FRAMES=0 CAPTURE=always|pulse (pulse gave empty reads).
 Needs the GPU lock: scripts/with-gpu-lock.sh <owner> env HEADLESS=1 python demo-record-v1.py.
 """
 import os
@@ -144,7 +144,7 @@ class Recorder:
     def __init__(self, sim, show_rig, inset_rig, frames_dir):
         self.sim, self.show_rig, self.inset_rig, self.dir = sim, show_rig, inset_rig, frames_dir
         self.k, self.frames, self.dups, self.empty = 0, 0, 0, 0
-        self.mode = os.environ.get("CAPTURE", "pulse")
+        self.mode = os.environ.get("CAPTURE", "always")   # pulse read back empty frames on the 19:29 run: 0 of 2565
         self.active = False
         self.t0 = 0.0
         self.last_sig = None
@@ -181,6 +181,10 @@ class Recorder:
         show = np.asarray(self.show_rig.ann["show"]["rgb"].get_data())
         if show.size == 0:
             self.empty += 1
+            if self.mode == "pulse" and self.empty >= 8 and self.frames == 0:
+                print(f"RESULT capture: {self.empty} empty reads and no frame in pulse mode; render products stay on from here", flush=True)
+                self.mode = "always"
+                self._enable(True)
             return None
         show = show[:, :, :3].copy()
         cam1 = np.asarray(self.inset_rig.ann["cam1"]["rgb"].get_data())
