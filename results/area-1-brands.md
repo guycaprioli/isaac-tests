@@ -419,3 +419,48 @@ proper, area 2 step 4). Where the next step starts: `classify-v2.py` with
 runs/classify-v2` on sort-brand-v2 and sort-bench-v1 for the loop, and
 `STATION_VIEWS=1` on the writer for more station crops (new seeds, the
 ghost check on).
+
+## Multi-pile benchmark with classify-v2 (sort-bench-v1, 5 x 10 catalogue phones, seeds 300 to 304)
+
+Full pipeline: detector perception, wrist refiner, classify-v2 in the loop
+(truth only for scoring), RealSense depth noise, brand zones; station on
+against off. Logs sort-bench-classify-v2-station.log and
+sort-bench-classify-v2-nostation.log; per-pick records in the two
+sort-bench-v1-classify-v2-*-picks.json files.
+
+| run | detours | unknown | wrong pad | picks OK | cycle s | detoured pick s | plain pick s | detour s | set-down faults |
+|---|---|---|---|---|---|---|---|---|---|
+| station on | 21 of 50 | 2 of 50 (4%) | 0 | 48 of 50 | 13.7 | 14.7 | 13.1 | 3.6 | 2 |
+| station off | 0 of 52 | 24 of 50 (48%) | 0 | 50 of 52 | 12.3 | - | 12.3 | - | 0 |
+
+- Station on: every face-up phone detoured (20 of 20) and one face-down
+  phone (1 of 30); no phone on a wrong pad in 50; the two unknowns were a
+  face-down nexus_5 (its back is drawn with a plain bar for the wordmark
+  and read "screen" from overhead and wrist, 0.86 fused after the detour
+  showed the station its real screen: a classifier error on that one
+  stand-in texture, not a station fault) and a face-up iphone_x at 0.88,
+  just under the 0.95 threshold. Per brand: apple 1 of 4 unknown, the other
+  four brands 0 of 46. Confidence on every other pick 0.95 to 1.00.
+- Station off: 24 of 50 unknown, all 20 face-up phones plus 4 face-down
+  ones; the face-up unknowns sit at 0.20, which is the classifier's even
+  spread over the five brands for a screen, now logged as "screen".
+- Cost of the station: 1.4 s per sorted phone over the run (13.7 against
+  12.3 s), 3.6 s per detour; three quarters of a detour is joint-1 travel
+  at the 60 deg/s setting.
+- Failures: two set-down faults with the station on (both the known
+  wrist-singularity set-down, Area 4), and with it off two picks where the
+  cup closed on the table top after a covered-phone skip (perception's
+  all-covered fallback choosing a bad target; noted for Area 3). Three
+  phones skipped as covered at the hover across the runs.
+- Against the earlier 3 x 8 run with classify-v1 (23 of 24 picks, 3 of 24
+  unknown, 10 detours, 13.6 s): the unknown rate with the station is down
+  from 12 to 4 percent on a larger set, at the same cycle time, with no
+  wrong pads in either.
+
+Hand-over: the brand pipeline is at 96 percent picks, 4 percent unknown
+and 0 percent wrong pads on 50 catalogue phones at RealSense noise, with
+the station firing on exactly the face-up phones. What is left in this
+area needs real phones: the presorted-lot photos, classify-v2 fine-tuned
+on real crops (docs/camera-day.md), the nexus_5-style plain back checked
+against a real Nexus. The set-down faults are Area 4's; the cup-on-table
+after a skip is Area 3's.
