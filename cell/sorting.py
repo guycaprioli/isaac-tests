@@ -732,7 +732,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
 
     `zone_of(det)` names the zone for a detection. Default: the model name from
     perception.classify (the Phase 2 layout); pass brand_zone_of (or a partial of it)
-    with G.brand_zones() to sort by brand with an unknown bin.
+    with G.pad_layout() to sort by brand with an unknown bin.
     `identify(held, current, intended)` maps what the arm reports holding to one of the
     current detections (default: by path, which works when detections carry the stage path);
     `live(path)` measures the held phone after the grip and the lift (default: the
