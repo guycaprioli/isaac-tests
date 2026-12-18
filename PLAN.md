@@ -35,6 +35,8 @@ the "Decisions needed" list at the end, not into guesses.
 | Viam | Stays local with no account; registry modules (RealSense next) are compiled from source like the arm module. |
 | Lighting | Bars aimed up at a white diffusing cover (the sim's canopy light), not the lower-ring bars as drawn. |
 | Under-view station | A small box with an upward camera and its own light, on the table within reach; a picked phone is carried over it for one underside frame only when the brand confidence is low. Adds the back view for the half of the phones that lie face up. (Owner's idea, 2026-12-18.) In the sim it sits at azimuth 210 deg, 0.33 m from the base, the one sector the carries do not sweep; it emptied the unknown bin on the test pile at 1.6 s per phone. |
+| Set-down fault | Found and fixed 2026-12-18 (results/area-4-motion.md): never the wrist singularity; a phone gripped tilted met the stack with its low corner before the carry height allowed, the drives wound up and the seal gave. The carry height now adds the held phone's sag, a per-pad place yaw keeps the wrist clear, and the wrist family never flips along a line: 32 of 32 and 24 of 24 with no set-down fault. |
+| Viam speed cap | Measured 2026-12-18: the controller's servo-mode Cartesian limit trips at about 1000 to 1200 mm/s, which the loop's transits reach above 60 deg/s; cap set at 60 (11.9 s per cycle through Viam). The module's direct mode 0 moves never trip and run 120 deg/s, to be re-measured on the real controller where the simulator's 5 s servo-enable timeout does not apply. |
 | Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
 
 ## The cell, as the sim will build it
