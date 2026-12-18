@@ -77,3 +77,12 @@
   4.8 min wall (sort-bench-brand.log). Step 2's "within one failure of
   today's" is met: the catalogue phones pick and place like the old
   stand-ins.
+- classify-v1 pass 2 (same images, 224 px crops, 20 epochs, 1.8 min):
+  raw accuracy 0.81 (0.74 before); confident on 56 percent at 0.953
+  accuracy (threshold 0.84, temperature 1.18). Per camera the overhead
+  crops score 0.86 and the hand-camera crops 0.75: the close view is
+  worse, not better, because the hand camera's random hovers cut phones at
+  the frame edge and because a face-up phone shows only its screen from
+  any angle. Pass 3 drops border-cut crops and reports face up against
+  face down, which is the number that says what the under-view station
+  would add.

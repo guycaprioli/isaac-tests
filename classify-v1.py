@@ -87,7 +87,10 @@ def crops(src, d, brand_of_cat, by_img, pad=0.15):
             x, y, w, h = a["bbox"]
             if w < 20 or h < 20:
                 continue
-            items.append((path, (x, y, w, h), BRANDS.index(brand_of_cat[a["category_id"]]), im["camera"]))
+            if x <= 1 or y <= 1 or x + w >= im["width"] - 2 or y + h >= im["height"] - 2:
+                continue                      # cut by the image border (the hand camera's edges)
+            face_up = bool(a.get("truth", {}).get("face_up", True))
+            items.append((path, (x, y, w, h), BRANDS.index(brand_of_cat[a["category_id"]]), im["camera"], face_up))
     return items
 
 
@@ -103,7 +106,7 @@ class CropSet(torch.utils.data.Dataset):
         return len(self.items)
 
     def __getitem__(self, i):
-        path, (x, y, w, h), label, cam = self.items[i]
+        path, (x, y, w, h), label, cam, face_up = self.items[i]
         img = self.cache.get(path)
         if img is None:
             img = Image.open(path).convert("RGB"); self.cache[path] = img
@@ -135,9 +138,15 @@ for ep in range(EPOCHS_CLS):
             logits.append(net(xb.to(dev)).cpu()); labels.append(yb)
     logits, labels = torch.cat(logits), torch.cat(labels)
     acc = (logits.argmax(1) == labels).float().mean().item()
-    cams = np.array([it[3] for it in va_items])
-    per_cam = {c: (logits.argmax(1) == labels)[torch.from_numpy(cams == c)].float().mean().item() for c in sorted(set(cams))}
-    print(f"RESULT classifier epoch {ep + 1}/{EPOCHS_CLS}: val accuracy {acc:.3f} (per camera {per_cam})", flush=True)
+    right = (logits.argmax(1) == labels).numpy()
+    cams = [it[3] for it in va_items]; ups = [it[4] for it in va_items]
+    per = {}
+    for c in sorted(set(cams)):
+        for up in (True, False):
+            m = np.array([cc == c and u == up for cc, u in zip(cams, ups)])
+            if m.any():
+                per[f"{c} {'face up' if up else 'face down'}"] = f"{right[m].mean():.2f} (n={int(m.sum())})"
+    print(f"RESULT classifier epoch {ep + 1}/{EPOCHS_CLS}: val accuracy {acc:.3f}; {per}", flush=True)
 print(f"RESULT classifier trained in {(time.time() - t0) / 60:.1f} min on {dev}", flush=True)
 torch.save(net.state_dict(), os.path.join(OUT, "brand-resnet18.pt"))
 
@@ -165,12 +174,15 @@ sel = conf[test] >= best_t
 conf_acc = (pred[test][sel] == labels[test][sel]).float().mean().item() if sel.sum() else float("nan")
 print(f"RESULT calibration: temperature {T:.2f}, threshold {best_t:.3f} for < {100 * MAX_WRONG:.0f}% wrong among confident answers; "
       f"on the test half: confident on {100 * sel.float().mean().item():.0f}%, confident accuracy {conf_acc:.3f}, raw accuracy {(pred[test] == labels[test]).float().mean().item():.3f}", flush=True)
-cams_t = torch.from_numpy(np.array([it[3] for it in va_items]))[test]
-for c in sorted(set(cams_t.tolist())):
-    m_c = cams_t == c
+test_items = [va_items[i] for i in test.tolist()]
+for key, pick in (("cam1", lambda it: it[3] == "cam1"), ("hand", lambda it: it[3] == "hand"),
+                  ("face up", lambda it: it[4]), ("face down", lambda it: not it[4])):
+    m_c = torch.tensor([pick(it) for it in test_items])
+    if m_c.sum() == 0:
+        continue
     sel_c = conf[test][m_c] >= best_t
     acc_c = (pred[test][m_c][sel_c] == labels[test][m_c][sel_c]).float().mean().item() if sel_c.sum() else float("nan")
-    print(f"RESULT camera {c}: {int(m_c.sum())} crops, raw accuracy {(pred[test][m_c] == labels[test][m_c]).float().mean().item():.3f}, "
+    print(f"RESULT {key}: {int(m_c.sum())} crops, raw accuracy {(pred[test][m_c] == labels[test][m_c]).float().mean().item():.3f}, "
           f"unknown rate {100 * (1 - sel_c.float().mean().item()):.0f}%, confident accuracy {acc_c:.3f}", flush=True)
 for b, name in enumerate(BRANDS):
     mask = labels[test] == b
