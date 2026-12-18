@@ -103,8 +103,10 @@ full cut runs over three minutes. Frames go to `demo/frames-<TAG>/` and are remo
 the encode unless `KEEP_FRAMES=1`. A different pile: `SEED=7`; a longer one: `N_PHONES=14
 MAX_PICKS=40`. To check the framing before spending the lock on a full run, `PREVIEW=1`
 writes one composed frame to `demo/preview-frame.png` and exits; the showcase camera is
-set by `EYE="x,y,z" TARGET="x,y,z" HFOV=64` (metres; the default sits inside the frame's
-footprint at about 45 degrees elevation so no column crosses the view). Capture rate:
+set by `EYE="x,y,z" TARGET="x,y,z" HFOV=70` (metres; the default, eye (1.0, -1.2, 1.3) looking at
+(0, 0, 0.1), is a three-quarter view from the south-east at 38 degrees elevation, chosen by a
+pinhole search so the arm, pile, station and all six pads stay clear of the insets and the
+caption bar; no column or rail crosses it). Capture rate:
 `EVERY=3` simulation steps of 1/60 s is 20 frames per simulated second, encoded at 24 fps,
 so the video runs at 1.2 x simulated time; `EVERY=2` with `VIDEO_FPS` left at 24 would run
 at 0.8 x. Capture cost: the render products are on for `WARM=2` of every 3 steps; if more

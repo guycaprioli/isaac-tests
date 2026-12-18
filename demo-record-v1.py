@@ -4,7 +4,7 @@ showcase frames and encoded to H.264.
 
 Each frame: a three-quarter oblique camera over the arm, pile, station and the six brand pads
 under the even (dome) light; the overhead camera and the wrist camera as 480 x 270 insets in
-the bottom corners; a caption bar with the project name, the current pick (phone found, brand
+the top corners; a caption bar with the project name, the current pick (phone found, brand
 read with its confidence, "checking the underside" during a station detour, the pad chosen),
 the running totals (sorted, unknown, phones per hour) and the simulated clock.
 
@@ -25,7 +25,7 @@ the console (demo-play-v1.py), and demo/poster.jpg is one frame under 300 kB.
                                                      when the full cut runs over 3 minutes
 
 Knobs: N_PHONES=10 MAX_PICKS=30 SEED=5 CLASSIFIER=runs/classify-v2 EVERY=3 WARM=2 TAG=full
-EYE="0.85,-0.95,1.45" TARGET="-0.12,0.05,0.12" HFOV=64 KEEP_FRAMES=0 CAPTURE=pulse|always.
+EYE="1.0,-1.2,1.3" TARGET="0,0,0.1" HFOV=70 KEEP_FRAMES=0 CAPTURE=pulse|always.
 Needs the GPU lock: scripts/with-gpu-lock.sh <owner> env HEADLESS=1 python demo-record-v1.py.
 """
 import os
@@ -91,9 +91,9 @@ def vec(env, default):
     return tuple(float(x) for x in v.split(",")) if v else default
 
 
-EYE = vec("EYE", (0.85, -0.95, 1.45))
-TARGET = vec("TARGET", (-0.12, 0.05, 0.12))
-HFOV = float(os.environ.get("HFOV", "64"))
+EYE = vec("EYE", (1.0, -1.2, 1.3))
+TARGET = vec("TARGET", (0.0, 0.0, 0.1))
+HFOV = float(os.environ.get("HFOV", "70"))
 
 
 def font(kind, size):
@@ -114,7 +114,7 @@ def compose(show, cam1, wrist, cap, sim_t, path):
     if img.size != (W, H):
         img = img.resize((W, H), Image.BILINEAR)
     d = ImageDraw.Draw(img, "RGBA")
-    y_ins = H - BAR_H - INSET[1] - 18
+    y_ins = 18 + 30            # the insets sit in the top corners, where the frame shows only wall and table
     for arr, label, x in ((cam1, "overhead camera, D435 at 1.64 m", 18), (wrist, "wrist camera, D405 on the flange", W - 18 - INSET[0])):
         if arr is not None and arr.size:
             ins = Image.fromarray(arr).convert("RGB")
