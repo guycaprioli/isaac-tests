@@ -49,6 +49,9 @@ def plane_from_depth(z_m, fx, fy, cx, cy):
 
 
 ctx = rs.context(); devs = list(ctx.query_devices())
+ONLY = [v for v in os.environ.get("SERIALS", "").split(",") if v]     # SERIALS=a,b checks only those cameras
+if ONLY:
+    devs = [d for d in devs if d.get_info(rs.camera_info.serial_number) in ONLY]
 print(f"RESULT {len(devs)} RealSense camera(s)", flush=True)
 take_lock()
 try:
