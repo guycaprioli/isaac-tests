@@ -196,3 +196,40 @@ def drop_zones():
 def brand_zones():
     """One zone per brand plus the unknown bin: name -> (x, y, yaw_deg), 30 deg apart."""
     return arc_zones(BRAND_ZONES)
+
+
+# --- The under-view station (PLAN-v2 area 1 step 6, area 7 step 4) -------------
+# A box on the table, open at the top, matte dark inside, with a camera at the
+# bottom looking up and its own light. A picked phone whose brand is still in
+# doubt is carried over it at STATION_HOVER_M above the rim for one frame of
+# its underside. The plan says "about 0.45 m from the base on the pads' side";
+# it sits nearer, at 0.33 m, because the joint-space transits from the pile to
+# the pads sweep the band 0.5 to 0.7 m from the base at the 0.15 m hover height
+# and the box is 0.20 m tall: inside that band it would be in the way of every
+# carry. At 0.33 m and azimuth 80 deg it lies between the pile (east) and the
+# first pads (north-west), clear of both, within the tool-down reach measured
+# in reach-v2 (0.15 to 0.80 m), and under cam1, which it does not block.
+STATION = (0.06, 0.32)                 # box centre on the table, m
+STATION_SIZE = (0.25, 0.20, 0.20)      # outer x, y, height, m (area 7 step 4)
+STATION_WALL = 0.006                   # wall thickness, m
+STATION_CAMERA_Z = 0.02                # the lens, above the tabletop inside the box, looking up
+STATION_HOVER_M = 0.15                 # the cup above the box top during the frame
+STATION_HOVER_Z = STATION_SIZE[2] + STATION_HOVER_M   # TCP height above the tabletop at the station
+STATION_CAMERA_HFOV_DEG = D405_HFOV_DEG
+
+
+def station_hover():
+    """Where the TCP goes for the under-view frame: (x, y, z) in metres."""
+    return STATION[0], STATION[1], STATION_HOVER_Z
+
+
+def station_view_width(z_m=None):
+    """Width and height (m) of the station camera's view at height z_m above the table
+    (default: the underside of a phone at the hover), limited by the box opening: the
+    opening seen from the camera scales with distance, the lens footprint with the FOV."""
+    z = STATION_HOVER_Z - 0.012 if z_m is None else z_m
+    d = z - STATION_CAMERA_Z
+    fw, fh = footprint(STATION_CAMERA_HFOV_DEG, d)
+    scale = d / (STATION_SIZE[2] - STATION_CAMERA_Z)          # the rim is this much nearer than the phone
+    ow, oh = (STATION_SIZE[0] - 2 * STATION_WALL) * scale, (STATION_SIZE[1] - 2 * STATION_WALL) * scale
+    return min(fw, ow), min(fh, oh)

@@ -245,3 +245,63 @@ def test_light_bars_four_on_the_lower_ring():
         on_side_rail = abs(abs(x) - G.COLUMN_X) < 1e-9 and abs(y) < 1e-9 and axis == (0, 1, 0)
         assert on_long_rail or on_side_rail, f"{name} is not centred on a lower rail"
         assert G.LIGHT_BAR_LENGTH < 2 * min(G.COLUMN_X, G.COLUMN_Y)   # fits between the columns
+
+
+# --- the under-view station (PLAN-v2 area 1 step 6, area 7 step 4) ------------
+def _station_aabb(margin=0.0):
+    sx, sy = G.STATION
+    L, W, _ = G.STATION_SIZE
+    return sx - L / 2 - margin, sx + L / 2 + margin, sy - W / 2 - margin, sy + W / 2 + margin
+
+
+def test_station_hover_inside_tool_down_reach():
+    x, y, z = G.station_hover()
+    r = math.hypot(x, y)
+    assert 0.15 < r < 0.80, f"station at {r:.3f} m; reach-v2 measured 0.15 to 0.80 m tool-down"
+    for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0):
+        assert math.hypot(cx, cy) < G.ARM_REACH
+    assert z == pytest.approx(G.STATION_SIZE[2] + G.STATION_HOVER_M)
+    assert z > G.STATION_SIZE[2] + 0.1                    # the phone hangs a few mm below the cup
+
+
+def test_station_clear_of_the_pile_with_a_phone_length_to_spare():
+    x0, x1, y0, y1 = _station_aabb()
+    half = G.PILE_SIZE / 2 + G.PHONE_SIZE[0] / 2          # a phone centred on the patch edge sticks out half a length
+    px0, px1 = G.PILE_CENTRE[0] - half, G.PILE_CENTRE[0] + half
+    py0, py1 = G.PILE_CENTRE[1] - half, G.PILE_CENTRE[1] + half
+    assert x1 < px0 or x0 > px1 or y1 < py0 or y0 > py1, "the station overlaps the pile's reach"
+
+
+@pytest.mark.parametrize("name", G.BRAND_ZONES)
+def test_station_clear_of_every_brand_pad(name):
+    zx, zy, yaw = G.brand_zones()[name]
+    zx0, zx1, zy0, zy1 = _aabb(_rect_corners(zx, zy, G.DROP_ZONE_SIZE, yaw))
+    x0, x1, y0, y1 = _station_aabb(margin=0.03)
+    assert x1 < zx0 or x0 > zx1 or y1 < zy0 or y0 > zy1, f"the station touches pad {name}"
+
+
+def test_station_out_of_the_transit_band_and_off_the_base():
+    """The joint-space carries from the pile to the pads sweep 0.5 to 0.7 m from the base at
+    the 0.15 m hover, lower than the box; the box must stay inside that band and clear of
+    the arm's base plate (about 0.1 m radius)."""
+    far = max(math.hypot(cx, cy) for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0))
+    near = min(math.hypot(cx, cy) for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0))
+    assert far < G.DROP_ZONE_RADIUS - G.DROP_ZONE_SIZE[1] / 2 - G.PHONE_SIZE[0] / 2
+    assert near > 0.12
+
+
+def test_station_view_covers_a_200_mm_square_at_the_hover():
+    w, h = G.station_view_width()
+    assert w >= 0.20 and h >= 0.20, (w, h)
+    assert G.STATION_CAMERA_Z < G.STATION_SIZE[2]
+    assert G.STATION_CAMERA_Z > 0.0
+
+
+def test_station_on_a_table_and_under_cam1():
+    x0, x1, y0, y1 = _station_aabb()
+    assert -G.TABLE_HALF_LENGTH < x0 and x1 < G.TABLE_HALF_LENGTH
+    assert -G.TABLE_HALF_SPAN < y0 and y1 < G.TABLE_HALF_SPAN
+    assert abs(y0) > 0.01 or abs(y1) > 0.01                  # not astride the seam gap region on purpose
+    cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+    fw, fh = G.footprint(G.D435_HFOV_DEG, cz - G.STATION_SIZE[2])
+    assert abs(G.STATION[0] - cx) < fw / 2 and abs(G.STATION[1] - cy) < fh / 2   # cam1 sees the rim
