@@ -344,17 +344,25 @@ Cartesian limit in servo mode trips), the drive tuning history in
 RESULTS.md, `cell/sorting.py` SortSettings.
 
 Steps:
-1. `speed-v1.py`: a sweep of the SDK path (SimArm with the oracle, then the
-   SDK mirror) over transit speed and acceleration up to the SDK caps,
-   reporting success rate, cycle time, and the worst set-down offset. Done:
-   a table of cycle time against speed with the first setting that costs a
-   failure marked; a recommended setting written into SortSettings.
-2. Trajectory shape: the loop's picks spend about half the cycle in
-   approach, descend and retreat at 80 to 150 mm/s. Try a blended
-   approach (one move from hover to 2 mm above the face with the slow
-   segment only for the last 20 mm; the xArm SDK's `radius` blending for
-   consecutive lines), and a higher retreat speed once the suction holds.
-   Done: cycle time per phase before and after, in RESULTS.md.
+1. Done 2026-12-18 (results/area-4-motion.md, steps 1, 2 and 4): `speed-v1.py` through the SDK
+   mirror, 7 settings x 16 picks on the same two piles: 112 of 112 placed with no controller
+   error, set-down fault, drop or fling anywhere inside the SDK's caps (transits 60 to 150 deg/s,
+   lines 150 to 400 mm/s, approach 80 to 150 mm/s); the controller's own motion 11.8 s a pick
+   at the defaults, 9.0 s at 150 deg/s, 6.9 s with the approach at 150 mm/s (519 phones/hour);
+   the setting is `SortSettings.swept()`, not the default. The first break lies beyond the grid
+   and is the real arm's to find (area 6 step 5). Original: `speed-v1.py`: a sweep of the SDK
+   path (SimArm with the oracle, then the SDK mirror) over transit speed and acceleration up to
+   the SDK caps, reporting success rate, cycle time, and the worst set-down offset.
+2. Done 2026-12-18 (results/area-4-motion.md step 2): `SortSettings.blended_approach` sends
+   the descend as the SDK's `radius` line (fast to 20 mm above the face) into the slow last
+   stretch; the controller runs it without a stop (descend 1.95 to 0.93 s, `blend-probe-v1.py`),
+   the sim the same under one speed profile (1.86 to 0.92 s); the cycle 12.1 to 11.2 s and 10.1 s
+   with `lift_fast` (1.84 to 0.73 s), 8 of 8 with the same landings and seals. Both off by
+   default until the detector bench at RealSense noise has run with them (the hand-over's first
+   step). Original: Trajectory shape: the loop's picks spend about half the cycle in approach,
+   descend and retreat at 80 to 150 mm/s. Try a blended approach (one move from hover to 2 mm
+   above the face with the slow segment only for the last 20 mm; the xArm SDK's `radius`
+   blending for consecutive lines), and a higher retreat speed once the suction holds.
 3. Done 2026-12-18 (results/area-4-motion.md): C60 is the controller's servo-mode Cartesian
    limit, in the 1000 to 1200 mm/s band of flange speed as sampled; the loop's transits run 11 to
    13 mm/s per deg/s, 60 deg/s never tripped in 72 legs, 70 once, 80 and up as a rule; planned
@@ -377,7 +385,9 @@ Steps:
    that failed 2 of 32 before. The wrist is never nearer than 33 deg to its singularity at the
    pads; the per-pad set-down yaw choice and the one-wrist-family rule for straight lines are in
    as prevention (sort-v5 0.4 s a cycle faster from the shorter wrist turn).
-4. Decision memo `sdk-vs-viam.md` (in the repo): the criteria (cycle time,
+4. Written 2026-12-18: `docs/sdk-vs-viam.md` (the SDK path for the first real runs, Viam on
+   the cameras, vision and data; production after two arm-day measurements). Done when the owner
+   has read it and chosen. Original: Decision memo `sdk-vs-viam.md` (in the repo): the criteria (cycle time,
    failure modes, straight-line accuracy, obstacle handling, what each adds
    when the real cameras and a second machine arrive, operational burden,
    what breaks when the network is down), the numbers from the three modes,

@@ -419,8 +419,9 @@ landings and seals; both off by default. The memo `docs/sdk-vs-viam.md`. `Mirror
 the motion state before the TCP offset (a paused controller never answers it, seen after
 viam-server was stopped mid-connection), `scripts/with-controller-lock.sh`, `MirrorArm` move
 records carry `ctrl_s`. Tests 453 (12 added). Not done: the detector bench at RealSense noise
-with `BLENDED=1 LIFT_FAST=1` (queued behind area 5's live run as this was written; the weights
-live in the main checkout's `runs/`, so pass `CLASSIFIER=/home/guy/code/isaac-tests/runs/classify-v1
+with `BLENDED=1 LIFT_FAST=1` (not run: the GPU stayed with area 5's live runs and a demo
+recording for the rest of the session; the weights live in the main checkout's `runs/`, so pass
+`CLASSIFIER=/home/guy/code/isaac-tests/runs/classify-v1
 DETECTOR=/home/guy/code/isaac-tests/runs/phone-detector-v2/weights/best.pt` from a worktree); the
 same blend on the set-down (1.74 s a cycle, the carry height is tilt-aware now); the owner's
 choice on the memo. Where the next step starts: run that bench; if it keeps the 24 placements and
