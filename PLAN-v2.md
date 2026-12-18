@@ -497,10 +497,27 @@ Steps:
    (approach from the phone's long side, close, lift), behind the same
    contract. Done: the tool study rerun with fingers against the pile.
 
+4. MuJoCo second opinion on the cup and the pile (added 2026-12-18): the
+   numbers that depend most on the physics engine are the cup landing on
+   97 percent of phones per pass (tool-v1), pile settling and stacking, and
+   the drive ringing that flung phones. Rebuild just those in MuJoCo
+   (`mujoco` in a CPU venv, no GPU, no lock): phone boxes with the
+   catalogue's sizes and masses dropped into piles the way `random_pile`
+   does, a cup as a capsule pressed onto the top face with a seal condition
+   of the same coaxial and shear tolerances as `SimArm` (40 and 20 deg),
+   thousands of drops and presses in minutes. `mujoco-pile-v1.py` reports
+   the landing rate per pass, the stacked-phone fraction and tilt
+   distribution, and the slip fraction under the lift acceleration,
+   against the Isaac figures in results/phase-1-cell.md and
+   results/phase-2-sorting.md. Done: the two engines agree within 5
+   percentage points on the landing rate and within 10 percent on the
+   stacked fraction, or the difference is explained and the plan's numbers
+   are corrected. Effort: one to two sessions.
+
 Needs from the owner: the cup and generator part numbers when chosen, and
 the part when it arrives. Effort: one session; the finger study one more.
 
-Shared resources: the GPU for the Isaac reruns; the Docker controller for
+Shared resources: the GPU for the Isaac reruns (the MuJoCo step needs none); the Docker controller for
 the TCP offset check.
 
 ## Area 9: machine and environment
@@ -596,7 +613,7 @@ constraint, then the controller and viam-server.
   source, CPU and Docker only) and steps 3 to 5, then area 4 step 3 (the
   transit cap, controller and viam-server only), then area 4 steps 1 and 2
   when the GPU seat is free.
-- Code and planning seats (one or two sessions): area 10 first (short, so
+- Code and planning seats (one or two sessions): area 8 step 4 (MuJoCo, CPU only) fits here; area 10 first (short, so
   the others inherit the protocol and the results split), then area 3
   steps 1 and 2 developing against saved frames (dataset-val, vision-v1's
   captures) and taking the GPU seat only for its runs, area 6 steps 5 and
