@@ -73,6 +73,10 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.join(OUT, "demo")
 os.makedirs(DEMO, exist_ok=True)
 CLASSIFIER = os.environ.get("CLASSIFIER", "runs/classify-v2")
+if not os.path.isdir(CLASSIFIER):            # runs/ is gitignored: a worktree borrows the main checkout's
+    _main = os.path.join("/home/guy/code/isaac-tests", CLASSIFIER)
+    if os.path.isdir(_main):
+        CLASSIFIER = _main
 SIM_FPS = 1.0 / (EVERY * DT)
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 W, H = 1920, 1080
