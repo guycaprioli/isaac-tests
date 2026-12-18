@@ -137,5 +137,62 @@ joint 4 or 6 step. The arm sat in the wrist family joint 4 = 180, joint 5 = +44 
 controller's own answer) from its first transit out of the zero pose, and `nearest_branch` kept
 it there throughout.
 
-So the fault needs something the pattern lacks: the held phone, or the loop's history. (The
-reproduction and the finding follow.)
+So the fault needs something the pattern lacks. `HOLD=1` grips a flat phone first and carries it
+through 48 set-downs at the brand pads (`setdown-v1-hold.log`): again 0 faults, every set-down
+1.83 s, the phone still held after each. A flat carried phone is not it either.
+
+### The reproduction: sort-bench layout 0, and what the diagnostics say
+`sort-bench-v1.py ZONES=model LAYOUTS=4 N_PHONES=8 PLACE_YAW_CHOICE=0` (ground truth, the
+Phase 2 layout, `sort-bench-truth-area4.log`): 30 of 32, and layout 0's picks 1 and 2 fail
+exactly as the first-pass benchmark did in Phase 2: bravo code 100 at 43.9 mm, delta code 100.
+Bit for bit the same numbers on a rerun (`sort-bench-truth-l0-nochoice.log`) and with the yaw
+choice on (`sort-bench-truth-l0-choice.log`): deterministic, and not a yaw matter. The loop
+now logs a `RESULT   set-down fault:` line (`cell.sorting.setdown_diagnostics`) when a set-down
+ends with a code; the two lines:
+
+- bravo (phone_07, picked first from the top of the pile): TCP ended at (-374, 540, -16) against
+  the target (-404, 547, 15.7), 16 mm below the table top, 29 mm inward; joint 1 off by 2 deg,
+  joint 2 3 deg past its knot; the oracle chain was clean (7 knots, |J5| min 32.8, no joint 4 or
+  6 step); the settle ran its 3 s with 40.5 mm, 6.0 deg and the drives 8.6 deg behind their
+  targets; the held phone lay flat on the table (centre z 3.8 mm) 32 mm from the target.
+- delta (phone_05, picked second): TCP exactly on target, 0.00 mm, 0.00 deg, yet the drives
+  1.5 deg behind their targets after 3 s (the settle wants 0.57), the phone on the table at the
+  target, tilt 0.6 deg.
+
+Both are a phone pressed into the table before the arm reached the set-down height, not a wrist
+problem: the drives wind up against the contact (lead 1.5 to 8.6 deg), the Isaac seal yields or
+the arm bends round it (bravo: dragged 2 deg in joint 1 and pushed 16 mm into the table once the
+phone came off; the area 3 case where the phone "left the world" is the same contact blowing up
+in PhysX). The reason the phone reaches the table early: the two phones were the top two of the
+pile, lying tilted on the others, and a cup grip is rigid, so the phone keeps its tilt on the cup.
+The carry height was `thickness + hang`, with the hang measured at the phone's centre after the
+lift; a 150 x 75 mm phone tilted 12 deg has its low corner 17 mm below that, and 20 deg puts it
+29 mm below. The set-down descends to put the level model's bottom 4 mm above the stack, and the
+low corner meets the stack 13 to 45 mm early. Later picks at the same pads work because the
+phones left lie flat. That is also why the half-turn retry "sometimes flings the phone": the
+retry lifts a phone that is already resting on its corner, or no phone at all.
+
+### The fix (cell/sorting.py), and the two preventive rules
+1. `held_sag_m(det)`: half the face diagonal times sin(tilt) of the held phone, from the live
+   measurement after the lift (ground truth, or the wrist camera's `held_phone`, whose tilt is
+   0 until it measures one); the carry height adds it, so the set-down height puts the lowest
+   corner 4 mm above the stack. The `after lift` log line names the tilt and the sag.
+2. A set-down whose wait times out within `setdown_arrived_mm` (5 mm) of the target has arrived:
+   the sim's settle insists on the drives within 0.57 deg of their targets, which a phone already
+   resting on the stack denies; the controller's wait returns on state, and the release puts the
+   phone down. (The delta case: 0.00 mm, code 100.) Farther than 10 mm the half-turn retry
+   remains the last resort.
+3. `place_yaw_for` (per-pad yaw, PLAN step): a pad takes the phone at its yaw or half a turn
+   round. With an IK the choice keeps joint 5 at least `wrist_margin_deg` (10) from zero and then
+   takes the smaller joint travel; without one, the yaw nearer the tool's current yaw. Joint 5 at
+   these pads sits at 33 to 44 deg whatever the yaw, so the rule's effect here is the shorter
+   wrist turn: sort-v5 exact 13.4 s to 13.0 s a cycle (`sort-v5-exact-area4-nochoice.log`,
+   `sort-v5-exact-area4.log`, both 10 of 10), the station detour's second leg 6.9 to 3.9 s.
+4. `nearest_branch(..., allow_flip=False)` and `wrist_half_turn`: `_oracle_line` keeps the
+   wrist family the arm is in for every knot of a straight line and falls back if a knot would
+   turn joint 4 or 6 more than a quarter turn (`last_oracle["fallback"]` says so). Transits keep
+   the free choice. The controller's solver answered one family throughout these runs, so the rule
+   changed nothing measured; it closes the hypothesis the first-pass note made.
+
+### Verification
+(bench runs below, filled in from `sort-bench-truth-fixed.log` and `sort-bench-area4-fixed.log`.)

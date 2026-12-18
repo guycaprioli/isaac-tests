@@ -433,7 +433,9 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             # 150 x 75 mm phone at 12 deg hangs 17 mm lower than the level model says, and a
             # set-down to the level height presses that corner into the stack 17 mm early (the
             # code-100 set-downs short by 18 to 50 mm of results/area-4-motion.md).
-            sag_m = held_sag_m(d1)
+            # The wrist camera's held-phone measurement has no tilt (it sees the face from above);
+            # the tilt the phone was gripped at, measured at the hover, is the one it keeps.
+            sag_m = max(held_sag_m(d1), held_sag_m(picked))
             if jaws:
                 carry_live = max(0.0, tcp1[2] / 1000 - (d1.z_centre - d1.thickness / 2)) + sag_m
             else:
@@ -442,7 +444,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         if log is not None:
             log(f"RESULT   after lift: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d1.z_centre * 1000 if d1 else float('nan'):.1f} mm, "
                 f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm"
-                + (f", tilt {d1.tilt_deg:.1f} deg: low corner {sag_m * 1000:.1f} mm under the centre" if d1 is not None and sag_m > 0.0005 else ""))
+                + (f", tilt {max(d1.tilt_deg, picked.tilt_deg):.1f} deg: low corner {sag_m * 1000:.1f} mm under the centre" if d1 is not None and sag_m > 0.0005 else ""))
     if grip != 0:
         release(det.width)
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,

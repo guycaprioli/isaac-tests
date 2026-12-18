@@ -630,10 +630,11 @@ def test_held_sag_is_half_the_diagonal_times_sin_tilt():
 
 def test_set_down_height_allows_for_a_tilted_carried_phone():
     """The live measurement after the lift reports the held phone tilted 12 deg: the set-down TCP
-    height rises by the low corner's sag, against a level phone at the same hang."""
-    def run(tilt):
+    height rises by the low corner's sag, against a level phone at the same hang. The tilt the
+    phone was picked at counts the same way when the live view cannot see one (pick_tilt)."""
+    def run(tilt, pick_tilt=0.0):
         arm = ready_fake()
-        det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True)
+        det = Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True, tilt_deg=pick_tilt)
         hang_centre = None
 
         def live(path):
@@ -647,6 +648,7 @@ def test_set_down_height_allows_for_a_tilted_carried_phone():
     level, tilted = run(0.0), run(12.0)
     assert abs((tilted - level) - held_sag_m(Detection("p", "bravo", 0, 0, 0, 0, 0, True, tilt_deg=12.0)) * 1000) < 0.01
     assert tilted > level + 16.0
+    assert abs(run(0.0, pick_tilt=12.0) - tilted) < 0.01      # the wrist sees no tilt on the held phone; the pick's tilt stands in
 
 
 class TimeoutOnSetDownArm(FakeArm):
