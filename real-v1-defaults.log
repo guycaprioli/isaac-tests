@@ -1,0 +1,38 @@
+RESULT [dry run] connected to 127.0.0.1: True in 0.00 s
+RESULT [dry run] version: not on the Arm contract, no SDK in a dry run (shadow FakeArm answers the rest)
+RESULT [dry run] get_state: code 0, state 2 (sleeping/idle)
+RESULT [dry run] error/warn codes: code 0, error 0, warn 0
+RESULT [dry run] joints (deg): code 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; poll 0.02 ms
+RESULT [dry run] servo feedback is_real=True: code 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] (the simulator left these at zero; the arm should match the joints above)
+RESULT [dry run] TCP pose (mm, deg): code 0, [201.5, 0.0, 140.5, 180.0, 0.0, 0.0]
+RESULT [dry run] refusal codes (TCP envelope, joint limit, speed): [-6, -7, -8]  (simulator: [-6, -7, -8]) -> match
+RESULT [dry run] vacuum gripper state: code 0, -1 (simulator without a device: -1; -1 off, 0 on empty, 1 holding)
+RESULT [dry run] 7 calls logged, none sent
+RESULT [live] XArmAPI('127.0.0.1')
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+RESULT [live] connected to 127.0.0.1: True in 0.00 s
+RESULT [live] version (code 0): 6,12, ,XX0000,v2.4.0  (simulator: 6,12, ,XX0000,v2.4.0) -> match
+RESULT [live] device type 12, axes 6, sn ' '
+RESULT [live] report stream settled 1.5 s after connect
+RESULT [live] get_state: code 0, state 2 (sleeping/idle)
+RESULT [live] error/warn codes: code 0, error 0, warn 0
+RESULT [live] joints (deg): code 0, [0.017, -14.262, -58.298, 0.001, -44.036, 0.037]; poll 0.08 ms
+RESULT [live] servo feedback is_real=True: code 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] (the simulator left these at zero; the arm should match the joints above)
+RESULT [live] TCP pose (mm, deg): code 0, [500.03, 0.16, 249.99, -180.0, 0.0, -0.02]
+RESULT [live] FK of all joints zero: TCP [150.0, 0.0, 38.0, 180.0, -0.0, -0.0], flange [150.0, -0.0, 238.0, -180.0, -0.0, -0.0] (simulator flange: [150.0, 0.0, 238.0, 180.0, 0.0, 0.0], roll +-180 alike) -> match
+RESULT [live] IK of that pose: [-0.0, -0.0, -0.0, 0.0, -0.0, -0.0], round trip 0.000 deg from zero (ok)
+RESULT [live] IK of flange [500.0, 100.0, 150.0, 180.0, 0.0, 30.0] (TCP [500.0, 100.0, -50.0, 180.0, -0.0, 30.0]): [11.31, -46.76, -57.36, 0.0, -10.6, -18.69]  (simulator: [11.31, -46.76, -57.36, 0.0, -10.6, -18.69]) -> match
+RESULT [live] TCP offset (mm, deg): [0.0, 0.0, 200.0, 0.0, 0.0, 0.0]  (the simulator carries 200 mm set by an earlier session or the Viam cup frame; expect zero on a fresh arm, then set_tcp_offset to the measured cup)
+RESULT [live] TCP load: [0.5, [0.0, 0.0, 50.0]] (kg, centre mm)
+RESULT [live] collision sensitivity: 3 (0 off .. 5; vendor default 3 on hardware)
+RESULT [live] reduced mode 0 (code 0); boundary x[-9999, 9999] y[-9999, 9999] z[-9999, 9999] mm, max tcp 1000.0 mm/s, max joint 180.0 deg/s, joint ranges [-360.0, 360.0, -117.97, 120.0, -225.0, 11.0, -360.0, 360.0, -97.0, 180.0, -360.0, 360.0, 0.0, 0.0], boundary on 0, rebound on 1
+RESULT [live] state report: mode 1, state 2, error 0, warn 0, motor enabled [1, 1, 1, 1, 1, 1, 1, 1]
+RESULT [live] refusal codes (TCP envelope, joint limit, speed): [-6, -7, -8]  (simulator: [-6, -7, -8]) -> match
+RESULT [live] vacuum gripper state: code 0, -1 (simulator without a device: -1; -1 off, 0 on empty, 1 holding)
+RESULT [live] bring-up: motion_enable 0, set_mode 0, set_state 0
+RESULT [live] move raised ValueError: invalid literal for int() with base 10: ''; emergency_stop() in case anything was sent
+[set_state], xArm is not ready to move
+RESULT [live] after the stop: state (0, 4), error 0
+RESULT done.

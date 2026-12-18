@@ -85,3 +85,57 @@ afterwards (the 8080 server on `cell-local-vision.json` left alone). Logs
 
 The camera was left free (server stopped, lock released) at 17:22:22; the whole live test
 held the controller lock for 15 s.
+
+## 3. `real-v1.py` against the Docker controller (arm-day section C)
+
+`python real-v1.py` is the dry run (RealArm over its FakeArm shadow, SDK not imported);
+`LIVE=1` adds the live pass; `NO_MOVE=1` keeps it to reads; `SIMULATOR=1` adds the simulator's
+SDK flags. Ctrl-C calls `emergency_stop()`. Run three ways, each under the controller lock
+for the moving passes: `real-v1-dry.log` (dry run), `real-v1-defaults.log` (`LIVE=1`, SDK
+defaults), `real-v1.log` (`LIVE=1 SIMULATOR=1`, the move). Every live read is printed next to
+the simulator's answer from arm-docker-v1 (results/control-stack.md) with `match` or `DIFFERS`.
+
+- Dry run: connects at once, state 2, no error, joints zero, the shadow's pose [201.5, 0,
+  140.5, 180, 0, 0] (the SDK's own default, not the 850's), the three client-side refusals
+  -6, -7, -8 identical to the simulator's (they are `cell.arm`'s range checks and never reach
+  a controller), vacuum -1; 7 calls logged, none sent. The SDK-only reads (version, FK, IK,
+  offsets) are skipped with a note.
+- Live, SDK defaults (`XArmAPI('127.0.0.1')`, nothing else): the simulator connects and
+  answers every read: version `6,12, ,XX0000,v2.4.0` (match), type 12, 6 axes, serial blank;
+  state 2; error 0, warn 0; joint poll 0.08 to 0.15 ms; `get_servo_angle(is_real=True)` all
+  zeros (the simulator has no servo feedback). The first `set_servo_angle` then raises
+  `ValueError: invalid literal for int() with base 10: ''` inside the SDK's
+  `_is_out_of_joint_range` (it parses the serial number): so the simulator needs
+  `check_joint_limit=False` for moves only, as results/control-stack.md said, and the real
+  arm with a real serial should not. The script catches it, calls `emergency_stop()` (state 4
+  afterwards, error 0) and ends.
+- The TCP offset lesson. The controller's FK of all joints zero answered
+  [150, 0, 38, 180, 0, 0] against the recorded [150, 0, 238, 180, 0, 0], and its IK of the
+  plan's check pose answered joints [11.31, -23.66, -55.75, 0, -32.09, -18.69] against the
+  recorded [11.31, -46.76, -57.36, 0, -10.6, -18.69]. Both are one thing: the simulator
+  today carries a TCP offset of [0, 0, 200, 0, 0, 0] mm (plus a TCP load of 0.5 kg at
+  z 50 mm and collision sensitivity 3), set since 2026-12-17 by the Viam ufactory module's
+  `cup` frame or another session, and FK, IK and `get_position` all report the TCP. Taking the
+  offset back off gives the flange at zero [150.0, -0.0, 238.0, -180, 0, 0] (match) and asking
+  the IK for the TCP that puts the flange at [500, 100, 150, 180, 0, 30], i.e. [500, 100, -50,
+  180, 0, 30], gives exactly the recorded joints (match, within 0.01 degree). The script now
+  does that conversion. Second lesson: the SDK's `tcp_offset`, `tcp_load` and
+  `collision_sensitivity` properties come from the controller's report stream, which starts
+  about a second after `connect()`; read at once they are the SDK's zero defaults (seen:
+  `[0, 0, 0, ...]` at t = 0, `[0, 0, 200, ...]` at 1.5 s). The script waits 1.5 s.
+- Live reads with `SIMULATOR=1`: reduced mode off, boundary +-9999 mm, max TCP 1000 mm/s,
+  max joint 180 deg/s, joint ranges [-360, 360, -117.97, 120, -225, 11, -360, 360, -97, 180,
+  -360, 360] (narrower than `JOINT_LIMITS_850_DEG` on joints 2, 3 and 5: the controller's
+  reduced-mode table, not its hard limits), safety boundary off, collision rebound on; motor
+  enable states all 1; vacuum -1.
+- The move: joint 1 from 0.017 to 5.017 degrees at 10 deg/s, 50 deg/s^2, `wait=True`; the
+  arm was at (500, 0, 250) where the other session had left it. Code 0 both ways; the wait
+  returned after 0.75 s (nominal 0.5 s plus ramps) with the joint 0.000 degrees off and the
+  TCP moved 43.5 mm sideways and back to 0.2 mm; the settle poll found nothing left to
+  settle (0.05 s). One run earlier (`real-v1-defaults.log`'s sibling pass, same command) the
+  simulator's wait returned after 0.50 s with the joint 3.18 degrees short and the back move
+  then took 0.40 s: `wait=True` is not a guarantee on the simulator, which is why the script
+  now polls the joint until it stops and reports the extra time. Watch for the same on the
+  arm.
+- Not covered here, by design: the Cartesian move and the timing against the simulator's
+  1.9 s (the doc's next line, by hand), the reduced-mode writes of section D.

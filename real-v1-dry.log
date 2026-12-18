@@ -1,0 +1,11 @@
+RESULT [dry run] connected to 127.0.0.1: True in 0.00 s
+RESULT [dry run] version: not on the Arm contract, no SDK in a dry run (shadow FakeArm answers the rest)
+RESULT [dry run] get_state: code 0, state 2 (sleeping/idle)
+RESULT [dry run] error/warn codes: code 0, error 0, warn 0
+RESULT [dry run] joints (deg): code 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]; poll 0.02 ms
+RESULT [dry run] servo feedback is_real=True: code 0, [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] (the simulator left these at zero; the arm should match the joints above)
+RESULT [dry run] TCP pose (mm, deg): code 0, [201.5, 0.0, 140.5, 180.0, 0.0, 0.0]
+RESULT [dry run] refusal codes (TCP envelope, joint limit, speed): [-6, -7, -8]  (simulator: [-6, -7, -8]) -> match
+RESULT [dry run] vacuum gripper state: code 0, -1 (simulator without a device: -1; -1 off, 0 on empty, 1 holding)
+RESULT [dry run] 7 calls logged, none sent
+RESULT dry run done; LIVE=1 for the live pass (controller lock, e-stop person at the button)
