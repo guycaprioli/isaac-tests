@@ -32,3 +32,4 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   Docker controller simulator (the control-stack material that is not Viam).
 - `results/area-1-brands.md`: the 20-model brand catalogue (catalogue-v1), then the brand zones, classifier and fusion as they land.
 - `results/area-10-hygiene.md`: script inventory and attic, the results split, 70 new tests, the parallel-work protocol and check script.
+- `results/area-2-data.md`: depth noise in the writer (RealSense-like D435 and D405 profiles), later the data-at-scale and sim-to-real work.

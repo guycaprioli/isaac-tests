@@ -147,9 +147,17 @@ for layout in range(LAYOUTS):
                   "hand_camera": place_hand_camera(centre)})
     dets = {d.path: d for d in truth.find_phones()}
     data = rig.capture(step, ["cam1", "hand"], warmup=10)
+    for _retry in range(3):                   # the renderer sometimes hands back an empty first frame
+        if all(np.asarray(data[c]["rgb"]).ndim == 3 for c in ("cam1", "hand")):
+            break
+        data = rig.capture(step, ["cam1", "hand"], warmup=12)
     for cam, f in (("cam1", f_cam1), ("hand", f_hand)):
         d = data[cam]
-        rgb = np.asarray(d["rgb"])[:, :, :3]
+        rgb = np.asarray(d["rgb"])
+        if rgb.ndim != 3:
+            print(f"RESULT layout {layout}: no frame from {cam} after retries, skipped", flush=True)
+            continue
+        rgb = rgb[:, :, :3]
         depth = np.asarray(d["distance_to_image_plane"], dtype=float)
         seg = d["instance_segmentation"]
         ids = np.asarray(seg["data"]).astype(np.int64)
