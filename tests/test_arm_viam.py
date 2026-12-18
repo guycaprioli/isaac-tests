@@ -2,7 +2,7 @@
 import math
 import pytest
 
-viam = pytest.importorskip("viam")
+viam = pytest.importorskip("viam.spatialmath")   # the Isaac venv has an unrelated empty "viam" namespace package
 from cell.arm_viam import rpy_to_orientation_vector, orientation_vector_to_rpy
 
 
