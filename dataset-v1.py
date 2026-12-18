@@ -141,11 +141,20 @@ def clear_phones():
 
 
 PHONE_RE = re.compile(r"(/World/phones/phone_\d+)")
-# PHONE_SET=catalogue piles the 20-model catalogue (cell/catalogue.py) instead of the eight stand-ins
+# PHONE_SET=catalogue piles the 20-model catalogue (cell/catalogue.py) instead of the eight stand-ins;
+# PHONE_SET=real piles the models with photographed textures (assets/phones/<model>_real/, phones-v3.py),
+# each referenced through its real-texture asset. ASSET_DIR points the asset folder elsewhere.
 PHONE_SET = os.environ.get("PHONE_SET", "default")
+ASSET_DIR = os.environ.get("ASSET_DIR") or None
+REAL_TEXTURE = PHONE_SET == "real"
 if PHONE_SET == "catalogue":
     from cell.catalogue import CATALOGUE
     MODEL_SET = list(CATALOGUE)
+elif REAL_TEXTURE:
+    MODEL_SET = [P.get_model(n, ASSET_DIR) for n in P.real_models(ASSET_DIR)]
+    if not MODEL_SET:
+        raise SystemExit(f"PHONE_SET=real: no assets/phones/<model>_real/ folders with textures under {ASSET_DIR or P.ASSET_DIR}")
+    print(f"RESULT real-texture models: {[(m.name, P.real_faces(m, ASSET_DIR)) for m in MODEL_SET]}", flush=True)
 else:
     MODEL_SET = list(P.MODELS)
 model_names = [m.name for m in MODEL_SET]
@@ -368,7 +377,7 @@ for layout in range(LAYOUTS):
         n = int(rng.integers(2, 13))
         centre = (G.PILE_CENTRE[0] + float(rng.uniform(-0.08, 0.08)), G.PILE_CENTRE[1] + float(rng.uniform(-0.08, 0.08)))
         patch = G.PILE_SIZE * float(rng.uniform(0.5, 1.0))
-        P.random_pile(stage, n, patch, rng, centre=centre, models=model_names)
+        P.random_pile(stage, n, patch, rng, centre=centre, models=model_names, asset_dir=ASSET_DIR, real_texture=REAL_TEXTURE)
         for _ in range(120):                      # two seconds for the pile to settle
             step()
         scene.update({"layout": layout, "n_phones": n, "pile_centre": list(centre), "patch_m": patch,

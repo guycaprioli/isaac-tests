@@ -19,17 +19,24 @@ Works with plain `pxr` and PIL; Isaac Sim is not needed to author or check
 the assets. Generated files are cached per (model, seed) under
 `assets/phones/<model>_s<seed>/`.
 """
+import json
 import math
 import random
-from dataclasses import dataclass
+import shutil
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from PIL import Image, ImageDraw
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdSemantics, UsdShade
+try:
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdSemantics, UsdShade
+except ImportError:                       # ~/env_gputest has no pxr: the textures and models still work there
+    Gf = Sdf = Usd = UsdGeom = UsdPhysics = UsdSemantics = UsdShade = None
 
 ASSET_DIR = Path(__file__).resolve().parent.parent / "assets" / "phones"
 TEXTURE_LONG_EDGE = 512
 SIDE_TEXTURE_HEIGHT = 32
+REAL_SUFFIX = "_real"                     # assets/phones/<model>_real/: textures photographed off a real phone (phones-v3.py)
+TEXTURE_FACES = ("screen", "back", "sides")
 
 # Body size limits the catalogue must respect (mm); tests check them.
 LENGTH_MM = (140.0, 165.0)
@@ -111,8 +118,9 @@ MODELS = [
 MODEL_BY_NAME = {m.name: m for m in MODELS}
 
 
-def get_model(model):
-    """A PhoneModel from a PhoneModel or a name, looked up in MODELS then cell.catalogue.CATALOGUE."""
+def get_model(model, asset_dir=None):
+    """A PhoneModel from a PhoneModel or a name, looked up in MODELS, then cell.catalogue.CATALOGUE,
+    then the model.json of a real-texture folder (a photographed phone of unknown brand, real_<n>)."""
     if isinstance(model, PhoneModel):
         return model
     if model in MODEL_BY_NAME:
@@ -120,7 +128,66 @@ def get_model(model):
     from cell import catalogue  # the catalogue imports PhoneModel from here, so import lazily
     if model in catalogue.CATALOGUE_BY_NAME:
         return catalogue.CATALOGUE_BY_NAME[model]
+    real = load_real_model(model, asset_dir)
+    if real is not None:
+        return real
     raise KeyError(f"no phone model named {model!r}")
+
+
+def real_dir(model, asset_dir=None):
+    """The folder of a model's real textures, assets/phones/<name>_real/ (may not exist)."""
+    name = model.name if isinstance(model, PhoneModel) else str(model)
+    return Path(asset_dir or ASSET_DIR) / f"{name}{REAL_SUFFIX}"
+
+
+def real_faces(model, asset_dir=None):
+    """Which of screen, back and sides have a photographed texture file for this model."""
+    d = real_dir(model, asset_dir)
+    return tuple(f for f in TEXTURE_FACES if (d / f"{f}.png").exists())
+
+
+def real_models(asset_dir=None):
+    """Names of every model with at least one photographed face under the asset folder."""
+    root = Path(asset_dir or ASSET_DIR)
+    if not root.exists():
+        return []
+    return sorted(p.name[:-len(REAL_SUFFIX)] for p in root.iterdir()
+                  if p.is_dir() and p.name.endswith(REAL_SUFFIX) and real_faces(p.name[:-len(REAL_SUFFIX)], asset_dir))
+
+
+def generic_model(name, length_mm, width_mm, thickness_mm=8.0, back_colour=(0.12, 0.12, 0.14), brand="other", label=""):
+    """A plain PhoneModel for a photographed phone of unknown brand: measured size, the back's
+    colour, a dark mark and a single lens so the generated faces (for whatever was not
+    photographed) look like a phone. Mass from a typical density (about 0.175 kg per 150 mm)."""
+    L, W, T = float(length_mm), float(width_mm), float(thickness_mm)
+    return PhoneModel(name=name, size_mm=(L, W, T), back_colour=tuple(float(c) for c in back_colour), back_roughness=0.4,
+                      bump=CameraBump(0.9, 0.8, 0.08, 0.16, 1, "single"), logo="ring", logo_light=sum(back_colour) < 1.5,
+                      bezel_mm=3.0, notch="none", mass_kg=round(0.175 * L / 150.0, 3), brand=brand, label=label or name)
+
+
+def save_real_model(model, asset_dir=None):
+    """Write a model's fields to its real-texture folder's model.json (for real_<n> models,
+    which no catalogue holds); returns the path."""
+    d = real_dir(model, asset_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / "model.json"
+    with open(p, "w") as fh:
+        json.dump(asdict(model), fh, indent=1)
+    return p
+
+
+def load_real_model(name, asset_dir=None):
+    """The PhoneModel saved by save_real_model under assets/phones/<name>_real/, or None."""
+    p = real_dir(name, asset_dir) / "model.json"
+    if not p.exists():
+        return None
+    with open(p) as fh:
+        d = json.load(fh)
+    d["bump"] = CameraBump(**d["bump"])
+    for k in ("size_mm", "back_colour"):
+        d[k] = tuple(d[k])
+    d["back_colours"] = tuple(tuple(c) for c in d.get("back_colours", ()))
+    return PhoneModel(**d)
 
 
 def all_models():
@@ -413,10 +480,11 @@ def _draw_back(model, rng):
     return img
 
 
-def _draw_sides(model, rng):
-    """Side band: darker body colour, a seam line, power and volume buttons."""
+def _draw_sides(model, rng, body=None):
+    """Side band: darker body colour, a seam line, power and volume buttons. `body` (RGB 0..1)
+    replaces the model's colour: the rail colour read off a photographed back."""
     w, h = TEXTURE_LONG_EDGE, SIDE_TEXTURE_HEIGHT
-    body = _shift(model.back_colour, rng, 0.03)
+    body = _shift(model.back_colour, rng, 0.03) if body is None else tuple(float(c) for c in body)
     rail = _rgb8(tuple(c * 0.75 + 0.03 for c in body))
     img = Image.new("RGB", (w, h), rail)
     draw = ImageDraw.Draw(img, "RGBA")
@@ -431,19 +499,30 @@ def _draw_sides(model, rng):
     return img
 
 
-def make_textures(model, seed, out_dir):
-    """Write screen, back and side PNGs for a (model, seed); returns {face: Path}."""
+def make_textures(model, seed, out_dir, keep=()):
+    """Write screen, back and side PNGs for a (model, seed); returns {face: Path}. Faces named
+    in `keep` that already exist in out_dir are left as they are (photographed textures)."""
     model = get_model(model)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(f"{model.name}:{seed}")
     paths = {}
     for face, fn in (("screen", _draw_screen), ("back", _draw_back), ("sides", _draw_sides)):
-        img = fn(model, rng)
+        img = fn(model, rng)                      # always drawn, so the rng sequence (and the generated look) is unchanged
         p = out_dir / f"{face}.png"
-        img.save(p, optimize=True)
+        if not (face in keep and p.exists()):
+            img.save(p, optimize=True)
         paths[face] = p
     return paths
+
+
+def sides_texture(model, body_rgb, out_path):
+    """A side band in a given body colour (RGB 0..1), for a photographed back; returns the path."""
+    img = _draw_sides(get_model(model), random.Random(f"{getattr(model, 'name', model)}:sides"), body=body_rgb)
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, optimize=True)
+    return out_path
 
 
 # --- USD --------------------------------------------------------------------------
@@ -514,11 +593,25 @@ def _preview_material(stage, path, texture_rel, roughness, metallic=0.0):
     return mat
 
 
-def write_phone_usd(model, seed, out_path, textures=None):
-    """Write one phone as a USD file. Textures are made beside it unless given."""
+def write_phone_usd(model, seed, out_path, textures=None, real_texture=None):
+    """Write one phone as a USD file. Textures are made beside it unless given. `real_texture`
+    names a folder of photographed faces (screen.png, back.png, sides.png; any subset): those
+    files are used (copied beside the USD when the folder is another), the missing faces are
+    generated for the seed, and the prim records which faces are real in `phone:realFaces`.
+    The generated path (real_texture None) is unchanged."""
     model = get_model(model)
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    real = ()
+    if real_texture is not None:
+        src = Path(real_texture)
+        real = tuple(f for f in TEXTURE_FACES if (src / f"{f}.png").exists())
+        if not real:
+            raise FileNotFoundError(f"no screen.png, back.png or sides.png under {src}")
+        for f in real:
+            if (src / f"{f}.png").resolve() != (out_path.parent / f"{f}.png").resolve():
+                shutil.copyfile(src / f"{f}.png", out_path.parent / f"{f}.png")
+        textures = make_textures(model, seed, out_path.parent, keep=real)
     if textures is None:
         textures = make_textures(model, seed, out_path.parent)
     size = model.size_m
@@ -533,6 +626,7 @@ def write_phone_usd(model, seed, out_path, textures=None):
     prim.CreateAttribute("phone:model", Sdf.ValueTypeNames.String).Set(model.name)
     prim.CreateAttribute("phone:seed", Sdf.ValueTypeNames.Int).Set(int(seed))
     prim.CreateAttribute("phone:size", Sdf.ValueTypeNames.Float3).Set(Gf.Vec3f(*size))
+    prim.CreateAttribute("phone:realFaces", Sdf.ValueTypeNames.StringArray).Set(list(real))
 
     # semantics
     UsdSemantics.LabelsAPI.Apply(prim, "class").GetLabelsAttr().Set(["phone"])
@@ -589,16 +683,22 @@ def write_phone_usd(model, seed, out_path, textures=None):
     return out_path
 
 
-def asset_path(model, seed, asset_dir=None):
-    model = get_model(model)
+def asset_path(model, seed, asset_dir=None, real_texture=False):
+    model = get_model(model, asset_dir)
+    if real_texture:
+        return real_dir(model, asset_dir) / "phone.usda"
     return Path(asset_dir or ASSET_DIR) / f"{model.name}_s{int(seed)}" / "phone.usda"
 
 
-def ensure_asset(model, seed, asset_dir=None):
-    """Generate the (model, seed) asset if it is not cached; returns its path."""
-    path = asset_path(model, seed, asset_dir)
+def ensure_asset(model, seed, asset_dir=None, real_texture=False):
+    """Generate the (model, seed) asset if it is not cached; returns its path. With
+    `real_texture` the asset is assets/phones/<model>_real/phone.usda, built once from the
+    photographed faces in that folder (the missing ones generated for the seed); the
+    generated per-seed assets are untouched."""
+    model = get_model(model, asset_dir)
+    path = asset_path(model, seed, asset_dir, real_texture)
     if not path.exists():
-        write_phone_usd(model, seed, path)
+        write_phone_usd(model, seed, path, real_texture=path.parent if real_texture else None)
     return path
 
 
@@ -610,15 +710,16 @@ def pose_rotation(yaw_deg, face_up=True):
     return rot
 
 
-def spawn_phone(stage, path, model, position, yaw_deg=0.0, face_up=True, seed=None, asset_dir=None):
+def spawn_phone(stage, path, model, position, yaw_deg=0.0, face_up=True, seed=None, asset_dir=None, real_texture=False):
     """Reference a generated phone into `stage` at `path`, posed; returns the prim.
 
     `position` is the body centre in metres. Face down = rotated 180 deg
     about x, so the screen looks at -z and the top end stays at +x
-    (then yawed). `seed` picks the instance look (default 0)."""
-    model = get_model(model)
+    (then yawed). `seed` picks the instance look (default 0); `real_texture`
+    uses the model's photographed faces (ensure_asset)."""
+    model = get_model(model, asset_dir)
     seed = 0 if seed is None else int(seed)
-    usd = ensure_asset(model, seed, asset_dir)
+    usd = ensure_asset(model, seed, asset_dir, real_texture)
     prim = stage.DefinePrim(path, "Xform")
     prim.GetReferences().AddReference(str(usd.resolve()))
     xf = UsdGeom.Xformable(prim)
@@ -639,13 +740,13 @@ def _randint(rng, lo, hi):
 
 
 def random_pile(stage, n, patch_m, rng, prefix="/World/phones", centre=(0.0, 0.0), table_z=0.0,
-                seeds=(0, 1, 2), models=None, drop_m=0.03, asset_dir=None):
+                seeds=(0, 1, 2), models=None, drop_m=0.03, asset_dir=None, real_texture=False):
     """Scatter n phones over a square patch of side patch_m, a few centimetres up.
 
     Random model, seed, yaw and face up or down. Each later phone starts a
     little higher than the one before so stacked drops do not start
     interpenetrating; physics settles them. Returns the list of prims."""
-    models = [get_model(m) for m in (models or MODELS)]
+    models = [get_model(m, asset_dir) for m in (models or MODELS)]
     stage.DefinePrim(prefix, "Xform")
     prims = []
     half = patch_m / 2
@@ -658,5 +759,5 @@ def random_pile(stage, n, patch_m, rng, prefix="/World/phones", centre=(0.0, 0.0
         yaw = float(rng.uniform(0.0, 360.0))
         face_up = bool(rng.uniform(0.0, 1.0) < 0.5)
         prims.append(spawn_phone(stage, f"{prefix}/phone_{i:02d}", model, (x, y, z), yaw, face_up,
-                                 seed, asset_dir))
+                                 seed, asset_dir, real_texture))
     return prims
