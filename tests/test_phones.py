@@ -175,3 +175,92 @@ def test_random_pile(asset_dir):
     import random
     more = P.random_pile(stage, 3, 0.2, random.Random(1), prefix="/World/more", asset_dir=asset_dir)
     assert len(more) == 3
+
+
+# ----- photographed textures (phones-v3.py, cell.texture_capture) --------------------------------
+
+def _fake_real_folder(asset_dir, name="iphone_11", faces=("back",)):
+    from PIL import Image
+    d = asset_dir / f"{name}_real"
+    d.mkdir(parents=True, exist_ok=True)
+    for f in faces:
+        Image.new("RGB", (512, 256), (200, 30, 30) if f == "back" else (10, 10, 10)).save(d / f"{f}.png")
+    return d
+
+
+def test_real_texture_asset_uses_the_photographed_faces(tmp_path):
+    d = _fake_real_folder(tmp_path)
+    assert P.real_faces("iphone_11", tmp_path) == ("back",)
+    assert P.real_models(tmp_path) == ["iphone_11"]
+    path = P.ensure_asset("iphone_11", 0, asset_dir=tmp_path, real_texture=True)
+    assert path == d / "phone.usda" and path.exists()
+    # the photographed back untouched, the other faces generated beside it
+    assert (d / "back.png").exists() and (d / "screen.png").exists() and (d / "sides.png").exists()
+    from PIL import Image
+    assert Image.open(d / "back.png").getpixel((10, 10)) == (200, 30, 30)
+    stage = Usd.Stage.Open(str(path))
+    prim = stage.GetPrimAtPath("/phone")
+    assert list(prim.GetAttribute("phone:realFaces").Get()) == ["back"]
+    tex = UsdShade.Shader(stage.GetPrimAtPath("/phone/Looks/back/texture")).GetInput("file").Get()
+    assert tex.path == "./back.png"
+    # the generated path is unchanged and separate
+    gen = P.ensure_asset("iphone_11", 0, asset_dir=tmp_path)
+    assert gen == tmp_path / "iphone_11_s0" / "phone.usda" and gen.exists()
+    gen_stage = Usd.Stage.Open(str(gen))
+    assert list(gen_stage.GetPrimAtPath("/phone").GetAttribute("phone:realFaces").Get()) == []
+    # a second call reuses the cached asset
+    assert P.ensure_asset("iphone_11", 2, asset_dir=tmp_path, real_texture=True) == path
+
+
+def test_real_texture_from_another_folder_is_copied(tmp_path):
+    src = _fake_real_folder(tmp_path / "src", faces=("back", "screen"))
+    out = tmp_path / "out" / "phone.usda"
+    P.write_phone_usd("pixel_3", 1, out, real_texture=src)
+    assert (out.parent / "back.png").exists() and (out.parent / "screen.png").exists() and (out.parent / "sides.png").exists()
+    stage = Usd.Stage.Open(str(out))
+    assert list(stage.GetPrimAtPath("/phone").GetAttribute("phone:realFaces").Get()) == ["screen", "back"]
+
+
+def test_real_texture_needs_a_face(tmp_path):
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(FileNotFoundError):
+        P.write_phone_usd("pixel_3", 0, tmp_path / "x" / "phone.usda", real_texture=tmp_path / "empty")
+
+
+def test_make_textures_keep_leaves_files(tmp_path):
+    from PIL import Image
+    d = tmp_path / "t"
+    d.mkdir()
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(d / "back.png")
+    paths = P.make_textures("alpha", 0, d, keep=("back",))
+    assert Image.open(paths["back"]).size == (8, 8)                        # kept
+    assert Image.open(paths["screen"]).size[0] == P.TEXTURE_LONG_EDGE      # generated
+    # the generated look is the same as without keep (the rng sequence is unchanged)
+    ref = P.make_textures("alpha", 0, tmp_path / "ref")
+    assert list(Image.open(paths["screen"]).getdata()) == list(Image.open(ref["screen"]).getdata())
+
+
+def test_generic_model_and_model_json_round_trip(tmp_path):
+    g = P.generic_model("real_7", 151.3, 72.8, back_colour=(0.2, 0.3, 0.4))
+    assert g.brand == "other" and g.size_mm == (151.3, 72.8, 8.0) and 0.15 < g.mass_kg < 0.2
+    P.save_real_model(g, tmp_path)
+    assert P.load_real_model("real_7", tmp_path) == g
+    assert P.get_model("real_7", tmp_path) == g
+    with pytest.raises(KeyError):
+        P.get_model("real_8", tmp_path)
+    # a real-texture asset for it, once a face exists
+    _fake_real_folder(tmp_path, "real_7", ("screen",))
+    path = P.ensure_asset("real_7", 0, asset_dir=tmp_path, real_texture=True)
+    assert path.exists()
+    stage = Usd.Stage.Open(str(path))
+    size = stage.GetPrimAtPath("/phone").GetAttribute("phone:size").Get()
+    assert abs(size[0] - 0.1513) < 1e-6
+
+
+def test_sides_texture_in_a_given_colour(tmp_path):
+    from PIL import Image
+    p = P.sides_texture("iphone_11", (0.9, 0.1, 0.1), tmp_path / "sides.png")
+    img = Image.open(p)
+    assert img.size == (P.TEXTURE_LONG_EDGE, P.SIDE_TEXTURE_HEIGHT)
+    r, g, b = img.getpixel((5, 5))
+    assert r > 120 and g < 60 and b < 60

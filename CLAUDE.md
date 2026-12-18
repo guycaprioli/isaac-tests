@@ -102,11 +102,15 @@ may work at once; these rules keep them from colliding.
   is atomic: the GPU (any Isaac Sim run, any training) with
   `mkdir ~/.cell-locks/gpu`, the UFACTORY Docker controller plus viam-server
   (anything that moves the arm, restarts viam-server or changes its config)
-  with `mkdir ~/.cell-locks/controller`. Write a file `owner` inside with
+  with `mkdir ~/.cell-locks/controller`, and the RealSense camera (anything
+  that opens it: capture-v1.py, a Viam camera test) with
+  `mkdir ~/.cell-locks/camera`. Write a file `owner` inside with
   your name and the time. If mkdir fails someone holds it: wait, polling
   every 30 s for up to 2 h. Release with `rm -r` the moment the run ends,
   also on failure (use a trap), and never hold a lock while editing or
   thinking. Reading the controller (IK oracle, angle polls) needs no lock.
+  `scripts/with-gpu-lock.sh` and `scripts/with-camera-lock.sh` wrap a command
+  in a lock; `cell/locks.py` does the same from Python (`capture-v1.py` uses it).
 - At most three to four sessions at once: one GPU-heavy, one on the arm or
   Viam, one or two on code and planning. Keep each GPU run under an hour.
 - `scripts/check.sh` before a merge: both test suites green; with `--smoke`

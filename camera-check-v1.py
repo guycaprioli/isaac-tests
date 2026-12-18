@@ -58,13 +58,27 @@ try:
         if MODE:
             wh, fps = MODE.split("@"); w, h = (int(v) for v in wh.split("x")); fps = int(fps)
         else:
-            w, h, fps = (1280, 720, 6) if usb.startswith("2") else (1280, 720, 15)
+            # pick from what this camera offers (a D405 has other modes than a D435): the largest colour
+            # frame up to 1280 x 720 that depth also offers, at the lowest fps on USB 2 or 15 on USB 3
+            modes = {}
+            for sensor in dev.query_sensors():
+                for pr in sensor.get_stream_profiles():
+                    if pr.is_video_stream_profile() and pr.stream_type() in (rs.stream.color, rs.stream.depth):
+                        vp = pr.as_video_stream_profile()
+                        modes.setdefault((vp.width(), vp.height()), {}).setdefault(pr.stream_type(), set()).add(pr.fps())
+            cands = [(wh, fs) for wh, fs in modes.items() if rs.stream.color in fs and rs.stream.depth in fs and wh[0] <= 1280]
+            cands.sort(key=lambda t: -t[0][0] * t[0][1])
+            (w, h), fs = cands[0]
+            common = sorted(fs[rs.stream.color] & fs[rs.stream.depth]) or [min(fs[rs.stream.depth])]
+            fps = common[0] if usb.startswith("2") else (15 if 15 in common else common[-1])
         pipe = rs.pipeline(); cfg = rs.config(); cfg.enable_device(serial)
         cfg.enable_stream(rs.stream.color, w, h, rs.format.rgb8, fps); cfg.enable_stream(rs.stream.depth, w, h, rs.format.z16, fps)
         try:
             prof = pipe.start(cfg)
         except Exception as exc:
-            print(f"RESULT {serial}: {name} fw {fw} USB {usb}: cannot start {w}x{h}@{fps}: {str(exc)[:100]}", flush=True); continue
+            busy = "busy" in str(exc).lower()
+            print(f"RESULT {serial}: {name} fw {fw} USB {usb}: cannot start {w}x{h}@{fps}: {str(exc)[:100]}"
+                  + (" (another process holds this camera: a viam-server with the RealSense module, or a capture; stop it or wait)" if busy else ""), flush=True); continue
         align = rs.align(rs.stream.color); t0 = time.time(); n = 0
         while time.time() - t0 < 3:
             fs = pipe.wait_for_frames(10000); n += 1

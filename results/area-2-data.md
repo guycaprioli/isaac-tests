@@ -225,3 +225,159 @@ correction count (that number against the sim's 4 merged of 110 is the
 sim-to-real gap the plan asks for) and the `--compare`-style numbers on the
 mixed lot once its grid photo is labelled; the fake lots stay reproducible
 with `scripts/make-fake-lot.py` (under `data/`, ignored).
+
+## Real data, day one: the D435 feeding the simulation (2026-12-18)
+
+Branch `worktree-agent-af07a8723e29a4899` off `fix/wrist-cam-tilt`. The one
+D435 on the machine (serial 244222072115, USB 2 link; results/hardware-log.md)
+pointed across the room all day, so no phone was photographed: the capture
+tool, the texture pipeline and the labelling path were built and tested on a
+smoke frame and on synthetic input, and docs/photo-protocol.md says what the
+owner should put under the camera. Scripts: `capture-v1.py` (`~/env_viam`),
+`phones-v3.py` (`~/env_gputest`), `label-v1.py`; logs `capture-v1-probe.log`,
+`capture-v1-smoke.log`, `label-v1-smoke.log`, `phones-v3-selftest.log`,
+`phones-v3-selftest.json`, `dataset-real-selftest.log`.
+
+### Step 1: capture-v1.py and the camera lock
+
+- `capture-v1.py --lot <brand> --arr <n> --lighting <name>` writes
+  `data/real/<date>/<lot>/<arr>_<lighting>/cam1.png`, `cam1-depth.png` (16-bit
+  mm, aligned to colour) and `meta.json` (serial, firmware, USB level, mode,
+  colour intrinsics and distortion, depth scale, exposure and gain, time, lot
+  brand, arrangement, lighting, `serials` and `intrinsics` per camera, the keys
+  `cell.labelling` reads); `--every S --count N` for a series;
+  `--texture <model> --face screen|back` for
+  `data/real/<date>/textures/<model>/<face>_<n>/`; `--probe` prints what the
+  depth sees and saves nothing. Mode list 1280x720/6, 848x480/6, 640x480/15,
+  640x480/30, the first that starts. 3 s of streaming before the first frame,
+  then 5 frames: colour from the last, depth the per-pixel median of the
+  valid readings.
+- The camera lock: `~/.cell-locks/camera`, held by `capture-v1.py` for the
+  whole call through `cell/locks.py` (mkdir, owner file, 30 s polls up to
+  2 h, removed on exit however the call ends; 4 tests), or by
+  `scripts/with-camera-lock.sh <owner> <command>`; CLAUDE.md and
+  `scripts/check.sh --env` list it.
+- First run (`capture-v1-smoke.log`): 1280x720 at 6 fps for both streams,
+  4.7 fps achieved over the settle, 77.0 percent depth coverage, centre pixel
+  2.16 m, no phone. `label-v1.py` on that folder as a lot
+  (`label-v1-smoke.log`): 15 proposals on the room (sim-trained detector,
+  no negatives of furniture), 13 box masks and 2 colour masks, image flagged
+  for review with four reasons, sheet and LabelMe file written, 678 ms per
+  image on the GPU. The lot layout and the labelling tool take a real frame
+  unchanged.
+
+### Step 2: phones-v3.py, textures photographed off real phones
+
+`cell/texture_capture.py`, numpy and cv2 only (imports in `~/env_gputest`
+and the Isaac venv; `cell/phones.py` now imports without pxr so the texture
+helpers are reachable from the detector venv). Pipeline per capture: the
+table is the largest plane in the depth image (RANSAC, 4 mm); the phone the
+largest phone-shaped planar region standing more than 4 mm above it
+(95 to 190 by 45 to 100 mm, rectangle fill above 0.6), or, with detector
+boxes, the region lying mostly inside a box (the box is a hint, not a crop:
+the first version cropped to the box and a short box on a two-tone Pixel
+back shortened the phone by 15 mm); the colour difference against the table
+inside the box when the depth shows nothing standing. The mask is tightened
+with the colour edge (the D435 depth edge bleeds) and eroded one pixel (the
+half-covered blurred pixels are not phone), its outline is cast onto the
+fitted plane and the minimum-area rectangle taken in plane millimetres
+(length, width, four corners back in pixels), and the colour image is
+rectified by a homography to the stand-in's texture size (512 px along the
+length) one millimetre inside the measured edge. The top end goes to the
+right as `cell.phones.face_uv` expects: on a back the end with more edge
+energy (the camera bump), on a screen the placement (top to the image right,
+docs/photo-protocol.md) or `--top`. Output: `assets/phones/<model>_real/<face>.png`,
+`sides.png` in the back's rail colour, `measure.json` with the measured size
+beside the catalogue's and the difference; a phone outside the catalogue is
+named `real_<n>` and gets a `model.json` of its measured size
+(`cell.phones.generic_model`, brand "other").
+
+`cell.phones.ensure_asset(model, seed, real_texture=True)` (and
+`spawn_phone`, `random_pile`, `dataset-v1.py PHONE_SET=real`, with
+`ASSET_DIR` to point elsewhere) builds `assets/phones/<model>_real/phone.usda`
+once from whatever faces were photographed, generates the rest for the seed,
+and records the real faces on the prim (`phone:realFaces`); the generated
+per-seed path is unchanged (tests check both).
+
+Synthetic test before any phone (`phones-v3.py --selftest`,
+`tests/test_texture_capture.py`, 12 tests): a generated catalogue texture
+"photographed" by a perspective warp onto a plane at 0.38 to 0.60 m, tilted
+0 to 20 degrees, yawed 0 to 170 degrees, over a shaded noisy table, blurred
+0.8 px, with the exact ray-plane depth put through `cell.depth_noise`'s D435
+profile; five models (iphone_11, galaxy_s20, pixel_3, moto_g_power,
+oneplus_7t), both faces, five poses, the detector running on every frame
+(it fired on all 50, 2.4 boxes a frame).
+
+| | backs (25) | screens (25) | all |
+|---|---|---|---|
+| recovered | 25 | 25 | 50 of 50 |
+| length error, mean abs / max / signed mean (mm) | 0.82 / 2.59 / -0.45 | 0.33 / 0.99 / +0.19 | 0.58 / 2.59 |
+| width error, mean abs (mm) | | | 0.37, max 2.23 |
+| tilt error, mean abs (deg) | 0.15 | 0.15 | |
+| top end by auto | 25 of 25 right | (taken as given) | |
+| texture MAE against the original, mean / max (of 255) | 3.47 / 4.91 | 3.70 / 6.63 | 3.58 / 6.63 |
+| grey correlation, mean / min | 0.889 / 0.796 | 0.832 / 0.626 | 0.860 / 0.626 |
+| MAE of the crop turned 180 deg (what a wrong top would cost) | | | 23.4 mean |
+| mask source | | | depth+colour, 50 of 50 |
+| time per capture | | | 0.13 s |
+
+By distance the length error stays under 0.8 mm mean (0.38 m 0.45, 0.42 m
+0.63, 0.50 m 0.44, 0.60 m 0.74) and the MAE between 3.4 and 3.9. The one
+low correlation (0.63) is the oneplus_7t screen, which is nearly flat; its
+MAE is 2.35. Before the erosion the sizes read 1.3 to 2.5 mm long (the
+blurred edge pixels counted as phone); before the box became a hint the
+pixel_3 back at the tilt-0 pose came out 15 mm short with the wrong top
+(`phones-v3-selftest.log` keeps only the final run; the earlier numbers are
+in this paragraph).
+
+### Step 3: real data (none today), the render and the classifier check
+
+No phone was under the camera (results/hardware-log.md, the second
+2026-12-18 entry), so the real-texture path was run end to end on the
+self-test's recovered textures instead: `phones-v3.py --selftest
+--selftest-assets assets/phones-selftest` wrote the five models' recovered
+screen and back (the pose-2 capture of each, 0.42 m, 12 deg tilt) as
+real-texture folders; `ensure_asset(real_texture=True)` built the five
+`phone.usda` files with `phone:realFaces` = screen, back, sides; and
+`HEADLESS=1 LAYOUTS=3 SEED=3 PHONE_SET=real ASSET_DIR=assets/phones-selftest
+DATASET_DIR=dataset-real-selftest python dataset-v1.py` under the GPU lock
+(`dataset-real-selftest.log`) piled them: 3 layouts, 6 images, 42
+instances, 2.2 to 2.5 s a layout, the same rate as the drawn set. The
+contact sheet `phones-v3-real-selftest-sheet.png` (`phones-v3.py --sheet`)
+shows each texture file beside its rendered crops from the overhead and hand
+cameras: the recovered faces render the right way up with the top end at the
+cameras' end, no mirroring, no seam.
+
+classify-v2 on the rendered crops (`phones-v3.py --score dataset-real-selftest`,
+`phones-v3-score-selftest.log`; the same scorer on dataset-val20's drawn
+textures is the baseline, `phones-v3-score-val20.log`):
+
+| uncovered crops | recovered textures (selftest render) | drawn textures (val20) |
+|---|---|---|
+| backs: n, raw right, confident, confident right | 10, 0.90, 9 (90%), 9 of 9 | 137, 0.87, 113 (82%), 112 of 113 |
+| screens: n, raw "screen", confident brand | 4, 1.00, 0 | 92, 0.96, 0 |
+
+So the classifier reads the recovered copies of its own drawn textures as
+well as the originals, which is the pipeline check (rectification, scale,
+orientation and colour survive a photograph-and-recover round trip at D435
+noise); whether it reads real logos is still the open question, and the
+same two commands answer it the day a phone is photographed.
+
+Hand-over (real data, day one). Done: `capture-v1.py` (lot and texture
+layouts, series, probe, the camera lock), `cell/texture_capture.py` and
+`phones-v3.py` (texture pipeline, self-test, score, sheet),
+`real_texture` assets in `cell/phones.py` and `PHONE_SET=real` in
+`dataset-v1.py`, `docs/photo-protocol.md`; 418 tests in the Isaac venv
+(396 before, plus 4 lock, 12 texture, 6 asset), 10 in the Viam venv, all
+green; one smoke frame through the lot layout and `label-v1.py`. Not done:
+no real phone photographed (the camera points across the room), so no
+real texture, no real pile, no real classifier number; the second D435 the
+owner mentions is not seen by `rs.context()` yet (one device enumerated),
+and `capture-v1.py` takes one serial per call (`--serial`, `--cam cam2`
+for the second); the screen face's top end is placement or `--top`, not
+detected; the length reads 0.6 mm short on average after the one-pixel
+erosion (a half-pixel cast would centre it). Where the next step starts:
+point the camera down at a grey mat 0.4 m up, run the texture commands of
+docs/photo-protocol.md on one phone, both faces, then `PHONE_SET=real
+python dataset-v1.py` and `phones-v3.py --score` on its output; for piles,
+`capture-v1.py --lot ...` and the ten lines of docs/labelling.md.

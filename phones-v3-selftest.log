@@ -1,0 +1,4 @@
+RESULT selftest: 50 of 50 captures recovered (5 models x 2 faces x 5 poses, noise D435); detector fired on 50; length error mean 0.58 mm max 2.59, width error mean 0.37 mm max 2.23; top end right on 25 of 25 backs by auto (screens take the top as given); texture MAE mean 3.58 max 6.63 of 255, correlation mean 0.860 min 0.626; flipped MAE mean 23.36; mask sources {np.str_('depth+colour'): np.int64(50)}; 0.13 s per capture; 15.7 s in all
+RESULT selftest assets: ['galaxy_s20', 'iphone_11', 'moto_g_power', 'oneplus_7t', 'pixel_3'] under assets/phones-selftest (faces [('screen', 'back', 'sides'), ('screen', 'back', 'sides'), ('screen', 'back', 'sides'), ('screen', 'back', 'sides'), ('screen', 'back', 'sides')])
+RESULT report /home/guy/code/isaac-tests/.claude/worktrees/agent-af07a8723e29a4899/phones-v3-selftest.json
+RESULT done.
