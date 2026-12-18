@@ -114,8 +114,17 @@ def clear_phones():
 
 
 PHONE_RE = re.compile(r"(/World/phones/phone_\d+)")
-coco = {"images": [], "annotations": [], "categories": [{"id": i + 1, "name": m.name} for i, m in enumerate(P.MODELS)],
-        "scenes": []}
+# PHONE_SET=catalogue piles the 20-model catalogue (cell/catalogue.py) instead of the eight stand-ins
+PHONE_SET = os.environ.get("PHONE_SET", "default")
+if PHONE_SET == "catalogue":
+    from cell.catalogue import CATALOGUE
+    MODEL_SET = list(CATALOGUE)
+else:
+    MODEL_SET = list(P.MODELS)
+model_names = [m.name for m in MODEL_SET]
+coco = {"images": [], "annotations": [],
+        "categories": [{"id": i + 1, "name": m.name, "brand": getattr(m, "brand", "other")} for i, m in enumerate(MODEL_SET)],
+        "scenes": [], "phone_set": PHONE_SET}
 cat_id = {c["name"]: c["id"] for c in coco["categories"]}
 img_id = ann_id = 0
 t0 = time.time()
@@ -126,7 +135,7 @@ for layout in range(LAYOUTS):
     n = int(rng.integers(2, 13))
     centre = (G.PILE_CENTRE[0] + float(rng.uniform(-0.08, 0.08)), G.PILE_CENTRE[1] + float(rng.uniform(-0.08, 0.08)))
     patch = G.PILE_SIZE * float(rng.uniform(0.5, 1.0))
-    P.random_pile(stage, n, patch, rng, centre=centre)
+    P.random_pile(stage, n, patch, rng, centre=centre, models=model_names)
     for _ in range(120):                      # two seconds for the pile to settle
         step()
     scene.update({"layout": layout, "n_phones": n, "pile_centre": list(centre), "patch_m": patch,
