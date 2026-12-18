@@ -193,6 +193,8 @@ recorder = None
 if loop is not None:
     recorder = PickRecorder(hooks["identify"], hooks["refine"])
     hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
+    hooks.update(loop.scan_hooks())        # the clean-up pass after drops (cell.sorting, PLAN.md 2026-12-18)
+settings.expected_phones = N_PHONES
 print(f"RESULT speeds: transit {settings.fast[0]:.0f} mm/s, approach {settings.slow[0]:.0f} mm/s, joint transit {settings.transit_deg_s:.0f} deg/s; "
       f"approach {'blended (fast to ' + f'{settings.blend_slow_mm:.0f}' + ' mm above, slow below)' if BLENDED else 'one slow line'}, lift {'fast' if LIFT_FAST else 'slow'}", flush=True)
 
@@ -345,7 +347,8 @@ for layout in range(LAYOUTS):
         if m.startswith("RESULT   phase "):
             parts = m.split()
             phases.setdefault(" ".join(parts[2:-2]), []).append(float(parts[-2]))
-        if m.startswith(("RESULT pick", "RESULT skip", "RESULT   set-down fault")):
+        if m.startswith(("RESULT pick", "RESULT skip", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
+                         "RESULT   stray", "RESULT operator")):
             print(f"{m}  [layout {layout}]", flush=True)
     results = sort_pile(sim, perception, zones, settings, log=log,
                         zone_of=zone_of, station_view=station_view, **hooks)
@@ -359,6 +362,9 @@ for layout in range(LAYOUTS):
         pads = f"; pads: {placed} placed, {len(unknown)} unknown {unknown}, {len(wrong)} wrong {wrong}"
         records.extend(record_picks(layout, results, truth_before))
         recorder.per_pick = []
+    if results.drops or results.cleanup_ran:
+        print(f"RESULT drops layout {layout}: injected {len(sim.drop_events)}, detected {len(results.drops)}, strays found {results.strays_found}, "
+              f"re-sorted {results.strays_sorted}, operator items {len(results.operator_items)}, clean-up {results.cleanup_log}", flush=True)
     print(f"RESULT layout {layout}: {summarize(results)}; {len(left)} left in the pile; {sim.sim_time - t0:.0f} s simulated{pads}", flush=True)
     all_results.extend(results)
     for p in prims:

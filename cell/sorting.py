@@ -7,8 +7,10 @@ import math
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
+from cell import cleanup as CL
 from cell import geometry as G
 from cell import tools as T
+from cell.arm import VACUUM_ON_HOLDING
 
 
 @dataclass
@@ -28,6 +30,11 @@ class PickResult:
     skipped: bool = False              # the pick was given up at the hover (nothing seen, or covered): no descend, no grip
     stopped: bool = False              # a controller error with auto_recover off: the pick ended there, the error is left standing
     error_code: int = 0                # the controller's error code when stopped (get_err_warn_code), else 0
+    dropped: bool = False              # the phone was gone after a carry segment: no set-down, the clean-up looks for it
+    drop_segment: str = ""             # "station transit" or "pad transit"
+    cleanup: bool = False              # a pick of the clean-up pass (a stray), not of the pile
+    x_mm: float = 0.0                  # where the pick was aimed (the phone's centre), for the drop and operator lists
+    y_mm: float = 0.0
 
 
 @dataclass
@@ -116,6 +123,21 @@ class SortSettings:
     # arm.auto_recover_allowed, which is False on RealArm and on ViamArm and MirrorArm unless
     # built with sim=True: against a real controller the loop stops whatever this says.
     auto_recover: bool = True
+    # The clean-up pass (PLAN.md decisions of 2026-12-18): when the pile is done and a phone was
+    # dropped in transit (or cleanup_always), the arm parks, the overhead camera is read over the
+    # whole table, the wrist camera flies a serpentine of hover poses (cell.cleanup.scan_poses)
+    # over the work area, detections are merged (within stray_merge_mm one phone), what lies
+    # within placed_mm of a recorded set-down is a sorted phone, and every other phone is picked
+    # like any pile phone. What the arm cannot reach or never sees again is reported.
+    cleanup: bool = True
+    cleanup_always: bool = False
+    scan_cam_height_m: float = CL.SCAN_CAMERA_HEIGHT_M
+    scan_reach_m: float = CL.SCAN_REACH_M
+    scan_settle_s: float = 0.3
+    stray_merge_mm: float = CL.MERGE_MM
+    placed_mm: float = CL.PLACED_MM
+    stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
+    expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -233,6 +255,33 @@ def call_refine(refine, det, s: "SortSettings"):
     if accepts_keyword(refine, "wrist_split"):
         return refine(det, wrist_split=s.wrist_split)
     return refine(det)
+
+
+class SortResults(list):
+    """What sort_pile returns: the list of PickResult it always did, plus the drop recovery
+    bookkeeping (PLAN.md decisions of 2026-12-18)."""
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.drops: List[dict] = []              # one per carry that lost its phone
+        self.setdowns: List[dict] = []           # where phones were deliberately put down (x, y, zone)
+        self.cleanup_ran = False
+        self.strays_found = 0
+        self.strays_sorted = 0
+        self.operator_items: List[str] = []      # what the operator collects by hand
+        self.cleanup_log: dict = {}              # poses, frames, detections, time
+
+
+def still_holding(arm) -> bool:
+    """Whether the gripper holds something now: the simulator's gripped object, else the
+    controller's vacuum state (the held bit), else the jaw width. The same sources the grip check uses."""
+    if hasattr(arm, "gripped_object"):
+        return arm.gripped_object() is not None
+    tool = tool_of(arm)
+    if tool.kind == "jaws":
+        c, pos = arm.get_gripper_position()
+        return c == 0 and T.jaw_holding(pos / tool.pulses_per_mm, tool)
+    c, st = arm.get_vacuum_gripper()
+    return c == 0 and st == VACUUM_ON_HOLDING
 
 
 def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False, skipped=False, stopped=False, error_code=0):
@@ -595,6 +644,13 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes, zone_name)
     det = picked
+
+    def lost(segment):
+        """The phone is gone after a carry segment: no descend, no release at the pad. The pump
+        goes off where the arm is; the clean-up pass looks for the phone at the end."""
+        release(det.width)
+        return PickResult(det.path, det.model or "?", False, now_s(arm) - t0, "dropped in transit", codes, zone_name,
+                          dropped=True, drop_segment=segment, x_mm=px * 1000, y_mm=py * 1000)
     # TCP height above the phone's bottom while carried: a cup holds the top (thickness plus
     # the hang), jaws hold the sides (the part of the thickness below the pads).
     carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
@@ -603,6 +659,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         t_st = now_s(arm)
         hx, hy, hz = s.station_hover or G.station_hover()
         codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True))
+        if not still_holding(arm):
+            return lost("station transit")
         if hasattr(arm, "run"):
             arm.run(s.station_pause_s)
         c_tcp, tcp = arm.get_position()
@@ -633,6 +691,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     t_tr = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
     phase("transit pad", t_tr)
+    if not still_holding(arm):
+        return lost("pad transit")
     q_hover = arm.get_servo_angle()[1] if log is not None else None
     t_sd = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
@@ -664,7 +724,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
               log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008,
-              refine=None, zone_of=None, station_view=None, identify=None, live=None) -> List[PickResult]:
+              refine=None, zone_of=None, station_view=None, identify=None, live=None,
+              scan_frame=None, overhead_all=None) -> List[PickResult]:
     """Pick until perception offers nothing more or max_picks is reached. Verifies each
     placement through perception when it can see the phone afterwards.
 
@@ -675,12 +736,21 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     current detections (default: by path, which works when detections carry the stage path);
     `live(path)` measures the held phone after the grip and the lift (default: the
     perception's detection with that path; a wrist-camera measurement for a perception
-    whose paths are not stable)."""
+    whose paths are not stable).
+
+    A phone lost during a carry is logged and the loop carries on (PickResult.dropped). When the
+    pile is done and phones were dropped (SortSettings.cleanup), the clean-up pass runs: the
+    arm looks over the table, `scan_frame()` (a detector run on the wrist frame at the pose the
+    arm is at, giving detections in the base frame) at each hover pose and `overhead_all()` (the
+    overhead's detections over the whole table, not only the pile; default
+    perception.find_phones) are merged, deliberate placements are subtracted, and every stray is
+    picked like a pile phone. The returned list is a SortResults (a list with the drop and
+    clean-up bookkeeping as attributes)."""
     s = settings or SortSettings()
     if zone_of is None:
         zone_of = lambda d: perception.classify(d) or G.UNKNOWN_ZONE   # noqa: E731
     stacks = stacks if stacks is not None else {k: 0 for k in zones}
-    results: List[PickResult] = []
+    results = SortResults()
     ledger = PhoneLedger(s.match_mm)
     n_ok = 0
 
@@ -693,6 +763,84 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 return True
         return False
 
+    def attempt(det, model, n_cand, cleanup=False):
+        """One pick of `det` for zone `model` with the full per-pick bookkeeping; returns
+        (result, stop): stop is True when a controller error ends the loop."""
+        nonlocal n_ok
+        zone = zones[model]
+        current = {d.path: d for d in perception.find_phones()}
+        if cleanup:
+            current.setdefault(det.path, det)
+        lookup = (lambda path: identify(path, current, det)) if identify is not None else (lambda path: current.get(path))
+        live_fn = live if live is not None else (lambda path: next((d for d in perception.find_phones() if d.path == path), None))
+        label = model if model == det.model else f"{det.model} -> {model}"
+        log(f"RESULT {'clean-up try' if cleanup else 'try'} {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
+            f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
+            f"{'face ?' if det.face_up is None else ('face up' if det.face_up else 'face down')}, {n_cand} candidates")
+        res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
+                             zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
+                             refine=refine, zone_of=zone_of, station_view=station_view)
+        res.cleanup = cleanup
+        if not res.x_mm and not res.y_mm:
+            res.x_mm, res.y_mm = det.x * 1000, det.y * 1000
+        placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
+        if res.stopped:
+            results.append(res)
+            log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: STOPPED, {res.cycle_s:.1f} s, {res.note}")
+            log(f"RESULT stop: controller error {res.error_code} left standing after {n_ok} placed; "
+                f"a person clears it (Studio, or arm.recover() at the console) and restarts the loop")
+            return res, True
+        if res.dropped:
+            # Not a failed try of that phone (it is no longer where it was): no miss in the ledger.
+            results.append(res)
+            results.drops.append({"path": res.path, "model": res.model, "zone": placed_model, "segment": res.drop_segment,
+                                  "from_mm": (res.x_mm, res.y_mm), "pick": len(results)})
+            log(f"RESULT   dropped in transit after {res.drop_segment}: {res.model}, clean-up at the end")
+            log(f"RESULT pick {len(results)}: {res.path} ({res.model}) -> {placed_model}: DROPPED in transit after {res.drop_segment}, {res.cycle_s:.1f} s")
+            return res, False
+        if res.skipped:
+            # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
+            # the pile to change. Nothing seen at the hover counts against the phone.
+            if "covered" not in res.note:
+                ledger.miss(det)
+            ledger.hold(det, n_ok)                # not before the pile has changed
+            if s.park_mm is not None:             # clear the overhead camera's view of the pile
+                t_park = now_s(arm)
+                arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+                res.cycle_s += now_s(arm) - t_park
+            results.append(res)
+            log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")
+            return res, False
+        if res.ok:
+            # Placement check by path: only when paths are stable (detector boxes are numbered per
+            # frame, so a box of the same name is another phone); the script scores against truth.
+            after = None if s.match_mm > 0 else next((d for d in perception.find_phones() if d.path == res.path), None)
+            zone_used = zones.get(placed_model, zone)
+            if after is not None:
+                err = math.hypot(after.x - zone_used[0], after.y - zone_used[1]) * 1000
+                if err > s.land_tolerance_mm:
+                    res.ok = False
+                    res.note = f"landed {err:.0f} mm off the zone centre"
+                else:
+                    res.note = f"{err:.0f} mm off centre"
+            if res.ok:
+                stacks[placed_model] = stacks.get(placed_model, 0) + 1
+                n_ok += 1
+                results.setdowns.append({"x": zone_used[0], "y": zone_used[1], "zone": placed_model})
+        if not res.ok and not cleanup:
+            ledger.miss(det)
+        results.append(res)
+        swapped = f" (aimed at {det.path})" if res.path != det.path else ""
+        detour = f", station detour {res.detour_s:.1f} s" if res.station_used else ""
+        log(f"RESULT pick {len(results)}: {res.path} ({res.model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
+            f"{res.cycle_s:.1f} s{detour}, {res.note}, stack {stacks.get(placed_model, 0)}")
+        if getattr(arm, "wall_clock", False) and getattr(arm, "moves", None):
+            recent = arm.moves[-9:]
+            log("RESULT   moves (kind, code, s, max target step deg): " + "; ".join(
+                f"{m.get('kind')} {m.get('code')} {m.get('sim_s', 0):.1f}s {m.get('ang_err_deg', 0):.1f}" for m in recent))
+        return res, False
+
+    stopped = False
     while len(results) < s.max_picks:
         for look in range(max(1, s.final_looks)):
             offered = perception.pick_order()
@@ -712,64 +860,119 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             log(f"RESULT skip {det.path}: no zone for {model}")
             ledger.miss(det, s.max_misses)
             continue
-        zone = zones[model]
-        current = {d.path: d for d in perception.find_phones()}
-        lookup = (lambda path: identify(path, current, det)) if identify is not None else (lambda path: current.get(path))
-        live_fn = live if live is not None else (lambda path: next((d for d in perception.find_phones() if d.path == path), None))
-        label = model if model == det.model else f"{det.model} -> {model}"
-        log(f"RESULT try {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
-            f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
-            f"{'face ?' if det.face_up is None else ('face up' if det.face_up else 'face down')}, {len(order)} candidates")
-        res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
-                             zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
-                             refine=refine, zone_of=zone_of, station_view=station_view)
-        placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
-        if res.stopped:
-            results.append(res)
-            log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: STOPPED, {res.cycle_s:.1f} s, {res.note}")
-            log(f"RESULT stop: controller error {res.error_code} left standing after {n_ok} placed; "
-                f"a person clears it (Studio, or arm.recover() at the console) and restarts the loop")
+        res, stop = attempt(det, model, len(order))
+        if stop:
+            stopped = True
             break
-        if res.skipped:
-            # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
-            # the pile to change. Nothing seen at the hover counts against the phone.
-            if "covered" not in res.note:
-                ledger.miss(det)
-            ledger.hold(det, n_ok)                # not before the pile has changed
-            if s.park_mm is not None:             # clear the overhead camera's view of the pile
-                t_park = now_s(arm)
-                arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
-                res.cycle_s += now_s(arm) - t_park
-            results.append(res)
-            log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")
-            continue
-        if res.ok:
-            # Placement check by path: only when paths are stable (detector boxes are numbered per
-            # frame, so a box of the same name is another phone); the script scores against truth.
-            after = None if s.match_mm > 0 else next((d for d in perception.find_phones() if d.path == res.path), None)
-            zone_used = zones.get(placed_model, zone)
-            if after is not None:
-                err = math.hypot(after.x - zone_used[0], after.y - zone_used[1]) * 1000
-                if err > s.land_tolerance_mm:
-                    res.ok = False
-                    res.note = f"landed {err:.0f} mm off the zone centre"
-                else:
-                    res.note = f"{err:.0f} mm off centre"
-            if res.ok:
-                stacks[placed_model] = stacks.get(placed_model, 0) + 1
-                n_ok += 1
-        if not res.ok:
-            ledger.miss(det)
-        results.append(res)
-        swapped = f" (aimed at {det.path})" if res.path != det.path else ""
-        detour = f", station detour {res.detour_s:.1f} s" if res.station_used else ""
-        log(f"RESULT pick {len(results)}: {res.path} ({res.model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
-            f"{res.cycle_s:.1f} s{detour}, {res.note}, stack {stacks.get(placed_model, 0)}")
-        if getattr(arm, "wall_clock", False) and getattr(arm, "moves", None):
-            recent = arm.moves[-9:]
-            log("RESULT   moves (kind, code, s, max target step deg): " + "; ".join(
-                f"{m.get('kind')} {m.get('code')} {m.get('sim_s', 0):.1f}s {m.get('ang_err_deg', 0):.1f}" for m in recent))
+
+    if not stopped and s.cleanup and (results.drops or s.cleanup_always):
+        _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
+    elif results.drops and not s.cleanup:
+        log(f"RESULT clean-up is off: {len(results.drops)} dropped phone(s) left on the table for the operator")
     return results
+
+
+def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all):
+    """The clean-up pass after the pile (see sort_pile): scan, merge, subtract placements, pick
+    the strays, report what is left to the operator."""
+    t0 = now_s(arm)
+    results.cleanup_ran = True
+    n_drops = len(results.drops)
+    log(f"RESULT clean-up: starting, {n_drops} dropped phone(s), {len(results.setdowns)} set-downs recorded")
+    codes_ok = lambda c: c == 0 or c in CODES_SOFT   # noqa: E731
+
+    def fly(x, y, z):
+        c = arm.move_joint_space_to_pose_mm(x, y, z, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+        if c > 0 and c not in CODES_SOFT and will_auto_recover(arm, s):
+            arm.recover()
+        return c
+
+    if s.park_mm is not None:                     # out of the overhead camera's view
+        fly(*s.park_mm)
+    # (b) the overhead camera over the whole table
+    over = []
+    try:
+        over = list((overhead_all or perception.find_phones)())
+    except Exception as exc:                      # a failed overhead frame must not end the clean-up
+        log(f"RESULT   clean-up: overhead frame failed ({exc})")
+    for d in over:
+        d._scan = "overhead"
+    # (a) the wrist camera over the work area
+    poses = CL.scan_poses(tool_of(arm).tool_length, cam_height_m=s.scan_cam_height_m, reach=s.scan_reach_m)
+    flown, frames, refused, wrist = 0, 0, 0, []
+    if scan_frame is None:
+        log("RESULT   clean-up: no wrist scan hook on this perception, the overhead alone")
+    else:
+        for (x, y, z) in poses:
+            c = fly(x, y, z)
+            if not codes_ok(c):
+                refused += 1
+                log(f"RESULT   clean-up: pose ({x:.0f}, {y:.0f}, {z:.0f}) refused (code {c}), skipped")
+                continue
+            flown += 1
+            if s.scan_settle_s > 0 and hasattr(arm, "run"):
+                arm.run(s.scan_settle_s)
+            try:
+                found = list(scan_frame())
+            except Exception as exc:
+                log(f"RESULT   clean-up: wrist frame at ({x:.0f}, {y:.0f}) failed ({exc})")
+                continue
+            frames += 1
+            for d in found:
+                d._scan = "wrist"
+            wrist.extend(found)
+            log(f"RESULT   clean-up: pose {flown} ({x:.0f}, {y:.0f}, {z:.0f}): {len(found)} detection(s)")
+        if s.park_mm is not None:
+            fly(*s.park_mm)
+    # merge across poses and cameras, then subtract the deliberate placements
+    merged = CL.merge_detections(wrist + over, s.stray_merge_mm)
+    n_wrist = sum(1 for d in merged if getattr(d, "_scan", "") == "wrist")
+    thick = lambda sd: stacks.get(sd["zone"], 0) * G.PHONE_SIZE[2]   # noqa: E731
+    strays = CL.strays_of(merged, results.setdowns, thick, s.placed_mm)
+    results.strays_found = len(strays)
+    log(f"RESULT clean-up: {len(wrist)} wrist detections in {frames} frames, {len(over)} overhead, {len(merged)} after merging "
+        f"({n_wrist} seen by the wrist, {len(merged) - n_wrist} by the overhead only), {len(merged) - len(strays)} are placements, {len(strays)} strays")
+    for d in strays:
+        log(f"RESULT   stray: {d.path} at ({d.x:.3f}, {d.y:.3f}) top {d.z_top * 1000:.0f} mm, seen by {getattr(d, '_scan', '?')}, brand {d.brand}")
+    t_scan = now_s(arm) - t0
+    # (d) every stray is picked like a pile phone, (e) what cannot be is for the operator
+    operator = []
+    sorted_n = 0
+    for d in sorted(strays, key=lambda d: (d.x, d.y)):
+        r = math.hypot(d.x, d.y)
+        if r > s.stray_reach_m or r < CL.SCAN_MIN_RADIUS_M:
+            operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm out of reach ({r * 1000:.0f} mm from the base)")
+            continue
+        model = zone_of(d)
+        if model not in zones:
+            operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm no pad for {model}")
+            continue
+        log(f"RESULT clean-up: re-picking {d.model or '?'} / {d.brand} at ({d.x:.3f}, {d.y:.3f})")
+        res, stop = attempt(d, model, len(strays), cleanup=True)
+        if stop:
+            operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm controller error {res.error_code}")
+            break
+        if res.ok:
+            sorted_n += 1
+        else:
+            operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm not picked up: {res.note or 'dropped again'}")
+    results.strays_sorted = sorted_n
+    # a dropped phone never found again
+    if s.expected_phones is not None:
+        accounted = sum(1 for r in results if r.ok) + len(operator)
+        unseen = max(0, s.expected_phones - accounted)
+    else:
+        unseen = max(0, n_drops - results.strays_found)
+    if unseen:
+        operator.extend(["not seen"] * unseen)
+    results.operator_items = operator
+    results.cleanup_log = {"poses": len(poses), "flown": flown, "refused": refused, "frames": frames, "wrist_detections": len(wrist),
+                           "overhead_detections": len(over), "merged": len(merged), "strays": results.strays_found,
+                           "sorted": sorted_n, "operator": len(operator), "scan_s": t_scan, "total_s": now_s(arm) - t0}
+    log(f"RESULT clean-up: {len(poses)} poses planned, {flown} flown ({refused} refused), {frames} frames, {len(wrist)} wrist and {len(over)} overhead detections, "
+        f"{results.strays_found} strays, {sorted_n} re-sorted; scan {t_scan:.0f} s, clean-up {now_s(arm) - t0:.0f} s")
+    if operator:
+        log(f"RESULT operator: {len(operator)} phone(s) to collect by hand: " + "; ".join(operator))
 
 
 def summarize(results: List[PickResult]) -> str:
@@ -785,6 +988,8 @@ def summarize(results: List[PickResult]) -> str:
     skips = f"; {len(skipped)} skipped at the hover ({sum(r.cycle_s for r in skipped):.1f} s)" if skipped else ""
     stopped = [r for r in results if r.stopped]
     stop = f"; STOPPED on controller error {stopped[-1].error_code} (left standing)" if stopped else ""
+    n_drop = sum(1 for r in results if r.dropped)
+    stop += f"; dropped {n_drop}" if n_drop else ""
     return (f"{len(done)} of {len(attempted)} picks succeeded; mean cycle {mean:.1f} s"
             + (f" (min {min(cycles):.1f}, max {max(cycles):.1f}), {3600 / mean:.0f} phones/hour" if cycles else "")
             + (station if detours else "") + skips + stop)
