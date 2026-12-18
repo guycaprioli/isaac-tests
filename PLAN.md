@@ -81,8 +81,9 @@ in the sim on the flange solves the overhead camera to 0.4 mm and 0.03 deg
 stand-in, and the Viam evaluation, now started: viam-server 1.0.0 runs locally from a hand-written config with no account,
 the Python SDK connects, and the UFACTORY module (built from source, one simulator patch) drives the Docker 850 through
 Viam with joint reads in 0.6 ms and moves landing within 0.06 deg (RESULTS.md, Control stack: Viam;
-config and patch under viam/). Next there: a ViamArm backend of the arm contract, then the sorting
-loop through it.
+config and patch under viam/). ViamArm (`cell/arm_viam.py`) runs the arm contract over Viam against the same controller with
+moves landing within 0.2 mm. Next there: the sorting loop through ViamArm, with the Isaac mirror
+following the controller as before, and Viam's camera and vision services against the sim's images.
 
 Also done: the reach map from the 850 controller's own IK (0.15 to 0.80 m
 tool-down, pile and zones all inside); control stack step 1 (UFACTORY's

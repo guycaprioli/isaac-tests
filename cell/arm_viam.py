@@ -1,0 +1,310 @@
+"""``ViamArm``: the ``Arm`` contract over a Viam arm component (viam-sdk).
+
+The arm is served by viam-server with the ``viam:ufactory`` module (see
+``viam/README.md``); this backend talks gRPC to it and never imports the
+xArm SDK. Units stay the contract's: mm and degrees, xArm roll-pitch-yaw.
+
+Mapping onto the Viam arm API:
+- ``get_servo_angle`` / ``set_servo_angle``: get_joint_positions /
+  move_to_joint_positions (speed and acceleration through do_command
+  set_speed / set_acceleration, which the module keeps until changed).
+- ``get_position``: get_end_position, orientation vector converted to roll,
+  pitch, yaw; ``set_position``: move_to_position, which the module runs as a
+  joint-interpolated move to its own inverse kinematics (not a straight
+  line: Viam's motion service plans lines, and is the next step).
+- Viam reports and commands the *flange*; ``tool_length_mm`` shifts along the
+  tool axis so the contract's TCP numbers hold.
+- ``motion_enable``, ``set_mode``, ``set_state``: the module owns the
+  controller's mode and state, so these return 0 and do nothing;
+  ``clean_error`` is do_command clear_error; ``get_state`` and
+  ``get_err_warn_code`` read do_command get_state / get_error.
+- Vacuum: do_command grab_vacuum / open_vacuum / get_vacuum_state (the
+  module's UFACTORY vacuum gripper commands); finger gripper not wired.
+
+The SDK is async; every call here runs on a private event loop in a
+background thread, so the sorting loop stays synchronous.
+"""
+from __future__ import annotations
+
+import asyncio
+import math
+import threading
+import time
+from typing import Any, List, Optional, Tuple
+
+from cell.arm import (Arm, CODE_OK, CODE_NOT_CONNECTED, CODE_HAS_ERROR, CODE_WAIT_FINISH_TIMEOUT,
+                      CODE_SUCTION_CUP_TOUT, STATE_SLEEPING, STATE_MOVING, N_JOINTS_850,
+                      VACUUM_OFF, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING)
+
+
+def rpy_to_orientation_vector(roll_deg: float, pitch_deg: float, yaw_deg: float):
+    """xArm roll, pitch, yaw (R = Rz(yaw) Ry(pitch) Rx(roll)) -> Viam OrientationVector."""
+    from viam.spatialmath import Quaternion
+    r, p, y = (math.radians(v) for v in (roll_deg, pitch_deg, yaw_deg))
+    cr, sr, cp, sp, cy, sy = math.cos(r / 2), math.sin(r / 2), math.cos(p / 2), math.sin(p / 2), math.cos(y / 2), math.sin(y / 2)
+    # quaternion of Rz(y) Ry(p) Rx(r)
+    q = Quaternion(w=cr * cp * cy + sr * sp * sy, i=sr * cp * cy - cr * sp * sy,
+                   j=cr * sp * cy + sr * cp * sy, k=cr * cp * sy - sr * sp * cy)
+    return q.to_orientation_vector()
+
+
+def orientation_vector_to_rpy(o_x: float, o_y: float, o_z: float, theta_deg: float) -> Tuple[float, float, float]:
+    """Viam OrientationVector -> xArm roll, pitch, yaw in degrees."""
+    from viam.spatialmath import OrientationVector
+    q = OrientationVector(o_x=o_x, o_y=o_y, o_z=o_z, theta=math.radians(theta_deg)).to_quaternion()
+    w, x, y, z = q.w, q.i, q.j, q.k
+    # R = Rz(yaw) Ry(pitch) Rx(roll) from the quaternion
+    sinp = 2 * (w * y - z * x)
+    pitch = math.copysign(math.pi / 2, sinp) if abs(sinp) >= 1 else math.asin(sinp)
+    roll = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
+    yaw = math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))
+    return math.degrees(roll), math.degrees(pitch), math.degrees(yaw)
+
+
+class ViamArm(Arm):
+    def __init__(self, address: str = "127.0.0.1:8080", arm_name: str = "arm850", tool_length_mm: float = 0.0,
+                 insecure: bool = True, api_key: Optional[str] = None, api_key_id: Optional[str] = None,
+                 default_speed_deg_s: float = 60.0, default_acc_deg_s2: float = 600.0):
+        self.address, self.arm_name, self.tool_length_mm = address, arm_name, float(tool_length_mm)
+        self.insecure, self.api_key, self.api_key_id = insecure, api_key, api_key_id
+        self._speed, self._acc = default_speed_deg_s, default_acc_deg_s2
+        self._robot = None
+        self._arm = None
+        self._loop = asyncio.new_event_loop()
+        self._thread = threading.Thread(target=self._loop.run_forever, name="viam-arm", daemon=True)
+        self._thread.start()
+        self.calls: List[Tuple[str, float]] = []      # (method, seconds) for latency accounting
+
+    # ----- plumbing ---------------------------------------------------------
+    def _run(self, coro, timeout: Optional[float] = None):
+        fut = asyncio.run_coroutine_threadsafe(coro, self._loop)
+        return fut.result(timeout)
+
+    def _do(self, name: str, coro, timeout: Optional[float] = None):
+        t0 = time.perf_counter()
+        try:
+            return self._run(coro, timeout)
+        finally:
+            self.calls.append((name, time.perf_counter() - t0))
+
+    async def _connect(self):
+        from viam.robot.client import RobotClient
+        from viam.rpc.dial import DialOptions, Credentials
+        from viam.components.arm import Arm as VArm
+        if self.api_key:
+            dial = DialOptions.with_api_key(self.api_key, self.api_key_id)
+        else:
+            dial = DialOptions(insecure=self.insecure, disable_webrtc=True)
+        opts = RobotClient.Options(dial_options=dial, refresh_interval=0)
+        self._robot = await RobotClient.at_address(self.address, opts)
+        self._arm = VArm.from_robot(self._robot, self.arm_name)
+
+    async def _close(self):
+        if self._robot is not None:
+            await self._robot.close()
+        self._robot = self._arm = None
+
+    def _cmd(self, command: dict, timeout: Optional[float] = 10.0):
+        return self._do("do_command", self._arm.do_command(command), timeout)
+
+    def _tool_shift(self, x: float, y: float, z: float, roll: float, pitch: float, yaw: float, sign: float):
+        """Move (x, y, z) along the tool's z axis by sign * tool_length (mm). The tool axis in
+        the base frame is the third column of R = Rz(yaw) Ry(pitch) Rx(roll)."""
+        if self.tool_length_mm == 0.0:
+            return x, y, z
+        r, p, w = (math.radians(v) for v in (roll, pitch, yaw))
+        ax = math.cos(w) * math.sin(p) * math.cos(r) + math.sin(w) * math.sin(r)
+        ay = math.sin(w) * math.sin(p) * math.cos(r) - math.cos(w) * math.sin(r)
+        az = math.cos(p) * math.cos(r)
+        d = sign * self.tool_length_mm
+        return x + ax * d, y + ay * d, z + az * d
+
+    # ----- connection, enable, mode, state ----------------------------------
+    def connect(self, port: Optional[str] = None, **kwargs) -> None:
+        if port:
+            self.address = port
+        self._do("connect", self._connect(), 30.0)
+
+    def disconnect(self) -> None:
+        if self._robot is not None:
+            self._do("disconnect", self._close(), 10.0)
+
+    def connected(self) -> bool:
+        return self._arm is not None
+
+    def motion_enable(self, enable: bool = True, servo_id: Optional[int] = None) -> int:
+        return CODE_OK if self.connected() else CODE_NOT_CONNECTED
+
+    def set_mode(self, mode: int = 0, detection_param: int = 0) -> int:
+        return CODE_OK if self.connected() else CODE_NOT_CONNECTED
+
+    def set_state(self, state: int = 0) -> int:
+        return CODE_OK if self.connected() else CODE_NOT_CONNECTED
+
+    def get_state(self) -> Tuple[int, int]:
+        if not self.connected():
+            return CODE_NOT_CONNECTED, 0
+        try:
+            r = self._cmd({"get_state": True})
+            st = r.get("state")
+            if isinstance(st, (list, tuple)) and len(st) >= 2:
+                return int(st[0]), int(st[1])
+            return CODE_OK, int(st) if st is not None else STATE_SLEEPING
+        except Exception:
+            moving = self._do("is_moving", self._arm.is_moving(), 5.0)
+            return CODE_OK, STATE_MOVING if moving else STATE_SLEEPING
+
+    def get_err_warn_code(self, show: bool = False, lang: str = "en") -> Tuple[int, List[int]]:
+        if not self.connected():
+            return CODE_NOT_CONNECTED, [0, 0]
+        try:
+            r = self._cmd({"get_error": True})
+            err = r.get("error", r.get("error_code", 0))
+            code = int(err[0]) if isinstance(err, (list, tuple)) else int(err or 0)
+            return CODE_OK, [code, 0]
+        except Exception:
+            return CODE_HAS_ERROR, [0, 0]
+
+    def clean_error(self) -> int:
+        if not self.connected():
+            return CODE_NOT_CONNECTED
+        try:
+            self._cmd({"clear_error": True})
+            return CODE_OK
+        except Exception:
+            return CODE_HAS_ERROR
+
+    def emergency_stop(self) -> None:
+        if self.connected():
+            self._do("stop", self._arm.stop(), 5.0)
+
+    # ----- motion -------------------------------------------------------------
+    def _apply_speed(self, speed_deg_s: Optional[float], acc_deg_s2: Optional[float]):
+        if speed_deg_s is not None and speed_deg_s != self._speed:
+            self._cmd({"set_speed": float(speed_deg_s)}); self._speed = float(speed_deg_s)
+        if acc_deg_s2 is not None and acc_deg_s2 != self._acc:
+            self._cmd({"set_acceleration": float(acc_deg_s2)}); self._acc = float(acc_deg_s2)
+
+    def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
+                     mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
+        """TCP pose in mm and degrees. Unspecified fields keep their current value. ``speed`` is
+        the contract's mm/s; the module moves in joint space, so it is turned into a joint speed
+        by a rough 1 mm/s ~ 0.15 deg/s rule (an 850 mm arm) and clipped to the module's range."""
+        if not self.connected():
+            return CODE_NOT_CONNECTED
+        code, cur = self.get_position()
+        if code != CODE_OK:
+            return code
+        vals = [cur[i] if v is None else float(v) for i, v in enumerate((x, y, z, roll, pitch, yaw))]
+        if relative:
+            vals = [c + d for c, d in zip(cur, vals)]
+        bad = self.check_pose_args(*vals, speed, mvacc, is_radian)
+        if bad != CODE_OK:
+            return bad
+        from viam.components.arm import Pose
+        fx, fy, fz = self._tool_shift(*vals, sign=-1.0)
+        ov = rpy_to_orientation_vector(vals[3], vals[4], vals[5])
+        pose = Pose(x=fx, y=fy, z=fz, o_x=ov.o_x, o_y=ov.o_y, o_z=ov.o_z, theta=math.degrees(ov.theta))
+        if speed is not None:
+            self._apply_speed(max(3.0, min(180.0, speed * 0.15)), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
+        try:
+            self._do("move_to_position", self._arm.move_to_position(pose), timeout)
+        except Exception as exc:
+            self.last_error = str(exc)
+            return CODE_WAIT_FINISH_TIMEOUT if "timeout" in str(exc).lower() else CODE_HAS_ERROR
+        return CODE_OK
+
+    def get_position(self, is_radian: Optional[bool] = None) -> Tuple[int, List[float]]:
+        if not self.connected():
+            return CODE_NOT_CONNECTED, []
+        p = self._do("get_end_position", self._arm.get_end_position(), 5.0)
+        roll, pitch, yaw = orientation_vector_to_rpy(p.o_x, p.o_y, p.o_z, p.theta)
+        x, y, z = self._tool_shift(p.x, p.y, p.z, roll, pitch, yaw, sign=+1.0)
+        return CODE_OK, [x, y, z, roll, pitch, yaw]
+
+    def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
+                        is_radian=None, wait=False, timeout=None, radius=None, **kwargs) -> int:
+        if not self.connected():
+            return CODE_NOT_CONNECTED
+        bad = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian)
+        if bad != CODE_OK:
+            return bad
+        code, cur = self.get_servo_angle()
+        if servo_id is not None and servo_id != 8:
+            target = list(cur); target[servo_id - 1] = (cur[servo_id - 1] if relative else 0.0) + float(angle)
+        else:
+            target = [float(a) + (c if relative else 0.0) for a, c in zip(angle, cur)]
+        from viam.components.arm import JointPositions
+        self._apply_speed(speed, mvacc)
+        try:
+            self._do("move_to_joint_positions", self._arm.move_to_joint_positions(JointPositions(values=target)), timeout)
+        except Exception as exc:
+            self.last_error = str(exc)
+            return CODE_WAIT_FINISH_TIMEOUT if "timeout" in str(exc).lower() else CODE_HAS_ERROR
+        return CODE_OK
+
+    def get_servo_angle(self, servo_id=None, is_radian=None, is_real=False) -> Tuple[int, Any]:
+        if not self.connected():
+            return CODE_NOT_CONNECTED, []
+        jp = self._do("get_joint_positions", self._arm.get_joint_positions(), 5.0)
+        q = [float(v) for v in jp.values][:N_JOINTS_850]
+        if servo_id is not None and servo_id != 8:
+            return CODE_OK, q[servo_id - 1]
+        return CODE_OK, q
+
+    # ----- vacuum and gripper -------------------------------------------------
+    def set_vacuum_gripper(self, on, wait=False, timeout=3, delay_sec=None, sync=True, hardware_version=1) -> int:
+        if not self.connected():
+            return CODE_NOT_CONNECTED
+        try:
+            self._cmd({"grab_vacuum": True} if on else {"open_vacuum": True})
+        except Exception as exc:
+            self.last_error = str(exc)
+            return CODE_HAS_ERROR
+        if on and wait:
+            t_end = time.time() + timeout
+            while time.time() < t_end:
+                code, st = self.get_vacuum_gripper()
+                if st == VACUUM_ON_HOLDING:
+                    return CODE_OK
+                time.sleep(0.1)
+            return CODE_SUCTION_CUP_TOUT
+        return CODE_OK
+
+    def get_vacuum_gripper(self, hardware_version=1) -> Tuple[int, int]:
+        if not self.connected():
+            return CODE_NOT_CONNECTED, VACUUM_OFF
+        try:
+            r = self._cmd({"get_vacuum_state": True})
+        except Exception:
+            return CODE_HAS_ERROR, VACUUM_OFF
+        st = r.get("vacuum_state", r.get("state", r))
+        if isinstance(st, dict):
+            on = bool(st.get("on", st.get("enabled", False))); holding = bool(st.get("holding", st.get("gripped", False)))
+            return CODE_OK, VACUUM_ON_HOLDING if holding else (VACUUM_ON_EMPTY if on else VACUUM_OFF)
+        try:
+            return CODE_OK, int(st)
+        except (TypeError, ValueError):
+            return CODE_OK, VACUUM_OFF
+
+    def set_gripper_enable(self, enable, **kwargs) -> int:
+        return CODE_OK if self.connected() else CODE_NOT_CONNECTED
+
+    def set_gripper_position(self, pos, wait=False, speed=None, auto_enable=False, timeout=None, **kwargs) -> int:
+        if not self.connected():
+            return CODE_NOT_CONNECTED
+        try:
+            self._cmd({"setup_gripper": True, "move_gripper": float(pos)})
+            return CODE_OK
+        except Exception as exc:
+            self.last_error = str(exc)
+            return CODE_HAS_ERROR
+
+    def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
+        if not self.connected():
+            return CODE_NOT_CONNECTED, 0.0
+        try:
+            r = self._cmd({"get_gripper": True})
+            return CODE_OK, float(r.get("gripper", r.get("position", 0.0)))
+        except Exception:
+            return CODE_HAS_ERROR, 0.0

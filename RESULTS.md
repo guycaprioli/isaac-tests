@@ -867,3 +867,17 @@ CPU governor was on powersave.
   and the controller, mode 1 servo streaming (the module paces the
   trajectory itself) instead of the controller's planner, and simulator
   quirks like the one above.
+- `cell/arm_viam.py`: ViamArm, the arm contract over the Viam SDK (own
+  event loop in a thread, mm and degrees, xArm roll-pitch-yaw converted to
+  Viam's orientation vector exactly: round trips to 1e-6 deg, and the TCP
+  pose read through Viam matches the SDK's within 0.2 mm and 0.0 deg once
+  the 200 mm tool offset is applied, Viam reporting the flange). Against
+  the Docker 850 (viam-v2.py): joint move 15 deg in 0.27 s landing within
+  0.1 deg; TCP move of 60 mm with the tool down in 0.55 s landing within
+  0.2 mm, SDK agreeing; move_to_pose_mm from the shared contract works;
+  vacuum and error commands answer; medians: joint read 1.5 ms, pose read
+  1.1 ms, do_command 1.0 ms. Two Viam-side requirements found on the way:
+  the arm component needs a `frame` entry for move_to_position to plan
+  (else "not found in robot frame system"), and the planner refuses joint 6
+  at exactly 360 deg (the simulator had it there), so the loop's
+  nearest_branch unwrapping matters here too.
