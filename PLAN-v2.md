@@ -582,7 +582,30 @@ Steps:
    stacked fraction, or the difference is explained and the plan's numbers
    are corrected. Effort: one to two sessions.
 
-Needs from the owner: the cup and generator part numbers when chosen, and
+5. All three UFACTORY end effectors, measured (owner has bought all
+   three, 2026-12-18): the xArm Gripper (two-finger, 84 mm stroke), the
+   xArm Vacuum Gripper (the five-cup pad) and the xArm Bio Gripper (soft
+   adaptive fingers). Each gets a sim model from its published dimensions
+   in `cell/tools.py` (the vacuum pad as five surface-gripper cups on the
+   pad's real spacing, the two finger grippers as jaws on prismatic joints
+   with the real stroke, force and finger pad size), a backend hook on the
+   arm contract (`set_vacuum_gripper` and `set_gripper_position` already
+   exist; the bio gripper uses the same gripper calls with its own range),
+   and the Viam side through the ufactory module's `gripper` and
+   `vacuum_gripper` models. `tool-v2.py` then runs the same benchmark
+   layouts with each: pick success per pass, cycle time, and the failure
+   modes that matter per tool (the five-cup pad overhanging a small or
+   tilted phone and losing its seal, fingers fouling a neighbour in a
+   pile, soft fingers slipping on a glossy back, the extra approach height
+   fingers need), on flat, tilted and stacked phones from the catalogue.
+   Done: one table, tool x condition -> success rate and cycle time, in
+   results/area-8-tools.md, plus the recommendation for the default tool
+   and when to switch; then the same table from the real arm on presorted
+   lots when it arrives (Area 6). The sim's tool-v1 numbers (a single cup
+   lands on 97 percent per pass, fingers 62) are the baseline to beat or
+   explain.
+
+Needs from the owner: nothing more for the three UFACTORY tools (purchased); for any other cup, the cup and generator part numbers, and
 the part when it arrives. Effort: one session; the finger study one more.
 
 Shared resources: the GPU for the Isaac reruns (the MuJoCo step needs none); the Docker controller for

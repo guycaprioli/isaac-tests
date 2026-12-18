@@ -31,7 +31,7 @@ the "Decisions needed" list at the end, not into guesses.
 | What gets sorted | A recycling stream: any brand and type. Start the catalogue with 20 different historic models. |
 | Hardware order | RealSense cameras and the frame first; the 850 arm months later. Real photos, overhead calibration on the frame and the detector on real images come before arm bring-up. |
 | Sort key | Brand plus an unknown bin: a zone per major brand (Apple, Samsung, Google, Motorola, other) and unknown. The classifier is brand recognition with a confidence threshold, not model identity. The model-based zones in `cell/geometry.py` become brand zones. |
-| Tool | Suction cup; a finger gripper only as a fallback study. |
+| Tool | Suction is the default; all three UFACTORY end effectors (xArm Gripper, Vacuum Gripper, Bio Gripper) have been bought and all three get measured in the sim and on the real arm (PLAN-v2 Area 8 step 5). |
 | Viam | Stays local with no account; registry modules (RealSense next) are compiled from source like the arm module. |
 | Lighting | Bars aimed up at a white diffusing cover (the sim's canopy light), not the lower-ring bars as drawn. |
 | Under-view station | A small box with an upward camera and its own light, on the table within reach; a picked phone is carried over it for one underside frame only when the brand confidence is low. Adds the back view for the half of the phones that lie face up. (Owner's idea, 2026-12-18.) |
