@@ -158,7 +158,7 @@ hour. Reversal: an account adds remote access, fleet config and cloud sync,
 and the registry's prebuilt binaries where they exist (the RealSense release
 had none); nothing in the loop depends on it. Area 4's `sdk-vs-viam.md`
 decides whether the loop runs over Viam at all (SDK mirror 12.7 s, Viam
-13.2 to 14.1 s per cycle, the 40 deg/s servo-mode cap).
+13.2 to 14.1 s per cycle with the module's own moves, the servo-mode cap now 60 deg/s; a loop run with the motion service attached is still to be measured, see results/audit-2026-12-18.md).
 
 ### 17. The under-view station
 Decision (2026-12-18, owner's idea). Evidence (results/area-1-brands.md):

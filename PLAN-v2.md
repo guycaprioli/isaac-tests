@@ -36,7 +36,7 @@ done. The sorting loop works in three modes against the same code: sim-only
 with the Docker controller as an IK oracle (sort-bench: 23 of 24 at 6.9 s
 per cycle with doubled speeds, about 520 phones/hour), the Isaac mirror
 following the controller through the xArm SDK (8 of 8 at 12.7 s), and the
-same mirror through Viam (8 of 8 at 13.2 s with motion-service lines, 14.1 s
+same mirror through Viam (8 of 8 at 13.2 s; the audit of 2026-12-18 found those runs used the module's own moves, not the motion service, so "13.2 s with motion-service lines, 14.1 s
 with every move planned round the declared cell). Perception from masks and
 depth locates uncovered phones within 1 mm and 0.2 deg; the wrist refiner
 gives height to a millimetre and tilt exactly. Both hand-eye calibrations
@@ -337,7 +337,7 @@ question on numbers.
 What exists: sort-bench at doubled speeds (23 of 24 at 6.9 s, transit
 500 mm/s, approach 150 mm/s, joint transit 120 deg/s, 1100 deg/s squared;
 1200 refused by the SDK), the SDK mirror at 12.7 s, the Viam mirror at
-13.2 s (lines through the motion service) and 14.1 s (everything planned),
+13.2 s and 14.1 s (reported as planned runs; the audit of 2026-12-18 found the motion client was not attached in them, so they are module-move runs and the planned loop is unmeasured),
 the 40 deg/s Viam transit cap (error C60 above it: the ufactory module
 streams servo targets at the asked joint speed and the controller's
 Cartesian limit in servo mode trips), the drive tuning history in
@@ -360,7 +360,7 @@ Steps:
    13 mm/s per deg/s, 60 deg/s never tripped in 72 legs, 70 once, 80 and up as a rule; planned
    paths trip no less than the module's own interpolation; the module's `direct` (mode 0) moves
    never trip and ran 120 deg/s at 1.67 s a transit. Cap raised to 60 (`ViamArm.MAX_SERVO_DEG_S`,
-   `ViamMirrorArm.MAX_TRANSIT_DEG_S`): the Viam mirror sort at 11.9 s a cycle against 13.2 s.
+   `ViamMirrorArm.MAX_TRANSIT_DEG_S`): the Viam mirror sort at 11.9 s a cycle against 13.2 s (both module-move runs).
    Direct transits need an IK (the SDK oracle) and cost a mode switch per transit, which on the
    simulator is a 5 s servo-enable timeout each (30 s cycles); to be re-measured on the real
    controller (area 6) before they are used. The Viam cap: test the ufactory module's trajectory
@@ -568,7 +568,7 @@ Development-time workarounds to retire on hardware day (listed
   recovery behaviour re-tested there.
 - The Docker controller's quirks: it never answers servo enable, keeps
   the 200 mm TCP offset across sessions, and its C60 speed limit in servo
-  mode set the 40 deg/s Viam transit cap; the real controller's limits
+  mode set the Viam transit cap (40, raised to 60 once the C60 threshold was measured); the real controller's limits
   are to be measured again, as is the joint-6 wrap that the planner
   refused at 360 deg.
 - SimArm's closed-loop Jacobian finish, which covered the 2 to 3 mm

@@ -249,7 +249,7 @@ v2.4.0 (results/control-stack.md).
       `VIAM_XARM_TOLERATE_ENABLE_TIMEOUT` is not set in that config, so a
       silent servo-enable register is an error, as it should be. Re-test the
       module's error recovery against the real controller; measure whether
-      the 40 deg/s transit cap (C60 in servo mode on the simulator) still
+      the 60 deg/s servo-mode transit cap (C60 on the simulator at about 1000 to 1200 mm/s) still
       binds (Area 4 step 3).
 
 ## H. The under-view station box (Area 7 step 4)

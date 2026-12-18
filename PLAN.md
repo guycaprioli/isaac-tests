@@ -102,8 +102,8 @@ against 12.7 s through the SDK; transits capped at 40 deg/s because the module's
 trusts the client's speed). A Python Viam camera module now serves Isaac's colour, depth and point clouds (viam/sim_camera,
 2 to 30 ms per fetch, table plane recovered within 1 mm). The Phase 3 detector runs as a Viam vision service on those frames (detections in 34 ms, 7 of 8
 phones, object point clouds in 51 ms). The motion service plans straight lines within 0.4 mm and routes round declared obstacles; with it
-the Viam mirror sort runs 8 of 8 at 13.2 s. The cup and the cell (tables, frame) are declared to the
-planner, which lifts the cup over obstacles and refuses lines through them (8 of 8 at 14.1 s with every
+the Viam mirror sort ran 8 of 8 at 13.2 s (audit 2026-12-18: that run and the 14.1 s one used the module's own moves, not the motion service; a planned loop run is still to be measured). The cup and the cell (tables, frame) are declared to the
+planner, which lifts the cup over obstacles and refuses lines through them in the standalone probes (the loop figure of 14.1 s with every
 move planned). Left on the Viam side: the RealSense module for the real cameras and a Viam account. Elsewhere:
 a classifier worth the name for the model identity.
 

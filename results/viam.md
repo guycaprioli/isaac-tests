@@ -177,7 +177,7 @@ Moved from RESULTS.md on 2026-12-18 (PLAN-v2 area 10 step 2); text unchanged exc
 - Consequence for the loop: ViamArm.set_position now plans a straight line
   through the motion service by default and ViamMirrorArm uses it for
   approach, descend, lift, place and retreat; transits stay joint moves.
-- Pass 4 of the Viam mirror sort (mirror-v2.log) with approach, descend,
+- Pass 4 (CORRECTED by the 2026-12-18 audit: the motion client was never attached in this run, every move was the module's own move_to_position; the 13.2 s is a module-move figure and the differences between passes 3, 4 and 5 are noise). The original text follows. Pass 4 of the Viam mirror sort (mirror-v2.log) with approach, descend,
   lift, place and retreat as straight lines through the motion service:
   8 of 8, 13.2 s per cycle (10.3 to 14.8), 274 phones/hour, against 14.0 s
   with joint-interpolated short moves; mirror fidelity unchanged (1.8 to
@@ -201,7 +201,7 @@ Moved from RESULTS.md on 2026-12-18 (PLAN-v2 area 10 step 2); text unchanged exc
   declared take the same time as before (1.3 to 3.7 s). The frame pipes
   are all beyond the arm's reach, so in practice the tables and whatever
   else sits on them are the obstacles that matter.
-- Pass 5 of the Viam mirror sort with every move planned (transits through
+- Pass 5 (CORRECTED likewise: no transit in this run was planned, world_state() was never sent from the loop, the 0.9 s planning cost is noise). The original text follows. Pass 5 of the Viam mirror sort with every move planned (transits through
   the motion service with the tables, frame and cup declared): 8 of 8,
   14.1 s per cycle (10.3 to 18.5), 255 phones/hour, against 13.2 s with
   transits as the module's own joint moves. Planning each transit against
