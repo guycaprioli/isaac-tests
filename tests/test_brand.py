@@ -122,3 +122,82 @@ def test_view_weights_make_the_same_face_one_witness():
     assert three[0] == "apple"                         # the independent back view decides
     plain = fuse([screen, wrist, back], T)
     assert plain[0] is None                           # with full votes the two screen views cancel it
+
+
+# --- the "screen" class of classify-v2 ----------------------------------------------
+B6 = BRANDS + ["screen"]
+
+
+def vec6(**kw):
+    p = np.zeros(len(B6))
+    for k, v in kw.items():
+        p[B6.index(k)] = v
+    rest = 1.0 - p.sum()
+    free = p == 0
+    p[free] = rest / max(1, free.sum())
+    return p
+
+
+def test_brand_mass_spreads_the_screen_mass_over_the_brands():
+    from cell.brand import brand_mass
+    p = np.array([0.1, 0.0, 0.0, 0.0, 0.0, 0.9])
+    m = brand_mass(p, B6)
+    assert m == pytest.approx([0.28, 0.18, 0.18, 0.18, 0.18, 0.0])
+    assert m.sum() == pytest.approx(1.0)
+    five = vec(apple=0.7)
+    assert brand_mass(five, BRANDS) == pytest.approx(five)       # a five-class vector passes unchanged
+
+
+def test_a_lone_screen_view_fuses_to_unknown():
+    brand, conf, fused = fuse([vec6(screen=0.95)], T, brands=B6)
+    assert brand is None and conf < 0.3
+    assert fused[B6.index("screen")] == 0.0 and fused.sum() == pytest.approx(1.0)
+    # a confident screen reading never names a brand, however the brand remainder leans
+    brand2, conf2, _ = fuse([np.array([0.0, 0.0, 0.0, 0.0, 0.12, 0.88])], T, brands=B6)
+    assert brand2 is None and conf2 < T
+
+
+def test_a_screen_view_does_not_pull_a_sure_back_view_down():
+    screen = vec6(screen=0.9, other=0.05)             # the wrist saw the screen, leaning "other"
+    back = vec6(apple=0.97)                           # the station saw the logo
+    alone = fuse([back], T, brands=B6)
+    both = fuse([screen, back], T, brands=B6)
+    assert both[0] == "apple" and both[1] >= alone[1] - 0.02
+    three = fuse([screen, screen, back], T, brands=B6, weights=[0.5, 0.5, 1.0])
+    assert three[0] == "apple" and three[1] > T
+
+
+def test_fuse_with_six_classes_and_no_views_is_uniform_over_the_brands():
+    brand, conf, fused = fuse([], T, brands=B6)
+    assert brand is None and conf == 0.0
+    assert fused == pytest.approx([0.2, 0.2, 0.2, 0.2, 0.2, 0.0])
+
+
+def test_fused_answer_is_never_screen():
+    for p in (vec6(screen=0.99), vec6(screen=0.5, samsung=0.45), vec6(screen=0.34, google=0.33, apple=0.33)):
+        brand, conf, fused = fuse([p], 0.0, brands=B6)
+        assert brand in BRANDS and fused[B6.index("screen")] == 0.0
+    brand, conf, _ = fuse([vec6(screen=0.5, samsung=0.45)], T, brands=B6)
+    assert brand is None and conf == pytest.approx(0.55)          # 0.45 + 0.5 / 5
+
+
+def test_decide_maps_screen_to_unknown_without_the_network(tmp_path):
+    import json
+    from cell.brand import BrandClassifier
+    cal = tmp_path / "brand-calibration.json"
+    cal.write_text(json.dumps({"temperature": 1.0, "threshold": 0.8, "brands": B6, "crop": 224}))
+    clf = BrandClassifier(weights=str(tmp_path / "none.pt"), calibration=str(cal))
+    assert clf.brand_names == BRANDS
+    assert clf.decide(vec6(screen=0.95)) == (None, pytest.approx(0.2))
+    assert clf.decide(vec6(apple=0.9)) == ("apple", pytest.approx(0.904))     # 0.9 + the 0.02 screen share / 5
+    assert clf.screen_probability(vec6(screen=0.95)) == pytest.approx(0.95)
+    assert clf.fuse([vec6(screen=0.95), vec6(apple=0.9)], view_names=["wrist", "station"])[0] == "apple"
+
+
+def test_from_dir_reads_a_run_folder(tmp_path):
+    import json
+    from cell.brand import BrandClassifier
+    (tmp_path / "brand-calibration.json").write_text(json.dumps({"temperature": 1.3, "threshold": 0.7, "brands": BRANDS, "crop": 160}))
+    clf = BrandClassifier.from_dir(str(tmp_path))
+    assert clf.temperature == 1.3 and clf.threshold == 0.7 and clf.crop_px == 160 and clf.brands == BRANDS
+    assert clf.weights_path == str(tmp_path / "brand-resnet18.pt") and clf.run_dir == str(tmp_path)
