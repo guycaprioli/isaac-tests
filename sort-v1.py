@@ -69,6 +69,7 @@ perception = GroundTruthPerception(stage)
 
 
 def snapshot(label):
+    sim.run(0.5)                      # let the renderer catch up with the physics before saving
     for name, rgb in views.items():
         B.save_rgb(rgb, os.path.join(OUT, f"sort-{TAG}-{name}-{label}.png"))
 
