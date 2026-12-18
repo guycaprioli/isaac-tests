@@ -86,3 +86,15 @@
   any angle. Pass 3 drops border-cut crops and reports face up against
   face down, which is the number that says what the under-view station
   would add.
+- classify-v1 pass 3 (border-cut crops dropped: 1256 train, 161 val; 224 px,
+  20 epochs): raw accuracy 0.81; threshold 0.83 gives confident answers on
+  64 percent of the test half at 1.000 accuracy (step 3's 0.98 met, on 81
+  test crops). The split that matters: phones lying face down (back
+  visible) are read at 0.97 overhead and 1.00 from the hand camera with a
+  12 percent unknown rate; phones lying face up (screen visible) at 0.60
+  and 0.39 with a 74 percent unknown rate. The brand lives on the back.
+  That is the quantitative case for the under-view station: it turns a
+  face-up phone's unknown into a back view, so the unknown rate should
+  fall from about 34 percent overall toward the face-down figure of 12
+  percent, at one detour per face-up phone. Per camera the two views are
+  now level (0.81 overhead, 0.83 hand) once border-cut crops are gone.
