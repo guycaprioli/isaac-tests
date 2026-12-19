@@ -219,10 +219,10 @@ covered ones caught.
 
 Seed 100, current code; logs `scenario-<name>-100.log`, rows `results/scenarios/<name>-100.json`.
 "Picks under another phone" counts pick attempts aimed at a phone that had another on it while a free one was
-in the pile (truth); hovers per pick = hovers / phones placed; the round is one pass of the loop (a pick or a
+in the pile (truth); hovers per OK pick = hovers / OK picks; the round is one pass of the loop (a pick or a
 skip), its time the simulated seconds of the pick lines plus the pre-scan.
 
-| run | phones placed / attempts | skipped (covered at the hover) | covered skips / hovers | hovers per placed phone | picks under another phone | s per round (of which pre-scan) | wall min |
+| run | picks OK / attempts | skipped (covered at the hover) | covered skips / hovers | hovers per OK pick | picks under another phone | s per round (of which pre-scan) | wall min |
 |---|---|---|---|---|---|---|---|
 | heap_covered, pre-scan off | 20 / 23 | 8 | 8 / 31 | 1.55 | 6 of 31 | 10.8 (0) | 7.4 |
 | heap_prescan (on) | 20 / 21 | 5 | 5 / 26 | 1.30 | 2 of 26 | 19.5 (7.4) | 9.8 |
@@ -247,7 +247,7 @@ GPU memory grew 2.4 -> 12.1 GB over the first 12 min of the second rerun (about 
 grew more slowly (2.4 -> 9.3 GB over 21 min on high40) and finished. The campaign's 15.6 min high40 run was
 probably close to the same limit. This is a leak in long scenario runs that needs its own look (not the
 pre-scan: it shows with the pre-scan off). The table uses the campaign's run as the off row: same scenario,
-seed, code path with the pre-scan off and the same first 20 picks; the two reruns diverge from it after round
+seed, code path with the pre-scan off and nearly the same first 20 picks; the two reruns diverge from it after round
 20 (detector and noise timing) and skip more, so the off row is the kinder baseline.
 
 ## Limits
