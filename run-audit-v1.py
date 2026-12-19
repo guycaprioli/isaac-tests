@@ -1,6 +1,6 @@
 """Issue #52: the post-run auditor on a finished run's log (no GPU, no sim): the checks a log carries.
 
-python run-audit-v1.py logs/scenario-tight_stack@ft_old-100.log [more logs] [--marks demo/phone-sort-high40.json]
+python run-audit-v1.py logs/scenario-tight_stack@ft_old-100.log|logs/<run>.audit-records.json [more] [--marks demo/phone-sort-high40.json]
     [--sidecar] [--issues] [--dry-run]
 Prints the `RESULT audit:` block per log. --sidecar writes logs/<run>.audit.json, --issues files one deduplicated
 GitHub issue per flagged run (labelled run-audit), --dry-run shows the issue instead. The geometry checks
@@ -21,10 +21,13 @@ if "--marks" in args:
 flags = {a for a in args if a.startswith("--")}
 logs = [a for a in args if not a.startswith("--")]
 for path in logs:
-    state = RA.state_from_log(path)
+    if path.endswith(".audit-records.json"):          # a sim run's saved records: the full audit again, e.g. with new thresholds
+        state, recs = RA.load_records(path)
+    else:
+        state, recs = RA.state_from_log(path), RA.records_from_log(path)
     if marks_path:
         state.marks, state.video_fps = RA.load_marks(marks_path)
-    rep = RA.audit_run(state, RA.records_from_log(path))
+    rep = RA.audit_run(state, recs)
     for line in rep.result_lines():
         print(line, flush=True)
     if "--sidecar" in flags:

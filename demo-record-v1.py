@@ -831,9 +831,10 @@ if AUDITOR is not None:                        # the audit block and the sidecar
         _run = os.path.splitext(os.path.basename(clip))[0]
         _st, _recs = AUDITOR.finish(_run, results, marks=rec.marks, video_fps=VIDEO_FPS, log_path=f"logs/demo-record-{TAG}.log")
         _rep = RA.audit_run(_st, _recs, AUDITOR.settings)
+        os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
+        RA.save_records(os.path.join(OUT, "logs", _run + ".audit-records.json"), _st, _recs)
         for _l in _rep.result_lines():
             print(_l, flush=True)
-        os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
         print(f"RESULT audit sidecar: {_rep.write_sidecar(os.path.join(OUT, 'logs', _run + '.audit.json'))}", flush=True)
         RA.open_issues(_rep, dry_run=os.environ.get("AUDIT_ISSUES", "0") != "1")
     except Exception as _e:                    # never lose the video over the audit

@@ -745,9 +745,10 @@ if auditor is not None:                               # issue #52: the audit blo
     try:
         a_state, a_recs = auditor.finish(f"scenario-{base}", results, log_path=os.path.join("logs", f"scenario-{base}.log"))
         a_rep = RA.audit_run(a_state, a_recs, auditor.settings)
+        os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
+        RA.save_records(os.path.join(OUT, "logs", f"scenario-{base}.audit-records.json"), a_state, a_recs)
         for _l in a_rep.result_lines():
             print(_l, flush=True)
-        os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
         print(f"RESULT audit sidecar: {a_rep.write_sidecar(os.path.join(OUT, 'logs', f'scenario-{base}.audit.json'))}", flush=True)
         RA.open_issues(a_rep, dry_run=os.environ.get("AUDIT_ISSUES", "0") != "1")
         audit_col = a_rep.column()

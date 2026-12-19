@@ -32,7 +32,7 @@ import json
 import math
 import re
 import subprocess
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -454,6 +454,43 @@ def audit_run(state: RunState, records: Sequence[dict], settings: Optional[Audit
         if ft is not None:
             r["frame_s"] = ft
     return AuditReport(state.run, C, per_pick, asdict(s), source=state.source, log_path=state.log_path, pad_detail=pad_detail)
+
+
+# --- raw records on disk (re-audit with other thresholds, no GPU) -----------------------------------------------------
+def _enc(v):
+    if isinstance(v, Box):
+        return {"__box__": v.to_json()}
+    if isinstance(v, dict):
+        return {k: _enc(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [_enc(x) for x in v]
+    if isinstance(v, np.generic):
+        return v.item()
+    return v
+
+
+def _dec(v):
+    if isinstance(v, dict):
+        return Box.from_json(v["__box__"]) if "__box__" in v else {k: _dec(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_dec(x) for x in v]
+    return v
+
+
+def save_records(path: str, state: RunState, records: Sequence[dict]) -> str:
+    """state and records as JSON (boxes included) so `load_records` + `audit_run` can redo the audit later."""
+    with open(path, "w") as fh:
+        json.dump({"state": _enc({f.name: getattr(state, f.name) for f in fields(state)}), "records": _enc(list(records))}, fh, default=str)
+    return path
+
+
+def load_records(path: str) -> Tuple[RunState, List[dict]]:
+    with open(path) as fh:
+        d = json.load(fh)
+    st = _dec(d["state"])
+    st["pads"] = {k: tuple(v) for k, v in st.get("pads", {}).items()}
+    st["pad_size"] = tuple(st.get("pad_size", (0.22, 0.13)))
+    return RunState(**st), _dec(d["records"])
 
 
 # --- records from a log (what an old run's log carries) -------------------------------------------------------------

@@ -297,3 +297,13 @@ def test_recorder_phases_press_carry_release():
     assert r["release_offset_mm"] == pytest.approx(0.0, abs=0.1)
     st, recs = rec.finish("scenario-fake-1")
     assert sim.step_hook is None and st.phones and recs[0]["pick"] == 1
+
+
+def test_records_round_trip(tmp_path):
+    st, recs = clean_state(), clean_records()
+    recs[2]["release_offset_mm"] = 357.0
+    path = RA.save_records(str(tmp_path / "r.json"), st, recs)
+    st2, recs2 = RA.load_records(path)
+    a, b = RA.audit_run(st, recs), RA.audit_run(st2, recs2)
+    assert a.to_json()["checks"] == b.to_json()["checks"]
+    assert isinstance(recs2[0]["stop_boxes"]["/World/phones/p0"], RA.Box)
