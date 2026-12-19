@@ -56,6 +56,7 @@ the "Decisions needed" list at the end, not into guesses.
 | Reject area, pads, cap | Confirmed by the owner 2026-12-19 (asked in the plan review, issue #42): a reject area for non-phone objects and stuck pairs, three pads per brand, stack cap 8. The work lives on branch area-4-reject-zone-wip (11 commits from the stopped agent); salvage-merge after area-4-force-setdown lands, rerun its scenario chain on the cloud VM. |
 | Bench day | Owner, 2026-12-19: half a day NEXT week (not this week) with the boom D435s, real phones and the vacuum cup: measure the D435 depth-noise profile (bench A). The vacuum gripper is not on hand (issue #41), so the cup's seal against tilt (bench B) waits for it to arrive with the 850; until then the stiff-cup seal angles stay assumptions. docs/bench-day.md to be prepared first (issue #10). |
 | Hardware dates | Owner, 2026-12-19: tables and pipe frame arrive within two weeks; the UFACTORY 6-axis F/T sensor is ordered with the 850 (measure its flange height on arrival, cell/tools.py FT_SENSOR_HEIGHT_M). Board milestones set accordingly. |
+| GPU lock | Owner, 2026-12-19: the local GPU lock stays ONE slot (the eGPU dock's stability comes first); the Hyperstack VM is the second queue slot. The two-job concurrency test (issue #9) is not planned. |
 | Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
 
 ## The cell, as the sim will build it
