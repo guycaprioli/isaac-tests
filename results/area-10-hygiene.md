@@ -133,3 +133,23 @@ DISPLAY=:0 over 70,000 frames with 0 errors. Launcher `~/Desktop/Phone Sorting C
 runs `scripts/demo.sh` from the main checkout (installed with `scripts/demo.sh
 --install-launcher`); the console rescans `demo/` every 10 s, so a new recording appears in
 its clip list by itself. Details in `docs/demo.md`.
+
+## Re-check of the Area 10 done-state (2026-12-19, branch `claude/area-10-hygiene-9aa748`)
+
+A session started from the 2026-12-18 brief after the work was already merged, so it checked the
+five done-when points against the tip of `fix/wrist-cam-tilt` (11e9b7d) instead of redoing them.
+`scripts/check.sh`: 690 passed in the Isaac venv (29 s), 9 in the Viam venv, CHECK OK; the three
+Area 10 test files alone 135 passed. All 85 root and attic scripts byte-compile. CLAUDE.md carries
+every protocol item of the brief (branches, locks with owner file and 2 h wait, release on failure,
+results per area, rebase and merge order, hand-over paragraph); the brief's "poll every 30 s" is
+implemented as the fair ticket queue of `scripts/lock-lib.sh` (2 s jittered polls), which meets the
+same rule. Drift found and fixed here: 33 root scripts added since the inventory had no row in
+`scripts/README.md` (now 85 rows: 57 current, 15 superseded of which 13 in `attic/` and 2 still at
+the top level, 13 one-off; every number copied from the results file the row names, none run), and
+RESULTS.md did not index `results/area-11-edge-cases.md`, `area-cloud-lane.md`,
+`audit-2026-12-18.md`, `demo-batch-2026-12-18.md` or the record folders (`scenarios/`, `baseline/`,
+`view-fusion*/`, `logs/`, `area-6-hardware/`); it does now. Nothing moved, nothing run on the GPU,
+controller or camera. Hand-over: the open Area 10 items are issues #47 (pass 2 of the root tidy,
+moving the experiment scripts into `experiments/`, which waits for the `area-4-force-setdown` merge)
+and #48 (references pass 1 left on purpose); this branch holds only the two inventory refreshes and
+is ready to rebase and merge in area order.
