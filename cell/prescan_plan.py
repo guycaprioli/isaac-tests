@@ -149,9 +149,12 @@ class TriggeredPrescan:
     order), and after the attempt after_pick(seen_at, result)."""
 
     def __init__(self, scanner, settings, centre, log: Callable[[str], None] = print,
-                 flagged: Optional[Callable[[object], bool]] = None):
+                 flagged: Optional[Callable[[object], bool]] = None, sigma_m: float = 0.0):
         self.scanner, self.s, self.centre, self.log = scanner, settings, (float(centre[0]), float(centre[1])), log
         self.flagged = flagged or (lambda d: False)
+        self.sigma_m = sigma_m                   # the wrist cloud's height noise (RankedPerception.sigma_m)
+        self.removed: List[PlanEntry] = []       # footprints of the phones that left the pile since the scan
+        self.uncovered = 0                       # flagged entries freed by a pick (their cover left the pile)
         self.pending: Optional[Tuple[str, Optional[Tuple[float, float]]]] = ("initial", None)
         self.plan: Optional[List[PlanEntry]] = None
         self.ref: Optional[HeightFrame] = None
@@ -218,9 +221,11 @@ class TriggeredPrescan:
 
     def build(self, order: Sequence, frame: Optional[HeightFrame]):
         flags = [bool(self.flagged(d)) for d in order]
-        free = [(d, f) for d, f in zip(order, flags) if not f]
-        use = free if free else list(zip(order, flags))
+        use = [(d, f) for d, f in zip(order, flags) if not f] + [(d, f) for d, f in zip(order, flags) if f]
+        if use and all(f for _, f in use):       # every candidate flagged: the ranking as it is (the loop's fallback)
+            use = [(d, False) for d, _ in use]
         self.plan = [PlanEntry.of(i, d, frame, f) for i, (d, f) in enumerate(use)]
+        self.removed = []
         self.ref = frame
         self.mask = np.zeros_like(frame.cells, dtype=bool) if frame is not None else None
         if self.stale_candidate is not None:
@@ -231,7 +236,7 @@ class TriggeredPrescan:
                 self.log(f"RESULT   prescan plan: stale, the failed pick at ({fx:.3f}, {fy:.3f}) was planned a scan ago; the fresh "
                          f"plan starts at {'nothing' if first is None else '(%.3f, %.3f)' % (first.x, first.y)}")
             self.stale_candidate = None
-        self.log(f"RESULT   prescan plan: {len(self.plan)} entries ({sum(1 for e in self.plan if e.flagged)} flagged) of {len(order)} candidates")
+        self.log(f"RESULT   prescan plan: {len(self.plan)} entries ({sum(1 for e in self.plan if e.flagged)} flagged, pickable once a pick frees them) of {len(order)} candidates")
 
     def _match(self, e: PlanEntry, dets: Sequence):
         best, bd = None, 1e9
@@ -240,6 +245,39 @@ class TriggeredPrescan:
             if dd < bd:
                 best, bd = d, dd
         return (best, bd * 1000) if best is not None and bd * 1000 <= self._p("plan_match_mm", 25.0) else (None, None)
+
+    def _overlaps_removed(self, e: PlanEntry) -> bool:
+        from cell.perception import overlap_fraction
+        return any(overlap_fraction(e, r) > 0.02 or overlap_fraction(r, e) > 0.02 for r in self.removed)
+
+    def _freed(self, e: PlanEntry) -> bool:
+        """A flagged entry becomes pickable when a phone that left the pile since the scan overlapped it and the cloud,
+        with that phone's points taken out (after_pick), no longer shows anything on it."""
+        from cell.topness import CLOUD_FLAG, cloud_under
+        if not self._overlaps_removed(e):
+            return False
+        pts = getattr(self.scanner, "pts", None)
+        c = cloud_under(e, pts, self.sigma_m) if pts is not None else None
+        if c is not None and c >= CLOUD_FLAG:
+            return False
+        e.flagged = False
+        self.uncovered += 1
+        self.log(f"RESULT   prescan plan: ({e.x:.3f}, {e.y:.3f}) freed by a pick (cloud share above its face now "
+                 f"{'?' if c is None else '%.2f' % c})")
+        return True
+
+    def _remove_from_cloud(self, seen_at):
+        """Take the picked phone's own face out of the scan's cloud: the points inside its footprint (grown 5 mm) at
+        the footprint's top level (within 5 mm of the 95th height percentile there). It was the free phone on top there."""
+        pts = getattr(self.scanner, "pts", None)
+        if pts is None or len(pts) == 0:
+            return
+        inside = footprint_mask(pts[:, 0], pts[:, 1], seen_at.x, seen_at.y, seen_at.yaw_deg, seen_at.length / 2 + 0.005, seen_at.width / 2 + 0.005)
+        if inside.sum() < 10:
+            return
+        top = float(np.percentile(pts[inside, 2], 95))
+        drop = inside & (pts[:, 2] >= top - 0.005)
+        self.scanner.pts = pts[~drop]
 
     def check_pile(self, frame: HeightFrame) -> CheckOutcome:
         """The pile-wide part of the cheap check against the plan-time frame: the area of cells (outside the masked
@@ -301,9 +339,13 @@ class TriggeredPrescan:
         for e in self.plan:
             if e.consumed:
                 continue
+            if e.flagged and not self._freed(e):
+                continue                             # something still lies on it, as far as the scan's cloud says
             m, dist = self._match(e, order)
             h = frame.patch_mean(e.x, e.y, e.yaw_deg, e.length, e.width) if frame is not None else None
             dh = None if (h is None or e.h0 is None) else h - e.h0
+            if self._overlaps_removed(e):
+                dh = None                            # a phone that lay on part of it has left: its patch was meant to change
             if m is None:
                 if self._match(e, offered)[0] is not None:
                     e.consumed = True                # offered but filtered out by the loop (held, out of tries, in a zone)
@@ -340,6 +382,9 @@ class TriggeredPrescan:
         note = getattr(res, "note", "") or ""
         placed = bool(res.ok) or "landed" in note
         left = placed or bool(getattr(res, "dropped", False)) or (bool(getattr(res, "unit_reason", "")) and not getattr(res, "unit_trip", False))
+        if left:
+            self.removed.append(PlanEntry(-1, seen_at.x, seen_at.y, seen_at.yaw_deg, seen_at.length, seen_at.width, seen_at.z_top, None))
+            self._remove_from_cloud(seen_at)
         if left and self.ref is not None and self.mask is not None:
             self.mask |= self.ref.cells_in(seen_at.x, seen_at.y, seen_at.yaw_deg, seen_at.length, seen_at.width,
                                            self._p("plan_mask_margin_m", 0.04))
@@ -363,7 +408,8 @@ class TriggeredPrescan:
                 "picks_per_scan": self.picks / self.scans if self.scans else None, "prescan_arm_s": arm_s,
                 "prescan_arm_s_per_good_pick": arm_s / ok_picks if ok_picks else None,
                 "triggers": {k: v for k, v in self.triggers.items() if v}, "local_by_reason": dict(self.local_by_reason),
-                "stale_events": self.stale_events, "fresh_failures": self.fresh_failures, "plan_failures": self.plan_failures}
+                "stale_events": self.stale_events, "fresh_failures": self.fresh_failures, "plan_failures": self.plan_failures,
+                "freed_by_pick": self.uncovered}
 
     def summary(self, ok_picks: int) -> str:
         st = self.stats(ok_picks)
@@ -372,7 +418,8 @@ class TriggeredPrescan:
         return (f"prescan adaptive summary: mode triggered, {st['scans']} scans ({st['local_scans']} local), {st['picks']} picks, "
                 f"{pps} picks per scan, pre-scan arm {st['prescan_arm_s']:.0f} s = {per} s per good pick ({ok_picks} good); "
                 f"triggers {st['triggers']}; local by reason {st['local_by_reason']}; stale-plan events {st['stale_events']}; "
-                f"failed picks on a fresh plan {st['fresh_failures']}, on an older plan {st['plan_failures']}")
+                f"failed picks on a fresh plan {st['fresh_failures']}, on an older plan {st['plan_failures']}; "
+                f"flagged entries freed by a pick {st['freed_by_pick']}")
 
 
 def every_round_summary(scanner, picks: int, ok_picks: int) -> str:
