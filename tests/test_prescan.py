@@ -152,3 +152,22 @@ def test_the_prescan_height_follows_the_overhead_top():
     top["z"] = 0.13
     ps()
     assert arm.moves[3][2] == pytest.approx(280.0)
+
+
+def test_a_local_rescan_flies_one_pose_and_replaces_the_cloud_only_near_it():
+    arm = FakeArm()
+    rig = Rig(arm)
+    lines = []
+    ps = TP.WristPrescan(arm, rig.capture, Model(rig), CENTRE, tool_length_m=0.20, park_mm=(0.0, -330.0, 350.0), log=lines.append)
+    ps(reason="initial")
+    full = ps.points().copy()
+    ps.local(CENTRE[0] + 0.05, CENTRE[1], radius_m=0.05, reason="target_changed")
+    assert arm.moves[4][:2] == pytest.approx((50.0, 457.0)) and arm.moves[5][:3] == (0.0, -330.0, 350.0)   # one pose, then park
+    pts = ps.points()
+    far = np.hypot(full[:, 0] - CENTRE[0] - 0.05, full[:, 1] - CENTRE[1]) >= 0.05
+    far_now = np.hypot(pts[:, 0] - CENTRE[0] - 0.05, pts[:, 1] - CENTRE[1]) >= 0.05
+    assert far_now.sum() == far.sum()                                   # the cloud away from the local pose is the full scan's
+    assert (~far_now).sum() > 50                                        # and near it the new pose's points
+    assert ps.rounds == 2 and ps.local_rounds == 1 and ps.per_round[-1]["kind"] == "local"
+    assert "local centred" in lines[-1] and "reason target_changed" in lines[-1]
+    assert "2 rounds (1 local)" in ps.summary()
