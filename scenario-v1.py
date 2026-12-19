@@ -331,6 +331,12 @@ def guard_hook(kind, info):
         rec["depth_mm"] = None if tt is None else round(tt - info["z_stop_mm"], 2)     # cup tip below the true face: pressed in
     elif kind == "setdown_plan":
         _guard_ctx["pad_true"] = pad_true_top(info["pad"], skip=info.get("held")) * 1000
+        held = info.get("held")
+        if held and stage.GetPrimAtPath(held):          # the held phone's true lowest point under the TCP (the loop's carry is an estimate)
+            _bbox.Clear()
+            low = _bbox.ComputeWorldBound(stage.GetPrimAtPath(held)).ComputeAlignedRange().GetMin()[2] * 1000
+            tcp_z = sim.get_position()[1][2]
+            _guard_ctx["true_carry"] = round(tcp_z - low, 2)
         return
     elif kind == "setdown":
         tt = _guard_ctx.pop("pad_true", None)
@@ -338,6 +344,10 @@ def guard_hook(kind, info):
         low = info["z_stop_mm"] - info["carry_mm"]                                     # the held phone's lowest point at the stop
         rec["depth_mm"] = None if tt is None else round(tt - low, 2)
         rec["est_err_mm"] = None if tt is None else round(info["est_top_mm"] - tt, 2)
+        tc = _guard_ctx.pop("true_carry", None)
+        rec["true_carry_mm"] = tc
+        if tc is not None and tt is not None:
+            rec["true_depth_mm"] = round(tt - (info["z_stop_mm"] - tc), 2)        # with the held phone's true lowest point
     elif kind == "released":
         held = info.get("held")
         if held and stage.GetPrimAtPath(held):

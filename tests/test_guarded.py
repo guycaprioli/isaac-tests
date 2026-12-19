@@ -167,3 +167,23 @@ def test_guarded_pick_without_contact_grips_at_the_computed_height():
     assert res.ok
     pk = [info for k, info in events if k == "pick"][0]
     assert not pk["tripped"] and abs(pk["z_stop_mm"] - pk["grip_z_mm"]) < 1e-6
+
+
+def test_implausible_trip_keeps_the_record():
+    arm = ready_fake()
+    zone = G.drop_zones()["bravo"]
+
+    def fn(a):           # something hard 30 mm above the empty pad, far above any stack: a hanging object, not the stack
+        x, y, z = a.get_position()[1][:3]
+        if a.vacuum_on and math.hypot(x - zone[0] * 1000, y - zone[1] * 1000) < 5 and z - 8.0 < 30.0:
+            return [0, 0, -500.0, 0, 0, 0]
+        return [0, 0, 0, 0, 0, 0]
+    arm.ft_fn = fn
+    lines, events, tops = [], [], {}
+    s = SortSettings(guarded_setdown=True, guard_hook=lambda k, info: events.append((k, info)))
+    res = pick_and_place(arm, _det(0), zone, 0.0, s, stacks={"bravo": 0}, stack_tops=tops, log=lines.append)
+    assert res.ok
+    sd = [info for k, info in events if k == "setdown"][0]
+    assert sd["tripped"] and sd["implausible"]
+    assert any("implausible trip" in l for l in lines)
+    assert abs(tops["bravo"] - 0.008) < 1e-9          # planned top 0 plus the phone, not the bogus contact

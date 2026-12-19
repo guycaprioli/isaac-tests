@@ -194,6 +194,13 @@ class SortSettings:
     release_drop_mm: float = 10.0
     guarded_press_mm: float = 2.0
     guarded_press_max_n: float = 10.0
+    # A trip whose contact lies more than implausible_trip_mm above the planned release surface (the planned top plus
+    # release_drop_mm: a genuine trip is always at least the drop above the planned top), or whose reading is above the
+    # sensor's capacity (ft_capacity_n, 400 N for the UFACTORY sensor), is logged as an "implausible trip" with its
+    # trace and never overwrites the pad's record (the record goes on as if there had been no trip). The phone is
+    # still released where the arm stopped: the backstop has done its job either way.
+    implausible_trip_mm: float = 10.0
+    ft_capacity_n: float = 400.0
     # The pad's stack top, from outside (the pad camera estimator, cell/pad_height.py on area-3-pad-height):
     # stack_top_fn(pad_name) -> the measured top height of the pad's stack in metres (base frame, table z = 0), or
     # None when it has none. Consulted before each placement: a value is the planned top (the release goes
@@ -861,6 +868,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
     detour_s, station_used = 0.0, False
     unit_reason = ""
+    unit_extra_m = 0.0    # a unit of more than one phone routed to a pad: how much thicker it is than one phone
     if s.unit_check and held_meas is not None:
         if held_meas.thickness_m is None and picked is not None:
             held_meas.thickness_m = getattr(picked, "wrist_unit_thickness", None)
@@ -894,6 +902,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         zx, zy, zyaw = zone
         stack_height_m = (stacks or {}).get(zone_name, 0) * det.thickness
         carry_m += extra_m
+        unit_extra_m = extra_m
         if log is not None:
             log(f"RESULT   unit check: trip {unit_trips + 1} of the same unit: to the unknown pad for the operator")
     if not unit_reason and s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
@@ -954,8 +963,18 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     c_z, tcp_z = arm.get_position()
     z_stop = tcp_z[2] if c_z == 0 and tcp_z else float("nan")
     contact_top_m = None
+    implausible = ""
     if g_sd is not None and g_sd.tripped and g_sd.z_contact_mm is not None:
         contact_top_m = g_sd.z_contact_mm / 1000.0 - carry_m      # what the held phone's lowest point touched
+        # A genuine set-down trip always lies at least release_drop_mm above the planned top (the descent ends that
+        # far above it), so the limit counts from there: more than implausible_trip_mm above the planned release surface.
+        above_mm = (contact_top_m - est_top_m) * 1000.0 - s.release_drop_mm
+        if above_mm > s.implausible_trip_mm:
+            implausible = f"contact {above_mm:.1f} mm above the planned release surface (top + {s.release_drop_mm:.0f} mm; limit {s.implausible_trip_mm:.0f})"
+        if g_sd.peak_n > s.ft_capacity_n:
+            implausible = (implausible + "; " if implausible else "") + f"{g_sd.peak_n:.0f} N, above the sensor's {s.ft_capacity_n:.0f} N capacity"
+        if implausible and log is not None:
+            log(f"RESULT   implausible trip at pad {zone_name}: {implausible}; the pad's record is kept; trace (tcp z mm, dFz N) {g_sd.trace[-8:]}")
     if log is not None:
         log(f"RESULT   set-down at pad {zone_name}: est top {est_top_m * 1000:.1f} mm ({top_src}, {(stacks or {}).get(zone_name, 0)} phones), "
             f"carry {carry_m * 1000:.1f}, target tcp {place_z * 1000:.1f}, stopped {z_stop:.1f}"
@@ -965,7 +984,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
          z_target_mm=place_z * 1000, z_stop_mm=z_stop, guarded=use_ft_set, tripped=contact_top_m is not None,
          z_contact_mm=(g_sd.z_contact_mm if g_sd is not None else None), peak_n=pk_sd,
          guard_peak_n=(g_sd.peak_n if g_sd is not None else None), held=held_path,
-         trace=(g_sd.trace[-8:] if g_sd is not None else None))
+         trace=(g_sd.trace[-8:] if g_sd is not None else None), implausible=implausible, unit_extra_mm=unit_extra_m * 1000)
     if codes[-1] == CODE_WAIT_FINISH_TIMEOUT and errs[-1][1] is not None and errs[-1][1] <= s.setdown_arrived_mm:
         if log is not None:
             log(f"RESULT   set-down wait timed out {errs[-1][1]:.1f} mm from the target: arrived (the phone rests on the stack)")
@@ -984,7 +1003,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         arm.run(0.3)
     if stack_tops is not None:
         # The pad's record: the contact surface plus this phone after a trip, else the planned top plus this phone.
-        stack_tops[zone_name] = (contact_top_m if contact_top_m is not None else est_top_m) + det.thickness
+        # An implausible trip leaves it as if there had been no trip. A unit of two phones adds its own thickness.
+        stack_tops[zone_name] = (contact_top_m if contact_top_m is not None and not implausible else est_top_m) + det.thickness + unit_extra_m
     hook("released", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, yaw_deg=place_yaw - yaw_shift, held=held_path,
          record_mm=(stack_tops[zone_name] * 1000 if stack_tops is not None else None))
     retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True)
