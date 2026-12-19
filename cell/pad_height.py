@@ -125,6 +125,8 @@ class PadHeightSettings:
     grow_m: Tuple[float, float] = (0.16, 0.076)      # the plane may take cells over the largest phone's footprint
     empty_max_m: float = 0.0035      # highest window mean below this (half the thinnest phone, 6.9 mm) -> empty pad
     lo_k: float = 1.5                # plane inliers: residual within (-lo_k, +hi_k) sigma_cell
+    lo_cap_m: Optional[float] = None   # cap on the lower rejection distance (m); None: lo_k sigma_cell
+    grow_max_sigma_m: Optional[float] = None   # no growth past the window when sigma_cell exceeds this (m)
     hi_k: float = 3.0
     rounds: int = 4
     min_point_frac: float = 0.25     # of the expected count: fewer -> no measurement
@@ -384,7 +386,9 @@ class PadHeightEstimator:
             A, B, c0 = fit_plane(UU[inl], VV[inl], H[inl])
             r = H - (A * UU + B * VV + c0)
             sc = max(sig_cell, 1.4826 * float(np.median(np.abs(r[inl]))))
-            new = grown & (r > -s.lo_k * sc) & (r < s.hi_k * sc)
+            lo = s.lo_k * sc if s.lo_cap_m is None else min(s.lo_k * sc, s.lo_cap_m)
+            region = grown if (s.grow_max_sigma_m is None or sig_cell <= s.grow_max_sigma_m) else (mask & ok)
+            new = region & (r > -lo) & (r < s.hi_k * sc)
             if new.sum() < 3 or np.array_equal(new, inl):
                 break
             inl = new

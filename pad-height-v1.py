@@ -209,7 +209,7 @@ def capture():
                 t = truth[name]
                 say(f"RESULT seed {seed} {name}: placed {counts[name]}, on pad {t['n']}, top max {t['top_max'] * 1000:.1f} mm, "
                     f"top at centre {t['top_centre'] * 1000:.1f} mm, top tilt {t['tilt_deg']:.1f} deg, "
-                    f"count x 8 mm {counts[name] * 8} mm{' (' + case + ')' if name in (hang_pad, side_pad) and case != 'normal' else ''}")
+                    f"count x 8 mm {counts[name] * 8} mm{' (' + case + ')' if (case, name) in (('hang', hang_pad), ('side', side_pad)) else ''}")
             if stray:
                 say(f"RESULT seed {seed}: {len(stray)} phones on no pad: {stray}")
 
@@ -292,7 +292,7 @@ def analyse():
                     times[cam].append(dt)
                 for pad, r in res.items():
                     t = truth[pad]
-                    rows.append(dict(seed=seed, cam=cam, draw=tag, pad=pad, placed=counts[pad], n=t["n"], case=meta["case"] if pad in (meta["hang_pad"], meta["side_pad"]) else "normal",
+                    rows.append(dict(seed=seed, cam=cam, draw=tag, pad=pad, placed=counts[pad], n=t["n"], case=case_of(meta, pad),
                                      truth_max=t["top_max"], truth_centre=t["top_centre"], truth_tilt=t["tilt_deg"],
                                      top=r.top_m, top_max=r.top_max_m, tilt=r.tilt_deg, method=r.method, conf=r.confidence,
                                      n_points=r.n_points, expected=r.expected_points,
@@ -311,6 +311,15 @@ def analyse():
     with open(os.path.join(RUN_DIR, "analysis.json"), "w") as fh:
         json.dump(dict(rows=rows, occl=occl_rows, times={c: list(v) for c, v in times.items()}), fh, default=float)
     report(rows, occl_rows, times)
+
+
+def case_of(meta, pad):
+    """The disorder case a pad carries: "hang" on the hang pad of a hang seed, "side" on the side pad of a side seed."""
+    if meta["case"] == "hang" and pad == meta["hang_pad"]:
+        return "hang"
+    if meta["case"] == "side" and pad == meta["side_pad"]:
+        return "side"
+    return "normal"
 
 
 def pct(a, q):
@@ -357,6 +366,15 @@ def report(rows, occl_rows, times):
             if S:
                 e = np.array([(r["top"] - r["truth_centre"]) * 1000 for r in S]); u = np.array([(r["truth_max"] - r["top_max"]) * 1000 for r in S])
                 say(f"RESULT {cam}   case {case}: {len(S)} measurements, |top err| median {np.median(np.abs(e)):.1f} worst {np.abs(e).max():.1f} mm, highest point above top_max max {u.max():.1f} mm")
+        # what the sorter would act on: measurements with confidence >= 0.5 (PadHeight.ok()), else dead reckoning
+        okc = [r for r in ok if r["conf"] >= 0.5]
+        u_max = np.array([(r["truth_max"] - r["top_max"]) * 1000 for r in okc])
+        u_top = np.array([(r["truth_max"] - r["top"]) * 1000 for r in okc])
+        say(f"RESULT {cam}: confidence >= 0.5 on {len(okc)} of {len(R)} ({len(okc) / max(len(R), 1):.1%}); on those the true highest point is above "
+            f"top_max_m by p99 {pct(u_max, 99):.1f}, p99.9 {pct(u_max, 99.9):.1f}, max {u_max.max():.1f} mm, above top_m by p99 {pct(u_top, 99):.1f}, max {u_top.max():.1f} mm")
+        for drop in (5, 10, 15):
+            say(f"RESULT {cam}:   release {drop} mm over top_max_m: phone bottom meets the stack early in {np.mean(u_max > drop):.2%}; over top_m: {np.mean(u_top > drop):.2%}; "
+                f"over count x 8 mm: {np.mean(-dr > drop):.2%}; mean drop actually travelled {np.mean(drop - u_max):.1f} mm (camera, top_max) vs {np.mean(drop + dr):.1f} mm (dead reckoning)")
         tt = np.array(times[cam]) * 1000
         say(f"RESULT {cam}: measure_all over 6 pads: median {np.median(tt):.0f} ms, max {tt.max():.0f} ms")
         O = [r for r in occl_rows if r["cam"] == cam]
@@ -364,12 +382,19 @@ def report(rows, occl_rows, times):
             S = [r for r in O if r["occluder"] == kind]
             got = [r for r in S if r["top"] is not None]
             err = [abs(r["top"] - r["truth_centre"]) * 1000 for r in got]
+            acc = [r for r in got if r["conf"] >= 0.5]
+            say(f"RESULT {cam}   occluder {kind}: confidence >= 0.5 on {len(acc)} of {len(S)}, |err| max {max([abs(r['top'] - r['truth_centre']) * 1000 for r in acc], default=float('nan')):.1f} mm, "
+                f"true highest point above top_max max {max([(r['truth_max'] - r['top_max']) * 1000 for r in acc], default=float('nan')):.1f} mm")
             say(f"RESULT {cam}   occluder {kind}: {len(S)} frames, {len(S) - len(got)} refused ({sorted(set(r['method'] for r in S))}), "
                 f"measured {len(got)} with |err| max {max(err) if err else float('nan'):.1f} mm, confidence median {np.median([r['conf'] for r in got]) if got else float('nan'):.2f}")
 
 
 if __name__ == "__main__":
-    if os.environ.get("ANALYSE") == "1":
+    if os.environ.get("REPORT") == "1":       # re-print from runs/pad-height-v1/analysis.json
+        with open(os.path.join(RUN_DIR, "analysis.json")) as fh:
+            a = json.load(fh)
+        report(a["rows"], a["occl"], a["times"])
+    elif os.environ.get("ANALYSE") == "1":
         analyse()
     else:
         capture()
