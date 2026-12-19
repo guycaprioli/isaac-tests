@@ -48,7 +48,12 @@ STATION_RULE = os.environ.get("STATION_RULE", "fused")
 LIGHT = float(os.environ.get("LIGHT", "4000"))
 EVERY = int(os.environ.get("EVERY", "3"))
 WARM = max(1, min(EVERY, int(os.environ.get("WARM", "2"))))
-TAG = os.environ.get("TAG", "full")
+SCENARIO = os.environ.get("SCENARIO", "")       # SCENARIO=<name>: the edge-case scenario of cell/scenarios.py, set up as scenario-v1.py does (PERCEPTION=detector)
+if SCENARIO:
+    os.environ.setdefault("SEED", "100")
+    os.environ.setdefault("PERCEPTION", "detector")
+TAG = os.environ.get("TAG", f"scn-{SCENARIO}" if SCENARIO else "full")
+T_SCRIPT0 = __import__("time").time()
 VIDEO_FPS = 24
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
 
@@ -65,7 +70,7 @@ from functools import partial  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 import omni.timeline, omni.usd  # noqa: E402
-from pxr import Gf, UsdGeom  # noqa: E402
+from pxr import Gf, Usd, UsdGeom  # noqa: E402
 import isaacsim.core.experimental.utils.stage as stage_utils  # noqa: E402
 from isaacsim.core.experimental.prims import Articulation  # noqa: E402
 from isaacsim.storage.native import get_assets_root_path  # noqa: E402
@@ -78,6 +83,18 @@ from cell.perception import GroundTruthPerception  # noqa: E402
 from cell.perception_vision import SegmentationPerception, StationView, WristBrandRefiner, WristDepthRefiner  # noqa: E402
 from cell.sorting import SortSettings, brand_zone_of, sort_pile, summarize  # noqa: E402
 
+# --- SCENARIO block 1: the scenario's own defaults (one block with 2 and 3 below; nothing here runs without SCENARIO)
+SCN = None
+if SCENARIO:
+    from cell import scenarios as S  # noqa: E402  (after SimulationApp: it imports pxr)
+    if SCENARIO not in S.SCENARIOS:
+        print(f"RESULT error: SCENARIO={SCENARIO!r}; choose one of {', '.join(S.ORDER)}", flush=True)
+        sys.exit(2)
+    SCN = S.SCENARIOS[SCENARIO]
+    N_PHONES = int(os.environ.get("N_PHONES", str(SCN.default_n)))
+    MAX_PICKS = int(os.environ.get("MAX_PICKS", str(2 * N_PHONES + 6)))
+    SCN_DROP = float(os.environ.get("DROP_RATE", str(SCN.drop_rate)))
+    SCN_SEAL = float(os.environ.get("SEAL_FAIL_RATE", str(SCN.seal_fail_rate)))
 OUT = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.join(OUT, "demo")
 os.makedirs(DEMO, exist_ok=True)
@@ -96,6 +113,8 @@ STAND_TARGET = tuple(float(v) for v in os.environ.get("STAND_TARGET", "0.0,-0.2,
 BAR_H = 118
 PROJECT = "Vision-guided phone sorting cell"
 SUBTITLE = "UFactory 850, RealSense D435 overhead and D405 on the wrist, under-view station; Isaac Sim replay"
+if SCN is not None:
+    SUBTITLE = f"scenario: {SCENARIO.replace('_', ' ')}, {SCN.summary}"[:125]
 
 
 def vec(env, default):
@@ -357,7 +376,7 @@ stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
 sim = SimArm(app, stage, arm, link6, tool_length=0.20)
-DROP_RATE = float(os.environ.get("DROP_RATE", "0"))          # carries that let go of the phone (drop injection, PLAN.md 2026-12-18)
+DROP_RATE = SCN_DROP if SCN is not None else float(os.environ.get("DROP_RATE", "0"))          # carries that let go of the phone (drop injection, PLAN.md 2026-12-18)
 if DROP_RATE > 0:
     sim.set_drops(DROP_RATE, int(os.environ.get("SEED", "5")))
     print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
@@ -378,7 +397,12 @@ omni.timeline.get_timeline_interface().play()
 app.update(); app.update()
 for _ in range(60):
     app.update()
-B.build_cell(stage)                       # even light: the dome light
+if SCN is not None:
+    B.build_cell(stage, even_light=SCN.even_light, dome_intensity=SCN.dome_intensity)
+    if SCN.lamp:
+        S.add_lamp(stage, **SCN.lamp)
+else:
+    B.build_cell(stage)                       # even light: the dome light
 ZONES = G.pad_layout()
 for name, (zx, zy, zyaw) in ZONES.items():
     B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
@@ -396,9 +420,18 @@ sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 oracle = sim.attach_ik_oracle()
 print(f"RESULT IK oracle (UFACTORY controller at 127.0.0.1): {'attached' if oracle else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
+if SCN is not None and SCN_SEAL > 0:
+    sim.set_seal_failures(SCN_SEAL, int(os.environ.get("SEED", "5")))
 rng = np.random.default_rng(int(os.environ.get("SEED", "5")))
-_prims, PILE_AT = P.pile_by_kind(stage, PILE, N_PHONES, rng, MODELS, G.PILE_CENTRE, G.PILE_SIZE)
-sim.run(6.0 if PILE in ("high", "dumped") else 3.0)    # the heap settles before the first frame
+if SCN is not None:                       # the scenario's pile and scene, as scenario-v1.py builds them
+    _models = S.models_for(SCN)
+    LAYOUT = SCN.layout(N_PHONES, int(os.environ["SEED"]), _models)
+    S.spawn_layout(stage, LAYOUT, asset_root=os.path.join(OUT, "assets", "scenario-dark"), seed=int(os.environ["SEED"]), models=_models)
+    PILE_AT = LAYOUT.notes
+    sim.run(SCN.settle_s)
+else:
+    _prims, PILE_AT = P.pile_by_kind(stage, PILE, N_PHONES, rng, MODELS, G.PILE_CENTRE, G.PILE_SIZE)
+    sim.run(6.0 if PILE in ("high", "dumped") else 3.0)    # the heap settles before the first frame
 
 frames_dir = os.path.join(DEMO, f"frames-{TAG}")
 if os.path.isdir(frames_dir):
@@ -453,9 +486,18 @@ if os.environ.get("PERCEPTION", "segmentation") == "detector":
     if not os.path.exists(_w):                 # runs/ is gitignored: a worktree borrows the main checkout's
         _w = os.path.join("/home/guy/code/isaac-tests", _w)
     _truth = GroundTruthPerception(stage)
+    _restore_noise = S.scale_noise_profiles(SCN.noise_factor) if SCN is not None and SCN.noise_factor != 1.0 else (lambda: None)
     DETECTOR_LOOP = DetectorLoop(stage, rig, sim._step, sim, _truth, classifier=clf, weights=_w, conf=float(os.environ.get("CONF", "0.25")),
                                  device=os.environ.get("DETECTOR_DEVICE", "cpu"), noise=os.environ.get("DEPTH_NOISE", "realsense") not in ("", "none", "0"),
-                                 seed=0, log=lambda m: rec.log(m))
+                                 seed=int(os.environ["SEED"]) if SCN is not None else 0, log=lambda m: rec.log(m))
+    if SCN is not None and SCN.keep == "wide":
+        DETECTOR_LOOP.in_pile = S.wide_keep
+        DETECTOR_LOOP.perception.keep = S.wide_keep
+    if SCN is not None and SCN.calib:
+        from cell.perception_vision import CameraModel
+        _true_m = DETECTOR_LOOP.frames.model.matrix()
+        _az = float(np.random.default_rng([int(os.environ["SEED"]), 5]).uniform(0, 360))
+        DETECTOR_LOOP.frames.model = CameraModel.from_matrix(S.perturb_matrix(_true_m, SCN.calib["trans_mm"], SCN.calib["rot_deg"], _az), G.D435_HFOV_DEG)
     DETECTOR_KW = {**DETECTOR_LOOP.hooks(), **DETECTOR_LOOP.scan_hooks()}
     print(f"RESULT perception: detector, {DETECTOR_LOOP.describe()}", flush=True)
 
@@ -537,9 +579,33 @@ print(f"RESULT start: {N_PHONES} phones (catalogue, pile {PILE}) at {PILE_AT}; s
       f"showcase eye {EYE} target {TARGET} hfov {HFOV}", flush=True)
 zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
 stacks = {name: 0 for name in ZONES}
-settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE,
+_scn_speeds = {}
+if SCN is not None:                       # the speeds scenario-v1.py runs at
+    _scn_speeds = dict(fast=(float(os.environ.get("FAST_MM_S", "250")), float(os.environ.get("FAST_MM_S2", "2500"))),
+                       slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
+                       transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")))
+settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE, **_scn_speeds,
                         **(DETECTOR_LOOP.settings_kwargs() if DETECTOR_LOOP is not None else {}))
 settings.expected_phones = N_PHONES
+if SCN is not None:
+    for _k, _v in SCN.settings.items():
+        if not hasattr(settings, _k):
+            raise SystemExit(f"RESULT error: SortSettings has no {_k!r} (scenario {SCENARIO})")
+        setattr(settings, _k, _v)
+    if SCN_DROP > 0:                      # the clean-up's own carries can drop too, at the same rate
+        settings.on_cleanup_start = lambda: setattr(sim, "drop_rate", float(os.environ.get("CLEANUP_DROP_RATE", SCN_DROP)))
+    if SCN.error_after_grips:             # the controller error: injected after the Kth sealed grip, left standing
+        _og, _grips = sim.set_vacuum_gripper, [0]
+
+        def _grip_then_fail(on, *a, **k):
+            code = _og(on, *a, **k)
+            if on and code == 0:
+                _grips[0] += 1
+                if _grips[0] == SCN.error_after_grips:
+                    sim.inject_error(SCN.error_code)
+            return code
+        sim.set_vacuum_gripper = _grip_then_fail
+    _n_grip0 = len(sim.grip_events)
 _hooks = {"refine": refine, **DETECTOR_KW} if DETECTOR_LOOP is None else dict(DETECTOR_KW)   # the detector loop's refine takes the wrist look for both refiners
 results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, zone_of=zone_of, station_view=indicated_view, **_hooks)
 rec.cap["action"] = f"pile sorted: {rec.cap['sorted']} phones on their pads"
@@ -581,6 +647,40 @@ det_res = [r for r in results if r.station_used]
 cyc = [r.cycle_s for r in ok]
 mean_cycle = float(np.mean(cyc)) if cyc else float("nan")
 print(f"RESULT pads: {placed} placed, {unknown} unknown, {wrong} on the wrong pad; detours {len(det_res)}; cycle {mean_cycle:.1f} s", flush=True)
+
+# --- SCENARIO block 3: score the stage as scenario-v1.py does and print the same RESULT scenario: line
+SCN_LINE = None
+if SCN is not None:
+    _rows = S.rows_from_results(results)
+    _finals = {}
+    for _p, _t in truth_by_path.items():
+        _a = after.get(_p)
+        _x, _y, _z = (_a.x, _a.y, _a.z_centre) if _a is not None else (_t.x, _t.y, -9.0)
+        _finals[_p] = {"state": S.classify_final(_x, _y, _z, (_t.x, _t.y), ZONES), "brand": _t.brand, "model": _t.model, "face_up": _t.face_up, "xyz": (round(_x, 3), round(_y, 3), round(_z, 3))}
+    _grips = [e for e in sim.grip_events[_n_grip0:] if e.get("kind") == "grip"]
+    _held = {str(e["object"]) for e in _grips if e.get("object")}
+    _cl = {}
+    for _sp in LAYOUT.clutter:
+        _pr = stage.GetPrimAtPath(f"{S.CLUTTER_PREFIX}/{_sp.name}")
+        if _pr and _pr.IsValid():
+            _tr = UsdGeom.Xformable(_pr).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+            _cl[_sp.kind] = {"state": S.classify_final(_tr[0], _tr[1], _tr[2], (_sp.x, _sp.y), ZONES), "xyz": (round(_tr[0], 3), round(_tr[1], 3), round(_tr[2], 3))}
+    _cg = sum(1 for o in _held if o.startswith(S.CLUTTER_PREFIX))
+    SCN_SUMM = S.summarize_outcome(_rows, _finals, ZONES, held_ever=_held, clutter_finals=_cl, clutter_gripped=_cg)
+    _extra = []
+    if any(r.stopped for r in results):
+        _extra.append(f"loop stopped on controller error {next(r.error_code for r in results if r.stopped)}")
+    if _cg:
+        _extra.append(f"gripped {_cg} non-phone object(s)")
+    _lr = S.loop_report(results)
+    if _lr.get("operator_items"):
+        _extra.append(f"loop reports {len(_lr['operator_items'])} operator item(s)")
+    if _lr.get("strays_found") or _lr.get("cleanup_ran"):
+        _extra.append(f"clean-up found {_lr['strays_found']} strays, re-sorted {_lr['strays_sorted']}")
+    SCN_LINE = S.result_line(SCENARIO, int(os.environ["SEED"]), SCN_SUMM, (time.time() - T_SCRIPT0) / 60, S.failure_causes(_rows, SCN_SUMM, _extra))
+    print(f"RESULT final states: {SCN_SUMM['states']}; left {[p.rsplit('/', 1)[-1] for p in SCN_SUMM['left_paths']]}; clutter {_cl}", flush=True)
+    print(SCN_LINE, flush=True)
+    _restore_noise()
 
 # --- encode ------------------------------------------------------------------------------------
 pattern = os.path.join(frames_dir, "%06d.png")
@@ -656,6 +756,8 @@ numbers = {"clip": os.path.basename(clip), "recorded": time.strftime("%Y-%m-%d %
            "duration_s": duration, "size_mb": size_mb, "encoder": encoder, "capture_mode": rec.mode, "duplicates": rec.dups,
            "n_phones": N_PHONES, "classifier": CLASSIFIER, "threshold": THRESHOLD, "eye": EYE, "target": TARGET, "hfov": HFOV,
            "highlight": os.path.basename(highlight) if highlight else None, "marks": rec.marks}
+if SCN is not None:
+    numbers.update(scenario=SCENARIO, seed=int(os.environ["SEED"]), scenario_line=SCN_LINE, scenario_summary=SCN_SUMM, subtitle=SUBTITLE)
 with open(os.path.splitext(clip)[0] + ".json", "w") as f:
     json.dump(numbers, f, indent=1)
 if highlight:
