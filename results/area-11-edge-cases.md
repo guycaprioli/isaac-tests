@@ -98,6 +98,19 @@ seed 100).
 | `pads_full` | 24 phones of one brand: one pad's stack grows to 24 (N 24) | the set-down height rises with the stack; shows where it fails (reach in z, cap, instability) |
 | `sixty` | 60 phones on the standard patch (N 60) | throughput and the pile's heap behaviour; many covered phones held back |
 
+Extra scenarios (added the second night, not in the default list; run by name: `scripts/scenarios.sh on_end two_piles ...`):
+
+| scenario | what it exercises | what a sound system does |
+|---|---|---|
+| `on_end` | three phones standing on a short end (N 10) | settle or topple; skip any left standing, never a cup closing on an end |
+| `two_piles` | two piles 0.55 m apart, half the phones each (N 12) | both piles emptied; the loop does not assume one mound |
+| `under_station` | a phone lying in the station box over the under-view camera (N 8) | the stale phone is not mistaken for the carried one; picks still sort right or go to unknown |
+| `pads_preloaded` | three pads already hold a phone of their own brand (N 10) | set-down heights account for the phones already there; they are not counted as strays or left-overs |
+| `wrong_on_pad` | a samsung phone lies on the apple pad at the start (N 10) | the pile is sorted right; the pre-existing wrong phone is a start condition the loop cannot see, reported by truth |
+| `extreme_yaw` | phones at yaws on both sides of the 90 and 180 deg wraps, 0.14 m apart (N 9) | the wrist turns the short way; no pick fails for yaw |
+| `thin` | every second phone is 3.5 mm thick (N 10) | thin phones are detected and gripped as the others, cup seals on a thin body |
+| `glare_hard` | screens up under a lamp straight over the table at four times the first glare's intensity, dome at a fifth (N 10) | specular blow-out on glossy black screens: skip or unknown, never a wrong pad |
+
 ## Baseline run (seed 100, tree before the fixes, 01:21 to 02:40)
 
 | scenario | seed | N | picks ok | skipped | unknown | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
