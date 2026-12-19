@@ -14,6 +14,9 @@ present falls back to cv2.VideoCapture.
 
 Keys: F11 toggles fullscreen, Escape leaves it, space pauses, n next clip, q quits.
 Clips: demo/*.mp4 and demo/frames*/ folders under the repo (newest first) unless given.
+The Recordings panel (top of the right column) lists every demo/phone-sort-<name>.json,
+newest first, with date, picks OK of picks, skipped, phones per hour and HL when a
+highlight clip exists; clicking a row loads that recording.
 --check tests every panel's data path without a window and exits.
 --install-launcher writes ~/Desktop/Phone Sorting Console.desktop pointing at this
 checkout's scripts/demo.sh, marks it executable and trusted (gio), and exits.
@@ -368,6 +371,32 @@ def collect_numbers(repo, clip):
     return rows
 
 
+def collect_recordings(repo):
+    """Every recording in demo/ (one per phone-sort-<name>.json that is not a highlight),
+    newest first, with the recorder's summary numbers and the clip to play."""
+    out = []
+    d = os.path.join(repo, "demo")
+    for p in glob.glob(os.path.join(d, "phone-sort-*.json")):
+        name = os.path.basename(p)[len("phone-sort-"):-len(".json")]
+        if name.startswith("highlight"):
+            continue
+        try:
+            with open(p) as f:
+                j = json.load(f)
+        except Exception:
+            continue
+        if not isinstance(j, dict):
+            continue
+        clip = os.path.join(d, f"phone-sort-{name}.mp4")
+        hl = os.path.join(d, f"phone-sort-highlight-{name}.mp4" if name != "full" else "phone-sort-highlight.mp4")
+        pph = j.get("phones_per_hour")
+        out.append({"name": name, "recorded": str(j.get("recorded") or "")[:16], "picks": j.get("picks", "?"), "picks_ok": j.get("picks_ok", "?"),
+                    "skipped": j.get("skipped", 0), "pph": pph if isinstance(pph, (int, float)) else None, "scenario": j.get("scenario") or "",
+                    "clip": clip if os.path.isfile(clip) else None, "highlight": hl if os.path.isfile(hl) else None, "mtime": os.path.getmtime(p)})
+    out.sort(key=lambda r: (r["recorded"], r["mtime"]), reverse=True)
+    return out
+
+
 def collect_cameras(max_age_s=10.0, size=(176, 99)):
     """name -> PIL image or None, for ~/viam/exchange/<cam>/colour.png fresher than max_age_s."""
     out = {}
@@ -482,6 +511,8 @@ def main(argv=None):
         print(f"RESULT locks: {collect_locks()}")
         print(f"RESULT machine: {collect_machine()}")
         print(f"RESULT numbers: {collect_numbers(a.repo, clips[0] if clips else None)}")
+        recs = collect_recordings(a.repo)
+        print(f"RESULT recordings: {len(recs)}: " + ", ".join(f"{r['name']} {r['recorded']} {r['picks_ok']}/{r['picks']}" for r in recs))
         cams = collect_cameras()
         print(f"RESULT cameras: { {k: (v.size if v is not None else None) for k, v in cams.items()} }")
         if clips:
@@ -586,7 +617,7 @@ def main(argv=None):
     state = {"clips": clips, "i": 0, "dec": None, "paused": False, "photo": None, "size": (0, 0), "fullscreen": a.fullscreen,
              "json": None, "frames": 0, "t_fps": time.monotonic(), "n_fps": 0, "errors": 0, "next_due": None, "resize_job": None,
              "last_index": 0, "placeholder": None, "scale": 1.0, "runs": None, "locks": [], "machine": [], "numbers": [], "cams": {},
-             "caption": "", "status": ("idle", DIM), "clip_rows": []}
+             "caption": "", "status": ("idle", DIM), "clip_rows": [], "recs": collect_recordings(a.repo), "rec_rows": []}
     clips_given = bool(a.clips or a.playlist)
 
     def scale():
@@ -610,6 +641,10 @@ def main(argv=None):
     video.pack(side="top", fill="both", expand=True)
     caption = ImgLabel(video_frame, side="top", fill="x")
     controls = ImgLabel(left, bg=BG, side="top", fill="x", pady=(8, 0))
+    # The recordings list goes first in the column so it is always on screen: the five panels
+    # under it take the column's full height on most screens, and the clip panel after them
+    # (every file in demo/, packed to expand) was squeezed out of view.
+    rec_panel = ImgLabel(right, side="top", fill="x", pady=(0, 8))
     panels = {name: ImgLabel(right, side="top", fill="x", pady=(0, 8)) for name in ("runs", "locks", "machine", "numbers", "cams")}
     clip_panel = ImgLabel(right, side="top", fill="both", expand=True)
 
@@ -703,6 +738,45 @@ def main(argv=None):
             d.text((x, y + tile_h + int(3 * s)), cam, fill=DIM, font=font("sans", int(11 * s)))
         panels["cams"].set(img)
 
+    REC_ROWS = 10
+
+    def render_recs():
+        """Recordings in demo/, newest first, one row each: name, date, picks OK of picks, skipped,
+        phones per hour and HL when a highlight clip exists; the one playing is lit. Click to load."""
+        s = scale()
+        w = col_width()
+        fs = int(13 * s)
+        f_title, f_body = font("bold", fs), font("mono", fs - 1)
+        lh = int(fs * 1.45)
+        pad = int(10 * s)
+        recs = state["recs"]
+        shown = recs[:REC_ROWS]
+        n_rows = max(1, len(shown) + (1 if len(recs) > REC_ROWS else 0))
+        h = pad + lh + int(4 * s) + lh * n_rows + pad
+        img = Image.new("RGB", (w, h), PANEL)
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, w - 1, h - 1), outline=EDGE)
+        d.text((pad, pad - 2), f"Recordings: demo/ ({len(recs)}, newest first; click to play)", fill=ACCENT, font=f_title)
+        y = pad + lh + int(4 * s)
+        state["rec_rows"] = []
+        cur = os.path.normpath(state["clips"][state["i"]]) if state["clips"] else None
+        for k, r in enumerate(shown):
+            playing = r["clip"] is not None and os.path.normpath(r["clip"]) == cur
+            if playing:
+                d.rectangle((2, y, w - 3, y + lh - 1), fill=EDGE)
+            pph = f"{r['pph']:.0f}/h" if r["pph"] is not None else ""
+            text = f"{r['name'][:16]:<16} {r['recorded'][5:]:<11} {str(r['picks_ok']):>2}/{str(r['picks']):<3} skip {str(r['skipped']):<3}{pph:>6} {'HL' if r['highlight'] else ''}"
+            while text and d.textlength(text, font=f_body) > w - 2 * pad:
+                text = text[:-2]
+            d.text((pad, y + int(2 * s)), text, fill=FG if (playing or r["clip"]) else DIM, font=f_body)
+            state["rec_rows"].append((y, y + lh, k))
+            y += lh
+        if len(recs) > REC_ROWS:
+            d.text((pad, y + int(2 * s)), f"+{len(recs) - REC_ROWS} older (in the clips list below)", fill=DIM, font=f_body)
+        if not recs:
+            d.text((pad, y + int(2 * s)), "none yet: demo-record-v1.py writes demo/phone-sort-*.json", fill=DIM, font=f_body)
+        rec_panel.set(img)
+
     def render_clips():
         s = scale()
         w, h = col_width(), max(clip_panel.lab.winfo_height(), int(60 * s))
@@ -734,7 +808,7 @@ def main(argv=None):
         clip_panel.set(img)
 
     def render_all():
-        render_header(); render_caption(); render_controls(); render_runs(); render_locks(); render_machine(); render_numbers(); render_cams(); render_clips()
+        render_header(); render_caption(); render_controls(); render_recs(); render_runs(); render_locks(); render_machine(); render_numbers(); render_cams(); render_clips()
 
     # --- player
     def video_size():
@@ -786,6 +860,7 @@ def main(argv=None):
             placeholder(f"cannot open {os.path.basename(clip)}")
             root.after(3000, next_clip)
         render_clips()
+        render_recs()
 
     def next_clip(step=1):
         if state["clips"]:
@@ -897,8 +972,28 @@ def main(argv=None):
                 open_clip()
                 return
 
+    def on_recs_click(evt):
+        """Load the clicked recording's full clip; a clip not in the playlist (clips given on
+        the command line) is appended to it."""
+        for y0, y1, k in state["rec_rows"]:
+            if y0 <= evt.y <= y1:
+                r = state["recs"][k] if k < len(state["recs"]) else None
+                if not r or not r["clip"]:
+                    return
+                clip = os.path.normpath(r["clip"])
+                paths = [os.path.normpath(c) for c in state["clips"]]
+                if clip not in paths:
+                    state["clips"].append(r["clip"])
+                    paths.append(clip)
+                idx = paths.index(clip)
+                if idx != state["i"] or state["dec"] is None:
+                    state["i"] = idx
+                    open_clip()
+                return
+
     controls.lab.bind("<Button-1>", on_controls_click)
     clip_panel.lab.bind("<Button-1>", on_clips_click)
+    rec_panel.lab.bind("<Button-1>", on_recs_click)
 
     # --- panel refresh: a worker thread collects from disk, the UI thread renders
     results = queue.Queue()
@@ -908,6 +1003,7 @@ def main(argv=None):
             try:
                 clip = state["clips"][state["i"]] if state["clips"] else None
                 results.put(("runs", collect_runs(a.repo)))
+                results.put(("recs", collect_recordings(a.repo)))
                 results.put(("locks", collect_locks()))
                 results.put(("machine", collect_machine()))
                 results.put(("numbers", collect_numbers(a.repo, clip)))
@@ -926,6 +1022,10 @@ def main(argv=None):
                     state["runs"] = val
                     state["status"] = ("run in progress", OK) if val.get("live") else ("idle", DIM)
                     render_runs()
+                elif kind == "recs":
+                    if val != state["recs"]:
+                        state["recs"] = val
+                        render_recs()
                 elif kind in ("locks", "machine", "numbers", "cams"):
                     state[kind] = val
                     {"locks": render_locks, "machine": render_machine, "numbers": render_numbers, "cams": render_cams}[kind]()
