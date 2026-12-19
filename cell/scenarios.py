@@ -296,6 +296,11 @@ def heap_covered(n, seed, models) -> Layout:
     return Layout([], pile=("high", n), notes=f"{n} phones in a mound (pile kind high, patch {P.HIGH_SIZE} m)")
 
 
+def high40(n, seed, models) -> Layout:
+    """40 phones in a mound (pile kind high), as the owner's piled-high recording."""
+    return Layout([], pile=("high", n), notes=f"{n} phones in a mound (pile kind high, patch {P.HIGH_SIZE} m)")
+
+
 def dumped_spill(n, seed, models) -> Layout:
     """A loose column of phones released 0.25 m up in random 3D orientations (pile kind `dumped`), as out of a bucket."""
     return Layout([], pile=("dumped", n), notes=f"{n} phones dumped from 0.25 m up in random orientations (pile kind dumped)")
@@ -741,6 +746,8 @@ EXTRA = [
        "the thickness check refuses the unit after the lift; it goes back once, then to the unknown pad and the operator list", layout=stuck_stack, default_n=8),
     _s("sixty_cap8", "the sixty-phone run with the pad cap at 8 instead of 12 (stacks of 12 toppled in sixty: the motorola pad held 6 of the 12 the loop counted)",
        "no stack topples; phones past the cap go to the unknown pad and the operator", default_n=60, settle_s=6.0, settings={"max_stack": 8}),
+    _s("high40", "40 phones in a mound (the owner's piled-high recording): the pick order matters",
+       "free phones on top first; picks under another phone while a free one is available stay near zero", layout=high40, default_n=40, settle_s=6.0),
     _s("glare_hard", "screens up under a lamp straight over the table at four times the first glare's intensity, dome at a fifth",
        "specular blow-out on glossy black screens: skip or unknown, never a wrong pad", layout=screens_up, even_light=False, dome_intensity=200.0,
        lamp={"intensity": 20000.0, "tilt_deg": 0.0}),

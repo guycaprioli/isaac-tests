@@ -448,3 +448,37 @@ RESULT pick 3: cam1:box7 (?) -> set back in the pile: NOT ONE PHONE, 14.0 s, not
 RESULT pick 4: cam1:box4 (?) -> set back in the pile: NOT ONE PHONE, 20.6 s, not one phone (the coplanar neighbour came up with it): set back down at (-0.117, 0.390)
 RESULT pick 5: cam1:box3 (?) -> other: OK, 15.0 s, , stack 1
 RESULT pick 6: cam1:box0 (?) -> unknown: OK, 14.5 s, not one phone (the coplanar neighbour came up with it), second trip: unknown pad, stack 1
+RESULT pick 7: cam1:box3 (?) -> set back in the pile: NOT ONE PHONE, 15.7 s, not one phone (the coplanar neighbour came up with it): set back down at (0.095, 0.553)
+RESULT pick 8: cam1:box2 (?) -> unknown: OK, 11.4 s, not one phone (the coplanar neighbour came up with it), second trip: unknown pad, stack 2
+RESULT pick 9: cam1:box0 (?) -> motorola: OK, 13.8 s, station detour 3.4 s, , stack 1
+RESULT pick 10: cam1:box0 (?) -> samsung: OK, 15.2 s, station detour 3.2 s, , stack 1
+RESULT pick 11: cam1:box0 (?) -> samsung: OK, 14.2 s, station detour 3.5 s, , stack 2
+RESULT stop: perception offers 0 phones, 0 out of tries, 0 held as covered, 0 in a zone
+RESULT accounting: N 8 = placed 6 + operator 2 (not seen 0) + unaccounted 0; reconciles
+RESULT record: pick 1: oneplus_7t other face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; FAILED other 14.1 s
+RESULT record: pick 2: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 3: iphone_11 apple face up; views cam1+wrist+wrist -> screen; detour no; pad unknown: unknown; FAILED other 14.0 s
+RESULT record: pick 4: oneplus_7t other face up; views cam1+wrist+wrist -> other; detour no; pad unknown: unknown; FAILED other 20.6 s
+RESULT record: pick 5: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: right; OK 15.0 s
+RESULT record: pick 6: oneplus_7t other face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; OK 14.5 s
+RESULT record: pick 7: htc_one_m8 other face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; FAILED other 15.7 s
+RESULT record: pick 8: nexus_5 google face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; OK 11.4 s
+RESULT record: pick 9: moto_g5_plus motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 13.8 s
+RESULT record: pick 10: galaxy_s20 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 15.2 s
+RESULT record: pick 11: galaxy_s8 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 14.2 s
+RESULT summary: 6 of 10 picks succeeded; mean cycle 14.0 s (min 11.4, max 15.2), 257 phones/hour; station detours 3, mean 3.4 s; 1 skipped at the hover (6.2 s); 158 s simulated
+RESULT pads: by truth 8 placed on a pad, 4 on unknown ['nexus_5', 'htc_one_m8', 'iphone_11', 'oneplus_7t'], 0 on a wrong pad []; pad stacks {'samsung': {'n': 2, 'max_z_m': 0.012}, 'other': {'n': 1, 'max_z_m': 0.005}, 'motorola': {'n': 1, 'max_z_m': 0.004}, 'unknown': {'n': 4, 'max_z_m': 0.013}}
+RESULT where phones ended: 8 phones: pad 8, in the pile patch 0 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'pad': 8}; left []; clutter {}
+RESULT seals: grips 10, sealed 10, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': False, 'strays_found': 0, 'strays_sorted': 0, 'operator_items': ['(-128, 386) mm unit of more than one phone on the unknown pad (failed the one-phone test twice: the coplanar neighbour came up with it)', '(150, 501) mm unit of more than one phone on the unknown pad (failed the one-phone test twice: the coplanar neighbour came up with it)'], 'cleanup_log': {}, 'accounting': {'N': 8, 'placed': 6, 'operator': 2, 'unaccounted': 0, 'over': 0, 'operator_not_seen': 0}, 'pad_full': 0}; cover {'covered_skips': 1, 'hovers': 11, 'fallback_rounds': 0}
+RESULT perception: 25 overhead frames, 25 detector calls at 26 ms, 136 boxes on noisy depth, 19 detections dropped outside the pile; wrist captures 33, split looks 13 (10 applied, 157 ms each); events {'wrist_looks': 13, 'not_seen': 0, 'moved': 2, 'wrist_covered': 1, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 10, 'seam_straddle': 1}
+RESULT scenario: stuck_pair seed 101: picks_ok 6/10, skipped 1, unknown 4, wrong_pad 0, drops 0, strays 0, operator_items 4, cycle_s 14.0, wall_min 3.1, failures: other 4; skipped (covered) 1; loop reports 2 operator item(s); covered skips 1 of 11 hovers, fallback rounds 0
+RESULT done.
+2026-12-19T04:44:03Z [5,950ms] [Warning] [cell.arm_sim] tune_drives skipped (AttributeError: 'SimArm' object has no attribute 'arm'); joint drives stay at the asset's defaults
+2026-12-19T04:44:03Z [5,997ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_17771481684337363282/link1
+
+2026-12-19T04:44:03Z [5,998ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T04:44:13Z [16,206ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T04:44:17Z [20,174ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 433 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=433
+[193.584s] Simulation App Shutting Down

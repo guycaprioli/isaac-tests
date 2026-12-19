@@ -10,6 +10,7 @@ from typing import Dict, List, Optional
 
 from cell import cleanup as CL
 from cell import geometry as G
+from cell.perception import RANK_TOL_M, overlap_fraction
 from cell import tools as T
 from cell import unit_check as UC
 from cell.arm import VACUUM_ON_HOLDING
@@ -155,6 +156,7 @@ class SortSettings:
     placed_mm: float = CL.PLACED_MM
     stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
     on_cleanup_start: Optional[object] = None   # a callable run when the clean-up begins (scripts: drop rate for the clean-up carries)
+    attempt_hook: Optional[object] = None   # a callable(det) run before each pick attempt (scripts: score the choice against the truth)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
     # The one-phone test after the lift (scenario stuck_pair, cell.unit_check): phones taped together come up as one unit
     # and the top phone's brand would send both to its pad. After the lift the unit's face extents and whether the
@@ -343,7 +345,7 @@ class PhoneLedger:
                 return r
         if not create:
             return None
-        r = {"path": det.path, "x": det.x, "y": det.y, "z": det.z_top, "misses": 0, "held_at": None}
+        r = {"path": det.path, "x": det.x, "y": det.y, "z": det.z_top, "misses": 0, "held_at": None, "prefer_at": None}
         self.rows.append(r)
         return r
 
@@ -356,6 +358,14 @@ class PhoneLedger:
 
     def hold(self, det, n_ok: int) -> None:
         self._row(det, create=True)["held_at"] = n_ok
+
+    def prefer(self, det, n_ok: int) -> None:
+        """det lies on top of a phone the wrist found covered: take it next, until the pile has changed."""
+        self._row(det, create=True)["prefer_at"] = n_ok
+
+    def preferred(self, det, n_ok: int) -> bool:
+        r = self._row(det)
+        return r is not None and r.get("prefer_at") == n_ok
 
     def held(self, det, n_ok: int) -> bool:
         r = self._row(det)
@@ -883,6 +893,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         log(f"RESULT {'clean-up try' if cleanup else 'try'} {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
             f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
             f"{'face ?' if det.face_up is None else ('face up' if det.face_up else 'face down')}, {n_cand} candidates")
+        if s.attempt_hook is not None and not cleanup:
+            s.attempt_hook(det)
         seen_at = copy.copy(det)                  # where the overhead saw it: the wrist may move the detection, the next frame's will not
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
@@ -930,6 +942,17 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 t_park = now_s(arm)
                 arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
                 res.cycle_s += now_s(arm) - t_park
+            if "covered" in res.note:                 # the neighbours lying on it are the phones to take next
+                try:
+                    on_top = [o for o in perception.find_phones()
+                              if math.hypot(o.x - seen_at.x, o.y - seen_at.y) > 0.02 and overlap_fraction(seen_at, o) >= 0.1
+                              and o.z_top >= seen_at.z_top - RANK_TOL_M]
+                except Exception:
+                    on_top = []
+                for o in on_top:
+                    ledger.prefer(o, n_ok)
+                if on_top:
+                    log(f"RESULT   covered phone at ({seen_at.x:.3f}, {seen_at.y:.3f}): {len(on_top)} neighbour(s) on top of it, taken first")
             results.append(res)
             log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: SKIPPED at the hover, {res.cycle_s:.1f} s, {res.note}")
             return res, False
@@ -974,6 +997,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             order = [d for d in offered
                      if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)   # sorted phones stay sorted
                      and not (G.UNKNOWN_ZONE not in zones and trips.trips(d.x, d.y) >= UC.TRIPS_TO_UNKNOWN)]  # a rejected unit with no unknown pad: the operator's
+            order.sort(key=lambda d: not ledger.preferred(d, n_ok))      # the phone found lying on a covered one comes first (stable)
             if order or offered:
                 break
             if look + 1 < s.final_looks:

@@ -1028,3 +1028,46 @@ def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop()
     placed = [r.zone for r in res if r.ok]
     assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth is left for the operator
     assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "apple"
+
+
+def _d(path, x, y, z, yaw=0.0):
+    return Detection(path, "alpha", x, y, z, z - 0.004, yaw, True, length=0.15, width=0.075, thickness=0.008)
+
+
+class ListPerception(Perception):
+    def __init__(self, dets):
+        self.dets = dets
+
+    def find_phones(self):
+        return self.dets
+
+
+def test_pick_order_puts_a_phone_with_another_over_it_behind_free_looking_ones():
+    """owner, high40 recording: a phone under others was chosen while free ones lay on top; rank by the touching neighbour."""
+    top, under, lone = _d("top", 0.00, 0.40, 0.032), _d("under", 0.04, 0.40, 0.020), _d("lone", 0.40, 0.40, 0.008)
+    assert [d.path for d in ListPerception([under, lone, top]).pick_order()] == ["top", "lone", "under"]      # by height alone: top, under, lone
+    a, b = _d("a", 0.00, 0.40, 0.020), _d("b", 0.04, 0.40, 0.022)            # within the overhead's 4 mm: neither is known to be on top
+    assert ListPerception([a, b, lone]).pick_order()[0].path == "lone"
+    assert [d.path for d in ListPerception([_d("p", 0.0, 0.4, 0.030), _d("q", 0.30, 0.4, 0.010)]).pick_order()] == ["p", "q"]   # apart: by height
+
+
+def test_covered_skip_prefers_the_neighbour_on_top_next():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    import copy
+    p0 = _d("/World/phones/p0", 0.50, 0.00, 0.020)
+    p1 = _d("/World/phones/p1", 0.55, 0.00, 0.026)    # on top of p0
+    p2 = _d("/World/phones/p2", 0.50, 0.30, 0.030)    # lone, higher than both: offered first normally
+    p2.model = p1.model = p0.model = "alpha"
+    per = ScriptedPerception([p2, p1, p0], zones, arm)
+    tried = []
+
+    def refine(d):
+        d = copy.copy(d)
+        tried.append(d.path)
+        d.wrist_seen = True
+        d.covered = d.path == "/World/phones/p0" and tried.count("/World/phones/p0") == 1
+        return d
+
+    res = sort_pile(arm, per, zones, SortSettings(), log=lambda m: None, refine=refine)
+    assert tried[0] in ("/World/phones/p2", "/World/phones/p1")

@@ -178,6 +178,24 @@ for k, v in scn.settings.items():
     if not hasattr(settings, k):
         raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
     setattr(settings, k, v)
+choices = []                                      # one entry per pick attempt in the pile: was the phone chosen under another while a free one lay in the pile (truth)
+
+
+def score_choice(det):
+    try:
+        now = [t for t in truth.find_phones() if math.hypot(t.x - G.PILE_CENTRE[0], t.y - G.PILE_CENTRE[1]) < S.LEFT_RADIUS_M + 0.1 and t.z_centre < 0.2
+               and S.pad_of(t.x, t.y, zones) is None]
+        near = sorted(now, key=lambda t: math.hypot(t.x - det.x, t.y - det.y))
+        if not near or math.hypot(near[0].x - det.x, near[0].y - det.y) > 0.06:
+            return
+        chosen = near[0]
+        free = [t for t in now if not t.covered and t is not chosen]
+        choices.append({"under": bool(chosen.covered), "free_available": len(free), "path": chosen.path})
+    except Exception as e:                        # scoring only: never let it stop the loop
+        print(f"RESULT   choice scoring failed ({e})", flush=True)
+
+
+settings.attempt_hook = score_choice
 settings.expected_phones = N_PHONES               # the clean-up pass counts "not seen" as the shortfall against this
 hooks.update(loop.scan_hooks())                   # the clean-up pass's wrist scan and overhead frame
 if DROP_RATE > 0:                                 # the clean-up's own carries can drop too, at the same rate (CLEANUP_DROP_RATE)
@@ -345,6 +363,11 @@ if lr.get("operator_items"):
 if lr.get("strays_found") or lr.get("cleanup_ran"):
     extra.append(f"clean-up found {lr['strays_found']} strays, re-sorted {lr['strays_sorted']}")
 cov = S.cover_stats(rows, all_lines)
+cov["choices_scored"] = len(choices)
+cov["under_another"] = sum(1 for c in choices if c["under"] and c["free_available"] > 0)     # chosen under another phone while an uncovered one was in the pile (truth)
+cov["under_another_any"] = sum(1 for c in choices if c["under"])
+if cov["under_another"]:
+    extra.append(f"picks under another phone {cov['under_another']} of {cov['choices_scored']} while a free one was there")
 if cov["covered_skips"] or cov["fallback_rounds"]:
     extra.append(f"covered skips {cov['covered_skips']} of {cov['hovers']} hovers, fallback rounds {cov['fallback_rounds']}")
 causes = S.failure_causes(rows, summ, extra)
