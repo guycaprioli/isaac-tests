@@ -196,6 +196,10 @@ def score_choice(det):
 
 
 settings.attempt_hook = score_choice
+if os.environ.get("TOPNESS", "1") == "0":              # the old pick order (height alone) for a before/after run
+    from cell.perception import Perception as _Perception
+    _Perception.RANK_BY_TOPNESS = False
+    settings.prefer_on_top = False
 settings.expected_phones = N_PHONES               # the clean-up pass counts "not seen" as the shortfall against this
 hooks.update(loop.scan_hooks())                   # the clean-up pass's wrist scan and overhead frame
 if DROP_RATE > 0:                                 # the clean-up's own carries can drop too, at the same rate (CLEANUP_DROP_RATE)

@@ -479,3 +479,6 @@ RESULT pick 39: cam1:box36 (None) -> unknown: SKIPPED at the hover, 5.9 s, cover
 RESULT pick 40: cam1:box20 (?) -> apple: OK, 14.1 s, station detour 3.4 s, , stack 3
 RESULT pick 41: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
 RESULT pick 42: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   warning: pad motorola holds 6 phones, the limit is 8
+RESULT pick 43: cam1:box10 (?) -> motorola: OK, 10.9 s, , stack 6
+RESULT pick 44: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)

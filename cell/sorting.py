@@ -156,6 +156,7 @@ class SortSettings:
     placed_mm: float = CL.PLACED_MM
     stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
     on_cleanup_start: Optional[object] = None   # a callable run when the clean-up begins (scripts: drop rate for the clean-up carries)
+    prefer_on_top: bool = True         # after a covered skip, the neighbour lying on that phone is taken first
     attempt_hook: Optional[object] = None   # a callable(det) run before each pick attempt (scripts: score the choice against the truth)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
     # The one-phone test after the lift (scenario stuck_pair, cell.unit_check): phones taped together come up as one unit
@@ -942,7 +943,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 t_park = now_s(arm)
                 arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
                 res.cycle_s += now_s(arm) - t_park
-            if "covered" in res.note:                 # the neighbours lying on it are the phones to take next
+            if "covered" in res.note and s.prefer_on_top:   # the neighbours lying on it are the phones to take next
                 try:
                     on_top = [o for o in perception.find_phones()
                               if math.hypot(o.x - seen_at.x, o.y - seen_at.y) > 0.02 and overlap_fraction(seen_at, o) >= 0.1

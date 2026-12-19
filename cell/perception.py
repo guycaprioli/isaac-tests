@@ -120,6 +120,7 @@ class Perception:
     def find_phones(self) -> List[Detection]:
         raise NotImplementedError
 
+    RANK_BY_TOPNESS = True    # False: the old order (height alone), for before/after runs (env TOPNESS=0 in scenario-v1.py)
     FLAT_ENOUGH_DEG = 10.0    # a cup seals on a face this far from level when approached vertically
 
     def pick_order(self) -> List[Detection]:
@@ -134,7 +135,7 @@ class Perception:
             return sorted(found, key=lambda d: (-round(d.z_top, 3), d.tilt_deg))
         # Relative topness before any hover: a phone with another's footprint over it (the overhead's own heights, only
         # compared between touching neighbours) goes behind the phones that look free, however high its own top reads.
-        under = {id(d): under_score(d, found) for d in free}
+        under = {id(d): (under_score(d, found) if self.RANK_BY_TOPNESS else 0.0) for d in free}
         return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, under[id(d)] >= UNDER_FLAG, -round(d.z_top, 3), d.tilt_deg))
 
 
