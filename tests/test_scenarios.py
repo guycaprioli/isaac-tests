@@ -428,3 +428,14 @@ def test_drop_scenario_uses_the_arm_knobs_that_exist():
     s = SortSettings()
     assert hasattr(s, "expected_phones") and hasattr(s, "on_cleanup_start") and hasattr(s, "auto_recover")
     assert S.SCENARIOS["drop_30"].drop_rate == 0.3
+
+
+def test_where_summary_sorts_phones_into_places():
+    f = lambda st, x, y, z: {"state": st, "xyz": (x, y, z)}
+    finals = {"a": f("pad:apple", -0.6, -0.2, 0.01), "b": f("left", 0.0, 0.45, 0.004), "c": f("left", 0.0, 0.5, 0.03),
+              "d": f("stray", 0.5, 0.2, 0.004), "e": f("stray", 0.6, -0.5, 0.004), "g": f("fell", 0.2, 0.1, -0.7),
+              "h": f("stray", 1.3, 0.0, 0.004), "i": f("held", 0.1, 0.1, 0.2)}
+    w = S.where_summary(finals)
+    assert (w["pad"], w["pile"], w["pile_under_another"]) == (1, 2, 1)
+    assert [p for p, *_ in w["loose_in_cam1_view"]] == ["d"] and [p for p, *_ in w["loose_outside_cam1"]] == ["e"]
+    assert sorted(p for p, *_ in w["off_table"]) == ["g", "h"] and w["held"] == ["i"]

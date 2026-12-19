@@ -353,6 +353,11 @@ wall_min = (time.time() - t_wall) / 60
 print(f"RESULT summary: {summarize(results) if results else 'no picks returned (' + (cut_short or exc or 'none') + ')'}; {sim_s:.0f} s simulated", flush=True)
 print(f"RESULT pads: by truth {summ['placed']} placed on a pad, {summ['unknown']} on unknown {summ['unknown_models']}, {summ['wrong_pad']} on a wrong pad "
       f"{summ['wrong_pad_detail']}; pad stacks {pad_stacks}", flush=True)
+where = S.where_summary(finals)
+print(f"RESULT where phones ended: {len(finals)} phones: pad {where['pad']}, in the pile patch {where['pile']} ({where['pile_under_another']} under another phone), "
+      f"loose in cam1's view {len(where['loose_in_cam1_view'])}, loose outside cam1's view {len(where['loose_outside_cam1'])}, off the table {len(where['off_table'])}, "
+      f"still in the cup {len(where['held'])}; loose in view {[(p.rsplit('/', 1)[-1], round(x, 2), round(y, 2)) for p, x, y, z in where['loose_in_cam1_view']]}; "
+      f"outside {[(p.rsplit('/', 1)[-1], round(x, 2), round(y, 2)) for p, x, y, z in where['loose_outside_cam1']]}; off table {[p.rsplit('/', 1)[-1] for p, *_ in where['off_table']]}", flush=True)
 print(f"RESULT final states: {summ['states']}; left {[p.rsplit('/', 1)[-1] for p in summ['left_paths']]}; clutter {cl_finals}", flush=True)
 print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get('code') == 0)}, timed out {sum(1 for e in grips if e.get('code') not in (0, None))}, "
       f"leaks {leaks}, on a non-phone {sum(1 for e in grips if e.get('on_other'))}", flush=True)
@@ -362,7 +367,7 @@ print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
 write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
-           "loop_report": lr, "cover": cov, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+           "loop_report": lr, "where": where, "cover": cov, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)

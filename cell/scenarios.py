@@ -757,6 +757,32 @@ def cover_stats(rows: Sequence[PickRow], log_lines: Sequence[str]) -> dict:
             "fallback_rounds": sum(1 for l in log_lines if FALLBACK_LINE in l)}
 
 
+def where_summary(finals: Dict[str, dict]) -> dict:
+    """Where every phone ended, finer than classify_final: on a pad, in the pile patch (and how many of those lie
+    under another phone: z above half a thickness plus a stack step), loose on the table inside cam1's view, loose
+    outside it, off the table, still in the cup. Counts and the paths of the odd ones, for dumped_spill's question
+    of where the missing phones went."""
+    out = {"pad": 0, "pile": 0, "pile_under_another": 0, "loose_in_cam1_view": [], "loose_outside_cam1": [], "off_table": [], "held": []}
+    lo, hi = CAM1_Y_RANGE
+    for path, f in finals.items():
+        st = f["state"]
+        x, y, z = f["xyz"]
+        if st.startswith("pad:"):
+            out["pad"] += 1
+        elif st == "left":
+            out["pile"] += 1
+            out["pile_under_another"] += int(z > 0.012)
+        elif st == "held":
+            out["held"].append(path)
+        elif st == "fell" or abs(x) > G.TABLE_HALF_LENGTH or abs(y) > G.TABLE_HALF_SPAN:
+            out["off_table"].append((path, x, y, z))
+        elif lo <= y <= hi:
+            out["loose_in_cam1_view"].append((path, x, y, z))
+        else:
+            out["loose_outside_cam1"].append((path, x, y, z))
+    return out
+
+
 def failure_causes(rows: Sequence[PickRow], summary: dict, extra: Sequence[str] = ()) -> str:
     """A short string of why things went wrong: pick fault classes, wrong pads, strays, then `extra`."""
     c = Counter(r.fault or r.status for r in rows if r.status in ("failed", "stopped"))
