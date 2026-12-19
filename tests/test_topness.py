@@ -71,3 +71,14 @@ def test_visible_fraction_counts_centres_whose_depth_matches():
     w2p = lambda p: (p[0], p[1], 1.0)                                              # noqa: E731
     centres = np.array([[2.0, 5.0, 0], [15.0, 5.0, 0], [3.0, 3.0, 0], [40.0, 3.0, 0]])
     assert TP.visible_fraction(centres, w2p, depth) == 0.5
+
+
+def test_a_tilted_free_phone_is_not_read_as_covered():
+    a = det("a", 0.0, 0.0, 0.020)
+    p = slab(-0.075, 0.075, -0.0375, 0.0375, 0.0, seed=3)
+    p[:, 2] = 0.020 + 0.18 * p[:, 0]                                            # 10 deg tilt along its length: 27 mm end to end
+    assert TP.cloud_under(a, p) < 0.05
+    over = slab(0.0, 0.15, -0.0375, 0.0375, 0.0, seed=4)
+    over[:, 2] = 0.020 + 0.18 * over[:, 0] + 0.009                             # and with a phone over its right half
+    inner = p[p[:, 0] < 0.0]
+    assert TP.cloud_under(a, np.vstack([inner, over])) > 0.30

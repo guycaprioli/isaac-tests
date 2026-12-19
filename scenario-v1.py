@@ -92,7 +92,8 @@ def _on_term(sig, frm):
 
 t_wall = time.time()
 git_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, capture_output=True, text=True).stdout.strip()
-TAG = os.environ.get("TAG", "")                   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
+PRESCAN = os.environ.get("PRESCAN", "")           # 1: the wrist pre-scan on (SortSettings.prescan), 0: off; empty: the scenario's own setting
+TAG = os.environ.get("TAG", "@prescan" if PRESCAN == "1" and not scn.settings.get("prescan") else "")   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
 base = f"{SCENARIO}{TAG}-{SEED}"
 row = {"scenario": SCENARIO + TAG, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
 
@@ -209,14 +210,6 @@ if obl_names:
 
     sig = 0.67 * float(depth_sigma(1.7, "D435")) * 1.12                # the heights' scatter at about 1.7 m, along a 42 degree ray
     perception = TP.RankedPerception(perception, oblique_points, sigma_m=sig)
-elif VIEW == "wrist_prescan":
-    from cell.depth_noise import sigma as depth_sigma
-    store = {"pts": None}
-
-    def wrist_points():
-        return store["pts"]
-
-    perception = TP.RankedPerception(perception, wrist_points, sigma_m=1.12 * float(depth_sigma(0.35, "D405")))
 station_view = StationView(stage, rig, sim._step, clf).view
 if scn.keep == "wide":
     loop.in_pile = S.wide_keep
@@ -340,7 +333,7 @@ def log(m):
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
-                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning")):
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan")):
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
@@ -349,37 +342,15 @@ def log(m):
 signal.signal(signal.SIGTERM, _on_term)
 
 
-def wrist_prescan():
-    """Two or three wrist poses over the pile at 0.35 m, the dense cloud of the pile's topness, then the arm parks."""
-    t_sim, t_wall = now_s(sim), time.time()
-    from cell.sorting import tool_of
-    tool_len = tool_of(sim).tool_length
-    z_mm = max(100.0, (0.35 - tool_len) * 1000.0)
-    pts = []
-    for dx in (-0.10, 0.0, 0.10):
-        c = sim.move_joint_space_to_pose_mm((G.PILE_CENTRE[0] + dx) * 1000, G.PILE_CENTRE[1] * 1000, z_mm, yaw_deg=0.0,
-                                            speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
-        if c != 0:
-            continue
-        data = loop.depth_refiner.capture()
-        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
-        vv, uu = np.mgrid[0:depth.shape[0]:3, 0:depth.shape[1]:3]
-        d = depth[::3, ::3]
-        ok = np.isfinite(d) & (d > 0.1) & (d < 1.0)
-        w = loop.depth_refiner.model.pixels_to_world(uu[ok], vv[ok], d[ok])
-        near = (np.hypot(w[:, 0] - G.PILE_CENTRE[0], w[:, 1] - G.PILE_CENTRE[1]) < 0.30) & (w[:, 2] > 0.003) & (w[:, 2] < 0.15)
-        pts.append(w[near])
-    if settings.park_mm is not None:
-        sim.move_joint_space_to_pose_mm(*settings.park_mm, yaw_deg=0.0, speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
-    store["pts"] = np.vstack(pts) if pts else None
-    view_stats["rounds"] += 1
-    view_stats["extra_sim_s"] += now_s(sim) - t_sim
-    view_stats["extra_wall_s"] += time.time() - t_wall
-    view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], gpu_mb())
-
-
-if VIEW == "wrist_prescan":
-    settings.prescan = wrist_prescan
+if VIEW == "wrist_prescan" or PRESCAN == "1":       # VIEW=wrist_prescan (the campaign's name) is SortSettings.prescan
+    settings.prescan = True
+elif PRESCAN == "0":
+    settings.prescan = False
+if settings.prescan:
+    from cell.sorting import now_s
+    perception = loop.use_prescan(settings, sim_time=lambda: now_s(sim))
+    loop.prescan.log = log
+    print(f"RESULT prescan: on, {settings.prescan_poses} wrist poses {1000 * TP.PRESCAN_RANGE_M:.0f} mm over the mound top before each round", flush=True)
 
 
 def top_face_visibility():
@@ -501,7 +472,11 @@ if lr.get("strays_found") or lr.get("cleanup_ran"):
 cov = S.cover_stats(rows, all_lines)
 view_stats["gpu_mb_end"] = gpu_mb()
 view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
-if VIEW != "down":
+if loop.prescan is not None:
+    view_stats.update({"prescan_rounds": loop.prescan.rounds, "prescan_poses_ok": loop.prescan.poses_ok, "prescan_poses_failed": loop.prescan.poses_failed,
+                       "extra_sim_s": loop.prescan.sim_s, "extra_wall_s": loop.prescan.wall_s, "rounds": loop.prescan.rounds})
+    print(f"RESULT {loop.prescan.summary()}", flush=True)
+if VIEW != "down" or loop.prescan is not None:
     view_stats["cloud_flags"] = getattr(perception, "cloud_flags", None)
     view_stats["cloud_blind"] = getattr(perception, "cloud_blind", None)
 print(f"RESULT view: {view_stats}", flush=True)

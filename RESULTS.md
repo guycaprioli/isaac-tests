@@ -34,6 +34,7 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   PERCEPTION=detector; step 5, perception_cloud (point-cloud clustering for
   touching phones, the fallback for oversize faces in DetectorPerception) and
   perception-cloud-v1 on the touching cases of both image sets.
+- `results/area-3-view-fusion.md`: view-fusion-v1 on six 40-phone `high` mounds (seeds 11 to 16): five camera sets scored for topness against the truth; three oblique D435s (NE, NW, north rail) lift the first pick from free 0.60 to 0.92 and keep coverage with the arm over the pile, two are not reliably better than down only, the south pipe adds nothing; the wrist D405 pre-scan reaches P@5 0.95. The pre-scan as a loop feature (`SortSettings.prescan`, scenario `heap_prescan`): 7.5 s a round, heap_covered covered skips 8 -> 5, high40 placed 37 -> 39 and covered skips 30 -> 19; figures `view-fusion-v1.png`, `view-fusion-v1-cameras.png`, `view-fusion-v1-seeds.png`.
 - `results/viam.md`: everything under "Control stack: Viam": viam-server and
   the ufactory module, ViamArm, the sorting loop through Viam (mirror-v2),
   cameras and the vision service through Viam, the motion service, the tool
