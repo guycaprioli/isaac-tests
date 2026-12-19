@@ -16,7 +16,7 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$key_name" ] || { echo "usage: $0 --ssh-key <name> [--go]  (doctl compute ssh-key list shows the names)" >&2; exit 2; }
 ud="$(mktemp --suffix=-user-data.yaml)"; trap 'rm -f "$ud"' EXIT
-sed -e "s/__LANE_USER__/$LANE_USER/g" -e "s/__UV_VERSION__/$UV_VERSION/g" "$LANE_DIR/cloud-init-v1.yaml" > "$ud"
+sed -e "s/__LANE_USER__/$LANE_USER/g" -e "s/__UV_VERSION__/$UV_VERSION/g" "$COMMON_DIR/cloud-init-v1.yaml" > "$ud"
 key_id="<ID of SSH key '$key_name'>"
 if have_auth; then
   echo "== SSH keys in the account"
@@ -34,7 +34,7 @@ fi
 cmd=("$DOCTL" compute droplet create "$DO_NAME" --region "$DO_REGION" --size "$DO_SIZE" --image "$DO_IMAGE"
      --ssh-keys "$key_id" --tag-name "$DO_TAG" --user-data-file "$ud" --wait
      --format ID,Name,PublicIPv4,Region,SizeSlug,Status)
-echo "== user-data ($LANE_DIR/cloud-init-v1.yaml with LANE_USER=$LANE_USER)"; cat "$ud"
+echo "== user-data ($COMMON_DIR/cloud-init-v1.yaml with LANE_USER=$LANE_USER)"; cat "$ud"
 echo "== create command"; quote "${cmd[@]}"; echo
 if [ "$go" -ne 1 ]; then echo "dry run: nothing created (add --go to create)"; exit 0; fi
 price="$("$DOCTL" compute size list --output json | python3 -c "import json,sys; s={x['slug']:x for x in json.load(sys.stdin)}.get('$DO_SIZE'); print(f\"{s['price_hourly']:.2f}\" if s else '?')")"

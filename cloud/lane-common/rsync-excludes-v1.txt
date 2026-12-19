@@ -1,8 +1,9 @@
 # What sync.sh leaves behind (rsync --exclude-from; patterns starting with / are anchored at the repo root).
 /.claude/
 /.git/worktrees/
-/cloud/do-lane/logs/
-/cloud/do-lane/fetched/
+/cloud/*/logs/
+/cloud/*/fetched/
+/cloud/*/state/
 /dataset-*/
 /demo/frames*/
 *.mp4

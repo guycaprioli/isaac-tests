@@ -15,12 +15,10 @@ HOST_TAG="${HOST_TAG:-@do-$DO_REGION}"       # suffix on every scenario row run 
 UF_IMAGE="${UF_IMAGE:-danielwang123321/uf-ubuntu-docker@sha256:ad56ecec2ba7818b7221650b7f9d26d5cac3f75af7aeb545854a860bd35c125a}"  # digest of the local pull (docker-controller.log)
 UV_VERSION="${UV_VERSION:-0.13.17}"          # the uv that made the local venvs (pyvenv.cfg)
 DOCTL="${DOCTL:-$(command -v doctl 2>/dev/null || echo "$HOME/.local/bin/doctl")}"
-SSH_OPTS=(-o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=6 -o StrictHostKeyChecking=accept-new)
 
+# Vendor-neutral helpers (SSH options, remote(), quote(), need_host) and the shared scripts live in ../lane-common.
+. "$LANE_DIR/../lane-common/lib.sh"
+BOOTSTRAP_DEFAULT_ARGS="${BOOTSTRAP_DEFAULT_ARGS:-}"   # DigitalOcean image already has a 580 driver: no extra bootstrap args (hs-lane sets --driver 580 --install-docker)
 have_doctl() { [ -x "$DOCTL" ]; }
 # True when doctl can reach the API with the owner's credentials. Never prints the token.
 have_auth() { have_doctl && "$DOCTL" account get --format Status --no-header >/dev/null 2>&1; }
-need_host() { [ -n "${1:-}" ] || { echo "usage: $(basename "$0") <droplet-ip-or-ssh-alias> ..." >&2; exit 2; }; }
-remote() { local host="$1"; shift; ssh "${SSH_OPTS[@]}" "$LANE_USER@$host" "$@"; }
-# A shell-quoted copy of the arguments, safe to splice into a remote command line.
-quote() { local out="" a; for a in "$@"; do out+=" $(printf '%q' "$a")"; done; printf '%s' "${out# }"; }

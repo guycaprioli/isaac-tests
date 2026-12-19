@@ -2,20 +2,62 @@
 # Runs ON THE DROPLET (bootstrap.sh copies it to ~/lane/ and starts it). Idempotent: rerun it after a failure.
 # Args: --accept-eula (owner's acceptance of the NVIDIA Omniverse License Agreement)
 #       --install-docker (apt install docker.io if the image has no Docker)  --skip-warmup
-# Env from bootstrap.sh: UF_IMAGE REMOTE_REPO
+#       --driver N   make sure the NVIDIA driver is >= N (Ubuntu 24.04, open kernel driver from NVIDIA's
+#                    CUDA apt repo; purges an older preinstalled driver; reboots ONCE and exits 75, then
+#                    bootstrap.sh waits for SSH and calls this again). No-op if the driver is already >= N.
+#       --no-driver  skip the driver step (the default when --driver is not given)
+# Env from bootstrap.sh: UF_IMAGE REMOTE_REPO.  Optional: DRIVER_PKG (default nvidia-open-<N>)
 set -euo pipefail
-eula=0; install_docker=0; warmup=1
-for a in "$@"; do
-  case "$a" in
+eula=0; install_docker=0; warmup=1; driver_min=""
+while [ $# -gt 0 ]; do
+  case "$1" in
     --accept-eula) eula=1 ;; --install-docker) install_docker=1 ;; --skip-warmup) warmup=0 ;;
-    *) echo "unknown argument $a" >&2; exit 2 ;;
+    --driver) driver_min="${2:?driver major version}"; shift ;; --no-driver) driver_min="" ;;
+    *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
+  shift
 done
 L="$HOME/lane"; UV="$HOME/.local/bin/uv"
 step() { echo "== $(date -Is) $*"; }
 
+driver_major() { nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -n1 | cut -d. -f1; }
+if [ -n "$driver_min" ]; then
+  step "NVIDIA driver >= $driver_min (torch 2.11 cu130 needs >= 580)"
+  cur="$(driver_major || true)"
+  if [ -n "$cur" ] && [ "$cur" -ge "$driver_min" ] 2>/dev/null; then
+    echo "driver $cur.x already >= $driver_min: nothing to do"
+  elif [ -f "$HOME/.lane-driver-rebooted" ]; then
+    echo "driver is '${cur:-none}' after the reboot that followed the install: still below $driver_min; look at: dkms status; sudo journalctl -b -k | grep -i nvidia" >&2
+    exit 1
+  else
+    . /etc/os-release
+    [ "${ID:-}" = ubuntu ] && [ "${VERSION_ID:-}" = "24.04" ] || { echo "driver step is written for Ubuntu 24.04, this is ${PRETTY_NAME:-unknown}" >&2; exit 1; }
+    export DEBIAN_FRONTEND=noninteractive
+    pkg="${DRIVER_PKG:-nvidia-open-$driver_min}"
+    # Preinstalled older driver (e.g. R570 on Hyperstack's CUDA image). The container toolkit is kept.
+    old="$(dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 2>/dev/null | awk '$1 ~ /^(ii|hi)/ {print $2}' \
+           | grep -E '^(nvidia-|libnvidia-|xserver-xorg-video-nvidia|cuda-drivers)' | grep -vE 'container|^nvidia-docker' || true)"
+    if [ -n "$old" ]; then echo "purging old driver packages: $(echo "$old" | tr '\n' ' ')"; sudo apt-get purge -y -q $old; sudo apt-get autoremove -y -q; fi
+    # NVIDIA's CUDA apt repo for Ubuntu 24.04 (keyring package, then the driver metapackage). Names checked in
+    # https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/Packages.gz : cuda-keyring,
+    # nvidia-open-580 (open kernel modules + userspace; pulls nvidia-driver-580-open), cuda-drivers-580.
+    # Install guide: https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/
+    kr=/tmp/cuda-keyring_1.1-1_all.deb
+    curl -fsSL -o "$kr" https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+    sudo dpkg -i "$kr"
+    sudo apt-get update -q
+    sudo apt-get install -y -q build-essential dkms "linux-headers-$(uname -r)"
+    sudo apt-get install -y -q "$pkg"
+    touch "$HOME/.lane-driver-rebooted"
+    echo "installed $pkg; rebooting once (this script exits 75, bootstrap.sh reconnects and reruns)"
+    nohup bash -c 'sleep 3; sudo systemctl reboot' >/dev/null 2>&1 &
+    exit 75
+  fi
+fi
+
 step "GPU and driver"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+if [ -n "$driver_min" ] && [ "$(driver_major)" -lt "$driver_min" ]; then echo "driver below $driver_min after the driver step" >&2; exit 1; fi
 [ -x "$UV" ] || { echo "uv missing at $UV (cloud-init not finished? check ~/.lane-cloud-init-done)"; exit 1; }
 
 step "Isaac venv ~/env_isaacsim (uv venv --seed, pip install like the local one)"

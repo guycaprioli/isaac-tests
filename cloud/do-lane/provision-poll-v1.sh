@@ -43,7 +43,7 @@ say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$log"; }
 key_id="$("$DOCTL" compute ssh-key list --format ID,Name --no-header | awk -v n="$key_name" '{id=$1; $1=""; sub(/^ /,""); if ($0==n) print id}')"
 [ -n "$key_id" ] || { echo "no SSH key named '$key_name' in the account" >&2; exit 1; }
 ud="$(mktemp --suffix=-user-data.yaml)"; trap 'rm -f "$ud"' EXIT
-sed -e "s/__LANE_USER__/$LANE_USER/g" -e "s/__UV_VERSION__/$UV_VERSION/g" "$LANE_DIR/cloud-init-v1.yaml" > "$ud"
+sed -e "s/__LANE_USER__/$LANE_USER/g" -e "s/__UV_VERSION__/$UV_VERSION/g" "$COMMON_DIR/cloud-init-v1.yaml" > "$ud"
 
 # Live prices once; a size over the cap is dropped from the list before any attempt.
 prices="$("$DOCTL" compute size list --output json | python3 -c '
