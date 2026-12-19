@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import struct
+import os
 import sys
 import time
 
@@ -50,8 +51,18 @@ def main(argv=None) -> int:
     ap.add_argument("--imgsz", type=int, default=1280)
     ap.add_argument("--device", default="0")
     ap.add_argument("--fake", action="store_true")
+    ap.add_argument("--noise-test", action="store_true", help="print a line before the hello (test of the stdout guard)")
     args = ap.parse_args(argv)
-    stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
+    # The protocol owns the original stdout. Everything else that writes to fd 1 (ultralytics logs to
+    # stdout, and on a fresh machine its first import prints "Creating new Ultralytics Settings"; torch
+    # and print() too) goes to stderr instead. Found on the first cloud VM (2026-12-19): that one line
+    # was read by the parent as a message length and both sides waited forever.
+    proto_fd = os.dup(sys.stdout.fileno())
+    os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
+    sys.stdout = sys.stderr
+    stdin, stdout = sys.stdin.buffer, os.fdopen(proto_fd, "wb", buffering=0)
+    if args.noise_test:
+        print("noise before the hello", flush=True)   # must land on stderr, never in the protocol
     if args.fake:
         names = ["phone"]
         predict = lambda rgb: ([[10.0, 20.0, 110.0, 70.0, 0.9, "phone"]], 0.0)   # noqa: E731

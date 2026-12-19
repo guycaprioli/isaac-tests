@@ -417,3 +417,21 @@ def test_a_box_on_the_arm_does_not_claim_a_phone_s_pixels():
     per = DetectorPerception(FixedBoxes([loose_box(masks[1]), loose_box(masks[0])]))
     dets = per.find_phones_in(rgb, depth, camera, "test")
     assert len(dets) == 1 and per.last[0]["reason"] == "too few pixels"
+
+
+def test_worker_stdout_guard_keeps_protocol_clean(tmp_path):
+    """A library print before the hello (ultralytics' first-run settings line on a fresh machine) must not
+    corrupt the length-prefixed protocol: the worker moves fd 1 to stderr and keeps a private handle."""
+    import subprocess, sys, os
+    from cell.detector_worker import LENGTH, _read_exact
+    import json
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    proc = subprocess.Popen([sys.executable, "-m", "cell.detector_worker", "--fake", "--noise-test"],
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=root)
+    try:
+        n, = LENGTH.unpack(_read_exact(proc.stdout, LENGTH.size))
+        hello = json.loads(_read_exact(proc.stdout, n))
+        assert hello["ready"] is True and hello["device"] == "fake"
+    finally:
+        proc.stdin.close(); proc.wait(timeout=10)
+    assert b"noise before the hello" in proc.stderr.read()
