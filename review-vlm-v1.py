@@ -171,8 +171,17 @@ def grab(mp4, t, out, width, crop_caption=True):
 # List prices (USD per million tokens, input/output) used for the cost column; pass --price-in/--price-out
 # to override. Anthropic's from the claude-api reference cached 2026-11-03; the others are not filled in
 # here (no verified price on hand when this was written): give them on the command line.
-BACKENDS = ("llamacpp", "openai", "gemini", "anthropic")
-DEFAULT_MODEL = {"llamacpp": "", "openai": "gpt-4o", "gemini": "gemini-2.5-flash", "anthropic": "claude-opus-5-5"}
+BACKENDS = ("llamacpp", "openai", "gemini", "anthropic", "gemini-cli", "codex-cli")
+DEFAULT_MODEL = {"llamacpp": "", "openai": "gpt-4o", "gemini": "gemini-2.5-flash", "anthropic": "claude-opus-5-5",
+                 "gemini-cli": "", "codex-cli": ""}
+# Subscription command-line tools (owner's ChatGPT and Gemini plans, no API key). Each call sends one frame
+# plus the question set; CLI_DELAY_S between calls respects interactive rate limits. The flags below are the
+# documented ones (gemini 0.74.1: -p prompt, --approval-mode plan, @<file> to attach a file;
+# codex 0.179.0: `exec -s read-only -o <file>` with -i/--image; see docs/cli-tools-2026-12-19.md); before use the
+# installed tool's --help is checked for them, and the backend is skipped if they are missing.
+CLI = {"gemini-cli": {"exe": "gemini", "help": ["--help"], "need": ["--prompt", "--approval-mode"]},
+       "codex-cli": {"exe": "codex", "help": ["exec", "--help"], "need": ["--image", "--sandbox", "--output-last-message"]}}
+CLI_DELAY_S = 5.0
 LIST_PRICE = {"anthropic:claude-opus-5-5": (4.00, 20.00, "claude-api reference, cached 2026-11-03")}
 KEY_DIR = os.path.expanduser("~/.config")
 
@@ -186,6 +195,47 @@ def api_key(provider):
         print(f"RESULT   note: {p} is readable by others; chmod 600 it", flush=True)
     with open(p) as f:
         return f.read().strip() or None
+
+
+def cli_ready(backend):
+    """(True, '') if the CLI is on PATH and its --help lists the flags we use, else (False, reason)."""
+    c = CLI[backend]
+    exe = shutil.which(c["exe"])
+    if not exe:
+        return False, f"tool not installed or not logged in ({c['exe']} not on PATH)"
+    try:
+        h = subprocess.run([exe] + c["help"], capture_output=True, text=True, timeout=60)
+        txt = h.stdout + h.stderr
+    except Exception as e:
+        return False, f"{c['exe']} --help failed: {e}"
+    missing = [f for f in c["need"] if f not in txt]
+    if missing:
+        return False, f"{c['exe']} --help does not list {missing}: check the installed version"
+    if backend == "codex-cli":
+        st = subprocess.run([exe, "login", "status"], capture_output=True, text=True, timeout=60)
+        if "not logged in" in (st.stdout + st.stderr).lower() or st.returncode != 0:
+            return False, "tool not installed or not logged in (codex login status: not logged in; run `codex login`)"
+    if backend == "gemini-cli":
+        g = os.path.expanduser("~/.gemini")
+        if not (os.path.isfile(os.path.join(g, "oauth_creds.json")) or os.environ.get("GEMINI_API_KEY")
+                or os.environ.get("GOOGLE_API_KEY")):
+            return False, "tool not installed or not logged in (no ~/.gemini/oauth_creds.json; run `gemini` once and sign in)"
+    return True, ""
+
+
+def _cli_answer(backend, jpg, event, timeout):
+    prompt = SYSTEM + "\n\n" + user_prompt(event) + "\nReply with the JSON object only, no prose, no code fence."
+    last = jpg + ".answer.txt"
+    if backend == "gemini-cli":    # headless, read-only approval mode, image attached with @<path> in the prompt
+        cmd = ["gemini", "--approval-mode", "plan", "-p", f"@{jpg} {prompt}"]
+    else:                          # read-only sandbox; prompt before --image (which takes several values)
+        cmd = ["codex", "exec", "-s", "read-only", "--skip-git-repo-check", "-o", last, prompt, f"--image={jpg}"]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, cwd=os.path.dirname(jpg))
+    if r.returncode != 0:
+        raise RuntimeError(f"{cmd[0]} exit {r.returncode}: {(r.stderr or r.stdout)[-200:]}")
+    out = open(last).read() if os.path.isfile(last) else r.stdout
+    objs = re.findall(r"\{[^{}]*\}", out, re.S)
+    return objs[-1] if objs else out
 
 
 def _post(url, body, headers, timeout):
@@ -244,6 +294,10 @@ def ask(backend, jpg, event, server="", model="", key=None, timeout=900):
                 {"type": "text", "text": user_prompt(event)}]}])
         txt = "" if resp.stop_reason == "refusal" else "".join(b.text for b in resp.content if b.type == "text")
         usage = {"prompt_tokens": resp.usage.input_tokens, "completion_tokens": resp.usage.output_tokens}
+    elif backend in CLI:
+        txt = _cli_answer(backend, jpg, event, timeout)
+        usage = {"prompt_tokens": None, "completion_tokens": None}   # subscription tools report no tokens
+        time.sleep(CLI_DELAY_S)
     else:
         raise ValueError(backend)
     dt = time.time() - t0
@@ -354,7 +408,12 @@ def main(argv=None):
         return 2
 
     key, model = None, a.model or DEFAULT_MODEL[a.backend]
-    if a.backend != "llamacpp":
+    if a.backend in CLI:
+        ok, why = cli_ready(a.backend)
+        if not ok:
+            print(f"RESULT vlm review: {name}: backend {a.backend} skipped: {why}")
+            return 0
+    elif a.backend != "llamacpp":
         key = api_key(a.backend)
         if not key:
             print(f"RESULT vlm review: {name}: backend {a.backend} skipped: no key file {os.path.join(KEY_DIR, a.backend, 'api_key')}")
