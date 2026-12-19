@@ -605,17 +605,12 @@ class CameraRig:
         # mode (results/area-3-memory.md): "pause" (default) pauses the render products between captures; "running"
         # leaves them on; "tick" pauses them and keeps one tiny render product of the first camera on every frame.
         self.mode = mode or os.environ.get("CAMERA_RIG_MODE", "pause")
+        self.res, self.annotators, self.seg_colorize = res, tuple(annotators), seg_colorize
         self.rps, self.ann = {}, {}
         self.paths = dict(specs)           # camera prim paths by name
-        for name, path in specs.items():
-            rp = rep.create.render_product(path, res)
-            self.rps[name] = rp
-            self.ann[name] = {}
-            for a in annotators:
-                params = {"colorize": seg_colorize} if "segmentation" in a else None
-                ann = rep.AnnotatorRegistry.get_annotator(a, init_params=params) if params else rep.AnnotatorRegistry.get_annotator(a)
-                ann.attach([rp])
-                self.ann[name][a] = ann
+        if self.mode != "recreate":        # "recreate": each capture makes its render products and destroys them after
+            for name in specs:
+                self._make(name)
         self.enabled = True
         self.captures = {name: 0 for name in specs}      # capture() calls per camera (memory watch, results/area-3-memory.md)
         self.tick_rp = None
@@ -624,6 +619,23 @@ class CameraRig:
             self.tick_ann = rep.AnnotatorRegistry.get_annotator("rgb")
             self.tick_ann.attach([self.tick_rp])
         self.pause()
+
+    def _make(self, name):
+        import omni.replicator.core as rep
+        rp = rep.create.render_product(self.paths[name], self.res)
+        self.rps[name] = rp
+        self.ann[name] = {}
+        for a in self.annotators:
+            params = {"colorize": self.seg_colorize} if "segmentation" in a else None
+            ann = rep.AnnotatorRegistry.get_annotator(a, init_params=params) if params else rep.AnnotatorRegistry.get_annotator(a)
+            ann.attach([rp])
+            self.ann[name][a] = ann
+
+    def _drop(self, name):
+        rp = self.rps.pop(name)
+        for ann in self.ann.pop(name).values():
+            ann.detach([rp])
+        rp.destroy()
 
     def set_enabled(self, enabled, names=None):
         if self.mode == "running":
@@ -642,7 +654,10 @@ class CameraRig:
     def capture(self, step, names=None, warmup=None, keep_running=False):
         """Render the named cameras: enable, step the simulation `warmup` frames with
         `step()`, read every annotator, pause again. Returns name -> annotator -> data."""
-        names = list(self.rps) if names is None else list(names)
+        names = list(self.paths) if names is None else list(names)
+        if self.mode == "recreate":
+            for n in names:
+                self._make(n)
         if warmup is None:
             warmup = int(os.environ.get("CAMERA_RIG_WARMUP", "8"))
         for n in names:
@@ -658,6 +673,9 @@ class CameraRig:
         tr and tr("read")
         if not keep_running:
             self.set_enabled(False, names)
+        if self.mode == "recreate":
+            for n in names:
+                self._drop(n)
         tr and tr("paused")
         if os.environ.get("CAMERA_RIG_GC") == "1":     # experiment (results/area-3-memory.md): a full collection after each capture
             import gc
