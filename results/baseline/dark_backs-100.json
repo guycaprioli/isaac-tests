@@ -1,0 +1,392 @@
+{
+ "scenario": "dark_backs",
+ "seed": 100,
+ "n_phones": 8,
+ "git": "",
+ "summary_text": "every back plain dark with no logo",
+ "expect": "unknown bin for all of them, never a wrong brand",
+ "summary": {
+  "picks_ok": 8,
+  "picks_attempted": 8,
+  "skipped": 0,
+  "unknown": 8,
+  "unknown_models": [
+   "moto_g_power",
+   "lg_g4",
+   "pixel_3",
+   "moto_g_power",
+   "galaxy_s2",
+   "pixel",
+   "droid_razr",
+   "iphone_x"
+  ],
+  "wrong_pad": 0,
+  "wrong_pad_detail": [],
+  "placed": 8,
+  "left": 0,
+  "left_paths": [],
+  "drops": 0,
+  "strays": 0,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "pad": 8
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 0,
+  "operator_items": 8,
+  "cycle_s": 14.193749999999323
+ },
+ "failure_causes": "none",
+ "wall_min": 2.311543047428131,
+ "sim_s": 116.21666666666114,
+ "cut_short": "",
+ "exception": null,
+ "stopped": false,
+ "pad_stacks": {
+  "unknown": {
+   "n": 8,
+   "max_z_m": 0.065
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "pad:unknown",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": false,
+   "xyz": [
+    0.6,
+    -0.201,
+    0.039
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "pad:unknown",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": true,
+   "xyz": [
+    0.588,
+    -0.176,
+    0.048
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "pad:unknown",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": false,
+   "xyz": [
+    0.596,
+    -0.192,
+    0.057
+   ]
+  },
+  "/World/phones/phone_03": {
+   "state": "pad:unknown",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": true,
+   "xyz": [
+    0.614,
+    -0.221,
+    0.013
+   ]
+  },
+  "/World/phones/phone_04": {
+   "state": "pad:unknown",
+   "brand": "samsung",
+   "model": "galaxy_s2",
+   "face_up": false,
+   "xyz": [
+    0.618,
+    -0.225,
+    0.004
+   ]
+  },
+  "/World/phones/phone_05": {
+   "state": "pad:unknown",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": true,
+   "xyz": [
+    0.607,
+    -0.209,
+    0.022
+   ]
+  },
+  "/World/phones/phone_06": {
+   "state": "pad:unknown",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": true,
+   "xyz": [
+    0.611,
+    -0.223,
+    0.065
+   ]
+  },
+  "/World/phones/phone_07": {
+   "state": "pad:unknown",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": true,
+   "xyz": [
+    0.604,
+    -0.203,
+    0.03
+   ]
+  }
+ },
+ "clutter_finals": {},
+ "records": [
+  {
+   "pick": 1,
+   "held": "/World/phones/phone_04",
+   "truth_model": "galaxy_s2",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "cam1+wrist+station",
+   "confidence": 0.2006935135487319,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 12.63333333333365,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 2,
+   "held": "/World/phones/phone_03",
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.20011179738133558,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 17.99999999999898,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 3,
+   "held": "/World/phones/phone_05",
+   "truth_model": "pixel",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.20007061163473777,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 13.166666666665918,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 4,
+   "held": "/World/phones/phone_07",
+   "truth_model": "iphone_x",
+   "truth_brand": "apple",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.2009459101174818,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 13.366666666665907,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 5,
+   "held": "/World/phones/phone_00",
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "cam1+wrist+station",
+   "confidence": 0.2004250085426056,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 15.71666666666578,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 6,
+   "held": "/World/phones/phone_01",
+   "truth_model": "lg_g4",
+   "truth_brand": "other",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.20008651137025005,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 12.866666666665935,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 7,
+   "held": "/World/phones/phone_02",
+   "truth_model": "pixel_3",
+   "truth_brand": "google",
+   "face": "down",
+   "views": "cam1+wrist+station",
+   "confidence": 0.2083786784863677,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 13.116666666665921,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 8,
+   "held": "/World/phones/phone_06",
+   "truth_model": "droid_razr",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.2002860693990071,
+   "brand": "screen",
+   "detour": true,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 14.683333333332499,
+   "fault": "",
+   "note": ""
+  }
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "path": "cam1:box4",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 12.63333333333365,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 2,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 17.99999999999898,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 3,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.166666666665918,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 4,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.366666666665907,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 5,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 15.71666666666578,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 6,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 12.866666666665935,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 7,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.116666666665921,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 8,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 14.683333333332499,
+   "fault": "",
+   "note": ""
+  }
+ ],
+ "layout_notes": "every back a plain dark fill: no logo, no camera bump, no wear",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {
+  "drops": 0,
+  "cleanup_ran": false,
+  "strays_found": 0,
+  "strays_sorted": 0,
+  "operator_items": [],
+  "cleanup_log": {}
+ },
+ "cover": {
+  "covered_skips": 0,
+  "hovers": 8,
+  "fallback_rounds": 0
+ },
+ "drops_injected": 0,
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "19 overhead frames, 19 detector calls at 26 ms, 123 boxes on noisy depth, 40 detections dropped outside the pile; wrist captures 24, split looks 8 (4 applied, 72 ms each); events {'wrist_looks': 8, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 4, 'seam_straddle': 0}"
+}

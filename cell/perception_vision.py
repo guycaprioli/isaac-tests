@@ -382,6 +382,17 @@ class WristDepthRefiner:
                                                              self.depth_noise, self.rng)
         return data
 
+    COVER_SIGMAS = 3.0               # the cover height is at least this many sigma of the depth noise at the face's range
+
+    def effective_cover_height(self, range_m: float) -> float:
+        """`cover_height`, raised to COVER_SIGMAS times the depth noise's sigma at `range_m` (the noise model's own
+        sigma plus its smooth field, 1.12 x): at four times the RealSense noise the face itself scatters past 3 mm
+        and every phone read as covered (noise_x4: 26 of 26 hovers)."""
+        if self.depth_noise in (None, "none"):
+            return self.cover_height
+        from cell.depth_noise import sigma
+        return max(self.cover_height, self.COVER_SIGMAS * 1.12 * float(sigma(range_m, self.depth_noise)))
+
     def _not_seen(self, det: Detection, reason: str) -> Detection:
         det.wrist_seen = False
         self.last_reason = reason
@@ -498,7 +509,7 @@ class WristDepthRefiner:
             all_across = -allp[:, 0] * sa + allp[:, 1] * ca - mid_c
             inside = (np.abs(all_along) <= half_a) & (np.abs(all_across) <= half_c)
             height = (allp - c) @ n
-            above = inside & (height > self.cover_height)
+            above = inside & (height > self.effective_cover_height(float(np.median(d[good]))))
             n_above, n_inside = int(above.sum()), int(inside.sum())
             near = inside & (np.hypot(all_along, all_across) < self.cover_near_m)
             n_near, n_near_above = int(near.sum()), int((near & above).sum())
