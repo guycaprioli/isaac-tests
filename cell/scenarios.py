@@ -69,6 +69,7 @@ class PhoneSpec:
     weld_to: Optional[int] = None    # index of an earlier spec this phone is welded to (a fixed joint)
     weld_local: Optional[tuple] = None   # (localPos0, localPos1) in the two bodies' own frames
     tag: str = ""                    # "edge", "lean", "outside reach", ... for the log
+    pitch: float = 0.0               # degrees about the phone's width axis before roll and yaw: 90 stands it on a short end
 
     @property
     def face_up(self) -> bool:
@@ -306,6 +307,100 @@ def pads_full(n, seed, models) -> Layout:
                   notes=f"all {n} phones one brand ({model_of(models[0]).brand})")
 
 
+# --- Extra scenarios (second night): not part of ORDER, named on the command line ----------------------
+def _thin_model():
+    """iPhone 6 at 3.5 mm thick, registered in the catalogue's name table (not in CATALOGUE, so no benchmark draws it)."""
+    from dataclasses import replace
+    from cell import catalogue as C
+    name = "iphone_6_thin"
+    if name not in C.CATALOGUE_BY_NAME:
+        base = C.CATALOGUE_BY_NAME["iphone_6"]
+        C.CATALOGUE_BY_NAME[name] = replace(base, name=name, label="iPhone 6 (3.5 mm)", size_mm=(base.size_mm[0], base.size_mm[1], 3.5),
+                                            mass_kg=round(base.mass_kg * 3.5 / base.size_mm[2], 3))
+    return C.CATALOGUE_BY_NAME[name]
+
+
+def on_end(n, seed, models) -> Layout:
+    """The standard pile, three phones standing on a short end (pitch 90 deg): the least stable way to lie."""
+    specs = pile_specs(n, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
+    for i in (1, 4, 7):
+        if i < n:
+            s = specs[i]
+            m = model_of(s.model)
+            s.pitch, s.roll, s.tag = 90.0, 0.0, "on end"
+            s.z = m.size_m[0] / 2 + 0.003 + i * Z_STEP_M
+    return Layout(specs, notes=f"{sum(1 for s in specs if s.tag)} of {n} phones standing on a short end")
+
+
+def two_piles(n, seed, models) -> Layout:
+    """Two separate 0.20 m piles 0.55 m apart, either side of the pile centre, half the phones each."""
+    rng = np.random.default_rng(seed)
+    a = n // 2
+    left = pile_specs(a, 0.20, rng, (G.PILE_CENTRE[0] - 0.275, G.PILE_CENTRE[1]), models, index0=0)
+    right = pile_specs(n - a, 0.20, rng, (G.PILE_CENTRE[0] + 0.275, G.PILE_CENTRE[1]), models, index0=a)
+    return Layout(left + right, notes=f"two piles of {a} and {n - a} phones, centres 0.55 m apart on x")
+
+
+def under_station(n, seed, models) -> Layout:
+    """The standard pile and one phone lying face up on the floor of the under-view station box, over its camera."""
+    specs = pile_specs(n - 1, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
+    m = model_of(models[0])
+    specs.append(PhoneSpec(f"phone_{n - 1:02d}", m.name, 0, G.STATION[0], G.STATION[1], m.size_m[2] / 2 + 0.03, 0.0, 0.0, tag="in the station"))
+    return Layout(specs, notes="one phone lying in the station box over the under-view camera")
+
+
+def _on_pad(brand: str, k: int, model_name: str, tag: str) -> PhoneSpec:
+    x, y, yaw = G.pad_layout()[brand]
+    m = model_of(model_name)
+    return PhoneSpec(f"phone_{k:02d}", m.name, 0, x, y, m.size_m[2] / 2 + 0.01, float(yaw), 0.0, tag=tag)
+
+
+def pads_preloaded(n, seed, models) -> Layout:
+    """The standard pile of n - 3 and one right-brand phone already lying on each of three pads (apple, samsung, motorola)."""
+    from cell import catalogue as C
+    specs = pile_specs(n - 3, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
+    for k, brand in enumerate(("apple", "samsung", "motorola")):
+        specs.append(_on_pad(brand, n - 3 + k, next(m.name for m in C.CATALOGUE if m.brand == brand), "preloaded pad"))
+    return Layout(specs, notes="three pads start with one phone of their own brand on them")
+
+
+def wrong_on_pad(n, seed, models) -> Layout:
+    """The standard pile of n - 1 and one samsung phone lying on the apple pad at the start."""
+    from cell import catalogue as C
+    specs = pile_specs(n - 1, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
+    specs.append(_on_pad("apple", n - 1, next(m.name for m in C.CATALOGUE if m.brand == "samsung"), "wrong brand on a pad"))
+    return Layout(specs, notes="a samsung phone starts on the apple pad")
+
+
+EXTREME_YAWS = (0.0, 89.0, 91.0, 179.0, 181.0, 269.0, 271.0, 359.0, 45.0)
+
+
+def extreme_yaw(n, seed, models) -> Layout:
+    """Phones on a 3 x 3 grid 0.12 m apart (no overlap), yaws on both sides of the 90 and 180 deg wraps, faces from the seed."""
+    aux = _aux(seed)
+    ms = [P.get_model(m) for m in models]
+    specs = []
+    for i in range(n):
+        gx, gy = i % 3 - 1, i // 3 % 3 - 1
+        model = ms[_randint(aux, 0, len(ms) - 1)]
+        roll = 0.0 if aux.uniform() < 0.5 else 180.0
+        specs.append(PhoneSpec(f"phone_{i:02d}", model.name, _randint(aux, 0, 2), G.PILE_CENTRE[0] + 0.14 * gx, G.PILE_CENTRE[1] + 0.14 * gy,
+                               phone_z(model, roll, 0, drop_m=0.005), EXTREME_YAWS[i % len(EXTREME_YAWS)], roll, tag="yaw"))
+    return Layout(specs, notes=f"yaws {sorted(set(EXTREME_YAWS[: min(n, 9)]))}")
+
+
+def thin(n, seed, models) -> Layout:
+    """The standard pile with every second phone a 3.5 mm thick iPhone 6 (the catalogue's thinnest is 6.9 mm)."""
+    thin_m = _thin_model()
+    specs = pile_specs(n, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
+    for i in range(0, n, 2):
+        s = specs[i]
+        s.model = thin_m.name
+        s.z = phone_z(thin_m, s.roll, i)
+        s.tag = "thin"
+    return Layout(specs, notes=f"{sum(1 for s in specs if s.tag)} of {n} phones 3.5 mm thick")
+
+
 # --- Spawning (needs pxr) ----------------------------------------------------------
 def dark_back_dir(root) -> Path:
     return Path(root)
@@ -327,9 +422,11 @@ def ensure_dark_asset(model, seed: int, root) -> Path:
     return Path(root)
 
 
-def _set_orient(prim, roll_deg: float, yaw_deg: float):
+def _set_orient(prim, roll_deg: float, yaw_deg: float, pitch_deg: float = 0.0):
     ops = UsdGeom.Xformable(prim).GetOrderedXformOps()
     rot = Gf.Rotation(Gf.Vec3d(1, 0, 0), float(roll_deg)) * Gf.Rotation(Gf.Vec3d(0, 0, 1), float(yaw_deg))
+    if pitch_deg:
+        rot = Gf.Rotation(Gf.Vec3d(0, 1, 0), float(pitch_deg)) * rot
     q = rot.GetQuat()
     ops[1].Set(Gf.Quatf(q.GetReal(), Gf.Vec3f(*q.GetImaginary())))
 
@@ -348,11 +445,11 @@ def spawn_layout(stage, layout: Layout, prefix: str = "/World/phones", asset_roo
         kwargs = {}
         if spec.dark_back:
             kwargs["asset_dir"] = ensure_dark_asset(spec.model, spec.seed, asset_root)
-        flat = abs(spec.roll) in (0.0, 180.0)
+        flat = abs(spec.roll) in (0.0, 180.0) and not spec.pitch
         prim = P.spawn_phone(stage, f"{prefix}/{spec.name}", spec.model, (spec.x, spec.y, spec.z), spec.yaw,
                              face_up=spec.face_up if flat else True, seed=spec.seed, **kwargs)
         if not flat:
-            _set_orient(prim, spec.roll, spec.yaw)
+            _set_orient(prim, spec.roll, spec.yaw, spec.pitch)
             prim.GetAttribute("phone:faceUp").Set(spec.face_up)
         prims.append(prim)
     for i, spec in enumerate(layout.phones):
@@ -606,7 +703,25 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
        "the set-down height rises with the stack; shows where it fails (reach in z, cap, instability)", layout=pads_full, default_n=24, models="apple"),
     _s("sixty", "60 phones on the standard patch", "throughput and the pile's heap behaviour; many covered phones held back", default_n=60, settle_s=6.0),
 ]}
-ORDER = list(SCENARIOS)
+ORDER = list(SCENARIOS)       # the 21 of the first night; scenarios.sh with no names runs these
+
+EXTRA = [
+    _s("on_end", "three phones standing on a short end", "settle or topple; skip any left standing, never a cup closing on an end", layout=on_end, default_n=10, settle_s=5.0),
+    _s("two_piles", "two piles 0.55 m apart, half the phones each", "both piles emptied; the loop does not assume one mound", layout=two_piles, default_n=12, keep="wide"),
+    _s("under_station", "a phone lying in the station box over the under-view camera",
+       "the stale phone is not mistaken for the carried one; picks still sort right or go to unknown", layout=under_station, default_n=8),
+    _s("pads_preloaded", "three pads already hold a phone of their own brand",
+       "set-down heights account for the phones already there; they are not counted as strays or left-overs", layout=pads_preloaded, default_n=10),
+    _s("wrong_on_pad", "a samsung phone lies on the apple pad at the start",
+       "the pile is sorted right; the pre-existing wrong phone is a start condition the loop cannot see, reported by truth", layout=wrong_on_pad, default_n=10),
+    _s("extreme_yaw", "phones at yaws on both sides of the 90 and 180 deg wraps, 0.14 m apart",
+       "the wrist turns the short way; no pick fails for yaw", layout=extreme_yaw, default_n=9),
+    _s("thin", "every second phone is 3.5 mm thick", "thin phones are detected and gripped as the others, cup seals on a thin body", layout=thin, default_n=10),
+    _s("glare_hard", "screens up under a lamp straight over the table at four times the first glare's intensity, dome at a fifth",
+       "specular blow-out on glossy black screens: skip or unknown, never a wrong pad", layout=screens_up, even_light=False, dome_intensity=200.0,
+       lamp={"intensity": 20000.0, "tilt_deg": 0.0}),
+]
+SCENARIOS.update({s.name: s for s in EXTRA})
 
 
 def models_for(scn: Scenario) -> list:

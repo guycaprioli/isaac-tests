@@ -439,3 +439,59 @@ def test_where_summary_sorts_phones_into_places():
     assert (w["pad"], w["pile"], w["pile_under_another"]) == (1, 2, 1)
     assert [p for p, *_ in w["loose_in_cam1_view"]] == ["d"] and [p for p, *_ in w["loose_outside_cam1"]] == ["e"]
     assert sorted(p for p, *_ in w["off_table"]) == ["g", "h"] and w["held"] == ["i"]
+
+
+def test_extra_scenarios_build_and_stay_out_of_order():
+    assert not set(e.name for e in S.EXTRA) & set(S.ORDER)
+    for sc in S.EXTRA:
+        assert sc.name in S.SCENARIOS and sc.summary and sc.expect
+        L = sc.layout(sc.default_n, 100, S.models_for(sc))
+        assert L.n_phones == sc.default_n, sc.name
+        names = [p.name for p in L.phones]
+        assert len(set(names)) == len(names), sc.name
+        for p in L.phones:
+            assert p.z > 0 and math.isfinite(p.x) and math.isfinite(p.y), sc.name
+            P.get_model(p.model)
+
+
+def test_on_end_phones_stand_and_two_piles_are_apart():
+    L = _layout("on_end")
+    ends = [p for p in L.phones if p.tag == "on end"]
+    assert len(ends) == 3 and all(p.pitch == 90.0 for p in ends)
+    assert all(abs(p.z - (model_of_len(p) / 2 + 0.003)) < 0.2 for p in ends)
+    L2 = _layout("two_piles")
+    xs = [p.x for p in L2.phones]
+    assert min(xs) < G.PILE_CENTRE[0] - 0.1 and max(xs) > G.PILE_CENTRE[0] + 0.1
+    assert sum(1 for x in xs if x < G.PILE_CENTRE[0]) == 6
+
+
+def model_of_len(p):
+    return P.get_model(p.model).size_m[0]
+
+
+def test_pitch_stands_the_long_axis_up():
+    st = _new_stage()
+    prim = st.DefinePrim("/p", "Xform")
+    xf = UsdGeom.Xformable(prim)
+    xf.AddTranslateOp().Set(Gf.Vec3d(0, 0, 0))
+    xf.AddOrientOp().Set(Gf.Quatf(1))
+    S._set_orient(prim, 0.0, 30.0, 90.0)
+    m = xf.ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+    long_axis = m.TransformDir(Gf.Vec3d(1, 0, 0))
+    assert abs(abs(long_axis[2]) - 1.0) < 1e-6
+
+
+def test_pad_scenarios_put_phones_on_pads():
+    zones = G.pad_layout()
+    for name in ("pads_preloaded", "wrong_on_pad"):
+        L = _layout(name)
+        on = [p for p in L.phones if p.tag]
+        assert on and all(S.pad_of(p.x, p.y, zones) is not None for p in on), name
+    assert any(p.tag == "wrong brand on a pad" and P.get_model(p.model).brand == "samsung" for p in _layout("wrong_on_pad").phones)
+
+
+def test_thin_model_is_registered_and_thin():
+    L = _layout("thin")
+    thin = [p for p in L.phones if p.tag == "thin"]
+    assert thin and all(abs(P.get_model(p.model).size_m[2] - 0.0035) < 1e-9 for p in thin)
+    assert P.get_model("iphone_6_thin").brand == "apple"
