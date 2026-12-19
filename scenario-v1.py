@@ -142,7 +142,7 @@ cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path
 st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
 cams[B.STATION_CAMERA_NAME] = st["camera"]
 VIEW = os.environ.get("VIEW", "down")             # down | oblique | corners | wrist_prescan: the source of the topness ranking
-OBLIQUE_POS = {"obl_ne": (1.117, 1.117, 1.2), "obl_nw": (-1.117, 1.117, 1.2),     # the pick side's two uprights, 1.2 m up
+OBLIQUE_POS = {"obl_ne": (1.03, 1.03, 1.2), "obl_nw": (-1.03, 1.03, 1.2),     # the pick side's two uprights (the columns stand at 1.117 m: 85 mm in from them so the lens is not inside the pipe), 1.2 m up
                "obl_n": (0.0, 1.117, 1.4),                                         # the north top rail, middle, 1.4 m
                "obl_s": (0.0, 0.05, 1.3)}                                          # between the pile and the arm base, 1.3 m, aimed north-down
 OBL_ORDER = ["obl_ne", "obl_nw", "obl_n", "obl_s"]

@@ -518,3 +518,150 @@ RESULT pick 71: cam1:box13 (None) -> unknown: SKIPPED at the hover, 5.6 s, cover
 RESULT   warning: pad motorola holds 8 phones, the limit is 8
 RESULT pick 72: cam1:box20 (?) -> motorola: OK, 11.4 s, , stack 8
 RESULT pick 73: cam1:box15 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT pick 74: cam1:box0 (?) -> unknown: OK, 13.9 s, station detour 3.2 s, , stack 3
+RESULT pick 75: cam1:box26 (?) (aimed at cam1:box28) -> unknown: OK, 16.4 s, station detour 3.4 s, , stack 4
+RESULT   warning: pad other holds 8 phones, the limit is 8
+RESULT pick 76: cam1:box5 (?) -> other: OK, 15.6 s, station detour 3.2 s, , stack 8
+RESULT pick 77: cam1:box20 (?) -> apple: OK, 16.0 s, station detour 3.4 s, , stack 4
+RESULT pick 78: cam1:box16 (None) -> unknown: SKIPPED at the hover, 5.3 s, covered (wrist view at the hover)
+RESULT pick 79: cam1:box16 (?) -> apple: OK, 13.7 s, station detour 3.2 s, , stack 5
+RESULT pick 80: cam1:box4 (?) -> unknown: OK, 13.5 s, station detour 3.7 s, , stack 5
+RESULT pick 81: cam1:box2 (?) -> set back in the pile: NOT ONE PHONE, 12.9 s, not one phone (the coplanar neighbour came up with it): set back down at (0.055, 0.489)
+RESULT pick 82: cam1:box15 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT   warning: pad samsung holds 6 phones, the limit is 8
+RESULT pick 83: cam1:box17 (?) -> samsung: OK, 11.6 s, , stack 6
+RESULT   warning: pad unknown holds 6 phones, the limit is 8
+RESULT pick 84: cam1:box12 (?) -> unknown: OK, 15.7 s, station detour 3.4 s, , stack 6
+RESULT   warning: pad unknown holds 7 phones, the limit is 8
+RESULT pick 85: cam1:box15 (?) -> unknown: OK, 11.2 s, , stack 7
+RESULT pick 86: cam1:box12 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   warning: pad unknown holds 8 phones, the limit is 8
+RESULT pick 87: cam1:box15 (?) -> unknown: OK, 14.9 s, station detour 3.2 s, , stack 8
+RESULT skip cam1:box0: pad google is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box11: pad motorola is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box8: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box13: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box4: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box15: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT pick 88: cam1:box7 (?) -> set back in the pile: NOT ONE PHONE, 13.7 s, not one phone (face 184 x 154 mm: wider than any phone (76 mm)): set back down at (0.130, 0.492)
+RESULT skip cam1:box12: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box8: pad motorola is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box4: pad other is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box13: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box2: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT   warning: pad samsung holds 7 phones, the limit is 8
+RESULT pick 89: cam1:box6 (?) -> samsung: OK, 11.4 s, , stack 7
+RESULT skip cam1:box2: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT   warning: pad samsung holds 8 phones, the limit is 8
+RESULT pick 90: cam1:box6 (?) -> samsung: OK, 11.6 s, , stack 8
+RESULT skip cam1:box6: pad google is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box1: pad unknown is full (8 phones, limit 8); left for the operator
+RESULT skip cam1:box9: pad google is full (8 phones, limit 8); left for the operator
+RESULT stop: perception offers 12 phones, 12 out of tries, 0 held as covered, 0 in a zone
+RESULT accounting: N 60 = placed 45 + operator 16 (not seen 0) + unaccounted 0; OVER by 1: more items than phones, some counted twice
+RESULT record: pick 1: ? ? face ?; views cam1+wrist+wrist -> motorola; detour no; pad motorola: skipped; FAILED skipped: covered 5.3 s
+RESULT record: pick 2: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 3: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 4: oneplus_7t other face down; views cam1+wrist -> other; detour no; pad other: right; OK 21.3 s
+RESULT record: pick 5: moto_g motorola face down; views cam1 -> motorola; detour no; pad motorola: right; OK 14.2 s
+RESULT record: pick 6: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 7: moto_g5_plus motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 12.1 s
+RESULT record: pick 8: pixel_3 google face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; FAILED other 10.7 s
+RESULT record: pick 9: pixel_3 google face down; views cam1+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 10: htc_one_m8 other face down; views cam1+wrist+wrist -> other; detour no; pad other: right; OK 16.1 s
+RESULT record: pick 11: ? ? face ?; views cam1+wrist -> google; detour no; pad unknown: skipped; FAILED skipped: covered 5.1 s
+RESULT record: pick 12: pixel_4a google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 15.6 s
+RESULT record: pick 13: iphone_x apple face down; views cam1+wrist+wrist+station -> google; detour yes; pad unknown: unknown; OK 14.1 s
+RESULT record: pick 14: pixel_3 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 10.4 s
+RESULT record: pick 15: nexus_5 google face down; views cam1+wrist -> google; detour no; pad unknown: unknown; OK 10.4 s
+RESULT record: pick 16: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 10.5 s
+RESULT record: pick 17: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 15.3 s
+RESULT record: pick 18: pixel_4a google face down; views cam1+wrist+wrist+station -> motorola; detour yes; pad unknown: unknown; FAILED set-down 22.5 s
+RESULT record: pick 19: lumia_920 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 12.4 s
+RESULT record: pick 20: moto_g motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 12.6 s
+RESULT record: pick 21: moto_g5_plus motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 13.5 s
+RESULT record: pick 22: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 23: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 14.4 s
+RESULT record: pick 24: nexus_5 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 16.3 s
+RESULT record: pick 25: ? ? face ?; views cam1+wrist -> motorola; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 26: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.3 s
+RESULT record: pick 27: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 28: pixel_3 google face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; FAILED other 12.9 s
+RESULT record: pick 29: pixel_3 google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 16.8 s
+RESULT record: pick 30: moto_g_power motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 11.7 s
+RESULT record: pick 31: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 32: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 33: galaxy_s8 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 12.0 s
+RESULT record: pick 34: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 35: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 36: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 11.1 s
+RESULT record: pick 37: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.3 s
+RESULT record: pick 38: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 39: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 40: iphone_x apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 14.1 s
+RESULT record: pick 41: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 42: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 43: moto_g5_plus motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 10.9 s
+RESULT record: pick 44: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 45: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 46: ? ? face ?; views cam1+wrist+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 47: pixel_3 google face down; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.3 s
+RESULT record: pick 48: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: right; OK 12.8 s
+RESULT record: pick 49: pixel google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 12.9 s
+RESULT record: pick 50: nexus_5 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 12.0 s
+RESULT record: pick 51: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 52: galaxy_s2 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 13.9 s
+RESULT record: pick 53: pixel_4a google face down; views cam1 -> motorola; detour no; pad unknown: unknown; FAILED other 14.5 s
+RESULT record: pick 54: droid_razr motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 11.4 s
+RESULT record: pick 55: ? ? face ?; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 56: htc_one_m8 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 13.6 s
+RESULT record: pick 57: ? ? face ?; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 58: pixel google face down; views cam1 -> apple; detour no; pad unknown: unknown; FAILED other 14.7 s
+RESULT record: pick 59: pixel google face down; views cam1+wrist -> google; detour no; pad google: right; OK 11.5 s
+RESULT record: pick 60: ? ? face ?; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 61: ? ? face ?; views cam1+wrist+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 62: ? ? face ?; views cam1+wrist+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 63: galaxy_s8 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.8 s
+RESULT record: pick 64: ? ? face ?; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 65: ? ? face ?; views cam1+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 66: ? ? face ?; views cam1+wrist+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 67: pixel_4a google face down; views cam1+wrist -> google; detour no; pad google: right; OK 14.3 s
+RESULT record: pick 68: galaxy_s8 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.4 s
+RESULT record: pick 69: ? ? face ?; views cam1+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 70: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: right; OK 11.5 s
+RESULT record: pick 71: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 72: moto_g motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 11.4 s
+RESULT record: pick 73: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.4 s
+RESULT record: pick 74: moto_g_power motorola face up; views cam1+wrist+station -> motorola; detour yes; pad unknown: unknown; OK 13.9 s
+RESULT record: pick 75: galaxy_s20 samsung face down; views cam1+station -> samsung; detour yes; pad unknown: unknown; OK 16.4 s
+RESULT record: pick 76: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 15.6 s
+RESULT record: pick 77: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 16.0 s
+RESULT record: pick 78: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.3 s
+RESULT record: pick 79: iphone_x apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 13.7 s
+RESULT record: pick 80: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad unknown: unknown; OK 13.5 s
+RESULT record: pick 81: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown: unknown; FAILED other 12.9 s
+RESULT record: pick 82: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 83: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.6 s
+RESULT record: pick 84: pixel google face up; views cam1+wrist+station -> google; detour yes; pad unknown: unknown; OK 15.7 s
+RESULT record: pick 85: htc_one_m8 other face down; views cam1+wrist -> other; detour no; pad unknown: unknown; OK 11.2 s
+RESULT record: pick 86: lg_g4 other face up; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 87: moto_g_power motorola face up; views cam1+wrist+station -> motorola; detour yes; pad unknown: unknown; OK 14.9 s
+RESULT record: pick 88: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung: right; FAILED other 13.7 s
+RESULT record: pick 89: galaxy_s8 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.4 s
+RESULT record: pick 90: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.6 s
+RESULT summary: 45 of 52 picks succeeded; mean cycle 13.3 s (min 10.4, max 21.3), 270 phones/hour; station detours 21, mean 3.5 s; 38 skipped at the hover (224.5 s); 953 s simulated
+RESULT pads: by truth 46 placed on a pad, 9 on unknown ['lg_g4', 'moto_g_power', 'pixel', 'moto_g_power', 'galaxy_s20', 'iphone_x', 'nexus_5', 'pixel_4a', 'htc_one_m8'], 0 on a wrong pad []; pad stacks {'unknown': {'n': 9, 'max_z_m': 0.074}, 'samsung': {'n': 8, 'max_z_m': 0.062}, 'apple': {'n': 5, 'max_z_m': 0.037}, 'other': {'n': 8, 'max_z_m': 0.074}, 'google': {'n': 8, 'max_z_m': 0.062}, 'motorola': {'n': 8, 'max_z_m': 0.069}}
+RESULT where phones ended: 60 phones: pad 46, in the pile patch 14 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'left': 14, 'pad': 46}; left ['phone_00', 'phone_02', 'phone_06', 'phone_09', 'phone_11', 'phone_18', 'phone_27', 'phone_28', 'phone_31', 'phone_37', 'phone_43', 'phone_47', 'phone_53', 'phone_56']; clutter {}
+RESULT seals: grips 52, sealed 52, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': False, 'strays_found': 0, 'strays_sorted': 0, 'operator_items': ['(115, 436) mm unit of more than one phone on the unknown pad (failed the one-phone test twice: 13.0 mm thick: thicker than any phone (11.6 mm))', '(-12, 588) mm pad google full (8 phones, limit 8)', '(36, 380) mm pad motorola full (8 phones, limit 8)', '(128, 149) mm pad unknown full (8 phones, limit 8)', '(72, 298) mm pad unknown full (8 phones, limit 8)', '(-65, 287) mm pad unknown full (8 phones, limit 8)', '(-79, 492) mm pad unknown full (8 phones, limit 8)', '(-151, 756) mm pad unknown full (8 phones, limit 8)', '(36, 381) mm pad motorola full (8 phones, limit 8)', '(-99, 144) mm pad other full (8 phones, limit 8)', '(-152, 756) mm pad unknown full (8 phones, limit 8)', '(-270, 573) mm pad unknown full (8 phones, limit 8)', '(168, 613) mm pad unknown full (8 phones, limit 8)', '(-339, 366) mm pad google full (8 phones, limit 8)', '(-149, 373) mm pad unknown full (8 phones, limit 8)', '(9, 774) mm pad google full (8 phones, limit 8)'], 'cleanup_log': {}, 'accounting': {'N': 60, 'placed': 45, 'operator': 16, 'unaccounted': 0, 'over': 1, 'operator_not_seen': 0}, 'pad_full': 15}; cover {'covered_skips': 38, 'hovers': 90, 'fallback_rounds': 0}
+RESULT perception: 198 overhead frames, 198 detector calls at 30 ms, 7080 boxes on noisy depth, 1173 detections dropped outside the pile; wrist captures 210, split looks 106 (89 applied, 243 ms each); events {'wrist_looks': 106, 'not_seen': 0, 'moved': 27, 'wrist_covered': 47, 'wrong_phone': 8, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 89, 'seam_straddle': 1}
+RESULT scenario: sixty_cap8 seed 100: picks_ok 45/52, skipped 38, unknown 9, wrong_pad 0, drops 0, strays 0, operator_items 23, cycle_s 13.3, wall_min 21.5, failures: other 6; set-down 1; skipped (covered) 1; left 14; loop reports 16 operator item(s); covered skips 38 of 90 hovers, fallback rounds 0
+RESULT done.
+2026-12-19T04:47:19Z [6,147ms] [Warning] [cell.arm_sim] tune_drives skipped (AttributeError: 'SimArm' object has no attribute 'arm'); joint drives stay at the asset's defaults
+2026-12-19T04:47:19Z [6,203ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_3159422166893766056/link5
+
+2026-12-19T04:47:19Z [6,204ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T04:47:31Z [18,129ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T04:47:36Z [23,019ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 558 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=558
+[1298.561s] Simulation App Shutting Down
