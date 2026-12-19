@@ -966,3 +966,32 @@ def test_in_camera_view_geometry():
     apple = G.pad_layout()["apple"]
     assert not G.in_camera_view(apple[0], apple[1], "cam1", 0.14)
     assert G.in_camera_view(0.0, 0.0, "cam1") and not G.in_camera_view(0.0, 0.0, "cam1", 0.25)
+
+
+def test_hold_follows_the_overhead_position_not_the_wrist_shifted_one():
+    """tight_stack, seed 100: the wrist moved the covered phone's centre 40 mm, the hold was recorded there, the next overhead
+    frame offered the phone at its old position, the ledger saw a new phone and the loop spent all 30 tries on hovers."""
+    import copy
+    arm = ready_fake()
+    zones = G.drop_zones()
+    p1 = Detection("/World/phones/p1", "alpha", 0.60, 0.00, 0.008, 0.004, 0.0, True)
+    p0 = Detection("/World/phones/p0", "golf", 0.50, 0.00, 0.016, 0.012, 0.0, True)
+    class FreshFrames(ScriptedPerception):                # a live overhead builds new records every frame
+        def find_phones(self):
+            return [copy.copy(d) for d in super().find_phones()]
+
+    per = FreshFrames([p1, p0], zones, arm)
+    looks = []
+
+    def refine(d):
+        looks.append(d.path)
+        d.wrist_seen = True
+        if d.path == "/World/phones/p0":
+            d.covered = True
+            d.x += 0.04                                   # the wrist's centre, 40 mm from the overhead's
+            d.wrist_shift_mm = 40.0
+        return d
+
+    results = sort_pile(arm, per, zones, SortSettings(match_mm=25.0, moved_mm=100.0), log=lambda m: None, refine=refine)
+    assert looks.count("/World/phones/p0") <= 2, looks      # once, and once more after the pile changed
+    assert [r.path for r in results if r.ok] == ["/World/phones/p1"]

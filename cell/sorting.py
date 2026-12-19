@@ -2,6 +2,7 @@
 cell.perception.Perception, so it runs on the sim, the fake arm or the real 850."""
 from __future__ import annotations
 
+import copy
 import inspect
 import math
 from dataclasses import dataclass, field
@@ -792,6 +793,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         log(f"RESULT {'clean-up try' if cleanup else 'try'} {len(results) + 1}: {det.path} ({label}) at ({det.x:.3f}, {det.y:.3f}) top {det.z_top * 1000:.1f} mm "
             f"(max {det.z_max * 1000:.1f}), yaw {det.yaw_deg:.0f}, tilt {det.tilt_deg:.0f} deg, "
             f"{'face ?' if det.face_up is None else ('face up' if det.face_up else 'face down')}, {n_cand} candidates")
+        seen_at = copy.copy(det)                  # where the overhead saw it: the wrist may move the detection, the next frame's will not
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                              refine=refine, zone_of=zone_of, station_view=station_view)
@@ -817,8 +819,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
             # the pile to change. Nothing seen at the hover counts against the phone.
             if "covered" not in res.note:
-                ledger.miss(det)
-            ledger.hold(det, n_ok)                # not before the pile has changed
+                ledger.miss(seen_at)
+            ledger.hold(seen_at, n_ok)                # not before the pile has changed
             if s.park_mm is not None:             # clear the overhead camera's view of the pile
                 t_park = now_s(arm)
                 arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
@@ -848,7 +850,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 n_ok += 1
                 results.setdowns.append({"x": zone_used[0], "y": zone_used[1], "zone": placed_model})
         if not res.ok and not cleanup:
-            ledger.miss(det)
+            ledger.miss(seen_at)
         results.append(res)
         swapped = f" (aimed at {det.path})" if res.path != det.path else ""
         detour = f", station detour {res.detour_s:.1f} s" if res.station_used else ""
