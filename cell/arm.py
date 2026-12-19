@@ -279,6 +279,41 @@ class Arm(ABC):
     def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
         """``(code, pos)`` in pulses."""
 
+    # ----- six-axis force-torque sensor (UFACTORY F/T sensor option) ---------
+    # SDK-shaped (xarm-python-sdk: set_ft_sensor_enable, set_ft_sensor_zero, get_ft_sensor_data,
+    # get_joints_torque). Not abstract: a backend without a sensor answers CODE_NOT_READY, so
+    # callers can tell "no sensor" from a reading. Readings are [Fx, Fy, Fz, Tx, Ty, Tz] in N and
+    # N.m in the sensor (tool) frame, after the zero offset. docs/force-sensor-2026-12-19.md.
+    def set_ft_sensor_enable(self, on_off) -> int:
+        """Start (1/True) or stop F/T sampling. Returns a code."""
+        return CODE_NOT_READY
+
+    def set_ft_sensor_zero(self) -> int:
+        """Take the present reading as the zero (the tool's and any held load's weight). Returns a code."""
+        return CODE_NOT_READY
+
+    def get_ft_sensor_data(self, is_raw: bool = False) -> Tuple[int, List[float]]:
+        """``(code, [Fx, Fy, Fz, Tx, Ty, Tz])`` in the sensor frame, N and N.m, zero subtracted."""
+        return CODE_NOT_READY, [0.0] * 6
+
+    def get_joints_torque(self) -> Tuple[int, List[float]]:
+        """``(code, [t1..t7])`` N.m from the joint currents (no sensor needed on the real arm)."""
+        return CODE_NOT_READY, [0.0] * 7
+
+    # The names the 2026-12-19 brief used (older SDK spelling); same calls.
+    def ft_sensor_enable(self, on: bool) -> int:
+        return self.set_ft_sensor_enable(1 if on else 0)
+
+    def ft_sensor_set_zero(self) -> int:
+        return self.set_ft_sensor_zero()
+
+    def has_ft_sensor(self) -> bool:
+        """Whether a reading comes back (code 0) from get_ft_sensor_data."""
+        try:
+            return self.get_ft_sensor_data()[0] == CODE_OK
+        except Exception:
+            return False
+
     # ----- convenience the SDK lacks ----------------------------------------
     def move_to_pose_mm(self, x: float, y: float, z: float, tool_down: bool = True, yaw_deg: float = 0.0,
                         speed: Optional[float] = None, mvacc: Optional[float] = None, wait: bool = True,

@@ -181,6 +181,14 @@ TOOLS = {t.name: t for t in (CUP30, VACUUM5, VACUUM5_DP15, FINGERS, BIO)}
 BENCH_TOOLS = ("cup30", "vacuum5", "fingers", "bio")
 DEFAULT_TOOL = CUP30
 
+# The UFACTORY six-axis F/T sensor (docs/force-sensor-2026-12-19.md) mounts between the flange and
+# the tool and lengthens the tool by its own height, which UFACTORY does not publish. Measure it
+# flange to flange when the sensor arrives and add it to every tool_length above (and the TCP offset
+# on the controller). Until then None: no tool here includes it, and the sim's sensor model
+# (cell/arm_sim.py) sits at the flange.
+FT_SENSOR_HEIGHT_M = None
+FT_SENSOR_MASS_KG = 0.6        # including the adapter (published); not added to any tool mass yet
+
 
 def cup_spec(tool_length: float = 0.20, cup_radius: float = 0.015, coaxial: float = 40.0, shear: float = 20.0,
              max_grip_distance: float = 0.02) -> ToolSpec:

@@ -21,7 +21,7 @@ from the accessory manual.
 | Height, flange to flange | not published; measure on arrival and add it to the tool length in `cell/tools.py` | 1.Introduction, 2.Installation |
 | Studio force-control limits | -105 to 105 N, -2.8 to 2.8 Nm, duration 0 to 9999 s | 3.Control |
 
-SDK (xarm-python-sdk, present in `~/env_viam` and `~/env_isaacsim`): `ft_sensor_enable`,
+SDK (xarm-python-sdk, present in `~/env_viam` and `~/env_isaacsim`; the installed 1.18 spells them `set_ft_sensor_enable` and `set_ft_sensor_zero`, `cell.arm.Arm` has both spellings): `ft_sensor_enable`,
 `ft_sensor_set_zero`, `iden_ft_sensor_load_offset` / `set_ft_sensor_load_offset` (payload
 identification, about 5 min, gives mass, centroid and sensor offset), `set_ft_sensor_mode`
 (0 off, 1 admittance, 2 force-position hybrid), `get_ft_sensor_data`,

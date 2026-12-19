@@ -14,7 +14,8 @@ Readiness, error and stop semantics follow the SDK:
   ``clean_error``, then ``motion_enable(True)`` and ``set_state(0)`` are needed;
 * ``emergency_stop`` ends the move where it is and leaves state 4.
 
-Test hooks: ``inject_error(code)``, ``object_under_cup`` (suction holds only
+Test hooks: ``ft_fn`` / ``ft_reading`` (the F/T sensor stub: a callable of the arm, or a
+fixed raw [Fx, Fy, Fz, Tx, Ty, Tz]; zero and enable as on the SDK), ``inject_error(code)``, ``object_under_cup`` (suction holds only
 when True), ``jaw_stop_pulses`` (a finger close stops there, as on an object between
 the pads; None closes fully), ``calls`` (every call with its arguments),
 ``clock``/``advance``.
@@ -27,7 +28,7 @@ from typing import Any, List, Optional, Tuple
 
 from cell.arm import (
     Arm, CODE_OK, CODE_HAS_ERROR, CODE_STATE_NOT_READY, CODE_PARAM_ERROR, CODE_SUCTION_CUP_TOUT,
-    CODE_WAIT_FINISH_TIMEOUT, CODE_NOT_CONNECTED, CODE_EMERGENCY_STOP, STATE_MOTION, STATE_MOVING,
+    CODE_WAIT_FINISH_TIMEOUT, CODE_NOT_CONNECTED, CODE_NOT_READY, CODE_EMERGENCY_STOP, STATE_MOTION, STATE_MOVING,
     STATE_SLEEPING, STATE_PAUSED, STATE_STOPPED, MODE_POSITION, VACUUM_OFF, VACUUM_ON_EMPTY,
     VACUUM_ON_HOLDING, DEFAULT_TCP_SPEED_MM_S, DEFAULT_TCP_ACC_MM_S2, DEFAULT_JOINT_SPEED_DEG_S,
     DEFAULT_JOINT_ACC_DEG_S2, N_JOINTS_850, TOOL_DOWN_ROLL, TOOL_DOWN_PITCH,
@@ -71,6 +72,12 @@ class FakeArm(Arm):
         self._gripper_enabled = False
         self._gripper_pos = GRIPPER_OPEN_PULSES
         self.jaw_stop_pulses = None
+        # F/T sensor stub (tests): ft_fn(arm) -> [Fx..Tz] raw, or ft_reading, a fixed raw value.
+        # Both None: no sensor (get_ft_sensor_data answers CODE_NOT_READY, as on an arm without one).
+        self.ft_fn = None
+        self.ft_reading = None
+        self._ft_on = False
+        self._ft_zero = [0.0] * 6
         self.calls: List[Tuple[str, dict]] = []
         if not do_not_open:
             self.connect()
@@ -383,3 +390,35 @@ class FakeArm(Arm):
         if not self._connected:
             return CODE_NOT_CONNECTED, 0.0
         return CODE_OK, self._gripper_pos
+
+    # ----- F/T sensor stub ------------------------------------------------------
+    def _ft_raw(self):
+        if self.ft_fn is not None:
+            return [float(v) for v in self.ft_fn(self)]
+        if self.ft_reading is not None:
+            return [float(v) for v in self.ft_reading]
+        return None
+
+    def set_ft_sensor_enable(self, on_off) -> int:
+        self._record("set_ft_sensor_enable", on_off=on_off)
+        if self._ft_raw() is None:
+            return CODE_NOT_READY
+        self._ft_on = bool(on_off)
+        return CODE_OK
+
+    def set_ft_sensor_zero(self) -> int:
+        self._record("set_ft_sensor_zero")
+        raw = self._ft_raw()
+        if raw is None:
+            return CODE_NOT_READY
+        self._settle()
+        self._ft_zero = list(raw)
+        return CODE_OK
+
+    def get_ft_sensor_data(self, is_raw: bool = False):
+        raw = self._ft_raw()
+        if raw is None:
+            return CODE_NOT_READY, [0.0] * 6
+        self._settle()
+        raw = self._ft_raw()
+        return CODE_OK, (list(raw) if is_raw else [a - b for a, b in zip(raw, self._ft_zero)])
