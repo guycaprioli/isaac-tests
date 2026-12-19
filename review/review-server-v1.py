@@ -714,8 +714,10 @@ VM_SCRIPT = (
     f"echo @log; f=$(ls -t {VM_REPO}/logs/*.log 2>/dev/null | head -1); echo \"$f\"; "
     "if [ -n \"$f\" ]; then echo $(( $(date +%s) - $(stat -c %Y \"$f\") )); tail -c 200000 \"$f\" | grep '^RESULT' | tail -1; fi; "
     "echo @gpu; nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader 2>/dev/null; "
-    "echo @up; uptime -p 2>/dev/null"
+    "echo @up; uptime -p 2>/dev/null; "
+    "echo @tmux; tmux ls -F '#S' 2>/dev/null"
 )
+PLAN_PATH = os.path.join(REPO, "cloud", "hs-lane", "state", "plan.json")   # kept by the cloud operator session
 
 
 def parse_owner(text):
@@ -787,7 +789,8 @@ def parse_vm_report(text):
     log = [l for l in sec.get("log", []) if l != ""]
     rep = {"held": parse_owner(owner) if owner else None,
            "queue": parse_queue_names(sec.get("queue", [])),
-           "log": None, "gpu": " ".join(l.strip() for l in sec.get("gpu", []) if l.strip()) or "", "up": re.sub(r"^up ", "", " ".join(sec.get("up", [])).strip())}
+           "log": None, "gpu": " ".join(l.strip() for l in sec.get("gpu", []) if l.strip()) or "", "up": re.sub(r"^up ", "", " ".join(sec.get("up", [])).strip()),
+           "tmux": [l.strip() for l in sec.get("tmux", []) if l.strip()]}
     if log and log[0]:
         age = None
         try:
@@ -822,15 +825,81 @@ def vm_cost(now=None):
     return hours, hours * VM_RATE
 
 
-def _lock_cell(entry):
+def parse_utc(text):
+    """'2026-12-20T02:30Z' or ISO with offset -> aware datetime, or None."""
+    if not text:
+        return None
+    t = str(text).strip().replace("Z", "+00:00")
+    if re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\+00:00$", t):
+        t = t[:-6] + ":00+00:00"
+    try:
+        d = dt.datetime.fromisoformat(t)
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+
+
+def read_plan(path=None):
+    """Non-done entries of the cloud operator's plan.json, in file order, each with 'expected_end' parsed
+    (None when missing). [] when the file is absent or not a list of dicts; one bad entry is skipped."""
+    path = path or PLAN_PATH
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, list):
+        return []
+    out = []
+    for ent in data:
+        if not isinstance(ent, dict) or ent.get("status") == "done":
+            continue
+        out.append({"set": str(ent.get("set", "")), "runs": ent.get("runs"), "status": str(ent.get("status") or "planned"),
+                    "started": parse_utc(ent.get("started_utc")), "expected_end": parse_utc(ent.get("expected_end_utc")),
+                    "note": str(ent.get("note") or "")})
+    return out
+
+
+def next_free(plan, now=None):
+    """(resource, datetime) when the plan's last expected end is known: the cloud VM is free once every
+    non-done entry has ended. None when no entry carries expected_end_utc."""
+    ends = [p["expected_end"] for p in plan if p.get("expected_end")]
+    if not ends:
+        return None
+    return ("cloud VM", max(ends))
+
+
+def _plan_cell(plan, now=None):
+    if not plan:
+        return "<span class='muted'>no plan</span>"
+    now = now or dt.datetime.now(dt.timezone.utc)
+    rows = []
+    for p in plan:
+        end = p["expected_end"]
+        when = (f"ends about {end.strftime('%H:%M')} UTC ({age_text((end - now).total_seconds()) + ' left' if end > now else 'overdue'})" if end else "no expected end")
+        cls = "warn" if p["status"] == "running" else "muted"
+        rows.append(f"<div class='small' title='{e(p['note'])}'><span class='{cls}'>{e(p['status'])}</span> {e(p['set'][:90])}"
+                    f"{' · ' + e(str(p['runs'])) + ' runs' if p.get('runs') is not None else ''} <span class='muted'>· {e(when)}</span></div>")
+    return "".join(rows)
+
+
+def _queue_cell(entry, tmux=None):
+    """Queued tickets in order (oldest first), then the tmux session names on the VM."""
+    if not entry:
+        return "<span class='muted'>no data</span>"
+    q = entry.get("queue") or []
+    s = ("<ol class='small' style='margin:0;padding-left:1.2em'>" + "".join(f"<li>{e(t['owner'])} <span class='muted'>({age_text(t['age_s'])})</span></li>" for t in q) + "</ol>"
+         if q else "<span class='muted'>none</span>")
+    if tmux:
+        s += "<div class='small muted'>tmux: " + ", ".join(e(n) for n in tmux) + "</div>"
+    return s
+
+
+def _running_cell(entry):
     if not entry:
         return "<span class='muted'>no data</span>"
     held = entry.get("held")
-    s = (f"<span class='warn'>{e(held['owner'])}</span> <span class='small muted'>since {e(held['since'])} pid {e(held['pid'])}</span>" if held else "<span class='ok'>free</span>")
-    q = entry.get("queue") or []
-    if q:
-        s += f"<div class='small muted'>queue {len(q)}: " + ", ".join(f"{e(t['owner'])} ({age_text(t['age_s'])})" for t in q[:6]) + ("…" if len(q) > 6 else "") + "</div>"
-    return s
+    return (f"<span class='warn'>{e(held['owner'])}</span> <span class='small muted'>since {e(held['since'])} pid {e(held['pid'])}</span>" if held else "<span class='ok'>free</span>")
 
 
 def _log_cell(lg):
@@ -850,18 +919,30 @@ def status_rows():
     vm, vm_age, vm_err = VM_STATUS.get()
     ci, ci_age, ci_err = CI_STATUS.get()
     hours, usd = vm_cost()
-    return {"local": local, "vm": vm, "vm_age": vm_age, "vm_err": vm_err, "ci": ci, "ci_age": ci_age, "ci_err": ci_err, "hours": hours, "usd": usd}
+    try:
+        plan = read_plan()
+    except Exception:
+        plan = []
+    return {"local": local, "vm": vm, "vm_age": vm_age, "vm_err": vm_err, "ci": ci, "ci_age": ci_age, "ci_err": ci_err, "hours": hours, "usd": usd,
+            "plan": plan, "next_free": next_free(plan)}
 
 
 def status_panel_html():
     s = status_rows()
     local, vm = s["local"], s["vm"]
     lk = local.get("locks") or {}
-    local_lock = _lock_cell(lk.get("gpu")) if lk else f"<span class='err'>{e(local.get('error', ''))}</span>"
+    local_run = _running_cell(lk.get("gpu")) if lk else f"<span class='err'>{e(local.get('error', ''))}</span>"
+    local_queue = _queue_cell(lk.get("gpu")) if lk else ""
     other = " · ".join(f"{n}: {'<span class=warn>' + e(lk[n]['held']['owner']) + '</span>' if lk[n]['held'] else 'free'}" for n in ("controller", "camera") if n in lk)
-    vm_lock = _lock_cell(vm) if vm else ("<span class='err'>unreachable</span>" if s["vm_err"] else "<span class='muted'>loading</span>")
+    if vm:
+        vm_run = _running_cell(vm)
+        vm_queue = _queue_cell(vm, vm.get("tmux"))
+    else:
+        vm_run = "<span class='err'>unreachable</span>" if s["vm_err"] else "<span class='muted'>loading</span>"
+        vm_queue = ""
     vm_log = _log_cell(vm.get("log")) if vm else ""
     vm_gpu = f"<div class='small muted'>GPU {e(vm['gpu'])}{' · up ' + e(vm['up']) if vm.get('up') else ''}</div>" if vm and vm.get("gpu") else ""
+    plan_cell = _plan_cell(s["plan"])
     ci = s["ci"] or {}
     if ci:
         concl = (ci.get("conclusion") or ci.get("status") or "?")
@@ -870,13 +951,22 @@ def status_panel_html():
     else:
         ci_html = "<span class='err'>gh failed</span>" if s["ci_err"] else "<span class='muted'>loading</span>"
     vm_note = (f"<span class='err'>{e(s['vm_err'])}</span>; " if s["vm_err"] else "") + f"ssh data {age_text(s['vm_age'])} old"
+    nf = s.get("next_free")
+    if nf:
+        now = dt.datetime.now(dt.timezone.utc)
+        left = age_text((nf[1] - now).total_seconds()) + " from now" if nf[1] > now else "overdue"
+        next_line = f"<div><b>next free:</b> {e(nf[0])} at about {nf[1].strftime('%Y-%m-%d %H:%M')} UTC <span class='small muted'>({e(left)}; the plan's last expected end)</span></div>"
+    else:
+        next_line = "<div class='small muted'>next free: unknown (no expected end in the plan)</div>"
     return f"""<h2><a href='/status'>Live status</a></h2><div style='overflow:auto'><table>
-<tr><th style='width:7rem'></th><th>agent1 (local card)</th><th>cloud VM {e(VM_HOST)}</th></tr>
-<tr><td>GPU lock</td><td>{local_lock}<div class='small muted'>{other}</div></td><td>{vm_lock}</td></tr>
-<tr><td>newest log</td><td>{_log_cell(local.get('log'))}</td><td>{vm_log}{vm_gpu}</td></tr>
-<tr><td>cost</td><td class='muted small'>owned hardware</td><td><b>${s['usd']:.2f}</b> <span class='small muted'>since {VM_START.strftime('%Y-%m-%d %H:%M')} UTC ({s['hours']:.1f} h at ${VM_RATE}/h; bills until the VM is deleted)</span></td></tr>
-<tr><td>CI main</td><td colspan='2'>{ci_html}</td></tr></table></div>
-<div class='small muted'>local read live; {vm_note}; CI data {age_text(s['ci_age'])} old</div>"""
+<tr><th style='width:7rem'></th><th>running</th><th>queued</th><th>planned next</th></tr>
+<tr><td>agent1 GPU</td><td>{local_run}<div class='small muted'>{other}</div></td><td>{local_queue}</td><td class='small muted'>(local runs are not in the plan)</td></tr>
+<tr><td>cloud VM {e(VM_HOST)}</td><td>{vm_run}{vm_gpu}</td><td>{vm_queue}</td><td>{plan_cell}</td></tr>
+<tr><td>newest log</td><td colspan='3'><div class='small muted'>agent1</div>{_log_cell(local.get('log'))}{"<div class='small muted' style='margin-top:4px'>cloud VM</div>" + vm_log if vm_log else ''}</td></tr>
+<tr><td>cost</td><td colspan='3'><b>${s['usd']:.2f}</b> <span class='small muted'>cloud VM since {VM_START.strftime('%Y-%m-%d %H:%M')} UTC ({s['hours']:.1f} h at ${VM_RATE}/h; bills until the VM is deleted); agent1 is owned hardware</span></td></tr>
+<tr><td>CI main</td><td colspan='3'>{ci_html}</td></tr></table></div>
+{next_line}
+<div class='small muted'>local read live; {vm_note}; plan from {e(os.path.relpath(PLAN_PATH, REPO))}; CI data {age_text(s['ci_age'])} old</div>"""
 
 
 def status_html():

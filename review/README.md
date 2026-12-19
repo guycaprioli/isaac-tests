@@ -36,13 +36,17 @@ that lands in the GitHub work queue.
   `?t=<s>&pick=<n>` in the URL opens at that time and pick.
 - `/scenario/<log>`: the RESULT lines of one scenario run, with a feedback box.
 - `/feedback`: the local feedback log.
-- `/status` (also at the top of the index): live status. Local: the three cell locks
-  (`~/.cell-locks`, holder and queue tickets) and the newest `logs/*.log` with its last
-  RESULT line, read on every request. Cloud VM (38.128.232.153): the same over one ssh per
-  60 s (`~/.ssh/id_ed25519_do`, BatchMode, 5 s connect timeout, 25 s cap), cached; the
-  page shows "unreachable" and the last good data instead of waiting. The VM's cost since
-  its start (constants `VM_START`, `VM_RATE` in the server) and the CI state of `main`
-  from `gh run list`, cached 60 s.
+- `/status` (also at the top of the index): live status, one row per resource with three
+  columns: running (the lock holder), queued (the `.queue` tickets with their owner names in
+  order; on the VM also its tmux session names) and planned next (the non-done entries of
+  `cloud/hs-lane/state/plan.json`, kept by the cloud operator session, each with its expected
+  end; the column says "no plan" when the file is absent). Local: `~/.cell-locks` and the
+  newest `logs/*.log` with its last RESULT line, read on every request. Cloud VM
+  (38.128.232.153): the same over one ssh per 60 s (`~/.ssh/id_ed25519_do`, BatchMode, 5 s
+  connect timeout, 25 s cap), cached; the page shows "unreachable" and the last good data
+  instead of waiting. Below the table: "next free: cloud VM at about <time>", the latest
+  `expected_end_utc` in the plan. Also the VM's cost since its start (constants `VM_START`,
+  `VM_RATE` in the server) and the CI state of `main` from `gh run list`, cached 60 s.
 - `/decisions` (count at the top of the index): the open `needs-owner` issues. The `- `
   lines under an `Options` or `Choices` heading in the issue body become buttons; a text
   box takes anything else. A tap posts `Owner decision (review page, <time>): <answer>`

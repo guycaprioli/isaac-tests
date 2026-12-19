@@ -277,3 +277,68 @@ def test_status_panel_without_ssh_or_gh(rs, monkeypatch, tmp_path):
     html = rs.status_panel_html()
     assert "free" in html and "RESULT done: 3/3" in html and "unreachable" in html and "success" in html and "$" in html
     assert "Live status" in rs.status_html()
+
+
+def test_parse_vm_report_tmux(rs):
+    rep = rs.parse_vm_report("@owner\n@queue\n@log\n\n@gpu\n@up\nup 1 hour\n@tmux\nlane-20261219-222603\nlane-20261219-222607\n")
+    assert rep["tmux"] == ["lane-20261219-222603", "lane-20261219-222607"]
+    assert rs.parse_vm_report("@owner\n@queue\n@log\n")["tmux"] == []
+
+
+def test_read_plan_and_next_free(rs, tmp_path):
+    import datetime as dt
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps([
+        {"set": "queue 1", "runs": 12, "status": "done", "started_utc": "2026-12-19T19:07Z", "expected_end_utc": "2026-12-19T22:20Z", "note": "finished"},
+        {"set": "issue #36 rerun", "runs": 30, "status": "running", "started_utc": "2026-12-19T22:26Z", "expected_end_utc": "2026-12-20T02:30Z", "note": "two tmux sessions"},
+        {"set": "issue #3 force-guard A/B", "runs": 12, "status": "queued", "started_utc": None, "expected_end_utc": "2026-12-20T05:30Z", "note": ""},
+        "not a dict",
+        {"set": "someday", "status": "planned"},
+    ]))
+    got = rs.read_plan(str(plan))
+    assert [p["status"] for p in got] == ["running", "queued", "planned"]          # done dropped, bad entry skipped, order kept
+    assert got[0]["expected_end"] == dt.datetime(2026, 12, 20, 2, 30, tzinfo=dt.timezone.utc) and got[0]["runs"] == 30
+    assert got[2]["expected_end"] is None and got[2]["started"] is None
+    assert rs.next_free(got) == ("cloud VM", dt.datetime(2026, 12, 20, 5, 30, tzinfo=dt.timezone.utc))
+    assert rs.next_free([got[2]]) is None and rs.next_free([]) is None
+    assert rs.read_plan(str(tmp_path / "absent.json")) == []
+    (tmp_path / "bad.json").write_text("{not json")
+    assert rs.read_plan(str(tmp_path / "bad.json")) == []
+    assert rs.parse_utc("2026-12-20T02:30:15+00:00").minute == 30 and rs.parse_utc("garbage") is None and rs.parse_utc(None) is None
+
+
+def test_status_panel_three_columns(rs, monkeypatch, tmp_path):
+    """running / queued / planned next per resource, queue names in ticket order, and the next-free line."""
+    root = tmp_path / "locks"
+    (root / "gpu").mkdir(parents=True)
+    (root / "gpu" / "owner").write_text("issue-4-gpu-leak 2026-12-19T20:42:18+00:00 pid 1073094\n")
+    (root / "gpu.queue").mkdir()
+    now_ns = int(time.time() * 1e9)
+    (root / "gpu.queue" / f"{now_ns - 120 * 10**9}-1-scenario-clutter-100").write_text("")
+    (root / "gpu.queue" / f"{now_ns - 30 * 10**9}-2-issue-1-quad").write_text("")
+    monkeypatch.setattr(rs, "LOCKS_DIR", str(root))
+    monkeypatch.setattr(rs, "REPO", str(tmp_path))
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "a.log").write_text("RESULT done: 3/3\n")
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps([
+        {"set": "old set", "runs": 1, "status": "done", "expected_end_utc": "2026-12-19T22:20Z"},
+        {"set": "issue #36 rerun", "runs": 30, "status": "running", "started_utc": "2026-12-19T22:26Z", "expected_end_utc": "2026-12-20T02:30Z", "note": "n"},
+        {"set": "issue #22 drops", "runs": 6, "status": "queued", "expected_end_utc": "2026-12-20T07:15Z"},
+    ]))
+    monkeypatch.setattr(rs, "PLAN_PATH", str(plan))
+    vm = rs.parse_vm_report("@owner\nscenario-x@hs 2026-12-19T22:30:04+00:00 pid 7\n@queue\n1797719168197164261-8-scenario-y@hs\n@log\n\n@gpu\n0 %, 560 MiB, 49140 MiB\n@up\nup 4 hours\n@tmux\nlane-a\nlane-b\n")
+    monkeypatch.setattr(rs, "VM_STATUS", rs.Cached("vm", lambda: vm, ttl=1e9))
+    monkeypatch.setattr(rs, "CI_STATUS", rs.Cached("ci", lambda: {"status": "completed", "conclusion": "success", "displayTitle": "x", "url": "https://ci", "updatedAt": "2026-12-19T20:00:00Z"}, ttl=1e9))
+    rs.VM_STATUS.wait(5)
+    rs.CI_STATUS.wait(5)
+    html = rs.status_panel_html()
+    assert "<th>running</th><th>queued</th><th>planned next</th>" in html
+    assert html.index("scenario-clutter-100") < html.index("issue-1-quad")              # local queue in ticket order
+    assert "scenario-y@hs" in html and "tmux: lane-a, lane-b" in html                  # VM queue and tmux sessions
+    assert "old set" not in html and "issue #36 rerun" in html and "issue #22 drops" in html and "ends about 07:15 UTC" in html
+    assert "next free:</b> cloud VM at about 2026-12-20 07:15 UTC" in html
+    # plan file absent: the column is empty and the next-free line says unknown, nothing fails
+    monkeypatch.setattr(rs, "PLAN_PATH", str(tmp_path / "absent.json"))
+    html = rs.status_panel_html()
+    assert "no plan" in html and "next free: unknown" in html and "issue-1-quad" in html
