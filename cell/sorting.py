@@ -211,6 +211,13 @@ class SortSettings:
     # Instrument: guard_hook(kind, info) is called with kind "pick_plan", "pick", "setdown_plan", "setdown" and
     # "released" (dicts with the heights, see _pick_and_place); scripts add the truth from the stage. Never steers.
     guard_hook: Optional[object] = None
+    # A ceiling for the arm (PLAN.md "Overhead layout": cameras lowered to 1.2 m). When set (metres, world z), every
+    # planned joint-space transit's joint solution is checked by forward kinematics before it runs
+    # (cell.link_watch.CeilingCheck, hooked into backends that offer transit_checks and link_fk: SimArm); a crossing is
+    # logged as a RESULT line with the part and its height, and raises CeilingCrossing with ceiling_raise. Detection only:
+    # the motion is not changed (the planner constraint belongs to the SDK / Viam side).
+    ceiling_z_m: Optional[float] = None
+    ceiling_raise: bool = False
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -1045,6 +1052,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     picked like a pile phone. The returned list is a SortResults (a list with the drop and
     clean-up bookkeeping as attributes)."""
     s = settings or SortSettings()
+    if s.ceiling_z_m is not None:
+        from cell.link_watch import install_ceiling
+        install_ceiling(arm, s.ceiling_z_m, log=log, raise_on_cross=s.ceiling_raise)
     if zone_of is None:
         zone_of = lambda d: perception.classify(d) or G.UNKNOWN_ZONE   # noqa: E731
     stacks = stacks if stacks is not None else {k: 0 for k in zones}

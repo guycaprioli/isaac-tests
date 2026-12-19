@@ -251,3 +251,38 @@ def figure(agg, out_dir, n):
                  fontsize=13, color=INK, x=0.01, ha="left")
     fig.savefig(os.path.join(out_dir, "view-fusion-v2.png"), dpi=110, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+
+
+# --- The quad in the sorting loop (results/area-3-quad-low.md) -------------------------------------------------------
+QUAD_HEIGHT_M = 1.2
+LOOP_ZMAX_PARKED = 0.45     # run_set's z cap with the arm parked: the arm's self-filter of the study
+
+
+def fuse_cloud(frames, grid, zmax: float = LOOP_ZMAX_PARKED, rng_seed=0):
+    """One fused world cloud from several depth cameras, as run_set fuses them: each exact depth image gets the
+    RealSense noise model (cell.depth_noise.realsense_like, its own draw keyed by `rng_seed` and the camera key), is
+    back-projected, kept inside `grid` and between -0.01 m and `zmax` (the arm's self-filter), and the points of all
+    cameras go into one robust height map (cell.view_fusion.height_map, 5 mm cells, per-point sigma from the profile).
+    frames: list of (exact depth, M camera-to-world row layout, hfov deg, profile, key).
+    Returns (N x 3 points: the centres of the cells with a height and that height, the map's cell scatter sigma_raw in
+    m as run_set measures it, the number of raw points)."""
+    from cell.depth_noise import realsense_like, sigma as dsigma
+    pts, sig = [], []
+    for depth, M, hfov, prof, key in frames:
+        rng = np.random.default_rng([*np.atleast_1d(rng_seed).tolist(), sum(map(ord, key))])
+        nd = realsense_like(np.where(np.isfinite(depth), depth, 0.0), prof, rng)
+        p, d, _ = VF.backproject(nd, M, hfov)
+        ix, iy, ok = grid.index(p[:, 0], p[:, 1])
+        ok &= (p[:, 2] > -0.01) & (p[:, 2] < zmax)
+        pts.append(p[ok]); sig.append(dsigma(d[ok], prof))
+    P, Sg = np.vstack(pts), np.concatenate(sig)
+    if len(P) == 0:
+        return np.zeros((0, 3)), 0.0, 0
+    H, _ = VF.height_map(P, Sg, grid)
+    S, _, known = VF.fill_smooth(H)
+    fin = np.isfinite(H) & known
+    sigma_raw = float(1.4826 * np.median(np.abs(H[fin] - S[fin]))) if fin.any() else 0.0
+    iy, ix = np.nonzero(np.isfinite(H))
+    x0, y0 = grid.extent()[0], grid.extent()[2]
+    cloud = np.c_[x0 + (ix + 0.5) * grid.cell, y0 + (iy + 0.5) * grid.cell, H[iy, ix]]
+    return cloud, sigma_raw, len(P)

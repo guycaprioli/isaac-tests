@@ -124,6 +124,12 @@ class SimArm(FakeArm):
         self.sim_time = 0.0
         self.moves: List[dict] = []
         self.gripper = None
+        # Checks run on every planned joint move before it starts (cell.link_watch.CeilingCheck via
+        # SortSettings.ceiling_z_m): each is called with (current joints, target joints) in degrees and
+        # may log or raise; the motion itself is not changed.
+        self.transit_checks: List[Any] = []
+        self.ceiling_check = None
+        self._link_fk = None
         # Measured on the Isaac uf850 asset at all joints zero and checked against UFACTORY's 850
         # controller simulator (firmware v2.4.0, see RESULTS.md): at that pose the controller reports
         # the flange at (150.0, 0, 238.0) mm, roll 180, pitch 0, yaw 0, which is exactly the model's
@@ -836,6 +842,8 @@ class SimArm(FakeArm):
                 q1[i] = (q0[i] + angle[i]) if relative else angle[i]
         else:
             q1[servo_id - 1] = (q0[servo_id - 1] + angle) if relative else angle
+        for check in self.transit_checks:
+            check(q0.copy(), q1.copy())
         if speed is not None:
             self._last_joint_speed = float(speed)
         if mvacc is not None:
@@ -983,6 +991,25 @@ class SimArm(FakeArm):
         return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 60.0,
                                     mvacc=mvacc_deg_s2 or 600.0, wait=True, timeout=timeout)
     SDK_ZERO_FLANGE_M = (0.150, 0.0, 0.238)   # UFACTORY 850 controller v2.4.0, get_position at all joints zero
+
+    def link_fk(self):
+        """Forward kinematics of this arm from the stage (cell.link_watch.ChainFK): the revolute joints of the
+        articulation, and the hull points of each link's visible geometry and of the tool (link6/tool) as parts."""
+        if self._link_fk is None:
+            from cell import link_watch as LW
+            robot = str(self.link.GetPath().GetParentPath())
+            names = list(self.arm.dof_names)
+            parts = {}
+            tool = str(self.link.GetPath()) + "/tool"
+            for ln in self.arm.link_names:
+                lp = f"{robot}/{ln}"
+                if not self.stage.GetPrimAtPath(lp):
+                    continue
+                parts[ln] = (lp, lp, [tool, self.JAW_ROOT] if ln == self.link.GetName() else [])
+            if self.stage.GetPrimAtPath(tool):
+                parts["tool"] = (str(self.link.GetPath()), tool, [])
+            self._link_fk = LW.fk_from_usd(self.stage, robot, names, parts)
+        return self._link_fk
 
     def _statuses(self) -> List[int]:
         if self.gripper is None:

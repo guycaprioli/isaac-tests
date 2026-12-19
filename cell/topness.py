@@ -80,11 +80,19 @@ def cloud_under(det, pts: np.ndarray, sigma_m: float = 0.0, step_m: float = STEP
 
 class RankedPerception:
     """A perception whose pick_order also asks a cloud. `points_fn()` returns the cloud's world points (N x 3) or None;
-    `sigma_m` is the noise of that cloud's heights. Everything else is the inner perception's."""
+    `sigma_m` is the noise of that cloud's heights. Everything else is the inner perception's.
 
-    def __init__(self, inner, points_fn: Callable[[], Optional[np.ndarray]], sigma_m: float = 0.0):
+    `fallbacks`: more clouds, (points_fn, sigma_m) each, sigma_m a number or a callable read after points_fn ran; asked
+    in order, lazily (a fallback's points_fn runs only in a round where the clouds before it say nothing about some
+    candidate), for each candidate the clouds before it cannot judge (cloud_under None: too few points in the
+    footprint, or no cloud at all). The wrist pre-scan's cloud first and the overhead quad's after it
+    (results/area-3-quad-low.md). `cloud_source` counts which cloud judged each candidate (0 the primary)."""
+
+    def __init__(self, inner, points_fn: Callable[[], Optional[np.ndarray]], sigma_m: float = 0.0, fallbacks=()):
         self.inner, self.points_fn, self.sigma_m = inner, points_fn, sigma_m
+        self.fallbacks = list(fallbacks)
         self.rounds, self.cloud_flags, self.cloud_blind = 0, 0, 0
+        self.cloud_source: dict = {}
         self.last_top: Optional[float] = None    # the highest phone top the overhead saw last round (the pre-scan's height)
 
     def __getattr__(self, name):
@@ -100,11 +108,26 @@ class RankedPerception:
         free = [d for d in found if not d.covered]
         if not free and found:
             return sorted(found, key=lambda d: (-round(d.z_top, 3), d.tilt_deg))
-        pts = self.points_fn()
+        sources = [(self.points_fn, self.sigma_m)] + self.fallbacks
+        clouds = {}                                  # source index -> (points, sigma), filled on first use this round
+
+        def cloud(i):
+            if i not in clouds:
+                fn, sg = sources[i]
+                p = fn()
+                clouds[i] = (p, float(sg() if callable(sg) else sg))
+            return clouds[i]
+
         self.rounds += 1
         flag = {}
         for d in free:
-            c = cloud_under(d, pts, self.sigma_m) if pts is not None else None
+            c = None
+            for i in range(len(sources)):
+                pts, sg = cloud(i)
+                c = cloud_under(d, pts, sg) if pts is not None else None
+                if c is not None:
+                    self.cloud_source[i] = self.cloud_source.get(i, 0) + 1
+                    break
             if c is None:
                 self.cloud_blind += 1
             flagged = under_score(d, found) >= UNDER_FLAG or (c is not None and c >= CLOUD_FLAG)
