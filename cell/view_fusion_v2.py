@@ -244,7 +244,7 @@ def figure(agg, out_dir, n):
                 ax.plot(m, y + off, "o", ms=8, color=col, label=lab, markeredgecolor="white", markeredgewidth=2)
             ax.set_xlim(0, 1.05)
         ax.set_title(title, fontsize=13, color=INK, loc="left")
-        ax.legend(frameon=False, fontsize=11, loc="lower left", labelcolor=INK)
+        ax.legend(frameon=False, fontsize=11, loc="upper center", bbox_to_anchor=(0.5, -0.05), ncol=2, labelcolor=INK)
     axes[0].set_yticks(y)
     axes[0].set_yticklabels([f"({k}) {SETS[k][0]}" for k in keys], fontsize=11, color=INK)
     fig.suptitle(f"view-fusion-v2: {n} scenes (PILE=high, 40 phones, seeds 11 to 16), mean of each scene's 10 noise draws; whiskers: scene-to-scene sd",
