@@ -227,3 +227,5 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | backs_up | 101 | 10 | 10/10 | 1 | 0 | 0 | 0 | 0 | 0 | 12.0 | 2.5 | skipped (covered) 1; covered skips 1 of 11 hovers, fallback rounds 0 | scenario-backs_up-101.log |
 | stuck_pair | 100 | 8 | 6/8 | 0 | 4 | 0 | 0 | 0 | 4 | 14.0 | 2.3 | other 2; loop reports 2 operator item(s) | scenario-stuck_pair-100.log |
 | backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
+| sixty | 100 | 60 | 63/66 | 21 | 9 | 0 | 9 | 9 | 19 | 12.3 | 19.8 | other 3; skipped (covered) 1; strays 9; left 1; loop reports 7 operator item(s); clean-up found 12 strays, re-sorted 5; covered skips 21 of 87 hovers, fallback rounds 0 | scenario-sixty-100.log |
+| stuck_stack | 100 | 8 | 6/9 | 3 | 0 | 1 | 0 | 0 | 1 | 13.5 | 3.9 | failed 3; skipped 1; wrong pad 1; left 1; EXCEPTION (ValueError: attempt to get argmin of an empty sequence) | scenario-stuck_stack-100.log |
