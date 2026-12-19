@@ -1,0 +1,761 @@
+#!/usr/bin/env python3
+"""Review page for the Isaac Sim sorting recordings, served on the Tailscale address only.
+
+Lists the recordings in demo/ (one per demo/phone-sort-<name>.json, newest first) with poster,
+scenario or pile name, date, picks OK of picks, skipped, phones per hour and whether a
+highlight clip exists; the scenario runs in logs/scenario-*.log with their `RESULT scenario:`
+line; and the scenario tables of results/area-11-edge-cases.md. A recording page plays the
+mp4 (HTML5 video with range requests) with a pick list from the JSON's `marks`: clicking
+"pick N" seeks the video and shows that pick's `RESULT try N:` .. `RESULT pick N:` block from
+logs/demo-record-<name>.log. A feedback box on each recording (and each pick) appends a line
+to review/feedback.jsonl and opens a GitHub issue in guycaprioli/isaac-tests labelled
+owner-feedback (plus the area label guessed from the scenario name), with the observation,
+the pick's RESULT block, a frame grab at the paused video time (figures/review/) and links to
+the clip and the log. The page starts nothing else and calls no agent: triage happens on the
+issue.
+
+Binds only to the Tailscale IPv4 address (`tailscale ip -4`) on port 8787, plain HTTP, no
+authentication beyond the tailnet. Serves demo/, figures/ and logs/ read-only; nothing else.
+Stdlib only (python3). Never exposes a shell: the server takes form fields and passes them
+to gh and ffmpeg as argument lists.
+
+  review/review-server-v1.py [--port 8787]
+
+Normally started by review/run.sh (systemd --user unit review/isaac-review.service).
+"""
+import argparse
+import datetime as dt
+import glob
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+PORT = 8787
+GH_REPO = "guycaprioli/isaac-tests"
+GH = os.path.expanduser("~/.local/bin/gh") if os.path.exists(os.path.expanduser("~/.local/bin/gh")) else (shutil.which("gh") or "gh")
+FFMPEG = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
+FEEDBACK = os.path.join(HERE, "feedback.jsonl")
+GRABS = os.path.join(REPO, "figures", "review")
+SERVED = ("demo", "figures", "logs")           # read-only, nothing else
+SEVERITIES = ("note", "problem", "idea")
+MAX_TEXT = 4000
+FEEDBACK_LABEL = "owner-feedback"
+_lock = threading.Lock()
+BASE_URL = ""                                   # set at start: http://<tailscale-ip>:<port>
+
+# Area label guessed from the scenario or pile name. Every scenario of the edge-case campaign
+# (results/area-11-edge-cases.md) is area 11; a drop recording is the drop-recovery work of
+# area 4. The triage reply on the issue corrects the label when the guess is wrong.
+AREA_BY_NAME = {"drops20": "area-4", "drop_30": "area-4", "suction_leak": "area-8"}
+
+
+def area_label(name, scenario):
+    key = (scenario or "").strip() or name
+    if key in AREA_BY_NAME:
+        return AREA_BY_NAME[key]
+    if name.startswith("scn-") or name.startswith("scenario-") or scenario:
+        return "area-11"
+    if name in ("heap20", "high30", "high40", "scatter20", "dump40", "full"):
+        return "area-11"
+    return None
+
+
+# --- data -----------------------------------------------------------------------------------
+
+def tailscale_ip():
+    """The machine's Tailscale IPv4 address, or None."""
+    try:
+        out = subprocess.run(["tailscale", "ip", "-4"], capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return None
+    for ln in out.splitlines():
+        ln = ln.strip()
+        if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", ln):
+            return ln
+    return None
+
+
+def fmt_time(seconds):
+    s = max(0, int(round(seconds)))
+    return f"{s // 60:02d}:{s % 60:02d}"
+
+
+def _read_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def recordings():
+    """One entry per demo/phone-sort-<name>.json that is not a highlight, newest first."""
+    out = []
+    for p in glob.glob(os.path.join(REPO, "demo", "phone-sort-*.json")):
+        stem = os.path.basename(p)[len("phone-sort-"):-len(".json")]
+        if stem.startswith("highlight"):
+            continue
+        j = _read_json(p)
+        if not isinstance(j, dict):
+            continue
+        out.append(recording_info(stem, j))
+    out.sort(key=lambda r: (r["recorded"], r["mtime"]), reverse=True)
+    return out
+
+
+def recording_info(name, j):
+    d = os.path.join(REPO, "demo")
+    mp4 = os.path.join(d, f"phone-sort-{name}.mp4")
+    hl = os.path.join(d, f"phone-sort-highlight-{name}.mp4")
+    if not os.path.isfile(hl) and name == "full":
+        hl = os.path.join(d, "phone-sort-highlight.mp4")
+    poster = os.path.join(d, f"poster-{name}.jpg")
+    if not os.path.isfile(poster) and name == "full":
+        poster = os.path.join(d, "poster.jpg")
+    log = os.path.join(REPO, "logs", f"demo-record-{name}.log")
+    if not os.path.isfile(log):
+        log = find_log_for_clip(f"phone-sort-{name}.mp4")
+    fps = float(j.get("video_fps") or 24.0)
+    picks = []
+    for k, frame in (j.get("marks") or {}).items():
+        m = re.fullmatch(r"pick(\d+)", k)
+        if m:
+            picks.append((int(m.group(1)), float(frame) / fps))
+    picks.sort()
+    return {
+        "name": name, "json": j, "recorded": str(j.get("recorded") or ""), "mtime": os.path.getmtime(os.path.join(d, f"phone-sort-{name}.json")),
+        "mp4": mp4 if os.path.isfile(mp4) else None, "highlight": hl if os.path.isfile(hl) else None,
+        "poster": poster if os.path.isfile(poster) else None, "log": log if log and os.path.isfile(log) else None,
+        "scenario": j.get("scenario") or "", "seed": j.get("seed"), "subtitle": j.get("subtitle") or j.get("scenario_line") or "",
+        "picks": picks, "fps": fps, "size_mb": os.path.getsize(mp4) / 1e6 if os.path.isfile(mp4) else None,
+    }
+
+
+def find_log_for_clip(clip_basename):
+    for p in sorted(glob.glob(os.path.join(REPO, "logs", "demo-record*.log")), key=os.path.getmtime, reverse=True):
+        try:
+            with open(p, errors="replace") as f:
+                for ln in f:
+                    if ln.startswith("RESULT video:") and clip_basename in ln:
+                        return p
+        except Exception:
+            pass
+    return None
+
+
+def recording(name):
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name.startswith("highlight"):
+        return None
+    p = os.path.join(REPO, "demo", f"phone-sort-{name}.json")
+    j = _read_json(p) if os.path.isfile(p) else None
+    return recording_info(name, j) if isinstance(j, dict) else None
+
+
+def pick_blocks(log):
+    """{'head': [...], 'picks': {n: [lines]}, 'tail': [...]} from the RESULT lines of a recording log."""
+    head, picks, tail, cur = [], {}, [], None
+    if not log:
+        return {"head": head, "picks": picks, "tail": tail}
+    try:
+        with open(log, errors="replace") as f:
+            lines = f.read().splitlines()
+    except Exception as e:
+        return {"head": [f"(cannot read {os.path.basename(log)}: {e})"], "picks": picks, "tail": tail}
+    for ln in lines:
+        if not ln.startswith("RESULT"):
+            continue
+        m = re.match(r"RESULT try (\d+):", ln)
+        if m:
+            cur = int(m.group(1))
+            picks.setdefault(cur, []).append(ln)
+            continue
+        m = re.match(r"RESULT pick (\d+):", ln)
+        if m:
+            n = int(m.group(1))
+            picks.setdefault(n, []).append(ln)
+            cur = None
+            continue
+        if cur is not None:
+            picks[cur].append(ln)
+        elif not picks:
+            head.append(ln)
+        else:
+            tail.append(ln)
+    return {"head": head, "picks": picks, "tail": tail}
+
+
+def pick_verdict(block):
+    for ln in block:
+        m = re.match(r"RESULT pick \d+: \S+ \(([^)]*)\) -> (\w+): ([^,]+)", ln)
+        if m:
+            return f"{m.group(1)} -> {m.group(2)}: {m.group(3)}"
+    return ""
+
+
+def scenario_runs():
+    out = []
+    for p in glob.glob(os.path.join(REPO, "logs", "scenario-*.log")):
+        setup = result = ""
+        try:
+            with open(p, errors="replace") as f:
+                for ln in f:
+                    if ln.startswith("RESULT scenario setup:"):
+                        setup = ln.strip()
+                    elif ln.startswith("RESULT scenario:"):
+                        result = ln.strip()
+        except Exception as e:
+            result = f"(cannot read: {e})"
+        out.append({"log": os.path.basename(p), "mtime": os.path.getmtime(p), "setup": setup, "result": result})
+    out.sort(key=lambda r: r["mtime"], reverse=True)
+    return out
+
+
+def scenario_log(name):
+    if not re.fullmatch(r"scenario-[A-Za-z0-9_@.-]+\.log", name):
+        return None
+    p = os.path.join(REPO, "logs", name)
+    return p if os.path.isfile(p) else None
+
+
+def edge_tables():
+    """The `| scenario | seed | ...` tables of results/area-11-edge-cases.md: [(section, header, rows)]."""
+    path = os.path.join(REPO, "results", "area-11-edge-cases.md")
+    tables, section, header, rows = [], "", None, []
+    try:
+        with open(path, errors="replace") as f:
+            lines = f.read().splitlines()
+    except Exception:
+        return tables
+    for ln in lines + [""]:
+        if ln.startswith("#"):
+            section = ln.lstrip("#").strip()
+        if ln.startswith("|"):
+            cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+            if header is None:
+                if len(cells) > 2 and cells[0].lower() == "scenario" and cells[1].lower() == "seed":
+                    header = cells
+                continue
+            if all(re.fullmatch(r":?-+:?", c) for c in cells):
+                continue
+            rows.append(cells)
+        else:
+            if header is not None and rows:
+                tables.append((section, header, rows))
+            header, rows = None, []
+    return tables
+
+
+def feedback_entries():
+    out = []
+    try:
+        with open(FEEDBACK) as f:
+            for ln in f:
+                ln = ln.strip()
+                if ln:
+                    try:
+                        out.append(json.loads(ln))
+                    except Exception:
+                        pass
+    except FileNotFoundError:
+        pass
+    return out
+
+
+# --- feedback -> jsonl + GitHub issue ----------------------------------------------------------
+
+def frame_grab(mp4, t, stem):
+    """One JPEG frame of mp4 at t seconds into figures/review/; (relative path, error)."""
+    os.makedirs(GRABS, exist_ok=True)
+    out = os.path.join(GRABS, f"{stem}.jpg")
+    cmd = [FFMPEG, "-nostdin", "-loglevel", "error", "-y", "-ss", f"{t:.3f}", "-i", mp4, "-frames:v", "1", "-q:v", "3", out]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    except Exception as e:
+        return None, f"ffmpeg: {e}"
+    if r.returncode != 0 or not os.path.isfile(out):
+        return None, f"ffmpeg exit {r.returncode}: {r.stderr.strip()[:300]}"
+    return os.path.relpath(out, REPO), None
+
+
+def gh_issue(title, body, labels):
+    """(url, error). Label creation is idempotent; a failure there does not stop the issue."""
+    errs = []
+    for lab in labels:
+        if lab == FEEDBACK_LABEL:
+            try:
+                r = subprocess.run([GH, "label", "create", lab, "-R", GH_REPO, "--force", "--color", "e99695",
+                                    "--description", "Owner feedback from the review page (review/)"],
+                                   capture_output=True, text=True, timeout=60)
+                if r.returncode != 0:
+                    errs.append(f"label: {r.stderr.strip()[:200]}")
+            except Exception as e:
+                errs.append(f"label: {e}")
+    cmd = [GH, "issue", "create", "-R", GH_REPO, "--title", title, "--body-file", "-"]
+    for lab in labels:
+        cmd += ["--label", lab]
+    try:
+        r = subprocess.run(cmd, input=body, capture_output=True, text=True, timeout=120)
+    except Exception as e:
+        return None, "; ".join(errs + [f"gh: {e}"])
+    if r.returncode != 0:
+        # a missing area label is the likely cause: retry with the feedback label only
+        if len(labels) > 1 and "label" in (r.stderr or "").lower():
+            cmd2 = [GH, "issue", "create", "-R", GH_REPO, "--title", title, "--body-file", "-", "--label", FEEDBACK_LABEL]
+            try:
+                r2 = subprocess.run(cmd2, input=body, capture_output=True, text=True, timeout=120)
+                if r2.returncode == 0:
+                    m = re.search(r"https://github\.com/\S+/issues/\d+", r2.stdout)
+                    return (m.group(0) if m else r2.stdout.strip()), "; ".join(errs + [f"area label dropped: {r.stderr.strip()[:200]}"]) or None
+            except Exception as e:
+                errs.append(f"gh retry: {e}")
+        return None, "; ".join(errs + [f"gh exit {r.returncode}: {(r.stderr or r.stdout).strip()[:400]}"])
+    m = re.search(r"https://github\.com/\S+/issues/\d+", r.stdout)
+    return (m.group(0) if m else r.stdout.strip()), ("; ".join(errs) or None)
+
+
+def submit_feedback(form):
+    """Validate the form, grab the frame, write the jsonl line, open the issue. Returns the entry."""
+    rec_name = (form.get("recording") or "").strip()
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", (form.get("text") or "")).strip()[:MAX_TEXT]
+    severity = (form.get("severity") or "note").strip().lower()
+    if severity not in SEVERITIES:
+        severity = "note"
+    pick = (form.get("pick") or "").strip()
+    pick = int(pick) if re.fullmatch(r"\d{1,4}", pick) else None
+    try:
+        t = float(form.get("t") or "")
+        t = t if t >= 0 else None
+    except ValueError:
+        t = None
+    errors = []
+    if not text:
+        return {"error": "empty observation"}
+    rec = recording(rec_name)
+    scen_log = None if rec else scenario_log(rec_name)
+    if rec is None and scen_log is None:
+        return {"error": f"unknown recording {rec_name!r}"}
+
+    now = dt.datetime.now().astimezone()
+    stamp = now.strftime("%Y%m%d-%H%M%S")
+    entry = {"time": now.isoformat(timespec="seconds"), "recording": rec_name, "pick": pick, "t": round(t, 2) if t is not None else None,
+             "severity": severity, "text": text, "issue": None, "grab": None, "errors": []}
+
+    # context for the issue
+    if rec:
+        blocks = pick_blocks(rec["log"])
+        block = blocks["picks"].get(pick, []) if pick is not None else []
+        scen = rec["scenario"] or (f"pile {rec['name']}")
+        seed = rec["seed"]
+        clip_rel = os.path.relpath(rec["mp4"], REPO) if rec["mp4"] else None
+        log_rel = os.path.relpath(rec["log"], REPO) if rec["log"] else None
+        label = area_label(rec["name"], rec["scenario"])
+        page = f"{BASE_URL}/rec/{urllib.parse.quote(rec['name'])}" + (f"?t={t:.1f}" if t is not None else "") + (f"&pick={pick}" if pick is not None and t is not None else (f"?pick={pick}" if pick is not None else ""))
+        if rec["mp4"] and t is not None:
+            stem = f"{rec['name']}" + (f"-pick{pick}" if pick is not None else "") + f"-{fmt_time(t).replace(':', 'm')}s-{stamp}"
+            grab, err = frame_grab(rec["mp4"], t, stem)
+            entry["grab"] = grab
+            if err:
+                errors.append(err)
+    else:
+        m = re.fullmatch(r"scenario-([A-Za-z0-9_@.-]+?)-(\d+)\.log", rec_name)
+        scen, seed = (m.group(1), int(m.group(2))) if m else (rec_name, None)
+        lines = []
+        try:
+            with open(scen_log, errors="replace") as f:
+                lines = [ln.rstrip() for ln in f if ln.startswith("RESULT")]
+        except Exception as e:
+            errors.append(f"log: {e}")
+        block = lines[-25:]
+        clip_rel, log_rel, label = None, os.path.relpath(scen_log, REPO), area_label(rec_name, scen)
+        page = f"{BASE_URL}/scenario/{urllib.parse.quote(rec_name)}"
+
+    first = re.sub(r"\s+", " ", text)[:60]
+    title = f"feedback: {rec_name}" + (f" pick {pick}" if pick is not None else "") + f": {first}"
+    where = f"`{rec_name}`" + (f", pick {pick}" if pick is not None else "") + (f", at {fmt_time(t)} of the video" if t is not None else "")
+    body = [f"**Owner feedback** ({severity}) on {where}.", "",
+            f"Scenario or pile: {scen}" + (f", seed {seed}" if seed is not None else "") + ".", "",
+            "> " + text.replace("\n", "\n> "), ""]
+    if entry["grab"]:
+        body += [f"Frame at {fmt_time(t)}: `{entry['grab']}` (on agent1; {BASE_URL}/files/{entry['grab']})", ""]
+    if block:
+        body += [f"RESULT block ({log_rel or 'log'}):", "```text"] + block + ["```", ""]
+    links = []
+    if clip_rel:
+        links.append(f"clip `{clip_rel}` ({BASE_URL}/files/{clip_rel})")
+    if log_rel:
+        links.append(f"log `{log_rel}` ({BASE_URL}/files/{log_rel})")
+    links.append(f"review page {page}")
+    body += ["Links (agent1, Tailscale only): " + "; ".join(links), "",
+             "Filed by review/review-server-v1.py and recorded in review/feedback.jsonl. Triage: the coordinating session replies here before any work starts."]
+    labels = [FEEDBACK_LABEL] + ([label] if label else [])
+    url, err = gh_issue(title, "\n".join(body), labels)
+    entry["issue"] = url
+    entry["labels"] = labels
+    if err:
+        errors.append(err)
+    entry["errors"] = errors
+    with _lock:
+        with open(FEEDBACK, "a") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return entry
+
+
+# --- HTML ---------------------------------------------------------------------------------------
+
+CSS = """
+body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:0 12px 40px}
+a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}
+h1{font-size:1.4rem;margin:14px 0 6px}h2{font-size:1.1rem;margin:22px 0 8px;color:#8b949e}
+.muted{color:#8b949e}.small{font-size:.85rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:10px}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#000}
+.card .t{font-weight:600;margin:6px 0 2px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{border:1px solid #30363d;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#161b22}
+video{width:100%;max-height:70vh;background:#000;border-radius:6px}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.picks button{background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:6px 9px;cursor:pointer;font-size:.9rem}
+.picks button.ok{border-color:#3fb950}.picks button.skip{border-color:#d29922}.picks button.sel{background:#1f6feb}
+pre{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:8px;overflow:auto;font-size:.8rem;max-height:40vh;white-space:pre-wrap}
+form.fb{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:12px;margin:14px 0}
+textarea{width:100%;box-sizing:border-box;min-height:90px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px;font-size:1rem}
+label.sev{margin-right:14px}input[type=submit]{background:#238636;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:1rem;cursor:pointer;margin-top:8px}
+.ok{color:#3fb950}.warn{color:#d29922}.err{color:#f85149}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+"""
+
+
+def page(title, body, head=""):
+    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(title)}</title><style>{CSS}</style>{head}</head><body>
+<div class="row small muted" style="margin-top:8px"><a href="/">recordings</a> · <a href="/feedback">feedback log</a> · served on the tailnet only, no login</div>
+{body}</body></html>"""
+
+
+def e(x):
+    return html.escape(str(x) if x is not None else "")
+
+
+def rel(p):
+    return "/files/" + urllib.parse.quote(os.path.relpath(p, REPO)) if p else ""
+
+
+def index_html():
+    recs = recordings()
+    cards = []
+    for r in recs:
+        j = r["json"]
+        pph = j.get("phones_per_hour")
+        cards.append(f"""<div class="card"><a href="/rec/{e(urllib.parse.quote(r['name']))}">{'<img src="' + e(rel(r['poster'])) + '" alt="">' if r['poster'] else ''}</a>
+<div class="t"><a href="/rec/{e(urllib.parse.quote(r['name']))}">{e(r['name'])}</a> <span class="muted small">{e(r['recorded'])}</span></div>
+<div class="small">{e(r['scenario'] + (f' seed {r["seed"]}' if r['seed'] is not None else '') if r['scenario'] else 'pile ' + r['name'])}</div>
+<div class="small">picks OK {e(j.get('picks_ok'))} of {e(j.get('picks'))}, skipped {e(j.get('skipped', 0))}, {e(f'{pph:.0f}' if isinstance(pph, (int, float)) else '?')} phones/h</div>
+<div class="small muted">{len(r['picks'])} pick marks · {'highlight clip' if r['highlight'] else 'no highlight'} · {'log' if r['log'] else 'no log'}{e(f' · {r["size_mb"]:.0f} MB' if r['size_mb'] else ' · no mp4')}</div></div>""")
+    runs = scenario_runs()
+    run_rows = "".join(
+        f"<tr><td><a href=\"/scenario/{e(urllib.parse.quote(s['log']))}\">{e(s['log'])}</a></td><td class=\"muted\">{e(time.strftime('%Y-%m-%d %H:%M', time.localtime(s['mtime'])))}</td>"
+        f"<td>{e(s['result'][len('RESULT scenario:'):].strip() if s['result'] else '(no RESULT scenario line)')}</td></tr>" for s in runs)
+    tables = []
+    for section, header, rows in edge_tables():
+        trs = []
+        for cells in rows:
+            tds = []
+            for i, c in enumerate(cells):
+                hname = header[i].lower() if i < len(header) else ""
+                if hname == "log" and os.path.isfile(os.path.join(REPO, "logs", c)):
+                    tds.append(f"<td><a href=\"/scenario/{e(urllib.parse.quote(c))}\">{e(c)}</a></td>")
+                else:
+                    tds.append(f"<td>{e(c)}</td>")
+            trs.append("<tr>" + "".join(tds) + "</tr>")
+        tables.append(f"<h3 class='small muted'>{e(section)}</h3><div style='overflow:auto'><table><tr>" + "".join(f"<th>{e(h)}</th>" for h in header) + "</tr>" + "".join(trs) + "</table></div>")
+    body = f"""<h1>Isaac cell: sorting recordings</h1>
+<div class="muted small">{len(recs)} recordings in demo/, {len(runs)} scenario runs in logs/. Click a recording to play it and leave feedback; each observation becomes a GitHub issue labelled owner-feedback.</div>
+<h2>Recordings</h2><div class="cards">{''.join(cards) or '<div class="muted">none: demo-record-v1.py writes demo/phone-sort-*.json</div>'}</div>
+<h2>Scenario runs (logs/scenario-*.log)</h2><div style="overflow:auto"><table><tr><th>log</th><th>when</th><th>RESULT scenario</th></tr>{run_rows}</table></div>
+<h2>results/area-11-edge-cases.md</h2>{''.join(tables) or '<div class="muted">no scenario tables found</div>'}"""
+    return page("Isaac cell: sorting recordings", body)
+
+
+def feedback_form(recording_name, pick_options=True, with_time=True):
+    sev = "".join(f'<label class="sev"><input type="radio" name="severity" value="{s}" {"checked" if s == "note" else ""}> {s}</label>' for s in SEVERITIES)
+    return f"""<form class="fb" method="post" action="/feedback" id="fb">
+<input type="hidden" name="recording" value="{e(recording_name)}"><input type="hidden" name="t" id="fb_t" value="">
+<div class="row"><b>Feedback</b> <span class="muted small" id="fb_where">on the whole recording</span>
+{'<select name="pick" id="fb_pick"><option value="">whole recording</option></select>' if pick_options else '<input type="hidden" name="pick" value="">'}</div>
+<textarea name="text" placeholder="What you saw, in a sentence or two." required></textarea>
+<div>{sev}</div>
+<input type="submit" value="Send to the work queue (GitHub issue)">
+<div class="muted small">Appends to review/feedback.jsonl and opens an issue labelled owner-feedback{' with the RESULT block and a frame grab at the paused time' if with_time else ''}. Nothing else starts: the coordinating session replies on the issue first.</div>
+</form>"""
+
+
+def rec_html(r):
+    j = r["json"]
+    blocks = pick_blocks(r["log"])
+    picks = []
+    for n, t in r["picks"]:
+        v = pick_verdict(blocks["picks"].get(n, []))
+        cls = "ok" if ": OK" in v else ("skip" if "SKIP" in v.upper() or "FAIL" in v.upper() else "")
+        picks.append({"n": n, "t": round(t, 2), "label": f"pick {n}", "time": fmt_time(t), "verdict": v, "cls": cls})
+    data = {"picks": picks, "blocks": {str(k): v for k, v in blocks["picks"].items()}, "head": blocks["head"], "tail": blocks["tail"],
+            "mp4": rel(r["mp4"]), "highlight": rel(r["highlight"])}
+    prev = [f for f in feedback_entries() if f.get("recording") == r["name"]]
+    prev_html = "".join(
+        f"<li class='small'><span class='muted'>{e(f.get('time', '')[:16])}</span> <b>{e(f.get('severity'))}</b>{e(f' pick {f["pick"]}' if f.get('pick') is not None else '')}{e(f' at {fmt_time(f["t"])}' if f.get('t') is not None else '')}: {e(f.get('text'))} "
+        f"{('<a href=\"' + e(f['issue']) + '\">' + e(f['issue'].rsplit('/', 1)[-1] and '#' + f['issue'].rsplit('/', 1)[-1]) + '</a>') if f.get('issue') else '<span class=err>no issue</span>'}</li>" for f in reversed(prev))
+    pph = j.get("phones_per_hour")
+    nums = f"picks OK {e(j.get('picks_ok'))} of {e(j.get('picks'))}, skipped {e(j.get('skipped', 0))}, unknown {e(j.get('unknown', '?'))}, wrong pad {e(j.get('wrong_pad', '?'))}, {e(f'{pph:.0f}' if isinstance(pph, (int, float)) else '?')} phones/h, cycle {e(f'{j.get("cycle_s", 0):.1f}')} s, {e(j.get('n_phones', '?'))} phones, {e(f'{j.get("duration_s", 0):.0f}')} s of video at {e(r['fps'])} fps"
+    body = f"""<h1>{e(r['name'])} <span class="muted small">{e(r['recorded'])}</span></h1>
+<div>{e(r['subtitle'] or ('pile ' + r['name']))}{e(f' (seed {r["seed"]})' if r['seed'] is not None and 'seed' not in (r['subtitle'] or '') else '')}</div>
+<div class="small muted">{nums}</div>
+<div class="row small" style="margin:8px 0">{'<a href="#" id="src_full">full clip</a>' if r['mp4'] else '<span class=err>no mp4 for this recording</span>'} {'· <a href="#" id="src_hl">highlight clip</a>' if r['highlight'] else ''} {'· <a href="' + e(rel(r['log'])) + '">log</a>' if r['log'] else '· <span class=warn>no log found</span>'} {'· <a href="' + e(rel(r['poster'])) + '">poster</a>' if r['poster'] else ''}</div>
+<video id="v" controls preload="metadata" playsinline {'poster="' + e(rel(r['poster'])) + '"' if r['poster'] else ''} {'src="' + e(rel(r['mp4'])) + '"' if r['mp4'] else ''}></video>
+<div class="row small muted"><span id="clock">00:00</span> <span id="which">full clip</span></div>
+<div class="picks" id="picks"></div>
+<pre id="block">{e(chr(10).join(blocks['head'][-3:]) if blocks['head'] else ('no RESULT lines: ' + ('log missing' if not r['log'] else 'empty log')))}</pre>
+{feedback_form(r['name'])}
+<h2>Earlier feedback on this recording</h2><ul>{prev_html or '<li class="muted small">none yet</li>'}</ul>
+<script id="data" type="application/json">{json.dumps(data).replace('</', '<\\/')}</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent);
+const v=document.getElementById('v'),P=document.getElementById('picks'),B=document.getElementById('block'),S=document.getElementById('fb_pick'),W=document.getElementById('fb_where');
+let sel=null;
+function show(n){{sel=n;B.textContent=(D.blocks[String(n)]||['no RESULT block for pick '+n]).join('\\n');S.value=String(n);W.textContent='on pick '+n;for(const b of P.children)b.classList.toggle('sel',Number(b.dataset.n)===n);}}
+for(const p of D.picks){{const b=document.createElement('button');b.type='button';b.dataset.n=p.n;b.className=p.cls;b.title=p.verdict;b.textContent=p.label+' '+p.time;
+b.onclick=()=>{{if(v.src.indexOf(D.highlight)>=0&&D.highlight!==D.mp4)setSrc(D.mp4);v.currentTime=p.t;v.pause();show(p.n);}};P.appendChild(b);
+const o=document.createElement('option');o.value=p.n;o.textContent='pick '+p.n+(p.verdict?' ('+p.verdict+')':'');S.appendChild(o);}}
+S.onchange=()=>{{const n=Number(S.value);if(S.value){{show(n);const p=D.picks.find(x=>x.n===n);if(p)v.currentTime=p.t;}}else{{sel=null;W.textContent='on the whole recording';for(const b of P.children)b.classList.remove('sel');}}}};
+function fmt(t){{t=Math.max(0,Math.round(t));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');}}
+v.ontimeupdate=()=>{{document.getElementById('clock').textContent=fmt(v.currentTime);}};
+function setSrc(u){{const t=v.currentTime;v.src=u;document.getElementById('which').textContent=(u===D.highlight&&u!==D.mp4)?'highlight clip':'full clip';v.load();}}
+const sf=document.getElementById('src_full'),sh=document.getElementById('src_hl');
+if(sf)sf.onclick=(ev)=>{{ev.preventDefault();setSrc(D.mp4);}};if(sh)sh.onclick=(ev)=>{{ev.preventDefault();setSrc(D.highlight);}};
+document.getElementById('fb').onsubmit=()=>{{document.getElementById('fb_t').value=(v.src.indexOf(D.highlight)>=0&&D.highlight!==D.mp4)?'':v.currentTime.toFixed(2);}};
+const q=new URLSearchParams(location.search);if(q.get('pick'))show(Number(q.get('pick')));
+if(q.get('t'))v.addEventListener('loadedmetadata',()=>{{v.currentTime=Number(q.get('t'));}},{{once:true}});
+</script>"""
+    return page(f"{r['name']}: recording", body)
+
+
+def scenario_html(name, path):
+    try:
+        with open(path, errors="replace") as f:
+            lines = [ln.rstrip() for ln in f if ln.startswith("RESULT")]
+    except Exception as ex:
+        lines = [f"(cannot read: {ex})"]
+    result = next((ln for ln in lines if ln.startswith("RESULT scenario:")), "")
+    prev = [f for f in feedback_entries() if f.get("recording") == name]
+    prev_html = "".join(f"<li class='small'><span class='muted'>{e(f.get('time', '')[:16])}</span> <b>{e(f.get('severity'))}</b>: {e(f.get('text'))} "
+                        f"{('<a href=\"' + e(f['issue']) + '\">#' + e(f['issue'].rsplit('/', 1)[-1]) + '</a>') if f.get('issue') else '<span class=err>no issue</span>'}</li>" for f in reversed(prev))
+    body = f"""<h1>{e(name)} <span class="muted small">{e(time.strftime('%Y-%m-%d %H:%M', time.localtime(os.path.getmtime(path))))}</span></h1>
+<div>{e(result or '(no RESULT scenario line: the run may have stopped early)')}</div>
+<div class="small"><a href="{e(rel(path))}">full log</a> · {len(lines)} RESULT lines</div>
+<pre style="max-height:60vh">{e(chr(10).join(lines))}</pre>
+{feedback_form(name, pick_options=False, with_time=False)}
+<h2>Earlier feedback on this run</h2><ul>{prev_html or '<li class="muted small">none yet</li>'}</ul>"""
+    return page(f"{name}: scenario run", body)
+
+
+def feedback_html():
+    items = feedback_entries()
+    rows = "".join(
+        f"<tr><td class='muted'>{e(f.get('time', '')[:16])}</td><td><a href=\"/{'scenario' if str(f.get('recording', '')).startswith('scenario-') else 'rec'}/{e(urllib.parse.quote(str(f.get('recording', ''))))}\">{e(f.get('recording'))}</a></td>"
+        f"<td>{e(f.get('pick') if f.get('pick') is not None else '')}</td><td>{e(fmt_time(f['t']) if f.get('t') is not None else '')}</td><td>{e(f.get('severity'))}</td><td>{e(f.get('text'))}</td>"
+        f"<td>{('<a href=\"' + e(f['issue']) + '\">#' + e(f['issue'].rsplit('/', 1)[-1]) + '</a>') if f.get('issue') else '<span class=err>none</span>'}</td>"
+        f"<td>{('<a href=\"/files/' + e(urllib.parse.quote(f['grab'])) + '\">frame</a>') if f.get('grab') else ''}</td><td class='err small'>{e('; '.join(f.get('errors') or []))}</td></tr>" for f in reversed(items))
+    body = f"""<h1>Feedback log <span class="muted small">review/feedback.jsonl, {len(items)} entries</span></h1>
+<div style="overflow:auto"><table><tr><th>when</th><th>recording</th><th>pick</th><th>time</th><th>severity</th><th>observation</th><th>issue</th><th>frame</th><th>errors</th></tr>{rows}</table></div>"""
+    return page("Feedback log", body)
+
+
+def submitted_html(entry):
+    if entry.get("error"):
+        return page("Feedback not sent", f"<h1 class='err'>Not sent</h1><div>{e(entry['error'])}</div><div><a href='javascript:history.back()'>back</a></div>")
+    rec = entry["recording"]
+    back = f"/{'scenario' if rec.startswith('scenario-') else 'rec'}/{urllib.parse.quote(rec)}" + (f"?t={entry['t']}" if entry.get("t") is not None else "") + (f"{'&' if entry.get('t') is not None else '?'}pick={entry['pick']}" if entry.get("pick") is not None else "")
+    issue = entry.get("issue")
+    num = issue.rsplit("/", 1)[-1] if issue else None
+    body = f"""<h1>{'Feedback sent' if issue else 'Feedback recorded, issue not opened'}</h1>
+<div class="card"><div><b>{e(entry['severity'])}</b> on <a href="{e(back)}">{e(rec)}</a>{e(f' pick {entry["pick"]}' if entry.get('pick') is not None else '')}{e(f' at {fmt_time(entry["t"])}' if entry.get('t') is not None else '')}</div>
+<blockquote>{e(entry['text'])}</blockquote>
+<div>{('GitHub issue <a href="' + e(issue) + '"><b>#' + e(num) + '</b></a> (' + e(issue) + '), labels ' + e(', '.join(entry.get('labels', [])))) if issue else '<span class="err">gh issue create failed; the line is in review/feedback.jsonl</span>'}</div>
+{('<div><img src="/files/' + e(urllib.parse.quote(entry['grab'])) + '" style="max-width:100%;margin-top:8px;border-radius:6px" alt="frame grab"><div class="small muted">' + e(entry['grab']) + '</div></div>') if entry.get('grab') else ''}
+{('<div class="err small">' + e('; '.join(entry['errors'])) + '</div>') if entry.get('errors') else ''}
+<div style="margin-top:10px"><a href="{e(back)}">back to the recording</a> · <a href="/feedback">feedback log</a></div></div>"""
+    return page("Feedback sent" if issue else "Feedback recorded", body)
+
+
+# --- HTTP -----------------------------------------------------------------------------------------
+
+TYPES = {".mp4": "video/mp4", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".json": "application/json; charset=utf-8",
+         ".log": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8", ".csv": "text/plain; charset=utf-8",
+         ".svg": "image/svg+xml", ".gif": "image/gif", ".webm": "video/webm"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "isaac-review/1"
+
+    def log_message(self, fmt, *args):
+        sys.stdout.write("%s %s %s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), self.client_address[0], fmt % args))
+        sys.stdout.flush()
+
+    def _send_html(self, text, code=200):
+        data = text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def _not_found(self, what="not found"):
+        self._send_html(page("Not found", f"<h1>404</h1><div class='muted'>{e(what)}</div>"), 404)
+
+    def _safe_file(self, urlpath):
+        """Absolute path of a file under demo/, figures/ or logs/, or None."""
+        relp = urllib.parse.unquote(urlpath[len("/files/"):])
+        if not relp or relp.startswith("/") or "\x00" in relp:
+            return None
+        parts = os.path.normpath(relp).split(os.sep)
+        if parts[0] not in SERVED or ".." in parts:
+            return None
+        root = os.path.realpath(os.path.join(REPO, parts[0]))
+        full = os.path.realpath(os.path.join(REPO, *parts))
+        if not full.startswith(root + os.sep) or not os.path.isfile(full):
+            return None
+        return full
+
+    def _send_file(self, full):
+        size = os.path.getsize(full)
+        ctype = TYPES.get(os.path.splitext(full)[1].lower(), "application/octet-stream")
+        start, end = 0, size - 1
+        rng = self.headers.get("Range")
+        partial = False
+        if rng:
+            m = re.fullmatch(r"bytes=(\d*)-(\d*)", rng.strip())
+            if not m or (not m.group(1) and not m.group(2)):
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            if m.group(1):
+                start = int(m.group(1))
+                if m.group(2):
+                    end = min(int(m.group(2)), size - 1)
+            else:
+                start = max(0, size - int(m.group(2)))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.end_headers()
+                return
+            partial = True
+        length = end - start + 1
+        self.send_response(206 if partial else 200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Last-Modified", self.date_time_string(os.path.getmtime(full)))
+        if partial:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with open(full, "rb") as f:
+            f.seek(start)
+            left = length
+            while left > 0:
+                chunk = f.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
+                left -= len(chunk)
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        path = urllib.parse.urlsplit(self.path).path
+        try:
+            if path == "/":
+                return self._send_html(index_html())
+            if path == "/feedback":
+                return self._send_html(feedback_html())
+            if path.startswith("/rec/"):
+                r = recording(urllib.parse.unquote(path[len("/rec/"):]))
+                return self._send_html(rec_html(r)) if r else self._not_found("no such recording")
+            if path.startswith("/scenario/"):
+                name = urllib.parse.unquote(path[len("/scenario/"):])
+                p = scenario_log(name)
+                return self._send_html(scenario_html(name, p)) if p else self._not_found("no such scenario log")
+            if path.startswith("/files/"):
+                full = self._safe_file(path)
+                return self._send_file(full) if full else self._not_found("only demo/, figures/ and logs/ are served")
+            if path == "/health":
+                return self._send_html("ok")
+            return self._not_found()
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except Exception as ex:
+            self.log_message("error on %s: %r", path, ex)
+            self._send_html(page("Error", f"<h1 class='err'>Server error</h1><pre>{e(repr(ex))}</pre>"), 500)
+
+    def do_POST(self):
+        path = urllib.parse.urlsplit(self.path).path
+        if path != "/feedback":
+            return self._not_found()
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n > 64 * 1024:
+            return self._send_html(page("Too large", "<h1 class='err'>Feedback too large</h1>"), 413)
+        raw = self.rfile.read(n).decode("utf-8", errors="replace")
+        form = {k: v[0] for k, v in urllib.parse.parse_qs(raw, keep_blank_values=True).items()}
+        try:
+            entry = submit_feedback(form)
+        except Exception as ex:
+            self.log_message("feedback error: %r", ex)
+            entry = {"error": f"server error: {ex!r}"}
+        self.log_message("feedback %s pick %s -> %s %s", form.get("recording"), form.get("pick"), entry.get("issue"), entry.get("error") or "")
+        self._send_html(submitted_html(entry), 200 if not entry.get("error") else 400)
+
+
+def main(argv=None):
+    global BASE_URL
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", type=int, default=PORT)
+    a = ap.parse_args(argv)
+    ip = tailscale_ip()
+    if not ip:
+        print("RESULT refusing to start: no Tailscale IPv4 address (`tailscale ip -4` gave nothing); the page binds to the tailnet only", file=sys.stderr)
+        return 3
+    BASE_URL = f"http://{ip}:{a.port}"
+    os.chdir(REPO)
+    srv = ThreadingHTTPServer((ip, a.port), Handler)
+    srv.daemon_threads = True
+    print(f"RESULT review page: {BASE_URL}/ (Tailscale only); serving {', '.join(SERVED)} from {REPO}; feedback -> {os.path.relpath(FEEDBACK, REPO)} and {GH_REPO} issues; {len(recordings())} recordings", flush=True)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

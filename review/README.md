@@ -1,0 +1,73 @@
+# Review page: the sorting recordings on the tailnet
+
+A small web page served from agent1 so the owner can watch the Isaac Sim sorting
+recordings from a phone or laptop on the Tailscale network and leave feedback
+that lands in the GitHub work queue.
+
+- URL: `http://<tailscale-ip>:8787/` where `<tailscale-ip>` is agent1's address
+  from `tailscale ip -4` (100.70.199.49 on 2026-12-19). Plain HTTP, **no login**:
+  the only protection is that the server binds to the Tailscale address and
+  nothing else, so only devices on the owner's tailnet reach it. It refuses to
+  start when there is no Tailscale address.
+- Start: `review/run.sh` (installs `review/isaac-review.service` as a
+  `systemd --user` unit and runs `systemctl --user enable --now`; falls back to
+  `nohup` where `systemctl --user` is unavailable). `review/run.sh stop`,
+  `status`, `restart`, `foreground`. Logs: `journalctl --user -u isaac-review`
+  (or `review/server.log` in the nohup case).
+- Lingering: user units stop when the owner logs out of the desktop unless
+  `loginctl enable-linger guy` has been run once (needs the owner's password;
+  it was off on 2026-12-19, so the page lives as long as the desktop session).
+- Interpreter: `/usr/bin/python3`, stdlib only (no venv needed). Also needs
+  `tailscale`, `ffmpeg` (frame grabs) and `~/.local/bin/gh` (issues).
+
+## What it shows
+
+- `/`: every recording in `demo/` (one per `demo/phone-sort-<name>.json`,
+  highlight JSONs folded into their recording, newest first) with poster,
+  scenario or pile name and seed, date, picks OK of picks, skipped, phones per
+  hour, whether a highlight clip and a log exist; the scenario runs in
+  `logs/scenario-*.log` with their `RESULT scenario:` line; and the scenario
+  tables of `results/area-11-edge-cases.md`.
+- `/rec/<name>`: the mp4 (HTML5 video with range requests, so seeking works;
+  a link switches to the highlight clip) and a button per pick from the JSON's
+  `marks` (frame at `video_fps`). Clicking "pick 20" seeks there, pauses, and
+  shows that pick's `RESULT try 20:` .. `RESULT pick 20:` block from
+  `logs/demo-record-<name>.log` (green border: OK, amber: skipped or failed).
+  `?t=<s>&pick=<n>` in the URL opens at that time and pick.
+- `/scenario/<log>`: the RESULT lines of one scenario run, with a feedback box.
+- `/feedback`: the local feedback log.
+- `/files/demo/...`, `/files/figures/...`, `/files/logs/...`: those three
+  folders read-only, nothing else (paths are resolved and checked).
+
+## Feedback
+
+The box on each recording page (and the pick chosen in it) takes an
+observation and a severity (note / problem / idea). Submitting:
+
+1. appends one line to `review/feedback.jsonl` (time, recording, pick, video
+   time, severity, text, issue URL, frame path, errors); this file is the local
+   record and is not committed;
+2. grabs one frame at the paused video time with `ffmpeg -ss <t> -i <mp4>
+   -frames:v 1` into `figures/review/<name>-pick<n>-<mm>m<ss>s-<stamp>.jpg`
+   (not committed; linked from the issue by path and by review URL);
+3. opens a GitHub issue in `guycaprioli/isaac-tests` with
+   `~/.local/bin/gh issue create`, labelled `owner-feedback` (created with
+   `gh label create --force` if missing) plus an area label guessed from the
+   scenario or pile name (`area-11` for the edge-case scenarios and piles,
+   `area-4` for drop recordings; the triage reply corrects it), title
+   `feedback: <recording> pick <n>: <first 60 chars>`, body with the
+   observation, video time, scenario and seed, the pick's RESULT block, the
+   frame grab and links to the clip and the log;
+4. shows the issue number and link on the page. If `gh` fails the jsonl line
+   is still written and the error is shown.
+
+The page starts nothing else and calls no agent: triage happens on the issue
+(the coordinating session replies before any work starts). The server never
+runs a shell; form fields go to `gh` and `ffmpeg` as argument lists, the text
+is capped at 4000 characters, and only POST `/feedback` writes anything.
+
+## Not provided
+
+No authentication, no HTTPS, no write access to the repository beyond
+`review/feedback.jsonl` and `figures/review/`, no upload, no control of any
+run, lock, camera or arm.

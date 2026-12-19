@@ -18,6 +18,8 @@ window where supported. Scripts that need the UFACTORY controller simulator
 need the `uf_software` container (see `arm-docker-v1.py`); the Viam scripts need
 `viam-server` on one of `viam/cell-local*.json` and run in `~/env_viam`.
 
+Review page: `review/` serves the demo recordings and scenario logs on the Tailscale address only (`review/run.sh`, port 8787, `systemd --user`); feedback typed there goes to `review/feedback.jsonl` and a GitHub issue labelled `owner-feedback`; see `review/README.md`.
+
 Cloud lane: `cloud/do-lane/` holds the DigitalOcean GPU Droplet scripts (provision, sync, bootstrap, run-queue, fetch, teardown; dry-run by default) for running scenario campaigns off this machine; see its README. A second lane, `cloud/hs-lane/` (Hyperstack, RTX A6000 on demand, API-key based, dry-run by default), shares its sync/bootstrap/run/fetch scripts through `cloud/lane-common/`; see its README.
 
 | Script | What it showed | Status |

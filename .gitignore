@@ -14,3 +14,7 @@ demo/*.mp4
 demo/*.avi
 demo/frames*/
 assets/scenario-dark/
+review/feedback.jsonl
+review/server.log
+review/server.pid
+figures/review/

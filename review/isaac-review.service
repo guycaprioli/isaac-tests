@@ -1,0 +1,20 @@
+# systemd --user unit for the review page (review/review-server-v1.py). Installed by
+# review/run.sh, which rewrites the repo path below if the checkout is elsewhere.
+# The server binds to the Tailscale IPv4 address only and exits 3 when there is none;
+# Restart=on-failure with no start limit retries until tailscaled is up.
+# Without `loginctl enable-linger guy` (needs the owner) user units stop at logout.
+[Unit]
+Description=Isaac cell review page (Tailscale only, port 8787)
+After=network-online.target tailscaled.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/isaac-tests
+ExecStart=/usr/bin/python3 %h/code/isaac-tests/review/review-server-v1.py
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
