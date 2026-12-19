@@ -336,6 +336,16 @@ memwatch = MemWatch(stage, track={"loop": loop, "perception": loop.perception, "
                     log=lambda m: print(m, flush=True),
                     counters=lambda: {"captures": sum(rig.captures.values()), **{f"cap_{k}": v for k, v in rig.captures.items()}}) if MEMWATCH else None
 
+if memwatch is not None and os.environ.get("MEMWATCH_ATTRIB") == "1":   # GPU memory change per call of the loop's main steps (slow: diagnosis only)
+    memwatch.attribute(rig, ["capture"], "rig")
+    memwatch.attribute(loop.boxes, ["boxes"], "detector")
+    memwatch.attribute(clf, ["probabilities"], "classifier")
+    memwatch.attribute(loop.depth_refiner, ["refine", "held_phone", "held_unit"], "wrist")
+    memwatch.attribute(loop.perception, ["find_phones"], "overhead")
+    memwatch.attribute(sim, ["move_joint_space_to_pose_mm", "set_position", "set_servo_angle", "set_vacuum_gripper", "run", "get_position"], "sim")
+    hooks = {k: memwatch.wrap(f, f"hook.{k}") for k, f in hooks.items()}
+    station_view = memwatch.wrap(station_view, "station.view")
+
 
 def log(m):
     recorder.on_log(m)

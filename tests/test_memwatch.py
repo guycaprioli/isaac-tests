@@ -63,3 +63,21 @@ def test_container_sizes_one_level():
     c = _Cache()
     c.frames.append(np.zeros(5))
     assert M.container_sizes(c, "c.") == {"c.frames": 1, "c.arr.bytes": 80}
+
+
+def test_attribution_adds_each_calls_change():
+    level = {"mb": 100}
+    lines = []
+    w = M.MemWatch(gpu_probe=lambda: {"pid_mb": level["mb"], "card_mb": None}, log=lines.append, every=0)
+
+    class Obj:
+        def grow(self, n):
+            level["mb"] += n
+            return n
+    o = Obj()
+    w.attribute(o, ["grow", "missing"], "obj")
+    assert o.grow(30) == 30 and o.grow(20) == 20
+    f = w.wrap(lambda: None, "noop")
+    f()
+    assert w.attrib == {"obj.grow": [2, 50], "noop": [1, 0]}
+    assert w.attrib_line().startswith("RESULT memory attribution: obj.grow +50 MiB in 2 calls")
