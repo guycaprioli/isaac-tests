@@ -2,7 +2,7 @@
  "scenario": "backs_up",
  "seed": 100,
  "n_phones": 10,
- "git": "fd6cfef",
+ "git": "7e85b3e",
  "summary_text": "every phone face down: every back shows its logo and camera bump",
  "expect": "picked straight to the brand pad with few detours",
  "summary": {
@@ -26,11 +26,11 @@
   "clutter_moved": 0,
   "clutter_gripped": 0,
   "operator_items": 0,
-  "cycle_s": 12.18833333333281
+  "cycle_s": 12.189999999999479
  },
  "failure_causes": "none",
- "wall_min": 2.373028794924418,
- "sim_s": 125.08333333332821,
+ "wall_min": 2.407594418525696,
+ "sim_s": 125.09999999999489,
  "cut_short": "",
  "exception": null,
  "stopped": false,
@@ -97,7 +97,7 @@
    "face_up": false,
    "xyz": [
     0.157,
-    -0.631,
+    -0.63,
     0.014
    ]
   },
@@ -141,7 +141,7 @@
    "face_up": false,
    "xyz": [
     -0.612,
-    -0.224,
+    -0.225,
     0.004
    ]
   },
@@ -151,7 +151,7 @@
    "model": "lumia_920",
    "face_up": false,
    "xyz": [
-    0.435,
+    0.434,
     -0.488,
     0.005
    ]
@@ -177,7 +177,7 @@
    "truth_brand": "samsung",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9911316412938526,
+   "confidence": 0.9905532300031586,
    "brand": "samsung",
    "detour": false,
    "pad": "samsung",
@@ -195,7 +195,7 @@
    "truth_brand": "google",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9812062683155146,
+   "confidence": 0.9821639486361543,
    "brand": "google",
    "detour": false,
    "pad": "google",
@@ -213,14 +213,14 @@
    "truth_brand": "other",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9991408186468043,
+   "confidence": 0.9993869918206435,
    "brand": "other",
    "detour": false,
    "pad": "other",
    "verdict": "right",
    "ok": true,
    "skipped": false,
-   "cycle_s": 11.899999999999327,
+   "cycle_s": 11.916666666665993,
    "fault": "",
    "note": ""
   },
@@ -231,7 +231,7 @@
    "truth_brand": "apple",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9723995976491145,
+   "confidence": 0.9743317378151075,
    "brand": "apple",
    "detour": false,
    "pad": "apple",
@@ -249,7 +249,7 @@
    "truth_brand": "motorola",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.997647285307101,
+   "confidence": 0.9976803163330201,
    "brand": "motorola",
    "detour": false,
    "pad": "motorola",
@@ -267,7 +267,7 @@
    "truth_brand": "motorola",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9983140688531249,
+   "confidence": 0.9983229441224029,
    "brand": "motorola",
    "detour": false,
    "pad": "motorola",
@@ -285,7 +285,7 @@
    "truth_brand": "google",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9993958824624118,
+   "confidence": 0.9993849633420305,
    "brand": "google",
    "detour": false,
    "pad": "google",
@@ -303,7 +303,7 @@
    "truth_brand": "google",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9975567132836741,
+   "confidence": 0.997549545720428,
    "brand": "google",
    "detour": false,
    "pad": "google",
@@ -321,7 +321,7 @@
    "truth_brand": "other",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9994175914237892,
+   "confidence": 0.9994193162729523,
    "brand": "other",
    "detour": false,
    "pad": "other",
@@ -339,14 +339,14 @@
    "truth_brand": "motorola",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9982971503934708,
+   "confidence": 0.9982788432841152,
    "brand": "motorola",
    "detour": false,
    "pad": "motorola",
    "verdict": "right",
    "ok": true,
    "skipped": false,
-   "cycle_s": 12.716666666666626,
+   "cycle_s": 12.71666666666664,
    "fault": "",
    "note": ""
   }
@@ -378,7 +378,7 @@
    "model": "?",
    "zone": "other",
    "status": "ok",
-   "cycle_s": 11.899999999999327,
+   "cycle_s": 11.916666666665993,
    "fault": "",
    "note": ""
   },
@@ -448,7 +448,7 @@
    "model": "?",
    "zone": "motorola",
    "status": "ok",
-   "cycle_s": 12.716666666666626,
+   "cycle_s": 12.71666666666664,
    "fault": "",
    "note": ""
   }
@@ -491,5 +491,5 @@
  "noise_factor": 1.0,
  "drop_rate": 0.0,
  "seal_fail_rate": 0.0,
- "loop_stats": "23 overhead frames, 23 detector calls at 25 ms, 139 boxes on noisy depth, 25 detections dropped outside the pile; wrist captures 30, split looks 10 (4 applied, 68 ms each); events {'wrist_looks': 10, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 4, 'seam_straddle': 0}"
+ "loop_stats": "23 overhead frames, 23 detector calls at 27 ms, 138 boxes on noisy depth, 24 detections dropped outside the pile; wrist captures 30, split looks 10 (4 applied, 66 ms each); events {'wrist_looks': 10, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 4, 'seam_straddle': 0}"
 }

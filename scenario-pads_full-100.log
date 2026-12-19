@@ -2,3 +2,4 @@ with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by stuck_pair-fix age
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by stuck_pair-fix agent-a36d 2026-12-19T04:00:33+00:00)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-backs_up-101 2026-12-19T04:09:34+00:00)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by stuck_pair-final agent-a36d 2026-12-19T04:12:10+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-sixty-100 2026-12-19T04:19:59+00:00)
