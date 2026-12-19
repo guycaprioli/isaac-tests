@@ -315,3 +315,21 @@ objects. Evidence: results/area-11-edge-cases.md, "Reject area" (before and afte
 rows for clutter, stuck_pair, stuck_stack; recording scn-clutter-reject).
 Reversal: remove the zone from `pad_layout()` (the loop falls back to release
 in place and set-back then unknown pad); no other file depends on it.
+
+### 30. Three pads per brand and the stack cap (owner, 2026-12-19)
+Decision: three pads per brand, 18 brand pads plus the reject area, all under
+cam2 and inside the 0.80 m tool-down reach; `SortSettings.max_stack` is 8 per
+pad, so 24 per brand before the brand goes to the operator. Pads are named
+`apple-1` to `apple-3` (`cell.geometry.brand_of_pad`); the loop fills a brand's
+pads in order and moves on when the current one is at the cap; with all three
+full the phone is listed for the operator ("pads full" caption and console
+count). Layout: twelve pads on an outer arc at 0.70 m (two per brand), six on an
+inner arc at 0.46 m (one per brand, the middle open for the station), 0.17 x
+0.09 m, long side radial, at least 50 mm apart (61 mm measured), station
+unchanged. The reject area moved to the west end of the outer arc. Evidence:
+layout-v1.png and `RESULT pads` lines of layout-v1.py; results/area-11-edge-cases.md
+"Reject area". Reversal: `pad_layout()` in cell/geometry.py is the only source;
+`legacy_pad_layout()` keeps one pad per brand under the plain names. Cost of
+three pads: the carries to an outer pad are 0.24 m longer than to the old 0.65 m
+arc's pad at the inner arc's near end; the off-camera scenario's two spots moved
+to the middle (0.21, -0.21) because the inner pads cover the old ones.
