@@ -121,3 +121,12 @@ may work at once; these rules keep them from colliding.
   it also runs the headless smoke scripts under the GPU lock.
 - End every piece of work with a one-paragraph hand-over in its results file:
   what is done, the numbers, what is not, where the next step starts.
+
+## Remote (added 2026-12-19)
+
+- `origin` is the private GitHub repository `github.com/guycaprioli/isaac-tests`, pushed over SSH with the
+  machine's `~/.ssh/id_ed25519_github` key. `main` on GitHub mirrors `fix/wrist-cam-tilt`, the branch that
+  carries all the work; after every merge into `fix/wrist-cam-tilt`, push it and fast-forward `main`
+  (`git push origin fix/wrist-cam-tilt fix/wrist-cam-tilt:main`). Area branches with unmerged work are pushed
+  under their own names; internal `worktree-agent-*` branches are not, unless they hold unmerged results.
+  Nothing under `demo/*.mp4`, `runs/`, `dataset-*` or the lane `state/` and `logs/` folders goes up (gitignored).
