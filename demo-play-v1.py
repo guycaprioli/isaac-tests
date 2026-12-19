@@ -282,6 +282,11 @@ def collect_locks():
             out.append((name, "free", ""))
     for d in sorted(glob.glob(os.path.join(root, "*"))):
         name = os.path.basename(d)
+        if name.endswith(".queue") and os.path.isdir(d):      # the fair lock's ticket queue (scripts/lock-lib.sh)
+            n = len(os.listdir(d))
+            if n:
+                out.append((name[:-6] + " queue", f"{n} waiting", ""))
+            continue
         if name not in ("gpu", "controller", "camera") and os.path.isdir(d):
             out.append((name, "held", age_text(time.time() - os.path.getmtime(d))))
     return out
