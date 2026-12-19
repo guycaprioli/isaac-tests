@@ -427,7 +427,7 @@ if SCN is not None:                       # the scenario's pile and scene, as sc
     _models = S.models_for(SCN)
     LAYOUT = SCN.layout(N_PHONES, int(os.environ["SEED"]), _models)
     S.spawn_layout(stage, LAYOUT, asset_root=os.path.join(OUT, "assets", "scenario-dark"), seed=int(os.environ["SEED"]), models=_models)
-    PILE_AT = LAYOUT.notes
+    PILE_AT = tuple(G.PILE_CENTRE)        # the scenario layouts are built round the pile centre; notes is a string
     sim.run(SCN.settle_s)
 else:
     _prims, PILE_AT = P.pile_by_kind(stage, PILE, N_PHONES, rng, MODELS, G.PILE_CENTRE, G.PILE_SIZE)
