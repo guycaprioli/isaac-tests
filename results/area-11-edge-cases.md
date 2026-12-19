@@ -296,7 +296,62 @@ Five scenarios recorded with demo-record-v1.py SCENARIO=<name> (detector percept
 
 ## Reject area
 
-(prose below the table header is written when the runs end; the rows are appended by scripts/scenarios.sh)
+Owner's decision 2026-12-19 (PLAN.md decisions of that date, docs/cell-decisions.md 29 and 30): a REJECT area, a holding place for
+what is not a sortable phone, separate from the unknown pads. Implemented in commits 118e0ba (zone, routing, accounting),
+bd7e547 (scoring, captions) and 8917c68 (three pads per brand, drop watch).
+
+**Behaviour.** A unit the after-lift check refuses goes straight to `reject` (one set-back first only when the refusal is on
+thickness alone and within 1 mm of the limit). A gripped non-phone is lifted and carried there when the gripper reports a hold and
+the after-lift check still holds; otherwise it is released where it lies and marked a stray, which the clean-up tries once more
+(it is added to the scan's strays if the scans did not find it) and otherwise lists for the operator ("an object that is not a phone,
+the hold was not sound twice"). The clean-up follows the same rules and ignores detections inside the reject area. Set-downs are flat
+at the zone centre on a 3 x 3 offset grid (`G.reject_spot`, nine objects, then the loop falls back to the old rules). Nothing goes
+from reject to a brand pad. The RESULT accounting line reads `placed + rejected (n phones in refused units, m non-phone objects) +
+operator + unaccounted = N + non-phone objects`.
+
+**Geometry.** Six-pad layout of the first runs below: reject at azimuth 174 deg, 0.65 m, 0.22 x 0.16 m, 78 mm from the apple pad.
+Final layout (owner's three pads per brand, same day): reject at the west end of the outer arc, azimuth 174 deg, 0.70 m,
+0.20 x 0.14 m, long side along the arc, 55 mm from apple-2, 585 mm from the station envelope, corners 0.776 m from the base, wholly inside
+cam2's footprint (`layout-v1.py` RESULT reject line; `layout-v1.png`). The 60 mm clearance asked for the first layout is 55 mm in the 18-pad layout
+(the owner's rule there is 50 mm between neighbours); no position at the west end under cam2 (y < +0.182) gives 60 mm with the
+outer arc where it is.
+
+**Before and after, seed 100 (before = the rows of the baseline and the reruns above; after = the first runs of the reject
+area on the six-pad layout, logs `scenario-<name>-100.log` of commit bd7e547, rows at the top of the table below).**
+
+| scenario | before: picks ok / operator / unknown | after (reject, six pads): picks ok / rejected / operator |
+|---|---|---|
+| clutter | 6/13, 5 operator (4 non-phone objects gripped and let go, 7 wrong-object picks) | 9/9, 2 non-phone objects rejected (flat_box, charger) and 1 refused unit of two loose phones; operator 6 (covered phones not picked up, 2 phones left; the loop's operator list still counts the same phone more than once: accounting OVER by 4) |
+| stuck_pair | 6/8, 4 on the unknown pad, 4 operator | 6/6, both pairs in reject (4 phones), 0 operator, 1.6 min |
+| stuck_stack | 6/9, 1 wrong pad, 1 left, an exception in an earlier run | 7/8, the stack refused after the lift and sent to reject at once (accounting reconciles 8 = 6 + 2); one phone of the stack scored as a lone phone in reject (weld broke or only half in the 0.15 m radius), 1 wrong pad that is a classifier miss (pixel_3 on other) |
+
+Not fixed here: a loose pair of phones lifted together (not welded) is refused by the unit check and rejected, so two good phones sit in
+reject (clutter, pick 34: a unit 134 x 106 mm); the scorer lists them as operator items ("lone phone in reject"), which is honest.
+
+**Drop watch (owner follow-on, same day).** Tests only so far: `tests/test_hold_watch.py` (FakeArm step hook, `HoldWatcher`
+thread, the loop's drop record, locator and predicted-spot clean-up). SimArm checks the held state at every physics step in
+a carry (`SimArm.set_servo_angle`, `hold_watch`), stops the move at that step and returns `CODE_HOLD_LOST` (101, a soft code); the
+loop logs `RESULT   drop detected in carry at (x, y, z) mm after <segment> <fraction>`, takes one wrist frame (`drop_seen_at`) and the
+clean-up flies to `drop_seen_at` or the TCP ground point first, reports strays found at predicted spots against the full scan, and skips
+the full serpentine when every drop is found there and the count reconciles (`SortSettings.cleanup_early_exit`). `HOLD_WATCH=0`
+runs the old behaviour (hold read after each segment, no locator, no early exit) for the before numbers. MirrorArm and ViamArm: the
+hook is `cell.arm.HoldWatcher`, not wired. The before and after runs of drop_30 (`HOLD_WATCH=0 TAG=@nowatch` and default) were
+queued behind the campaign (see the hand-over below).
+
+**Not done.** The third follow-on (on-edge phones: classification, hover check, topple manoeuvre) is not implemented. Design for the next
+step: a detection with tilt above about 70 deg, or a face narrower than 20 mm with a top above 40 mm, is `on edge` and the hover check
+(`WristDepthRefiner`, "patch points within 20 mm of the expected height") looks for the thin ridge at its height instead of a flat face;
+the topple pushes at two thirds of the standing height, 50 mm/s for 40 mm across the thin axis away from neighbours, the pads (use
+`G.zone_size`) and the station, retreats, re-looks, picks if tilt is under 20 deg; at most two attempts, then the operator list "standing
+on edge at (x, y)". on_edge seed 100 with that fix is the check.
+
+**Hand-over.** Done: reject area (geometry, loop, clean-up, accounting, scoring, captions, tests: 635 pass), three pads per brand
+with the fill-in-order loop and cap 8, drop watch with locator and predicted-spot clean-up, layout drawing, decisions rows. The reruns on
+the 18-pad layout (`scripts/scenarios.sh clutter stuck_pair stuck_stack`, then drop_30 with and without the watch, then the
+scn-clutter-reject recording) were started by /tmp scratchpad chain.sh and wait behind the campaign queue, whose wrapper polls the GPU lock every 2 s
+against the 30 s of scripts/with-gpu-lock.sh; rows append below, logs and `demo/` files appear in this worktree when they run.
+Next step: read those rows, extract the reject frame (`ffmpeg`, `demo/scn-clutter-reject-frame.png`), then the on-edge work above.
+
 
 | scenario | seed | N | picks ok | skipped | unknown | rejected | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
