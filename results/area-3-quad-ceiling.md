@@ -32,24 +32,27 @@ full detector pipeline on 20 phones in a mound: picks_ok 20/24, 3 to the unknown
 under the ceiling and 611 mm under the 1.50 m rule. Its xy is within 0.1 m of the base, nowhere near a
 quad camera (cameras at x +-0.55, y +-0.457), so the arm is also never under a camera body when it is that high.
 
+## high40 seed 100 (second run; the first crashed)
+`SCENARIO=high40`, same settings, log `logs/ceiling-high40-100-run2.log`, row `results/scenarios/high40@ceiling-100.json`: picks_ok 40/44, 3 unknown,
+0 wrong pad, 0 drops, wall 21.3 min. 179 planned joint transits, 0 cross 1.17 m. Highest point 0.903 m (link3, clean-up scan, at x -0.036, y -0.152),
+267 mm under the ceiling. Per phase: transit to pile 0.893, station detour 0.890, clean-up station detour 0.884, carry 0.883, loop other 0.882,
+park 0.876, unit set-back 0.820. Over both runs the maximum is 0.903 m, margin 267 mm.
+
 ## Not covered
 - Only joint-space transits are checked (`set_servo_angle`); Cartesian lines (`set_position`: the pick descent, the
   lift, the set-down) are not. They run with the tool within about 0.5 m of the table, where the links are far lower than the
   transits above, so they cannot be the maximum, but this is reasoning, not a measurement.
-- One scenario at seed 100. The first high40 seed 100 run on this tree crashed Isaac (an `ld.so` dl-close assertion
+- Two scenarios at seed 100. The first high40 seed 100 run on this tree crashed Isaac (an `ld.so` dl-close assertion
   after 78 clean-up tries, no summary printed; logs/ceiling-high40-100.log) before the check's summary printed, so it
-  has no numbers. The check now logs every new per-phase maximum as a `RESULT ceiling high:` line, so a crashed run keeps
-  them; a rerun of high40 seed 100 was queued behind other GPU users (`logs/ceiling-high40-100-run2.log`, row
-  `results/scenarios/high40@ceiling-100.json`) when this was written; add its numbers under a "high40" heading.
+  has no numbers; the rerun above is the high40 result. The check now logs every new per-phase maximum as a `RESULT ceiling high:` line.
 - The 1.414 m reach is the straight-up pose, which the loop never plans; a human jogging or a fault recovery could still reach it.
 
 ## Verdict
-The 1.2 m decision holds for the routine loop: the highest point on a full detector-pipeline sort is 0.889 m, 281 mm under the
+The 1.2 m decision holds for the routine loop: the highest point on a full detector-pipeline sort is 0.889 m (heap_covered) and 0.903 m (high40), 267 mm under the
 1.17 m underside, with no transit crossing it. It does not hold against the arm's full reach (1.414 m), so a planner
 ceiling is still worth having as a guard: set `SortSettings.ceiling_z_m=1.17` with `ceiling_raise=True` in sim now, and
 put the same limit into the Viam / SDK planner (a joint limit on joints 2 and 3 or a Cartesian z limit on the tool) before
 the quad is mounted. Reaching 1.17 m would need link3 about 280 mm higher than anything the loop plans.
 
 ## Hand-over
-Done: link_watch committed with tests, the check wired into SortSettings and scenario-v1, one full run measured. Not done: the
-high40 numbers (queued), Cartesian lines, the real arm. Next: read the high40 row, then the controller-side z limit.
+Done: link_watch committed with tests, the check wired into SortSettings and scenario-v1, two full runs measured. Not done: Cartesian lines, the real arm. Next: the controller-side z limit.
