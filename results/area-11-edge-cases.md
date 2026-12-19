@@ -120,6 +120,25 @@ set-back, it passes alone at the free spot). An end-to-end taped pair (a 230 mm 
 is caught only if the split saw the neighbour. Next: a `stuck_stack` scenario (two phones welded face to face) to
 measure the edge step in the sim, and seeds 101 to 104 of stuck_pair.
 
+## Pick order (owner: "the phone selected was below other phones")
+
+Change 11/12 of the Change log. `TOPNESS=0` (tag `@old`) is the height-only order, no neighbour preference; the other rows are the new
+ranking. "Under another" = pick attempts where the phone chosen was covered by truth while an uncovered phone lay in the pile.
+**Single runs; the same code gave 7 and 32 covered skips on heap_covered, so the table is a first look, not a result.** Three repeats
+of each (and the view_* table) are in the night queue (`scripts/night-queue-v1.sh`, starts 08:15); this section is to be redone from them.
+
+| run | picks ok / attempted | hovers | covered skips | under another (truth) | operator | wall min |
+|---|---|---|---|---|---|---|
+| high40 old order (seed 100) | 37/42 | 102 | 54 | 25 of 86 | 12 | 21.0 |
+| high40 new ranking (seed 100) | 37/41 | 71 | 30 | 32 of 68 | 10 | 15.6 |
+| heap_covered new ranking, run 1 (view_down, seed 100) | 20/22 | 29 | 7 | 6 of 29 | 2 | 7.5 |
+| heap_covered new ranking, run 2 (seed 100) | 18/22 | 46 | 32 | 25 of 46 | 5 | 11.3 |
+| heap_covered before the ranking (f5107ae, seed 100) | 20/20 | 27 | 7 | not scored | 1 | 6.1 |
+
+First reading: on the mound the new ranking took 30 fewer hovers (102 to 71) for the same 37 picks, but the share of choices that were
+under another phone did not fall (29 percent old, 47 percent new, one run each). The neighbour-on-top preference has no counter in
+these runs (added after: `loop_report.on_top` looks / marked / errors in the next ones).
+
 ## How to read the table
 
 - `picks ok`: successful picks over picks attempted (skips at the hover are not attempts, they are the
