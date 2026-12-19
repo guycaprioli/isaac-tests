@@ -141,6 +141,13 @@ B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).Set
 cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
 st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
 cams[B.STATION_CAMERA_NAME] = st["camera"]
+VIEW = os.environ.get("VIEW", "down")             # down | oblique | corners | wrist_prescan: the source of the topness ranking
+OBLIQUE_POS = {"obl_ne": (1.117, 1.117, 1.2), "obl_nw": (-1.117, 1.117, 1.2)}   # the pick side's two uprights, 1.2 m up
+obl_names = {"oblique": ["obl_ne"], "corners": ["obl_ne", "obl_nw"]}.get(VIEW, [])
+from cell import topness as TP
+for _n in obl_names:
+    B.camera(stage, f"/World/{_n}", G.D435_HFOV_DEG, Gf.Matrix4d(*TP.lookat_matrix(OBLIQUE_POS[_n], (G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.02)).flatten().tolist()))
+    cams[_n] = f"/World/{_n}"
 rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane"))
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
@@ -155,6 +162,51 @@ loop = DetectorLoop(stage, rig, sim._step, sim, truth, classifier=clf, weights=D
                     conf=float(os.environ.get("CONF", "0.25")), device=os.environ.get("DETECTOR_DEVICE", "cpu"), noise=True, seed=SEED,
                     log=lambda m: None)
 perception, hooks = loop.perception, loop.hooks()
+view_stats = {"view": VIEW, "rounds": 0, "extra_sim_s": 0.0, "extra_wall_s": 0.0, "gpu_mb_max": 0}
+
+
+def gpu_mb():
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+        return int(out.strip().splitlines()[0])
+    except Exception:
+        return 0
+
+
+view_stats["gpu_mb_start"] = gpu_mb()
+if VIEW in ("oblique", "corners"):
+    from cell.perception_vision import CameraModel
+    from cell.depth_noise import realsense_like, sigma as depth_sigma
+    obl_models = {n: CameraModel(stage, cams[n], G.D435_HFOV_DEG) for n in obl_names}
+    obl_rng = np.random.default_rng(SEED + 7)
+
+    def oblique_points():
+        t0, tw = time.time(), None
+        pts = []
+        for n in obl_names:
+            data = rig.capture(sim._step, [n])[n]
+            depth = realsense_like(np.asarray(data["distance_to_image_plane"], dtype=float), "D435", obl_rng)
+            vv, uu = np.mgrid[0:depth.shape[0]:2, 0:depth.shape[1]:2]
+            d = depth[::2, ::2]
+            ok = np.isfinite(d) & (d > 0.3)
+            w = obl_models[n].pixels_to_world(uu[ok], vv[ok], d[ok])
+            near = (np.hypot(w[:, 0] - G.PILE_CENTRE[0], w[:, 1] - G.PILE_CENTRE[1]) < 0.30) & (w[:, 2] > 0.003) & (w[:, 2] < 0.15)
+            pts.append(w[near])
+        view_stats["rounds"] += 1
+        view_stats["extra_wall_s"] += time.time() - t0
+        view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], gpu_mb())
+        return np.vstack(pts) if pts else None
+
+    sig = 0.67 * float(depth_sigma(1.7, "D435")) * 1.12                # the heights' scatter at about 1.7 m, along a 42 degree ray
+    perception = TP.RankedPerception(perception, oblique_points, sigma_m=sig)
+elif VIEW == "wrist_prescan":
+    from cell.depth_noise import sigma as depth_sigma
+    store = {"pts": None}
+
+    def wrist_points():
+        return store["pts"]
+
+    perception = TP.RankedPerception(perception, wrist_points, sigma_m=1.12 * float(depth_sigma(0.35, "D405")))
 station_view = StationView(stage, rig, sim._step, clf).view
 if scn.keep == "wide":
     loop.in_pile = S.wide_keep
@@ -285,6 +337,71 @@ def log(m):
 
 
 signal.signal(signal.SIGTERM, _on_term)
+
+
+def wrist_prescan():
+    """Two or three wrist poses over the pile at 0.35 m, the dense cloud of the pile's topness, then the arm parks."""
+    t_sim, t_wall = now_s(sim), time.time()
+    from cell.sorting import tool_of
+    tool_len = tool_of(sim).tool_length
+    z_mm = max(100.0, (0.35 - tool_len) * 1000.0)
+    pts = []
+    for dx in (-0.10, 0.0, 0.10):
+        c = sim.move_joint_space_to_pose_mm((G.PILE_CENTRE[0] + dx) * 1000, G.PILE_CENTRE[1] * 1000, z_mm, yaw_deg=0.0,
+                                            speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+        if c != 0:
+            continue
+        data = loop.depth_refiner.capture()
+        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        vv, uu = np.mgrid[0:depth.shape[0]:3, 0:depth.shape[1]:3]
+        d = depth[::3, ::3]
+        ok = np.isfinite(d) & (d > 0.1) & (d < 1.0)
+        w = loop.depth_refiner.model.pixels_to_world(uu[ok], vv[ok], d[ok])
+        near = (np.hypot(w[:, 0] - G.PILE_CENTRE[0], w[:, 1] - G.PILE_CENTRE[1]) < 0.30) & (w[:, 2] > 0.003) & (w[:, 2] < 0.15)
+        pts.append(w[near])
+    if settings.park_mm is not None:
+        sim.move_joint_space_to_pose_mm(*settings.park_mm, yaw_deg=0.0, speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+    store["pts"] = np.vstack(pts) if pts else None
+    view_stats["rounds"] += 1
+    view_stats["extra_sim_s"] += now_s(sim) - t_sim
+    view_stats["extra_wall_s"] += time.time() - t_wall
+    view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], gpu_mb())
+
+
+if VIEW == "wrist_prescan":
+    settings.prescan = wrist_prescan
+
+
+def top_face_visibility():
+    """Share of the pile's phones whose top-face centre each camera sees (exact depth), the arm parked and then over the pile."""
+    out = {}
+    now = [t for t in truth.find_phones() if math.hypot(t.x - G.PILE_CENTRE[0], t.y - G.PILE_CENTRE[1]) < 0.3 and t.z_centre < 0.2]
+    centres = np.array([[t.x, t.y, t.z_top] for t in now])
+    names = [G.PILE_CAMERA] + obl_names
+    models = {G.PILE_CAMERA: CameraModel(stage, cams[G.PILE_CAMERA], G.D435_HFOV_DEG)}
+    models.update(obl_models)
+    for state in ("parked", "over_pile"):
+        if state == "over_pile":
+            hz = (settings.hover_mm if getattr(settings, "hover_mm", None) else 150.0)
+            sim.move_joint_space_to_pose_mm(G.PILE_CENTRE[0] * 1000, G.PILE_CENTRE[1] * 1000, hz, yaw_deg=0.0,
+                                            speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+        fr = {}
+        for n in names:
+            depth = np.asarray(rig.capture(sim._step, [n])[n]["distance_to_image_plane"], dtype=float)
+            fr[n] = TP.visible_fraction(centres, models[n].world_to_pixel, depth)
+        vis_any = None
+        out[state] = {"n_phones": len(now), "per_camera": fr}
+    if settings.park_mm is not None:
+        sim.move_joint_space_to_pose_mm(*settings.park_mm, yaw_deg=0.0, speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+    return out
+
+
+if VIEW in ("oblique", "corners"):
+    try:
+        view_stats["visibility"] = top_face_visibility()
+        print(f"RESULT view visibility: {view_stats['visibility']}", flush=True)
+    except Exception as e:
+        print(f"RESULT view visibility failed: {type(e).__name__}: {e}", flush=True)
 results, cut_short, exc = None, "", None
 try:
     results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
@@ -368,6 +485,12 @@ if lr.get("operator_items"):
 if lr.get("strays_found") or lr.get("cleanup_ran"):
     extra.append(f"clean-up found {lr['strays_found']} strays, re-sorted {lr['strays_sorted']}")
 cov = S.cover_stats(rows, all_lines)
+view_stats["gpu_mb_end"] = gpu_mb()
+view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
+if VIEW != "down":
+    view_stats["cloud_flags"] = getattr(perception, "cloud_flags", None)
+    view_stats["cloud_blind"] = getattr(perception, "cloud_blind", None)
+print(f"RESULT view: {view_stats}", flush=True)
 cov["choices_scored"] = len(choices)
 cov["under_another"] = sum(1 for c in choices if c["under"] and c["free_available"] > 0)     # chosen under another phone while an uncovered one was in the pile (truth)
 cov["under_another_any"] = sum(1 for c in choices if c["under"])
@@ -395,7 +518,7 @@ print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
 write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
-           "loop_report": lr, "where": where, "cover": cov, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)

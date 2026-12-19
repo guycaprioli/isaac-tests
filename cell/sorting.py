@@ -156,6 +156,7 @@ class SortSettings:
     placed_mm: float = CL.PLACED_MM
     stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
     on_cleanup_start: Optional[object] = None   # a callable run when the clean-up begins (scripts: drop rate for the clean-up carries)
+    prescan: Optional[object] = None   # a callable run before each round of picks (scripts: a wrist flyover of the pile for the topness ranking)
     prefer_on_top: bool = True         # after a covered skip, the neighbour lying on that phone is taken first
     attempt_hook: Optional[object] = None   # a callable(det) run before each pick attempt (scripts: score the choice against the truth)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
@@ -993,6 +994,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
 
     stopped = False
     while len(results) < s.max_picks:
+        if s.prescan is not None:
+            s.prescan()
         for look in range(max(1, s.final_looks)):
             offered = perception.pick_order()
             order = [d for d in offered

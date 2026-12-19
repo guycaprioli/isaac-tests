@@ -485,3 +485,13 @@ RESULT pick 44: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.1 s, cover
 RESULT pick 45: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
 RESULT pick 46: cam1:box23 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
 RESULT pick 47: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 48: cam1:box1 (?) -> other: OK, 12.8 s, , stack 5
+RESULT pick 49: cam1:box9 (?) -> google: OK, 12.9 s, station detour 3.5 s, , stack 5
+RESULT   warning: pad google holds 6 phones, the limit is 8
+RESULT pick 50: cam1:box16 (?) -> google: OK, 12.0 s, , stack 6
+RESULT pick 51: cam1:box34 (None) -> unknown: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT pick 52: cam1:box7 (?) -> samsung: OK, 13.9 s, station detour 3.4 s, , stack 3
+RESULT pick 53: cam1:box15 (?) -> set back in the pile: NOT ONE PHONE, 14.5 s, not one phone (face 131 x 88 mm: wider than any phone (76 mm)): set back down at (0.070, 0.527)
+RESULT   warning: pad motorola holds 7 phones, the limit is 8
+RESULT pick 54: cam1:box34 (?) -> motorola: OK, 11.4 s, , stack 7
+RESULT pick 55: cam1:box0 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
