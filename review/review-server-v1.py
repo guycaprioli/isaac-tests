@@ -1085,6 +1085,31 @@ def feedback_form(recording_name, pick_options=True, with_time=True):
 </form>"""
 
 
+def vlm_sidecar(name):
+    """logs/<name>.vlm.json from review-vlm-v1.py (issue #56), else the newest logs/<name>.*.vlm.json, else None."""
+    p = os.path.join(REPO, "logs", f"{name}.vlm.json")
+    if not os.path.isfile(p):
+        alt = sorted(glob.glob(os.path.join(REPO, "logs", glob.escape(name) + ".*.vlm.json")), key=os.path.getmtime, reverse=True)
+        p = alt[0] if alt else None
+    j = _read_json(p) if p else None
+    return (p, j) if isinstance(j, dict) else (None, None)
+
+
+def vlm_table(name):
+    """'VLM notes' table for a recording page: one row per pick reviewed by the vision LLM."""
+    p, j = vlm_sidecar(name)
+    if not j:
+        return ""
+    rows = "".join(
+        f"<tr><td><a href='?pick={e(pk.get('pick'))}'>pick {e(pk.get('pick'))}</a></td><td>{e(pk.get('status', ''))}</td>"
+        f"<td class='{'warn' if pk.get('flag') else 'muted'}'>{'flag' if pk.get('flag') else '-'}</td><td>{e(pk.get('confidence'))}</td>"
+        f"<td class='small'>{e(pk.get('note') or '')}</td></tr>" for pk in j.get("picks", []))
+    model = ", ".join(str(m) for m in (j.get("model") or []))
+    return (f"<h2>VLM notes <span class='small muted'>{e(os.path.basename(p))}: {e(model)}, {e(j.get('seconds_per_frame'))} s/frame, "
+            f"{e(j.get('created', ''))}; a first opinion from a vision LLM, not truth</span></h2>"
+            f"<div style='overflow:auto'><table><tr><th>pick</th><th>log</th><th>VLM</th><th>conf.</th><th>VLM notes</th></tr>{rows}</table></div>")
+
+
 def rec_html(r):
     j = r["json"]
     blocks = pick_blocks(r["log"])
@@ -1111,6 +1136,7 @@ def rec_html(r):
 <div class="picks" id="picks"></div>
 <pre id="block">{e(chr(10).join(blocks['head'][-3:]) if blocks['head'] else ('no RESULT lines: ' + ('log missing' if not r['log'] else 'empty log')))}</pre>
 <div id="pick_issues" class="small"></div>
+{vlm_table(r['name'])}
 {feedback_form(r['name'])}
 {issues_html}
 <h2>Earlier feedback on this recording</h2><ul>{prev_html or '<li class="muted small">none yet</li>'}</ul>

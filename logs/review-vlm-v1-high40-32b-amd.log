@@ -1,0 +1,116 @@
+RESULT   vlm pick 1 grip t 4.2 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 1 lift t 4.8 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 1 set-down t 8.7 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 2 grip t 13.8 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.8, odd: 
+RESULT   vlm pick 2 lift t 15.3 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 2 set-down t 20.9 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 3 grip t 25.9 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 3 lift t 26.7 s: 18.5 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera inset shows a phone being held by the suction cup, but the main view does not clearly show this interac
+RESULT   vlm pick 3 set-down t 32.7 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 4 hover t 35.3 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 5 grip t 39.7 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 5 lift t 40.6 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 5 set-down t 49.5 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 6 hover t 52.0 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 7 hover t 54.2 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 8 hover t 56.0 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 9 grip t 59.7 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 9 lift t 60.7 s: 18.8 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a phone being held by the suction cup, but the main view does not clearly show the arm in mo
+RESULT   vlm pick 9 set-down t 67.6 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 10 hover t 69.3 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.8, odd: 
+RESULT   vlm pick 11 hover t 70.5 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 12 hover t 73.7 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 13 hover t 74.8 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 14 hover t 76.5 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 15 hover t 78.4 s: 16.7 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera inset shows a different scene than the main view.
+RESULT   vlm pick 16 hover t 79.8 s: 14.9 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.8, odd: 
+RESULT   vlm pick 17 hover t 81.3 s: 15.9 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 18 hover t 84.3 s: 18.8 s, flags ['phone_pressed_or_tilted', 'phone_dropped_or_flung', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a cluttered pile of phones, which is not reflected in the main view.
+RESULT   vlm pick 19 grip t 90.2 s: 14.9 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 19 lift t 91.4 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 19 set-down t 97.9 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 20 grip t 102.8 s: 18.7 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a close-up of the phone pile, which is not typical for a grip moment.
+RESULT   vlm pick 20 lift t 103.8 s: 15.9 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 20 set-down t 110.2 s: 14.8 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 21 hover t 112.2 s: 15.4 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 22 hover t 114.5 s: 17.8 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a cluttered pile of phones, which might indicate a sorting issue.
+RESULT   vlm pick 23 hover t 115.7 s: 14.7 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 24 grip t 120.2 s: 14.8 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 24 lift t 121.3 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 24 set-down t 128.8 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 25 grip t 133.6 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 25 lift t 134.9 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 25 set-down t 141.3 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 26 hover t 144.3 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 27 grip t 149.2 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 27 lift t 150.4 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 27 set-down t 157.0 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 28 hover t 159.0 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 29 hover t 162.3 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 30 hover t 163.5 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 31 hover t 164.7 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 32 hover t 166.2 s: 14.5 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 33 grip t 170.9 s: 14.5 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 33 lift t 172.3 s: 14.5 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 33 set-down t 175.9 s: 14.5 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 34 grip t 181.5 s: 14.5 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 34 lift t 183.2 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 34 set-down t 186.8 s: 14.5 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 35 hover t 189.1 s: 14.8 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera'], conf 0.9, odd: 
+RESULT   vlm pick 36 hover t 190.8 s: 19.2 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.9, odd: The wrist camera view shows a cluttered pile of phones, which might indicate a sorting issue.
+RESULT   vlm pick 37 grip t 195.6 s: 18.4 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.9, odd: The wrist camera view shows a close-up of the phone pile, which is not typical for a standard overhead view.
+RESULT   vlm pick 37 lift t 196.8 s: 15.0 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 37 set-down t 202.7 s: 14.5 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 38 grip t 208.2 s: 18.7 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.9, odd: The wrist camera view shows a close-up of the arm and objects, which might indicate a focus on a specific action or deta
+RESULT   vlm pick 38 lift t 209.8 s: 14.8 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 38 set-down t 213.2 s: 16.1 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 39 hover t 215.0 s: 15.2 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 40 hover t 216.8 s: 15.1 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 41 hover t 218.3 s: 15.3 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 42 hover t 219.4 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 43 hover t 220.8 s: 14.8 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 44 hover t 222.0 s: 14.7 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 45 grip t 226.7 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 45 lift t 228.2 s: 15.3 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 45 set-down t 234.0 s: 15.7 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 46 grip t 239.5 s: 14.8 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera'], conf 0.9, odd: 
+RESULT   vlm pick 46 lift t 241.0 s: 15.4 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 46 set-down t 243.9 s: 14.7 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 47 hover t 245.5 s: 14.7 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 48 grip t 257.0 s: 14.8 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 48 lift t 258.1 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 48 set-down t 266.7 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 49 grip t 272.1 s: 17.8 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a phone being held upside down, which is unusual for a grip moment.
+RESULT   vlm pick 49 lift t 273.7 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 49 set-down t 276.4 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 50 hover t 278.6 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 51 hover t 279.7 s: 14.5 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 52 grip t 285.2 s: 19.0 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a phone being held by the suction cup, but the main view does not show the arm actively plac
+RESULT   vlm pick 52 lift t 286.4 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 52 set-down t 289.5 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 53 hover t 291.6 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 54 hover t 292.8 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 55 grip t 296.9 s: 14.6 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera'], conf 0.8, odd: 
+RESULT   vlm pick 55 lift t 298.0 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.8, odd: 
+RESULT   vlm pick 55 set-down t 304.0 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 56 hover t 306.5 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 57 hover t 307.7 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 58 grip t 311.9 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 58 lift t 313.1 s: 14.5 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 58 set-down t 316.2 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 59 hover t 317.9 s: 17.8 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera'], conf 0.8, odd: The wrist camera view shows phones in a disorganized pile, which contrasts with the overhead and standing views.
+RESULT   vlm pick 60 hover t 319.0 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 61 hover t 319.8 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.8, odd: 
+RESULT   vlm pick 62 grip t 324.0 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 62 lift t 325.5 s: 14.5 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.8, odd: 
+RESULT   vlm pick 62 set-down t 332.6 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 63 grip t 338.8 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 63 lift t 340.3 s: 17.6 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera shows a phone being held upside down, which is unusual for a placement action.
+RESULT   vlm pick 63 set-down t 344.0 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 64 hover t 346.9 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 65 hover t 348.0 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.8, odd: 
+RESULT   vlm pick 66 hover t 349.8 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 67 grip t 354.6 s: 14.5 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 67 lift t 356.2 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 67 set-down t 362.0 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT vlm review: high40: 67 picks, 115 frames, 15.1 s/frame, 29.31 min, cost 0.0 USD, 56 picks flagged, sidecar logs/high40.32b-amd.vlm.json, score {"tp": 7, "fp": 17, "fn": 0, "tn": 0, "recall_by_kind": {"failed: landed off the zone centre": "5/5", "failed: could not reach": "1/1", "phone pressed into the stack at set-down": "1/1"}, "right_reason_recall": "6/6", "clean_flags_by_question": {"phone_pressed_or_tilted": 17, "object_near_station_camera": 6, "phone_dropped_or_flung": 0, "arm_near_camera_or_frame": 15, "not_flat_at_setdown": 11}, "no_arm_q": {"tp": 7, "fp": 17, "recall": 1.0, "fp_rate_clean": 1.0, "precision": 0.292}, "precision": 0.292, "recall": 1.0, "fp_rate_clean": 1.0, "skipped_picks": 43, "skipped_flagged": 32}

@@ -1,0 +1,37 @@
+RESULT   vlm pick 1 grip t 3.6 s: 22.8 s, flags ['phone_pressed_or_tilted'], conf 0.7, odd: 
+RESULT   vlm pick 1 lift t 5.1 s: 25.2 s, flags ['phone_pressed_or_tilted', 'phone_dropped_or_flung'], conf 0.7, odd: The robot arm is positioned above the pile of phones, suggesting it is in the process of picking one up.
+RESULT   vlm pick 1 end (dropped) t 8.8 s: 21.9 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 2 grip t 14.2 s: 22.1 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 2 lift t 15.7 s: 22.3 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 2 set-down t 19.4 s: 22.1 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 3 grip t 26.3 s: 22.1 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 3 lift t 27.7 s: 22.0 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 3 set-down t 31.1 s: 22.2 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 4 grip t 36.5 s: 22.4 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 4 lift t 38.1 s: 22.4 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 4 set-down t 44.4 s: 23.0 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 5 grip t 51.6 s: 22.7 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 5 lift t 53.2 s: 23.1 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 5 set-down t 59.8 s: 22.6 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 6 grip t 64.0 s: 22.8 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 6 lift t 65.5 s: 23.3 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 6 end (dropped) t 69.1 s: 23.1 s, flags -, conf 0.7, odd: 
+RESULT   vlm pick 7 grip t 73.2 s: 22.7 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 7 lift t 74.8 s: 22.6 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 7 end (dropped) t 78.6 s: 22.2 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 8 descend t 83.9 s: 22.9 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 8 end t 94.9 s: 23.2 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 9 grip t 104.6 s: 22.5 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 9 lift t 106.1 s: 22.9 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 9 set-down t 109.7 s: 23.2 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 10 grip t 115.0 s: 22.7 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 10 lift t 116.6 s: 22.7 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 10 set-down t 122.6 s: 22.3 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 11 grip t 128.5 s: 22.9 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 11 lift t 130.0 s: 22.3 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 11 set-down t 133.7 s: 22.2 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 12 descend t 158.2 s: 22.8 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 12 end (dropped) t 165.3 s: 22.1 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 13 descend t 165.5 s: 21.8 s, flags -, conf 0.8, odd: 
+RESULT   vlm pick 13 end (dropped) t 173.0 s: 22.5 s, flags -, conf 0.8, odd: 
+RESULT vlm review: scn-drop_30: 13 picks, 36 frames, 22.62 s/frame, 13.65 min, 1 picks flagged, sidecar logs/scn-drop_30.7b-cpu.vlm.json, score {"tp": 1, "fp": 0, "fn": 5, "tn": 7, "recall_by_kind": {"dropped": "1/4", "injected drop": "0/1", "code 100: could not reach the pick pose": "0/1"}, "precision": 1.0, "recall": 0.167, "fp_rate_clean": 0.0, "skipped_picks": 0, "skipped_flagged": 0}

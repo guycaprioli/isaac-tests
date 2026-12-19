@@ -1,0 +1,892 @@
+{
+ "recording": "scn-drop_30",
+ "mp4": "phone-sort-scn-drop_30.mp4",
+ "log": "logs/demo-record-scn-drop_30.log",
+ "server": "http://127.0.0.1:8791",
+ "model": [
+  "/home/guy/opt/models/qwen2.5-vl-7b/Qwen2.5-VL-7B-Instruct-Q8_0.gguf"
+ ],
+ "width": 960,
+ "questions": {
+  "phone_flat_on_stack": "Is the phone that was just placed lying flat on its pad or stack? (unsure if no placement is visible)",
+  "phone_pressed_or_tilted": "Is any phone pressed into another, wedged, standing on edge or clearly tilted on a pad or stack?",
+  "object_near_station_camera": "Is any phone or object lying on or right next to the station camera (the small upward-looking camera on the table)?",
+  "phone_dropped_or_flung": "Is a phone falling, flung, or lying loose on the table away from the pile and the pads?",
+  "arm_near_camera_or_frame": "Is the robot arm touching or very close to a camera or the frame?"
+ },
+ "created": "2026-12-19 20:33",
+ "picks": [
+  {
+   "pick": 1,
+   "status": "DROPPED",
+   "t_mark": 8.88,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 3.62,
+     "frame": "scn-drop_30-pick01-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "yes",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.7
+     },
+     "flags": [
+      "phone_pressed_or_tilted"
+     ],
+     "seconds": 22.76,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 5.08,
+     "frame": "scn-drop_30-pick01-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "yes",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "yes",
+      "arm_near_camera_or_frame": "no",
+      "odd": "The robot arm is positioned above the pile of phones, suggesting it is in the process of picking one up.",
+      "confidence": 0.7
+     },
+     "flags": [
+      "phone_pressed_or_tilted",
+      "phone_dropped_or_flung"
+     ],
+     "seconds": 25.25,
+     "prompt_tokens": 948,
+     "completion_tokens": 99
+    },
+    {
+     "event": "end (dropped)",
+     "t": 8.78,
+     "frame": "scn-drop_30-pick01-end.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 21.88,
+     "prompt_tokens": 951,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": true,
+   "reasons": [
+    "phone_dropped_or_flung",
+    "phone_pressed_or_tilted"
+   ],
+   "confidence": 0.7,
+   "note": "phone_dropped_or_flung, phone_pressed_or_tilted | lift: The robot arm is positioned above the pile of phones, suggesting it is in the process of picking one up.",
+   "seconds": 69.9,
+   "truth": "bad",
+   "truth_why": "dropped"
+  },
+  {
+   "pick": 2,
+   "status": "OK",
+   "t_mark": 19.5,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 14.18,
+     "frame": "scn-drop_30-pick02-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.13,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 15.66,
+     "frame": "scn-drop_30-pick02-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.27,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 19.4,
+     "frame": "scn-drop_30-pick02-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.11,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 66.5,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 3,
+   "status": "OK",
+   "t_mark": 31.21,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 26.27,
+     "frame": "scn-drop_30-pick03-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.13,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 27.71,
+     "frame": "scn-drop_30-pick03-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.03,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 31.11,
+     "frame": "scn-drop_30-pick03-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.23,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 66.4,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 4,
+   "status": "OK",
+   "t_mark": 44.46,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 36.54,
+     "frame": "scn-drop_30-pick04-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.36,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 38.06,
+     "frame": "scn-drop_30-pick04-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.4,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 44.36,
+     "frame": "scn-drop_30-pick04-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.97,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 67.7,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 5,
+   "status": "OK",
+   "t_mark": 59.88,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 51.6,
+     "frame": "scn-drop_30-pick05-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.67,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 53.17,
+     "frame": "scn-drop_30-pick05-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 23.08,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 59.77,
+     "frame": "scn-drop_30-pick05-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.64,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 68.4,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 6,
+   "status": "DROPPED",
+   "t_mark": 69.17,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 63.97,
+     "frame": "scn-drop_30-pick06-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.75,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 65.53,
+     "frame": "scn-drop_30-pick06-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 23.28,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "end (dropped)",
+     "t": 69.07,
+     "frame": "scn-drop_30-pick06-end.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.7
+     },
+     "flags": [],
+     "seconds": 23.08,
+     "prompt_tokens": 951,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.7,
+   "note": "",
+   "seconds": 69.1,
+   "truth": "bad",
+   "truth_why": "dropped"
+  },
+  {
+   "pick": 7,
+   "status": "DROPPED",
+   "t_mark": 78.67,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 73.25,
+     "frame": "scn-drop_30-pick07-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.72,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 74.81,
+     "frame": "scn-drop_30-pick07-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.56,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "end (dropped)",
+     "t": 78.57,
+     "frame": "scn-drop_30-pick07-end.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.24,
+     "prompt_tokens": 951,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 67.5,
+   "truth": "bad",
+   "truth_why": "injected drop, lands beside the station camera"
+  },
+  {
+   "pick": 8,
+   "status": "FAILED",
+   "t_mark": 95.04,
+   "frames": [
+    {
+     "event": "descend",
+     "t": 83.92,
+     "frame": "scn-drop_30-pick08-descend.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.91,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "end",
+     "t": 94.94,
+     "frame": "scn-drop_30-pick08-end.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 23.21,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 46.1,
+   "truth": "bad",
+   "truth_why": "code 100: could not reach the pick pose, circling descend"
+  },
+  {
+   "pick": 9,
+   "status": "OK",
+   "t_mark": 109.83,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 104.56,
+     "frame": "scn-drop_30-pick09-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.47,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 106.12,
+     "frame": "scn-drop_30-pick09-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.93,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 109.73,
+     "frame": "scn-drop_30-pick09-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 23.22,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 68.6,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 10,
+   "status": "OK",
+   "t_mark": 122.71,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 115.03,
+     "frame": "scn-drop_30-pick10-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.68,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 116.62,
+     "frame": "scn-drop_30-pick10-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.74,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 122.61,
+     "frame": "scn-drop_30-pick10-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.35,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 67.8,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 11,
+   "status": "OK",
+   "t_mark": 133.75,
+   "frames": [
+    {
+     "event": "grip",
+     "t": 128.47,
+     "frame": "scn-drop_30-pick11-grip.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.88,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "lift",
+     "t": 130.04,
+     "frame": "scn-drop_30-pick11-lift.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.31,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "set-down",
+     "t": 133.65,
+     "frame": "scn-drop_30-pick11-set-down.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.15,
+     "prompt_tokens": 949,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 67.3,
+   "truth": "clean",
+   "truth_why": ""
+  },
+  {
+   "pick": 12,
+   "status": "DROPPED",
+   "t_mark": 165.38,
+   "frames": [
+    {
+     "event": "descend",
+     "t": 158.21,
+     "frame": "scn-drop_30-pick12-descend.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.75,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "end (dropped)",
+     "t": 165.28,
+     "frame": "scn-drop_30-pick12-end.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.07,
+     "prompt_tokens": 951,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 44.8,
+   "truth": "bad",
+   "truth_why": "dropped"
+  },
+  {
+   "pick": 13,
+   "status": "DROPPED",
+   "t_mark": 173.12,
+   "frames": [
+    {
+     "event": "descend",
+     "t": 165.46,
+     "frame": "scn-drop_30-pick13-descend.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 21.77,
+     "prompt_tokens": 948,
+     "completion_tokens": 77
+    },
+    {
+     "event": "end (dropped)",
+     "t": 173.03,
+     "frame": "scn-drop_30-pick13-end.jpg",
+     "answers": {
+      "phone_flat_on_stack": "unsure",
+      "phone_pressed_or_tilted": "no",
+      "object_near_station_camera": "no",
+      "phone_dropped_or_flung": "no",
+      "arm_near_camera_or_frame": "no",
+      "odd": "",
+      "confidence": 0.8
+     },
+     "flags": [],
+     "seconds": 22.52,
+     "prompt_tokens": 951,
+     "completion_tokens": 77
+    }
+   ],
+   "flag": false,
+   "reasons": [],
+   "confidence": 0.8,
+   "note": "",
+   "seconds": 44.3,
+   "truth": "bad",
+   "truth_why": "dropped"
+  }
+ ],
+ "frames": 36,
+ "seconds_per_frame": 22.62,
+ "minutes_total": 13.65,
+ "score": {
+  "tp": 1,
+  "fp": 0,
+  "fn": 5,
+  "tn": 7,
+  "recall_by_kind": {
+   "dropped": "1/4",
+   "injected drop": "0/1",
+   "code 100: could not reach the pick pose": "0/1"
+  },
+  "right_reason_recall": "1/5",
+  "clean_flags_by_question": {
+   "phone_pressed_or_tilted": 0,
+   "object_near_station_camera": 0,
+   "phone_dropped_or_flung": 0,
+   "arm_near_camera_or_frame": 0,
+   "not_flat_at_setdown": 0
+  },
+  "no_arm_q": {
+   "tp": 1,
+   "fp": 0,
+   "recall": 0.167,
+   "fp_rate_clean": 0.0,
+   "precision": 1.0
+  },
+  "precision": 1.0,
+  "recall": 0.167,
+  "fp_rate_clean": 0.0,
+  "skipped_picks": 0,
+  "skipped_flagged": 0
+ }
+}
