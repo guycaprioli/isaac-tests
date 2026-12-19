@@ -297,6 +297,7 @@ class SortResults(list):
         self.pad_full: List[dict] = []           # phones left in the pile because their pad hit max_stack
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
+        self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
 
 
 def still_holding(arm) -> bool:
@@ -883,6 +884,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))
             results.unit_trips.append({"pick": len(results) + 1, "from": (det.x, det.y), "to": (res.x_mm / 1000, res.y_mm / 1000),
                                        "trip": n_trip, "reason": res.unit_reason, "routed": res.zone if not res.unit_trip else ""})
+            if not res.unit_trip:                 # routed to the unknown pad: the unit has left the pile, its row is done
+                trips.close(det.x, det.y)
+                if res.ok:
+                    results.unit_routed.append({"x": det.x, "y": det.y, "zone": res.zone, "reason": res.unit_reason})
         if not res.x_mm and not res.y_mm:
             res.x_mm, res.y_mm = det.x * 1000, det.y * 1000
         placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
@@ -993,7 +998,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             break
 
     short = (s.cleanup_on_shortfall and s.expected_phones is not None
-             and sum(1 for r in results if r.ok) + len(results.pad_full) < s.expected_phones)
+             and sum(1 for r in results if r.ok) + len(results.pad_full) + len(results.unit_routed) < s.expected_phones)
     if not stopped and s.cleanup and (results.drops or s.cleanup_always or short):
         _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
     elif results.drops and not s.cleanup:
@@ -1002,6 +1007,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         for r in trips.rows:
             if r["trips"] >= UC.TRIPS_TO_UNKNOWN:
                 results.operator_items.append(f"({r['x'] * 1000:.0f}, {r['y'] * 1000:.0f}) mm not one phone (failed the one-phone test {r['trips']} times)")
+    for u in results.unit_routed:             # one more phone than the placement counted, at least: the operator splits it
+        results.operator_items.append(f"({u['x'] * 1000:.0f}, {u['y'] * 1000:.0f}) mm unit of more than one phone on the {u['zone']} pad "
+                                      f"(failed the one-phone test twice: {u['reason']})")
     for pf in results.pad_full:
         results.operator_items.append(f"({pf['x'] * 1000:.0f}, {pf['y'] * 1000:.0f}) mm pad {pf['zone']} full ({pf['stack']} phones, limit {s.max_stack})")
     _accounting(results, s, log)
@@ -1127,7 +1135,7 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
     results.strays_sorted = sorted_n
     # a dropped phone never found again
     if s.expected_phones is not None:
-        accounted = sum(1 for r in results if r.ok) + len(operator) + len(results.pad_full)
+        accounted = sum(1 for r in results if r.ok) + len(operator) + len(results.pad_full) + len(results.unit_routed)
         unseen = max(0, s.expected_phones - accounted)
     else:
         unseen = max(0, n_drops - results.strays_found)

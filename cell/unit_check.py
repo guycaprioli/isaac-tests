@@ -139,6 +139,13 @@ class TripLedger:
                 best, bd = r, d
         return best
 
+    def close(self, x: float, y: float) -> None:
+        """The unit near (x, y) has left the pile (routed to the unknown pad): forget it, so a later unit set down
+        at the same free spot starts at no trips."""
+        r = self._row(x, y)
+        if r is not None:
+            self.rows.remove(r)
+
     def trip(self, picked_at: Tuple[float, float], put_at: Tuple[float, float]) -> int:
         """Record a trip of the unit picked at `picked_at` and set down at `put_at`; returns its trip count."""
         r = self._row(*picked_at)

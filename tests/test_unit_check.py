@@ -120,6 +120,8 @@ def test_trip_ledger_follows_the_unit_to_where_it_was_set_down():
     assert led.trips(0.47, 0.22) == 1                       # the overhead centres a little off the set-down point
     assert led.trip((0.47, 0.22), (0.35, 0.05)) == 2
     assert led.trips(0.35, 0.05) == 2
+    led.close(0.35, 0.05)                                   # routed to unknown: a new unit set down there starts afresh
+    assert led.trips(0.35, 0.05) == 0
 
 
 def test_free_spot_keeps_clear_of_the_other_phones_and_inside_the_pile():
@@ -268,6 +270,7 @@ def test_loop_sets_a_pair_back_once_then_sends_it_to_unknown_never_to_its_brand_
     x, y = perc.where()
     assert math.hypot(x - ZONES["unknown"][0], y - ZONES["unknown"][1]) < 0.01
     assert [t["trip"] for t in res.unit_trips] == [1, 2]
+    assert len(res.unit_routed) == 1 and any("more than one phone" in o for o in res.operator_items)
     assert any("NOT ONE PHONE" in m for m in lines)
 
 
