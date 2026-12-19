@@ -333,7 +333,7 @@ def log(m):
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
-                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning")):
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan")):
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
