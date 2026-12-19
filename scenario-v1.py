@@ -433,6 +433,19 @@ if obl_names:
 results, cut_short, exc = None, "", None
 if memwatch is not None:
     memwatch.sample("start")
+if int(os.environ.get("MEM_PROBE_MOVES", "0")) > 0:      # diagnosis (results/area-3-memory.md): memleak-probe-v2's move-and-capture loop in this scene, no picks
+    _cams = os.environ.get("MEM_PROBE_CAMS", f"{G.PILE_CAMERA},wrist").split(",")
+    _poses = [((G.PILE_CENTRE[0] - 0.12) * 1000, G.PILE_CENTRE[1] * 1000, 200.0), ((G.PILE_CENTRE[0] + 0.12) * 1000, G.PILE_CENTRE[1] * 1000, 120.0)]
+    for _i in range(1, int(os.environ["MEM_PROBE_MOVES"]) + 1):
+        sim.move_joint_space_to_pose_mm(*_poses[_i % 2], yaw_deg=0.0, speed_deg_s=60.0, mvacc_deg_s2=600.0)
+        if os.environ.get("MEM_PROBE_STATION") == "1" and _i % 5 == 0:
+            station_view.__self__.capture() if hasattr(station_view, "__self__") else None
+        _n = _cams[_i % len(_cams)]
+        np.asarray(rig.capture(sim._step, [_n])[_n]["rgb"]).sum()
+        if _i % 5 == 0:
+            memwatch.sample(f"probe move {_i}")
+    app.close()
+    sys.exit(0)
 try:
     results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
 except WallBudget as e:
