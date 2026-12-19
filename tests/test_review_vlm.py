@@ -77,15 +77,18 @@ def test_flags_and_truth(tmp_path):
 
 
 def test_score():
-    side = {"picks": [{"truth": "bad", "truth_why": "dropped", "flag": True},
-                      {"truth": "bad", "truth_why": "dropped", "flag": False},
-                      {"truth": "clean", "truth_why": "", "flag": True},
-                      {"truth": "clean", "truth_why": "", "flag": False},
-                      {"truth": "skip", "truth_why": "", "flag": False}]}
+    side = {"picks": [{"truth": "bad", "truth_why": "dropped", "flag": True, "reasons": ["arm_near_camera_or_frame"]},
+                      {"truth": "bad", "truth_why": "dropped", "flag": False, "reasons": []},
+                      {"truth": "clean", "truth_why": "", "flag": True, "reasons": ["phone_pressed_or_tilted"]},
+                      {"truth": "clean", "truth_why": "", "flag": False, "reasons": []},
+                      {"truth": "skip", "truth_why": "", "flag": False, "reasons": []}]}
     s = vlm.score(side)
     assert (s["tp"], s["fp"], s["fn"], s["tn"]) == (1, 1, 1, 1)
     assert s["precision"] == 0.5 and s["recall"] == 0.5 and s["fp_rate_clean"] == 0.5
     assert s["recall_by_kind"] == {"dropped": "1/2"}
+    assert s["right_reason_recall"] == "0/2"
+    assert s["clean_flags_by_question"]["phone_pressed_or_tilted"] == 1
+    assert s["no_arm_q"]["tp"] == 0 and s["no_arm_q"]["fp"] == 1
 
 
 def test_review_page_vlm_table(tmp_path, monkeypatch):

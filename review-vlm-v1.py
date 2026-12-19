@@ -337,6 +337,20 @@ def truth(name, p, n):
     return "clean", ""
 
 
+# The flags that would count as seeing the problem for the right reason, by truth kind.
+EXPECTED = {"dropped": {"phone_dropped_or_flung", "object_near_station_camera"},
+            "injected drop": {"phone_dropped_or_flung", "object_near_station_camera"},
+            "phone pressed into the stack at set-down": {"phone_pressed_or_tilted", "not_flat_at_setdown"},
+            "failed: landed off the zone centre": {"not_flat_at_setdown", "phone_pressed_or_tilted", "phone_dropped_or_flung"},
+            "not one phone": {"phone_pressed_or_tilted"}}
+FLAG_KEYS = ("phone_pressed_or_tilted", "object_near_station_camera", "phone_dropped_or_flung",
+             "arm_near_camera_or_frame", "not_flat_at_setdown")
+
+
+def kind_of(why):
+    return why.split(" (")[0].split(",")[0]
+
+
 def score(side):
     tp = fp = fn = tn = 0
     skip_flag = skip_n = 0
@@ -354,10 +368,24 @@ def score(side):
     kinds = {}
     for pk in side["picks"]:
         if pk["truth"] == "bad":
-            kd = kinds.setdefault(pk["truth_why"].split(" (")[0].split(",")[0], [0, 0])
+            kd = kinds.setdefault(kind_of(pk["truth_why"]), [0, 0])
             kd[0] += bool(pk["flag"])
             kd[1] += 1
+    # right-reason recall: a bad pick counts only if one of its expected flags was raised (kinds with an expectation)
+    rr = [bool(set(pk["reasons"]) & EXPECTED[kind_of(pk["truth_why"])]) for pk in side["picks"]
+          if pk["truth"] == "bad" and kind_of(pk["truth_why"]) in EXPECTED]
+    clean = [pk for pk in side["picks"] if pk["truth"] == "clean"]
+    fp_by_q = {q: sum(q in pk["reasons"] for pk in clean) for q in FLAG_KEYS}
+    # the same score with the arm question left out (it fires on ordinary approaches)
+    na = [(pk["truth"], bool(set(pk["reasons"]) - {"arm_near_camera_or_frame"})) for pk in side["picks"]]
+    tp2 = sum(1 for t, f in na if t == "bad" and f)
+    fp2 = sum(1 for t, f in na if t == "clean" and f)
+    nb, nc = sum(1 for t, _ in na if t == "bad"), sum(1 for t, _ in na if t == "clean")
     return {"tp": tp, "fp": fp, "fn": fn, "tn": tn, "recall_by_kind": {k: f"{v[0]}/{v[1]}" for k, v in kinds.items()},
+            "right_reason_recall": f"{sum(rr)}/{len(rr)}", "clean_flags_by_question": fp_by_q,
+            "no_arm_q": {"tp": tp2, "fp": fp2, "recall": round(tp2 / nb, 3) if nb else None,
+                         "fp_rate_clean": round(fp2 / nc, 3) if nc else None,
+                         "precision": round(tp2 / (tp2 + fp2), 3) if tp2 + fp2 else None},
             "precision": round(tp / (tp + fp), 3) if tp + fp else None,
             "recall": round(tp / (tp + fn), 3) if tp + fn else None,
             "fp_rate_clean": round(fp / (fp + tn), 3) if fp + tn else None,
