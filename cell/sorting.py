@@ -299,6 +299,7 @@ class SortResults(list):
         self.operator_items: List[str] = []      # what the operator collects by hand
         self.cleanup_log: dict = {}              # poses, frames, detections, time
         self.pad_full: List[dict] = []           # phones left in the pile because their pad hit max_stack
+        self.on_top_marked, self.on_top_errors, self.on_top_looks = 0, 0, 0   # the neighbour-on-top preference: phones marked, errors, covered skips examined
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
         self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
@@ -949,8 +950,12 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                     on_top = [o for o in perception.find_phones()
                               if math.hypot(o.x - seen_at.x, o.y - seen_at.y) > 0.02 and overlap_fraction(seen_at, o) >= 0.1
                               and o.z_top >= seen_at.z_top - RANK_TOL_M]
-                except Exception:
+                except Exception as exc:
                     on_top = []
+                    results.on_top_errors += 1
+                    log(f"RESULT   covered phone: neighbour search failed ({type(exc).__name__}: {exc})")
+                results.on_top_looks += 1
+                results.on_top_marked += len(on_top)
                 for o in on_top:
                     ledger.prefer(o, n_ok)
                 if on_top:

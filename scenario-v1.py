@@ -142,12 +142,16 @@ cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path
 st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
 cams[B.STATION_CAMERA_NAME] = st["camera"]
 VIEW = os.environ.get("VIEW", "down")             # down | oblique | corners | wrist_prescan: the source of the topness ranking
-OBLIQUE_POS = {"obl_ne": (1.117, 1.117, 1.2), "obl_nw": (-1.117, 1.117, 1.2)}   # the pick side's two uprights, 1.2 m up
-obl_names = {"oblique": ["obl_ne"], "corners": ["obl_ne", "obl_nw"]}.get(VIEW, [])
+OBLIQUE_POS = {"obl_ne": (1.03, 1.03, 1.2), "obl_nw": (-1.03, 1.03, 1.2),     # the pick side's two uprights (the columns stand at 1.117 m: 85 mm in from them so the lens is not inside the pipe), 1.2 m up
+               "obl_n": (0.0, 1.117, 1.4),                                         # the north top rail, middle, 1.4 m
+               "obl_s": (0.0, 0.05, 1.3)}                                          # between the pile and the arm base, 1.3 m, aimed north-down
+OBL_ORDER = ["obl_ne", "obl_nw", "obl_n", "obl_s"]
+obl_names = {"oblique": OBL_ORDER[:1], "corners": OBL_ORDER[:2], "three": OBL_ORDER[:3], "four": OBL_ORDER[:4]}.get(VIEW, [])
 from cell import topness as TP
 for _n in obl_names:
     B.camera(stage, f"/World/{_n}", G.D435_HFOV_DEG, Gf.Matrix4d(*TP.lookat_matrix(OBLIQUE_POS[_n], (G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.02)).flatten().tolist()))
     cams[_n] = f"/World/{_n}"
+    print(f"RESULT view camera {_n} at {OBLIQUE_POS[_n]}: elevation {TP.elevation_deg(OBLIQUE_POS[_n], (G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.02)):.0f} deg", flush=True)
 rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane"))
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
@@ -166,7 +170,13 @@ view_stats = {"view": VIEW, "rounds": 0, "extra_sim_s": 0.0, "extra_wall_s": 0.0
 
 
 def gpu_mb():
+    """GPU memory this process holds (nvidia-smi compute apps, by pid), MiB; the whole card's use when the pid is not listed."""
     try:
+        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+        for line in out.strip().splitlines():
+            pid, mb = [t.strip() for t in line.split(",")]
+            if int(pid) == os.getpid():
+                return int(mb)
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
         return int(out.strip().splitlines()[0])
     except Exception:
@@ -174,7 +184,7 @@ def gpu_mb():
 
 
 view_stats["gpu_mb_start"] = gpu_mb()
-if VIEW in ("oblique", "corners"):
+if obl_names:
     from cell.perception_vision import CameraModel
     from cell.depth_noise import realsense_like, sigma as depth_sigma
     obl_models = {n: CameraModel(stage, cams[n], G.D435_HFOV_DEG) for n in obl_names}
@@ -373,30 +383,34 @@ if VIEW == "wrist_prescan":
 
 
 def top_face_visibility():
-    """Share of the pile's phones whose top-face centre each camera sees (exact depth), the arm parked and then over the pile."""
+    """Share of the pile's phones whose top-face centre each camera sees (exact depth), the arm parked and then over the pile;
+    and the share seen by at least one of the first k oblique cameras, k = 1 .. all (the marginal gain of each added camera)."""
     out = {}
     now = [t for t in truth.find_phones() if math.hypot(t.x - G.PILE_CENTRE[0], t.y - G.PILE_CENTRE[1]) < 0.3 and t.z_centre < 0.2]
     centres = np.array([[t.x, t.y, t.z_top] for t in now])
-    names = [G.PILE_CAMERA] + obl_names
     models = {G.PILE_CAMERA: CameraModel(stage, cams[G.PILE_CAMERA], G.D435_HFOV_DEG)}
     models.update(obl_models)
     for state in ("parked", "over_pile"):
         if state == "over_pile":
-            hz = (settings.hover_mm if getattr(settings, "hover_mm", None) else 150.0)
-            sim.move_joint_space_to_pose_mm(G.PILE_CENTRE[0] * 1000, G.PILE_CENTRE[1] * 1000, hz, yaw_deg=0.0,
+            sim.move_joint_space_to_pose_mm(G.PILE_CENTRE[0] * 1000, G.PILE_CENTRE[1] * 1000, settings.hover_mm, yaw_deg=0.0,
                                             speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
-        fr = {}
-        for n in names:
+        flags = {}
+        for n in [G.PILE_CAMERA] + obl_names:
             depth = np.asarray(rig.capture(sim._step, [n])[n]["distance_to_image_plane"], dtype=float)
-            fr[n] = TP.visible_fraction(centres, models[n].world_to_pixel, depth)
-        vis_any = None
-        out[state] = {"n_phones": len(now), "per_camera": fr}
+            flags[n] = TP.visible_flags(centres, models[n].world_to_pixel, depth)
+        union, cumulative = np.zeros(len(centres), dtype=bool), []
+        for n in obl_names:
+            union = union | flags[n]
+            cumulative.append(round(float(union.mean()), 3) if len(centres) else None)
+        out[state] = {"n_phones": len(now), "per_camera": {n: round(float(f.mean()), 3) for n, f in flags.items()},
+                      "oblique_union_cumulative": cumulative, "oblique_order": list(obl_names),
+                      "oblique_plus_down": round(float((union | flags[G.PILE_CAMERA]).mean()), 3) if len(centres) else None}
     if settings.park_mm is not None:
         sim.move_joint_space_to_pose_mm(*settings.park_mm, yaw_deg=0.0, speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
     return out
 
 
-if VIEW in ("oblique", "corners"):
+if obl_names:
     try:
         view_stats["visibility"] = top_face_visibility()
         print(f"RESULT view visibility: {view_stats['visibility']}", flush=True)

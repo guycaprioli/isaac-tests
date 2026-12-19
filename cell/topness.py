@@ -94,18 +94,20 @@ def elevation_deg(pos, target) -> float:
     return math.degrees(math.atan2(-d[2], math.hypot(d[0], d[1])))
 
 
-def visible_fraction(centres: np.ndarray, world_to_pixel: Callable, depth: np.ndarray, tol_m: float = 0.015) -> float:
-    """The share of `centres` (N x 3 world points: top-face centres) that a camera sees: the exact depth image at the
+def visible_flags(centres: np.ndarray, world_to_pixel: Callable, depth: np.ndarray, tol_m: float = 0.015) -> np.ndarray:
+    """For each of `centres` (N x 3 world points: top-face centres) whether the camera sees it: the exact depth image at the
     centre's pixel is within `tol_m` of the centre's own distance along the optical axis."""
-    if len(centres) == 0:
-        return float("nan")
-    seen, H, W = 0, depth.shape[0], depth.shape[1]
-    for p in centres:
+    flags, H, W = np.zeros(len(centres), dtype=bool), depth.shape[0], depth.shape[1]
+    for i, p in enumerate(centres):
         r = world_to_pixel(p)
         if r is None:
             continue
         u, v, d = r
         iu, iv = int(round(u)), int(round(v))
-        if 0 <= iu < W and 0 <= iv < H and abs(float(depth[iv, iu]) - d) <= tol_m:
-            seen += 1
-    return seen / len(centres)
+        flags[i] = 0 <= iu < W and 0 <= iv < H and abs(float(depth[iv, iu]) - d) <= tol_m
+    return flags
+
+
+def visible_fraction(centres: np.ndarray, world_to_pixel: Callable, depth: np.ndarray, tol_m: float = 0.015) -> float:
+    """The share of `centres` one camera sees (see visible_flags); nan for no centres."""
+    return float(visible_flags(centres, world_to_pixel, depth, tol_m).mean()) if len(centres) else float("nan")

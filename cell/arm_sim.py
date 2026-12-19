@@ -718,11 +718,18 @@ class SimArm(FakeArm):
         self.arm.set_dof_gains(stiffnesses=k[None], dampings=(k * self.DRIVE_DAMPING_OVER_STIFFNESS)[None])
         return k, k * self.DRIVE_DAMPING_OVER_STIFFNESS
 
+    drives_tuned = False          # True once tune_drives has run on this arm (connect() sets it)
+
     def connect(self, port=None, **kwargs) -> None:
         super().connect(port, **kwargs)
+        if not hasattr(self, "arm"):
+            # FakeArm's constructor connects before SimArm.__init__ has set the articulation: there is nothing
+            # to tune yet. The caller's explicit connect() (every script makes one) tunes. Not a failure.
+            return
         try:
             self.tune_drives()
-        except Exception as exc:      # physics not running yet (FakeArm's constructor connects early)
+            self.drives_tuned = True
+        except Exception as exc:      # physics not running yet
             logging.getLogger(__name__).warning("tune_drives skipped (%s: %s); joint drives stay at the asset's defaults",
                                                 type(exc).__name__, exc)
 
