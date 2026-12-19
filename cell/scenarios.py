@@ -372,6 +372,26 @@ def wrong_on_pad(n, seed, models) -> Layout:
     return Layout(specs, notes="a samsung phone starts on the apple pad")
 
 
+def stuck_stack(n, seed, models) -> Layout:
+    """n - 2 phones in the standard pile and two welded one on top of the other (same yaw, 3 mm apart in x): one 16 mm thick unit."""
+    specs = pile_specs(n - 2, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
+    aux = _aux(seed)
+    ms = [P.get_model(m) for m in models]
+    a_m, b_m = ms[_randint(aux, 0, len(ms) - 1)], ms[_randint(aux, 0, len(ms) - 1)]
+    x = G.PILE_CENTRE[0] + float(aux.uniform(-0.08, 0.08))
+    y = G.PILE_CENTRE[1] + float(aux.uniform(-0.08, 0.08))
+    yaw = float(aux.uniform(0.0, 360.0))
+    gap = 0.0005
+    dz = (a_m.size_m[2] + b_m.size_m[2]) / 2 + gap
+    za = phone_z(a_m, 0.0, n - 2, drop_m=0.01)
+    c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    i0 = len(specs)
+    specs.append(PhoneSpec(f"phone_{i0:02d}", a_m.name, _randint(aux, 0, 2), x, y, za, yaw, 0.0, tag="welded stack"))
+    specs.append(PhoneSpec(f"phone_{i0 + 1:02d}", b_m.name, _randint(aux, 0, 2), x + 0.003 * c, y + 0.003 * sn, za + dz, yaw, 0.0,
+                           weld_to=i0, weld_local=((0.003, 0.0, dz / 2), (0.0, 0.0, -dz / 2)), tag="welded stack"))
+    return Layout(specs, notes=f"one welded stack of two phones ({(a_m.size_m[2] + b_m.size_m[2]) * 1000:.0f} mm thick) among {n} phones")
+
+
 EXTREME_YAWS = (0.0, 89.0, 91.0, 179.0, 181.0, 269.0, 271.0, 359.0, 45.0)
 
 
@@ -717,6 +737,8 @@ EXTRA = [
     _s("extreme_yaw", "phones at yaws on both sides of the 90 and 180 deg wraps, 0.14 m apart",
        "the wrist turns the short way; no pick fails for yaw", layout=extreme_yaw, default_n=9),
     _s("thin", "every second phone is 3.5 mm thick", "thin phones are detected and gripped as the others, cup seals on a thin body", layout=thin, default_n=10),
+    _s("stuck_stack", "two phones welded one on top of the other: one unit twice a phone's thickness",
+       "the thickness check refuses the unit after the lift; it goes back once, then to the unknown pad and the operator list", layout=stuck_stack, default_n=8),
     _s("glare_hard", "screens up under a lamp straight over the table at four times the first glare's intensity, dome at a fifth",
        "specular blow-out on glossy black screens: skip or unknown, never a wrong pad", layout=screens_up, even_light=False, dome_intensity=200.0,
        lamp={"intensity": 20000.0, "tilt_deg": 0.0}),

@@ -453,3 +453,5 @@ RESULT pick 10: cam1:box8 (None) -> other: SKIPPED at the hover, 5.4 s, covered 
 RESULT pick 11: cam1:box37 (None) -> google: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
 RESULT pick 12: cam1:box16 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
 RESULT pick 13: cam1:box21 (?) -> google: OK, 12.5 s, , stack 2
+RESULT pick 14: cam1:box8 (?) -> other: OK, 11.6 s, , stack 2
+RESULT pick 15: cam1:box23 (?) -> google: OK, 10.4 s, , stack 3
