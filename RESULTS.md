@@ -34,6 +34,7 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   PERCEPTION=detector; step 5, perception_cloud (point-cloud clustering for
   touching phones, the fallback for oversize faces in DetectorPerception) and
   perception-cloud-v1 on the touching cases of both image sets.
+- `results/area-3-view-fusion.md`: view-fusion-v1, one 40-phone `high` mound seen by cam1, four oblique D435s and a three-pose wrist D405 pre-scan, topness from fused depth scored against the truth: two or three obliques lift the first pick from free 4 in 10 to 8 or 9 in 10 and keep 99.7 % coverage with the arm over the pile, but still judge 0.5 to 1.2 covered phones free; the wrist pre-scan judges none (P@5 1.00); figures `view-fusion-v1.png`, `view-fusion-v1-cameras.png`.
 - `results/viam.md`: everything under "Control stack: Viam": viam-server and
   the ufactory module, ViamArm, the sorting loop through Viam (mirror-v2),
   cameras and the vision service through Viam, the motion service, the tool

@@ -154,24 +154,34 @@ def truth_topness(phones):
     return out
 
 
-class Grid:
-    """A square height grid in the table plane round the pile centre."""
+# The pick side of the table the cameras watch, less the strip at the arm (the arm's 0.20 m keep-out round the base
+# and where the arm parks along the seam): a phone is never there, the arm's own links are.
+ROI_X, ROI_Y = (-0.60, 0.60), (0.20, 0.90)
 
-    def __init__(self, centre=G.PILE_CENTRE, half=0.45, cell=0.005):
+
+class Grid:
+    """A height grid in the table plane: x0..x1, y0..y1 in cells of `cell` m; arrays are [row = y, col = x]."""
+
+    def __init__(self, xlim=ROI_X, ylim=ROI_Y, cell=0.005, centre=None, half=None):
+        if centre is not None:                      # a square round a point (tests)
+            xlim, ylim = (centre[0] - half, centre[0] + half), (centre[1] - half, centre[1] + half)
         self.cell = cell
-        self.x0, self.y0 = centre[0] - half, centre[1] - half
-        self.n = int(round(2 * half / cell))
-        ii = (np.arange(self.n) + 0.5) * cell
-        self.X, self.Y = np.meshgrid(self.x0 + ii, self.y0 + ii)          # [row = y, col = x]
+        self.x0, self.y0 = xlim[0], ylim[0]
+        self.nx, self.ny = int(round((xlim[1] - xlim[0]) / cell)), int(round((ylim[1] - ylim[0]) / cell))
+        self.X, self.Y = np.meshgrid(self.x0 + (np.arange(self.nx) + 0.5) * cell, self.y0 + (np.arange(self.ny) + 0.5) * cell)
+
+    @property
+    def shape(self):
+        return (self.ny, self.nx)
 
     def index(self, x, y):
         ix = np.floor((np.asarray(x) - self.x0) / self.cell).astype(int)
         iy = np.floor((np.asarray(y) - self.y0) / self.cell).astype(int)
-        ok = (ix >= 0) & (ix < self.n) & (iy >= 0) & (iy < self.n)
+        ok = (ix >= 0) & (ix < self.nx) & (iy >= 0) & (iy < self.ny)
         return ix, iy, ok
 
     def extent(self):
-        return (self.x0, self.x0 + self.n * self.cell, self.y0, self.y0 + self.n * self.cell)
+        return (self.x0, self.x0 + self.nx * self.cell, self.y0, self.y0 + self.ny * self.cell)
 
 
 def truth_surface(phones, grid):
@@ -269,19 +279,19 @@ def height_map(points, sig, grid, q=HEIGHT_Q, k=OUTLIER_K):
     max (the spec's "max z per cell"), which at D435 noise reads the noise more than the surface.
     Returns (H with NaN where no point fell, the least point sigma per cell: which camera class covers it)."""
     ix, iy, ok = grid.index(points[:, 0], points[:, 1])
-    cid = (iy * grid.n + ix)[ok]
+    cid = (iy * grid.nx + ix)[ok]
     z, s = points[ok, 2], np.maximum(sig[ok], 2e-4)
     w = 1.0 / s ** 2
     o = np.lexsort((z, cid))
     cid, z, s, w = cid[o], z[o], s[o], w[o]
     g, med, _ = _group_quantile(cid, z, w, 0.5)
-    medp = np.zeros(grid.n * grid.n); medp[g] = med
+    medp = np.zeros(grid.nx * grid.ny); medp[g] = med
     keep = np.abs(z - medp[cid]) <= k * np.maximum(s, 0.002)
     g, val, W = _group_quantile(cid[keep], z[keep], w[keep], q)
-    H = np.full(grid.n * grid.n, np.nan); H[g] = val
-    smin = np.full(grid.n * grid.n, np.inf)
+    H = np.full(grid.nx * grid.ny, np.nan); H[g] = val
+    smin = np.full(grid.nx * grid.ny, np.inf)
     np.minimum.at(smin, cid[keep], s[keep])
-    return H.reshape(grid.n, grid.n), smin.reshape(grid.n, grid.n)
+    return H.reshape(grid.shape), smin.reshape(grid.shape)
 
 
 def fill_smooth(H, max_gap=3):
@@ -376,16 +386,16 @@ def segment(S, E, known, grid, sigma_raw, T=None):
     ok = above & (d2 < planar_t)
     join_t = max(JOIN_MIN, JOIN_K * sigma_raw)
     S = E
-    n = grid.n
-    idx = np.arange(n * n).reshape(n, n)
+    n = grid.nx * grid.ny
+    idx = np.arange(n).reshape(grid.shape)
     rows, cols = [], []
     for a, b, sa, sb in ((idx[:, :-1], idx[:, 1:], S[:, :-1], S[:, 1:]), (idx[:-1, :], idx[1:, :], S[:-1, :], S[1:, :])):
         oka = ok.ravel()[a.ravel()] & ok.ravel()[b.ravel()] & (np.abs(sa - sb).ravel() < join_t)
         rows.append(a.ravel()[oka]); cols.append(b.ravel()[oka])
     rows, cols = np.concatenate(rows), np.concatenate(cols)
-    A = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(n * n, n * n))
+    A = coo_matrix((np.ones(len(rows)), (rows, cols)), shape=(n, n))
     _, lab = connected_components(A, directed=False)
-    lab = lab.reshape(n, n)
+    lab = lab.reshape(grid.shape)
     lab = np.where(ok, lab, -1)
     min_cells = PATCH_AREA_MIN * PHONE_MIN_AREA / grid.cell ** 2
     ids, counts = np.unique(lab[lab >= 0], return_counts=True)
@@ -420,7 +430,7 @@ def patch_features(lab, S, known, grid, step, occl=None):
         ext = uv.max(0) - uv.min(0) + grid.cell
         area = m.sum() * grid.cell ** 2
         rect = float(area / max(ext[0] * ext[1], 1e-9))
-        evidence = frac_up + 0.5 * occl_frac
+        evidence = frac_up + OCCL_WEIGHT * occl_frac
         # A whole phone's outline (the patch's extents, grown by the step band the planarity test strips off each
         # side, reach the smallest catalogue phone, and the patch fills its rectangle): a taller neighbour beside it
         # explains its step-ups; a truncated outline with step-ups is a phone partly under another.
@@ -501,6 +511,7 @@ SETS = {
     "d": ("down + all four", ["cam1", "obl_ne", "obl_nw", "obl_n", "obl_s"]),
     "e": ("down + wrist pre-scan", ["cam1", "wrist_0", "wrist_1", "wrist_2"]),
 }
+OCCL_WEIGHT = float(__import__("os").environ.get("OCCL_WEIGHT", "0.5"))   # weight of the occlusion-edge share in a patch's evidence
 OCCL_NEAR_M = 0.02          # an occlusion edge counts for the far surface when the occluding point is this close horizontally
 NOISE_DRAWS = int(__import__("os").environ.get("NOISE_DRAWS", "10"))   # the noise model applied this many times
 SIGMA_S_FACTOR = 0.5        # the smoothed map's noise as a share of the raw cells' scatter (fill_smooth's filters)
@@ -519,7 +530,7 @@ def run_set(names, frames, meta, grid, truth_label, zmax, seed, noisy_cache):
     """Fuse the named cameras of `frames` (name -> (exact depth, M, hfov, profile)) and estimate topness."""
     from cell.depth_noise import realsense_like, sigma as dsigma
     pts, sig = [], []
-    occl = np.zeros((grid.n, grid.n), bool)
+    occl = np.zeros(grid.shape, bool)
     for name in names:
         depth, M, hfov, prof, key = frames[name]
         if key not in noisy_cache:
@@ -681,10 +692,10 @@ def _heightmap_panel(ax, r, grid, truth, title, vmax):
             ax.plot(np.r_[c[:, 0], c[0, 0]], np.r_[c[:, 1], c[0, 1]], color=GREEN, lw=0.9, ls="--")
     for rk, p in enumerate(r["ranked"][:10]):
         good = p["truth"] >= 0 and truth[p["truth"]]["free"]
-        ax.text(p.get("px", p["x"]), p.get("py", p["y"]), str(rk + 1), color="white", fontsize=15, fontweight="bold", ha="center", va="center",
+        ax.text(p.get("px", p["x"]), p.get("py", p["y"]), str(rk + 1), color="white" if good else "#ff6b5e", fontsize=15, fontweight="bold", ha="center", va="center",
                 path_effects=_stroke(), clip_on=True)
         if not good:
-            ax.add_patch(__import__("matplotlib.patches", fromlist=["Circle"]).Circle((p.get("px", p["x"]), p.get("py", p["y"])), 0.016, fill=False, color=RED, lw=2.5, clip_on=True))
+            ax.add_patch(__import__("matplotlib.patches", fromlist=["Circle"]).Circle((p.get("px", p["x"]), p.get("py", p["y"])), 0.028, fill=False, color=RED, lw=3.0, clip_on=True))
     pad = 0.02
     xs = np.concatenate([t["corners"][:, 0] for t in truth]); ys = np.concatenate([t["corners"][:, 1] for t in truth])
     ax.set_xlim(xs.min() - pad, xs.max() + pad); ax.set_ylim(ys.min() - pad, ys.max() + pad)
@@ -745,8 +756,8 @@ def figure(z, meta, phones, results, grid, out_dir):
                      f"{a_['p10']:.2f} ({b_['p10']:.2f})", f"{a_['recall']:.2f} ({b_['recall']:.2f})",
                      f"{a_['covered_top10']:.1f} ({b_['covered_top10']:.1f})", f"{a_['wrong_free']:.1f} ({b_['wrong_free']:.1f})",
                      f"{a_['coverage']:.2f} ({b_['coverage']:.2f})"])
-    tb = axt.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center", colWidths=[0.25, 0.08, 0.11, 0.11, 0.115, 0.105, 0.105, 0.115])
-    tb.auto_set_font_size(False); tb.set_fontsize(13); tb.scale(1, 3.1)
+    tb = axt.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center", colWidths=[0.27, 0.08, 0.105, 0.105, 0.115, 0.105, 0.105, 0.115])
+    tb.auto_set_font_size(False); tb.set_fontsize(12.5); tb.scale(1, 3.1)
     for (rr, cc), cell in tb.get_celld().items():
         if rr == 0:
             cell.set_facecolor("#dddddd"); cell.set_text_props(fontweight="bold")
