@@ -249,7 +249,7 @@ class Recorder:
         rate = ""
         if c["sorted"] and self.t_sort is not None and self.sim.sim_time > self.t_sort:
             rate = f"   {3600 * c['sorted'] / (self.sim.sim_time - self.t_sort):.0f} phones/h"
-        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}{rate}" + (f"   dropped {c['dropped']}" if c.get("dropped") else "")
+        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}" + (f"   rejected {c['rejected']}" if c.get("rejected") else "") + f"{rate}" + (f"   dropped {c['dropped']}" if c.get("dropped") else "")
 
     def finish(self):
         for f in self.pending:
@@ -270,6 +270,14 @@ class Recorder:
             c["action"] = f"pick {c['pick']}: phone found at ({float(m.group(3)):.2f}, {float(m.group(4)):.2f}) m, overhead says {parts[-1]}"
             if self.t_sort is None:
                 self.t_sort = self.sim.sim_time
+            return
+        if line.startswith("RESULT   not a phone:"):
+            c["why"] = "not a phone"
+            c["action"] = f"pick {c['pick']}: not a phone, to the reject area"
+            return
+        if line.startswith("RESULT   unit check:") and ("NOT ONE PHONE" in line or "to the reject area" in line):
+            c["why"] = "not one phone"
+            c["action"] = f"pick {c['pick']}: not one phone, to the reject area"
             return
         m = re.match(r"RESULT   wrist brand: (\S+) -> (\w+) ([\d.?]+)", line)
         if m:
@@ -293,7 +301,10 @@ class Recorder:
         m = re.match(r"RESULT pick (\d+): \S+ \((\S+)\) -> (\w+): (OK|FAILED|SKIPPED at the hover|STOPPED), ([\d.]+) s", line)
         if m:
             n, pad, status, cyc = int(m.group(1)), m.group(3), m.group(4), float(m.group(5))
-            if status == "OK":
+            if status == "OK" and pad == G.REJECT_ZONE:
+                c["rejected"] = c.get("rejected", 0) + 1
+                c["action"] = f"pick {n}: " + ("not a phone, to the reject area" if "not a phone" in line else "not one phone, to the reject area") + f" ({cyc:.1f} s)"
+            elif status == "OK":
                 c["sorted"] += 1
                 if pad == G.UNKNOWN_ZONE:
                     c["unknown"] += 1
@@ -346,6 +357,9 @@ class Recorder:
             if math.hypot(x_mm / 1000 - zx, y_mm / 1000 - zy) < 0.08:
                 c["pad"] = name
                 conf = "" if c["conf"] is None else f" ({c['conf']:.2f})"
+                if name == G.REJECT_ZONE:
+                    c["action"] = f"pick {c['pick']}: {c.get('why', 'not a phone')}, to the reject area"
+                    return
                 c["action"] = f"pick {c['pick']}: {c['brand'] or '?'}{conf}, carrying to the {name} pad"
                 return
         if math.hypot(x_mm / 1000 - PILE_AT[0], y_mm / 1000 - PILE_AT[1]) < G.PILE_SIZE and c["pick"]:
@@ -356,6 +370,8 @@ class Recorder:
         if on and code == 0:
             c["action"] = f"pick {c['pick']}: gripped, lifting"
             self.marks.setdefault("lift", self.frames)
+        elif not on and c["pad"] == G.REJECT_ZONE:
+            c["action"] = f"pick {c['pick']}: {c.get('why', 'not a phone')}, set down in the reject area"
         elif not on and c["pad"]:
             c["action"] = f"pick {c['pick']}: released on the {c['pad']} pad"
 
@@ -405,7 +421,7 @@ else:
     B.build_cell(stage)                       # even light: the dome light
 ZONES = G.pad_layout()
 for name, (zx, zy, zyaw) in ZONES.items():
-    B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+    B.box(stage, f"/World/zones/{name}", (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 st = B.station(stage, light_intensity=LIGHT, style="slr")
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
 B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
@@ -626,15 +642,18 @@ after = {d.path: d for d in truth.find_phones()}
 
 def pad_of(d):
     for name, (px, py, _) in ZONES.items():
-        if math.hypot(d.x - px, d.y - py) < G.DROP_ZONE_SIZE[0] / 2:
+        if math.hypot(d.x - px, d.y - py) < (0.15 if name == G.REJECT_ZONE else G.DROP_ZONE_SIZE[0] / 2):
             return name
     return None
 
 
-placed, wrong, unknown = 0, 0, 0
+placed, wrong, unknown, rejected_in_zone = 0, 0, 0, 0
 for path, d in after.items():
     pad = pad_of(d)
     if pad is None:
+        continue
+    if pad == G.REJECT_ZONE:
+        rejected_in_zone += 1
         continue
     t = truth_by_path.get(path)
     placed += 1
@@ -646,7 +665,7 @@ ok = [r for r in results if r.ok]
 det_res = [r for r in results if r.station_used]
 cyc = [r.cycle_s for r in ok]
 mean_cycle = float(np.mean(cyc)) if cyc else float("nan")
-print(f"RESULT pads: {placed} placed, {unknown} unknown, {wrong} on the wrong pad; detours {len(det_res)}; cycle {mean_cycle:.1f} s", flush=True)
+print(f"RESULT pads: {placed} placed, {unknown} unknown, {wrong} on the wrong pad, {rejected_in_zone} phone(s) in the reject area; detours {len(det_res)}; cycle {mean_cycle:.1f} s", flush=True)
 
 # --- SCENARIO block 3: score the stage as scenario-v1.py does and print the same RESULT scenario: line
 SCN_LINE = None
@@ -666,7 +685,7 @@ if SCN is not None:
             _tr = UsdGeom.Xformable(_pr).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
             _cl[_sp.kind] = {"state": S.classify_final(_tr[0], _tr[1], _tr[2], (_sp.x, _sp.y), ZONES), "xyz": (round(_tr[0], 3), round(_tr[1], 3), round(_tr[2], 3))}
     _cg = sum(1 for o in _held if o.startswith(S.CLUTTER_PREFIX))
-    SCN_SUMM = S.summarize_outcome(_rows, _finals, ZONES, held_ever=_held, clutter_finals=_cl, clutter_gripped=_cg)
+    SCN_SUMM = S.summarize_outcome(_rows, _finals, ZONES, held_ever=_held, clutter_finals=_cl, clutter_gripped=_cg, welded=S.welded_names(LAYOUT))
     _extra = []
     if any(r.stopped for r in results):
         _extra.append(f"loop stopped on controller error {next(r.error_code for r in results if r.stopped)}")
