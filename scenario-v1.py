@@ -376,6 +376,12 @@ def guard_hook(kind, info):
 
 if FT or GUARDED:
     settings.guard_hook = guard_hook
+AUDIT = os.environ.get("AUDIT", "0") == "1"        # issue #52: the post-run auditor (cell/run_audit.py); passive, default off for now
+auditor = None
+if AUDIT:
+    from cell.audit_sim import AuditRecorder
+    auditor = AuditRecorder(sim, stage, phone_paths=_phone_prims, pads=zones, pad_size=G.DROP_ZONE_SIZE).attach(settings)
+    print(f"RESULT audit recorder: on (F/T passive {'yes' if auditor.ft_ok else 'no'})", flush=True)
 if os.environ.get("TOPNESS", "1") == "0":              # the old pick order (height alone) for a before/after run
     from cell.perception import Perception as _Perception
     _Perception.RANK_BY_TOPNESS = False
@@ -496,6 +502,8 @@ def log(m):
 
 
 signal.signal(signal.SIGTERM, _on_term)
+if auditor is not None:
+    log = auditor.wrap_log(log)
 
 
 from cell.sorting import prescan_mode
@@ -731,7 +739,24 @@ print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get(
 print(f"RESULT loop report: {lr}; cover {cov}", flush=True)
 print(f"RESULT perception: {loop.stats()}", flush=True)
 print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
-write_row({"memory": memwatch.samples if memwatch is not None else None, "summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
+audit_col = None
+if auditor is not None:                               # issue #52: the audit block, the sidecar, an issue when asked
+    from cell import run_audit as RA
+    try:
+        a_state, a_recs = auditor.finish(f"scenario-{base}", results, log_path=os.path.join("logs", f"scenario-{base}.log"))
+        a_rep = RA.audit_run(a_state, a_recs, auditor.settings)
+        for _l in a_rep.result_lines():
+            print(_l, flush=True)
+        os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
+        print(f"RESULT audit sidecar: {a_rep.write_sidecar(os.path.join(OUT, 'logs', f'scenario-{base}.audit.json'))}", flush=True)
+        RA.open_issues(a_rep, dry_run=os.environ.get("AUDIT_ISSUES", "0") != "1")
+        audit_col = a_rep.column()
+    except Exception as e:                            # the audit is a finding about the run, never the end of it
+        import traceback
+        traceback.print_exc()
+        audit_col = f"audit failed: {type(e).__name__}: {e}"
+        print(f"RESULT audit: failed: {type(e).__name__}: {e}", flush=True)
+write_row({"memory": memwatch.samples if memwatch is not None else None, "summary": summ, "audit": audit_col, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
            "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})

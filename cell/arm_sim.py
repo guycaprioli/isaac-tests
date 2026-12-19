@@ -83,6 +83,8 @@ class SimArm(FakeArm):
     _hold = None              # after set_state(4) stopped a line: keep the TCP where it stopped (closed loop), as the controller holds position
     _async = None             # an asynchronous line in progress (set before __init__ runs: FakeArm's constructor reads state)
     _ft_mon = None
+    step_hook = None      # callable(sim) after every physics step (cell/audit_sim.py, issue #52); None: one attribute test per step
+
     def __init__(self, app, stage, articulation, link_prim, tool_length: float = 0.20, cup_radius: float = 0.015,
                  coaxial_force_limit: float = 40.0, shear_force_limit: float = 20.0, max_grip_distance: float = 0.02,
                  lead_rad: float = 0.15, settle_timeout_s: float = 3.0, calibrate_zero: bool = False,
@@ -368,6 +370,8 @@ class SimArm(FakeArm):
                 rel = abs(f[2] - self._ft_mon["ref"])
                 self._ft_mon["peak"] = max(self._ft_mon["peak"], rel)
                 self._ft_mon["n"] += 1
+        if self.step_hook is not None:
+            self.step_hook(self)
 
     def step_once(self):
         """One physics step (cell.guarded.tick): an asynchronous line advances by one step."""

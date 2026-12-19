@@ -656,7 +656,15 @@ if settings.prescan:
         settings.prescan = _prescan
     print(f"RESULT prescan: on ({settings.prescan_poses} wrist poses before each round)", flush=True)
 _hooks = {"refine": refine, **DETECTOR_KW} if DETECTOR_LOOP is None else dict(DETECTOR_KW)   # the detector loop's refine takes the wrist look for both refiners
-results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, zone_of=zone_of, station_view=indicated_view, **_hooks)
+AUDITOR = None                                 # issue #52: AUDIT=1, the post-run auditor (passive; default off for now)
+_sort_log = rec.log
+if os.environ.get("AUDIT", "0") == "1":
+    from cell.audit_sim import AuditRecorder
+    AUDITOR = AuditRecorder(sim, stage, phone_paths=lambda: [d.path for d in truth.find_phones()], pads=ZONES,
+                            pad_size=G.DROP_ZONE_SIZE).attach(settings)
+    _sort_log = AUDITOR.wrap_log(rec.log)
+    print(f"RESULT audit recorder: on (F/T passive {'yes' if AUDITOR.ft_ok else 'no'})", flush=True)
+results = sort_pile(sim, perception, ZONES, settings, log=_sort_log, stacks=stacks, zone_of=zone_of, station_view=indicated_view, **_hooks)
 if callable(settings.prescan) and hasattr(settings.prescan, "summary"):
     print(f"RESULT {settings.prescan.summary()}", flush=True)
 rec.cap["action"] = f"pile sorted: {rec.cap['sorted']} phones on their pads"
@@ -817,6 +825,19 @@ with open(os.path.splitext(clip)[0] + ".json", "w") as f:
 if highlight:
     with open(os.path.splitext(highlight)[0] + ".json", "w") as f:
         json.dump(dict(numbers, clip=os.path.basename(highlight)), f, indent=1)
+if AUDITOR is not None:                        # the audit block and the sidecar, with the recording's frame marks
+    from cell import run_audit as RA
+    try:
+        _run = os.path.splitext(os.path.basename(clip))[0]
+        _st, _recs = AUDITOR.finish(_run, results, marks=rec.marks, video_fps=VIDEO_FPS, log_path=f"logs/demo-record-{TAG}.log")
+        _rep = RA.audit_run(_st, _recs, AUDITOR.settings)
+        for _l in _rep.result_lines():
+            print(_l, flush=True)
+        os.makedirs(os.path.join(OUT, "logs"), exist_ok=True)
+        print(f"RESULT audit sidecar: {_rep.write_sidecar(os.path.join(OUT, 'logs', _run + '.audit.json'))}", flush=True)
+        RA.open_issues(_rep, dry_run=os.environ.get("AUDIT_ISSUES", "0") != "1")
+    except Exception as _e:                    # never lose the video over the audit
+        print(f"RESULT audit: failed: {type(_e).__name__}: {_e}", flush=True)
 if os.environ.get("KEEP_FRAMES", "0") != "1":
     shutil.rmtree(frames_dir, ignore_errors=True)
 print(f"RESULT numbers: {os.path.splitext(clip)[0] + '.json'}; frames {'kept' if os.environ.get('KEEP_FRAMES') == '1' else 'removed'}", flush=True)
