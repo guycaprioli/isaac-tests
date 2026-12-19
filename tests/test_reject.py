@@ -196,3 +196,15 @@ def test_pads_of_resolves_brands_plain_names_and_unknown_brands():
     assert pads_of("alpha", {"alpha": (0, 0, 0)}) == ["alpha"] and pads_of("nope", ZONES) == []
     assert pad_for("apple", ZONES, {"apple-1": 8, "apple-2": 3}, 8) == "apple-2"
     assert pad_for("apple", ZONES, {"apple-1": 8, "apple-2": 8, "apple-3": 8}, 8) is None
+
+
+def test_every_zone_plate_builds_on_a_stage_with_a_valid_prim_path():
+    from pxr import Usd
+    from cell import build as B
+    stage = Usd.Stage.CreateInMemory()
+    for name, (zx, zy, zyaw) in ZONES.items():
+        path = B.zone_path(name)
+        assert "-" not in path
+        cube = B.box(stage, path, (*G.zone_size(name), 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+        assert cube.GetPrim().IsValid()
+    assert len({str(p.GetPath()) for p in stage.Traverse() if str(p.GetPath()).startswith("/World/zones/")}) == len(ZONES)
