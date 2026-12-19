@@ -249,3 +249,4 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | on_edge | 101 | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 75): empty log | scenario-on_edge-101.log |
 | stuck_pair | 102 | 8 | 6/9 | 0 | 4 | 0 | 0 | 0 | 4 | 12.6 | 2.4 | other 3; loop reports 2 operator item(s); picks under another phone 1 of 9 while a free one was there | scenario-stuck_pair-102.log |
 | stuck_pair | 103 | 8 | 6/8 | 0 | 4 | 0 | 0 | 0 | 4 | 14.3 | 2.3 | other 2; loop reports 2 operator item(s) | scenario-stuck_pair-103.log |
+| high40@old | 100 | 40 | 37/42 | 60 | 6 | 0 | 1 | 1 | 12 | 13.5 | 21.0 | other 5; skipped (covered) 1; skipped (not seen) 1; strays 1; left 5; loop reports 5 operator item(s); clean-up found 21 strays, re-sorted 10; picks under another phone 25 of 86 while a free one was there; covered skips 54 of 102 hovers, fallback rounds 0 | scenario-high40@old-100.log |
