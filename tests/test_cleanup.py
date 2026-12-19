@@ -280,3 +280,64 @@ def test_things_that_are_not_loose_phones_are_ignored():
     assert CL.not_a_phone_why(d(zx, zy, 0.0, "overhead"), zones) == "overhead only, on a pad"
     assert CL.not_a_phone_why(d(zx, zy, 0.008, "wrist"), zones) == ""          # the wrist sees a phone on a pad
     assert CL.not_a_phone_why(d(0.0, 0.4, 0.008, "overhead"), zones) == ""
+
+
+def _det(x, y, z_top=0.012, scan="wrist"):
+    d = Detection("d", "alpha", x, y, z_top, z_top / 2, 0.0, True)
+    d._scan = scan
+    return d
+
+
+def test_a_phone_on_a_pad_with_a_setdown_is_a_placement_wherever_on_the_pad_it_lies():
+    """drops20 of 2026-12-19: a phone set down 58 mm off the pad centre was 'a stray' once the 60 mm circle missed it."""
+    zones = G.pad_layout()
+    ax, ay, yaw = zones["apple"]
+    sd = [{"x": ax, "y": ay, "zone": "apple"}]
+    top = lambda s: 0.008                                         # one phone on the pad
+    near = _det(ax + 0.075, ay + 0.02)                            # 78 mm away, still on the pad rectangle
+    assert CL.strays_of([near], sd, top, 60.0) == [near]          # the old rule: beyond the circle, a stray
+    assert CL.strays_of([near], sd, top, 60.0, zones) == []
+    other = zones["samsung"]
+    elsewhere = _det(other[0], other[1])                          # on a pad that has no set-down
+    assert CL.strays_of([elsewhere], sd, top, 60.0, zones) == [elsewhere]
+    high = _det(ax + 0.075, ay + 0.02, z_top=0.030)               # fell onto the stack: higher than the loop's stack
+    assert CL.strays_of([high], sd, top, 60.0, zones) == [high]
+
+
+def test_accounting_reconciles_to_the_expected_phones():
+    arm, per, zones = world(n_pile=3)
+    arm.drop_carries = {1}
+    res, logs = run(arm, per, zones, expected_phones=3)
+    a = res.accounting
+    assert a["N"] == 3 and a["placed"] == 3 and a["operator"] == 0 and a["unaccounted"] == 0 and a["over"] == 0
+    assert any(l.startswith("RESULT accounting: N 3 = placed 3 + operator 0") and l.endswith("reconciles") for l in logs), logs[-6:]
+
+
+def test_accounting_counts_a_phone_never_seen_as_operator_not_seen():
+    arm, per, zones = world(n_pile=3)
+    res, logs = run(arm, per, zones, expected_phones=4)            # one phone more than the world holds
+    a = res.accounting
+    assert a["placed"] == 3 and a["N"] == 4 and a["placed"] + a["operator"] + a["unaccounted"] == 4
+
+
+def test_a_full_pad_stops_taking_phones_and_the_rest_go_to_the_operator():
+    arm, per, zones = world(n_pile=4)
+    res, logs = run(arm, per, zones, expected_phones=4, max_stack=2)
+    assert len(on_pad(arm, zones)) == 2                              # the cap is two
+    assert len(res.pad_full) == 2 and any("pad alpha is full" in l for l in logs)
+    assert any("warning: pad alpha holds 2" in l for l in logs)
+    assert sum("full" in o for o in res.operator_items) == 2
+    assert res.accounting["placed"] == 2 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0
+
+
+def test_cleanup_runs_when_fewer_phones_were_placed_than_expected():
+    """dumped_spill: phones that spilled off the pile patch are never offered, nothing was dropped, the pass did not run."""
+    arm, per, zones = world()
+    res, logs = run(arm, per, zones, expected_phones=3)       # two on the table, three expected
+    assert res.cleanup_ran and res.operator_items == ["not seen"]
+    arm, per, zones = world()
+    res, logs = run(arm, per, zones, expected_phones=2)       # all there: no pass
+    assert not res.cleanup_ran
+    arm, per, zones = world()
+    res, logs = run(arm, per, zones, expected_phones=3, cleanup_on_shortfall=False)
+    assert not res.cleanup_ran

@@ -58,10 +58,69 @@ class Detection:
         return self.x, self.y, self.z_top
 
 
+RANK_TOL_M = 0.004          # overhead heights of two touching phones closer than this do not say which is on top (D435 noise)
+UNDER_FLAG = 0.08           # a phone this much under (weighted overlap fraction) is not offered while a free-looking one is
+
+
+def _clip(subject, clip):
+    """Sutherland-Hodgman: the polygon `subject` clipped by the convex polygon `clip` (both counter-clockwise lists of (x, y))."""
+    out = list(subject)
+    for i in range(len(clip)):
+        a, b = clip[i], clip[(i + 1) % len(clip)]
+        inp, out = out, []
+        if not inp:
+            break
+        def inside(p):
+            return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0
+        def cross(p, q):
+            dx1, dy1, dx2, dy2 = q[0] - p[0], q[1] - p[1], b[0] - a[0], b[1] - a[1]
+            den = dx1 * dy2 - dy1 * dx2
+            t = 0.0 if abs(den) < 1e-12 else ((a[0] - p[0]) * dy2 - (a[1] - p[1]) * dx2) / den
+            return (p[0] + t * dx1, p[1] + t * dy1)
+        prev = inp[-1]
+        for cur in inp:
+            if inside(cur):
+                if not inside(prev):
+                    out.append(cross(prev, cur))
+                out.append(cur)
+            elif inside(prev):
+                out.append(cross(prev, cur))
+            prev = cur
+    return out
+
+
+def _area(poly) -> float:
+    return 0.5 * abs(sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly))))
+
+
+def overlap_fraction(a: "Detection", b: "Detection") -> float:
+    """The share of a's footprint (a rectangle of its length, width and yaw) that lies under b's footprint."""
+    pa, pb = _corners(a), _corners(b)
+    inter = _clip(pa, pb)
+    return _area(inter) / max(_area(pa), 1e-9) if len(inter) >= 3 else 0.0
+
+
+def under_score(d: "Detection", dets, tol: float = RANK_TOL_M) -> float:
+    """How much of d lies under the others, from the overhead alone and only relative between touching neighbours:
+    each neighbour that overlaps d counts its overlap fraction when its top is higher than d's by more than `tol`,
+    half of it when the two are within `tol` (the noisy overhead cannot say which is on top), nothing when it is lower."""
+    total = 0.0
+    for o in dets:
+        if o is d or math.hypot(o.x - d.x, o.y - d.y) > (d.length + o.length) / 2:
+            continue
+        f = overlap_fraction(d, o)
+        if f <= 0.0:
+            continue
+        dz = o.z_top - d.z_top
+        total += f if dz > tol else (0.5 * f if dz >= -tol else 0.0)
+    return total
+
+
 class Perception:
     def find_phones(self) -> List[Detection]:
         raise NotImplementedError
 
+    RANK_BY_TOPNESS = True    # False: the old order (height alone), for before/after runs (env TOPNESS=0 in scenario-v1.py)
     FLAT_ENOUGH_DEG = 10.0    # a cup seals on a face this far from level when approached vertically
 
     def pick_order(self) -> List[Detection]:
@@ -74,7 +133,10 @@ class Perception:
         free = [d for d in found if not d.covered]
         if not free and found:
             return sorted(found, key=lambda d: (-round(d.z_top, 3), d.tilt_deg))
-        return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, -round(d.z_top, 3), d.tilt_deg))
+        # Relative topness before any hover: a phone with another's footprint over it (the overhead's own heights, only
+        # compared between touching neighbours) goes behind the phones that look free, however high its own top reads.
+        under = {id(d): (under_score(d, found) if self.RANK_BY_TOPNESS else 0.0) for d in free}
+        return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, under[id(d)] >= UNDER_FLAG, -round(d.z_top, 3), d.tilt_deg))
 
 
 _WARNED_BRAND_LOOKUP = False

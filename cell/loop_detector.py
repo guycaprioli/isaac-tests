@@ -120,7 +120,12 @@ class DetectorLoop:
 
     def live(self, path):
         code, tcp = self.arm.get_position()
-        d = self.depth_refiner.held_phone(tcp) if code == 0 else None
+        d = None
+        if code == 0:
+            data = self.depth_refiner.capture()
+            d = self.depth_refiner.held_phone(tcp, data=data)
+            if d is not None:      # the one-phone test after the lift (cell.unit_check) reads it off the same frame
+                d.held_unit = self.depth_refiner.held_unit(tcp, data=data)
         if d is None:
             self.events["hang_unseen"] += 1
         return d

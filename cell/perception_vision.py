@@ -372,6 +372,8 @@ class WristDepthRefiner:
         self.last_cover = (0, 0, 0, 0)      # (above, inside, above near the centre, near the centre)
         self.last_split: dict = {}          # what the split saw on the last refine (see _split_faces)
         self.splits, self.split_looks, self.split_ms = 0, 0, 0.0
+        self.last_hover: dict = {}          # the face at the last hover look: height, yaw, extents, the split's neighbours (held_unit)
+        self.last_unit = None               # the last held_unit measurement (cell.unit_check.HeldUnit)
 
     def capture(self):
         data = dict(self.source() if self.source is not None else self.rig.capture(self.step, [self.cam_name])[self.cam_name])
@@ -381,6 +383,17 @@ class WristDepthRefiner:
             data["distance_to_image_plane"] = realsense_like(np.asarray(data["distance_to_image_plane"], dtype=float),
                                                              self.depth_noise, self.rng)
         return data
+
+    COVER_SIGMAS = 3.0               # the cover height is at least this many sigma of the depth noise at the face's range
+
+    def effective_cover_height(self, range_m: float) -> float:
+        """`cover_height`, raised to COVER_SIGMAS times the depth noise's sigma at `range_m` (the noise model's own
+        sigma plus its smooth field, 1.12 x): at four times the RealSense noise the face itself scatters past 3 mm
+        and every phone read as covered (noise_x4: 26 of 26 hovers)."""
+        if self.depth_noise in (None, "none"):
+            return self.cover_height
+        from cell.depth_noise import sigma
+        return max(self.cover_height, self.COVER_SIGMAS * 1.12 * float(sigma(range_m, self.depth_noise)))
 
     def _not_seen(self, det: Detection, reason: str) -> Detection:
         det.wrist_seen = False
@@ -477,6 +490,7 @@ class WristDepthRefiner:
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)
         det.wrist_seen = True
+        det.wrist_camera_xy = (float(self.model.position()[0]), float(self.model.position()[1]))   # which side of the cup the camera is on
         det.face_from_seed = bool(from_seed)
         self.last_reason = ""
         if applied:
@@ -489,6 +503,13 @@ class WristDepthRefiner:
                 det.x, det.y = det.x + shift[0], det.y + shift[1]
                 det.z_top = float(c[2] - (n[0] * (det.x - c[0]) + n[1] * (det.y - c[1])) / max(n[2], 1e-6) - table_z)
                 det.wrist_pick_shift_mm = 1000.0 * math.hypot(*shift)
+        # The unit's thickness (cell.unit_check, scenario stuck_pair): the step from the face down to
+        # what it lies on, just outside its edges. The loop compares it after the lift, when it knows
+        # what came up; a face more than 30 mm above everything round it reads None.
+        from cell.unit_check import edge_step_thickness
+        det.wrist_unit_thickness = edge_step_thickness(allp, frame)
+        self.last_hover = {"z_top": det.z_top + table_z, "neighbour_pts": [np.asarray(p) for p in info.get("neighbour_pts", [])] if applied else [],
+                           "yaw_deg": det.yaw_deg, "length": 2 * frame["half_a"], "width": 2 * frame["half_c"]}
         if self.check_covered:
             # Something on the face: points inside the footprint (the face's own extents along its
             # axes, so a neighbour beside the phone does not count) that stand above the face plane
@@ -498,7 +519,7 @@ class WristDepthRefiner:
             all_across = -allp[:, 0] * sa + allp[:, 1] * ca - mid_c
             inside = (np.abs(all_along) <= half_a) & (np.abs(all_across) <= half_c)
             height = (allp - c) @ n
-            above = inside & (height > self.cover_height)
+            above = inside & (height > self.effective_cover_height(float(np.median(d[good]))))
             n_above, n_inside = int(above.sum()), int(inside.sum())
             near = inside & (np.hypot(all_along, all_across) < self.cover_near_m)
             n_near, n_near_above = int(near.sum()), int((near & above).sum())
@@ -663,6 +684,88 @@ class WristDepthRefiner:
         return Detection(path="held", model=None, x=tx, y=ty, z_top=z_top - table_z, z_centre=z_top - table_z - thickness / 2,
                          yaw_deg=0.0, face_up=None, thickness=thickness, confidence=min(1.0, len(face) / 500.0))
 
+    def held_unit(self, tcp_mm, data=None, table_z: float = 0.0, min_lift_m: float = 0.03, yaw_search_deg: float = 15.0):
+        """What the wrist sees of the unit on the cup after the lift (cell.unit_check.HeldUnit).
+
+        The face: a plane fitted to the top band of the points just under the cup tip, then every
+        point within 2 mm of that plane and 0.25 m of the TCP (a held phone keeps the tilt it was
+        gripped at, so a flat height band would cut a strip out of a tilted face). Its extents: the
+        width is the smallest across-extent over yaws within `yaw_search_deg` of the hover's yaw
+        (the rectangle's own axis gives the smallest; a few degrees off adds length x sin), the
+        length along that yaw; `clipped` when the face touches the image border, the extents then
+        a lower bound. Whether the coplanar neighbour the split found at the hover came up too: its
+        points' x, y are looked up in this frame on the held face's plane; at least a third of those
+        in view seen on that plane (5 mm) means it hangs on the cup, the rest seen 20 mm or more below
+        it means it stayed (None when fewer than 15 are in view, or the lift is under `min_lift_m`).
+        The thickness is the hover's (Detection.wrist_unit_thickness), filled in by the loop. None
+        when nothing hangs under the cup."""
+        from cell.unit_check import HeldUnit
+        self.last_unit = None
+        data = self.capture() if data is None else data
+        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        H, W = depth.shape[:2]
+        tx, ty, tz = (float(v) / 1000.0 for v in tcp_mm[:3])
+        step = 2
+        vv, uu = np.mgrid[0:H:step, 0:W:step]
+        dd = depth[::step, ::step]
+        ok = np.isfinite(dd) & (dd > 0.03) & (dd < 1.0)
+        pts = self.model.pixels_to_world(uu[ok], vv[ok], dd[ok])
+        pu, pv = uu[ok], vv[ok]
+        r = np.hypot(pts[:, 0] - tx, pts[:, 1] - ty)
+        near = (r < 0.06) & (pts[:, 2] < tz - 0.0005) & (pts[:, 2] > tz - 0.030)
+        if near.sum() < 30:
+            return None
+        top = float(np.percentile(pts[near, 2], 90))
+        seed = pts[near & (np.abs(pts[:, 2] - top) < 0.003)]
+        if len(seed) < 30:
+            return None
+        c, n = fit_plane(seed)
+        face = (np.abs((pts - c) @ n) < 0.002) & (r < 0.25)
+        if face.sum() < 30:
+            return None
+        hv = self.last_hover or {}
+        F = pts[face]
+        dx, dy = F[:, 0] - tx, F[:, 1] - ty
+        best = None
+        y0 = float(hv.get("yaw_deg", 0.0))
+        for dyaw in np.arange(-yaw_search_deg, yaw_search_deg + 0.1, 1.0):
+            a = math.radians(y0 + dyaw)
+            across = -dx * math.sin(a) + dy * math.cos(a)
+            w = float(np.percentile(across, 99.5) - np.percentile(across, 0.5))
+            if best is None or w < best[0]:
+                best = (w, a)
+        width, a = best
+        along = dx * math.cos(a) + dy * math.sin(a)
+        length = float(np.percentile(along, 99.5) - np.percentile(along, 0.5))
+        across = -dx * math.sin(a) + dy * math.cos(a)
+        ma = (np.percentile(along, 99.5) + np.percentile(along, 0.5)) / 2
+        mc = (np.percentile(across, 99.5) + np.percentile(across, 0.5)) / 2
+        centre = (float(ma * math.cos(a) - mc * math.sin(a)), float(ma * math.sin(a) + mc * math.cos(a)))
+        b = 2 * step
+        clipped = bool(np.any((pu[face] < b) | (pu[face] >= W - b) | (pv[face] < b) | (pv[face] >= H - b)))
+        co = None
+        z_face_at = lambda x, y: c[2] - (n[0] * (x - c[0]) + n[1] * (y - c[1])) / max(n[2], 1e-6)   # noqa: E731
+        lift = z_face_at(tx, ty) - (hv.get("z_top", z_face_at(tx, ty)) + table_z)
+        if hv.get("neighbour_pts") and lift > min_lift_m:
+            npts = np.vstack(hv["neighbour_pts"])[::4]
+            up, stay = 0, 0
+            for x, y, _ in npts:
+                zp = z_face_at(x, y)
+                pr = self.model.world_to_pixel((x, y, zp))
+                if pr is None:
+                    continue
+                u, v = int(round(pr[0])), int(round(pr[1]))
+                if not (0 <= u < W and 0 <= v < H) or not np.isfinite(depth[v, u]) or depth[v, u] <= 0.03:
+                    continue
+                seen = self.model.pixels_to_world(u, v, depth[v, u])
+                if abs(float(seen[2]) - zp) < 0.005:
+                    up += 1
+                elif float(seen[2]) < zp - 0.02:
+                    stay += 1
+            if up + stay >= 15:
+                co = up >= (up + stay) / 3
+        self.last_unit = HeldUnit(length_m=length, width_m=width, clipped=clipped, co_lifted=co, centre_dx=centre[0], centre_dy=centre[1])
+        return self.last_unit
 
 def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, view_name: str,
                      replace: bool = False) -> None:

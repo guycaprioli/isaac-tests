@@ -646,3 +646,22 @@ def test_region_points_off_the_frame_is_empty():
     H, W = depth.shape
     pts, valid, _ = region_points(depth, model, (W + 50, W + 100, -80, -20))
     assert valid.sum() == 0
+
+
+def test_cover_height_grows_with_the_depth_noise():
+    """noise_x4: sigma of the D405 at 0.25 m is 1.7 mm, the fixed 3 mm cover height sat at 1.8 sigma and every face read covered."""
+    from cell import depth_noise as DN
+    from cell.perception_vision import WristDepthRefiner
+    r = WristDepthRefiner.__new__(WristDepthRefiner)
+    r.cover_height, r.depth_noise = 0.003, "D405"
+    assert r.effective_cover_height(0.25) == 0.003                       # the benchmark's noise: unchanged
+    r.depth_noise = "none"
+    assert r.effective_cover_height(0.25) == 0.003
+    saved = {k: dict(v) for k, v in DN.PROFILES.items() if v}
+    try:
+        for k in ("a", "b"):
+            DN.PROFILES["D405"][k] *= 4
+        r.depth_noise = "D405"
+        assert r.effective_cover_height(0.25) > 0.0055
+    finally:
+        DN.PROFILES.update(saved)

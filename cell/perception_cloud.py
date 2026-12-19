@@ -396,6 +396,8 @@ def _assign_pixels(grid: HeightGrid, cands: List[Candidate], P: np.ndarray, h: n
     updated in place."""
     ncell = grid.nx * grid.ny
     n_c = len(cands)
+    if n_c == 0:                    # nothing to assign to (stuck_stack, clean-up hover: argmin of an empty sequence)
+        return
     row_of = grid.row_of_pixel
     cur = np.full(len(flat), -1, dtype=int)                 # current candidate per point
     owner = np.full(ncell, -1, dtype=int)

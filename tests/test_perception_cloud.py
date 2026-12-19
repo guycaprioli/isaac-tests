@@ -298,3 +298,11 @@ def test_noisy_depth_still_returns_candidates():
     res = split_region(noisy, camera, rgb, region, sigma=sigma)
     assert 1 <= len(res.candidates) <= 3
     assert all(c.area >= 4e-4 for c in res.candidates)
+
+
+def test_assigning_pixels_to_no_candidate_is_a_no_op():
+    """stuck_stack, clean-up hover: split_points returned no candidate and np.argmin raised on an empty sequence."""
+    from types import SimpleNamespace
+    from cell.perception_cloud import _assign_pixels
+    grid = SimpleNamespace(nx=2, ny=2)
+    assert _assign_pixels(grid, [], np.zeros((0, 3)), np.zeros(0), np.zeros(0, dtype=int), CloudSettings(), 0.003, np.zeros(4, dtype=bool)) is None
