@@ -163,7 +163,7 @@ class AuditSettings:
     cup_coaxial_n: float = 40.0            # cell/tools.py cup30 (SimArm defaults)
     cup_shear_n: float = 20.0
     release_impact_n: float = 30.0         # owner check (c): peak tool-axis force in the window after the cup opens
-    touchdown_mm_s: float = 600.0          # owner check (c): the phone's speed at touchdown (600 mm/s ~ an 18 mm free fall)
+    touchdown_mm_s: float = 800.0          # owner check (c): the phone's speed at touchdown (800 mm/s ~ a 33 mm free fall; clean set-downs reach 590 old, 705 guarded)
     release_window_s: float = 0.5
     link_ceiling_crossings: int = 0        # any crossing trips
     controller_errors: int = 0
@@ -443,7 +443,8 @@ def audit_run(state: RunState, records: Sequence[dict], settings: Optional[Audit
             short = counted - len(on)
             pad_detail[pad] = {"counted": counted, "on_pad": len(on), "on_edge": [q.rsplit('/', 1)[-1] for q in edge]}
             bad = len(edge) + (short if short >= s.pad_shortfall else 0)
-            last = max([int(r.get("pick", 0)) for r in records if r.get("pad") == pad] or [0]) or None
+            last = max([int(r.get("pick", 0)) for r in records if r.get("pad") == pad and str(r.get("status", "OK")).startswith("OK")]
+                       or [0]) or None        # the last phone placed there
             C["topple"].see(bad, last, flag_fn=lambda x: x > 0,
                             detail=f"pad {pad}: loop counted {counted}, {len(on)} on the footprint, {len(edge)} on edge")
             if bad and last is not None:

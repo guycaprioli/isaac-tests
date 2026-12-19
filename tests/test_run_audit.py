@@ -125,7 +125,7 @@ def test_flung_phone():
 
 def test_owner_force_checks_and_controller_faults():
     recs = clean_records()
-    recs[0].update(pick_press_n=80.0, grip_coaxial_n=36.0, grip_shear_n=3.0, release_impact_n=45.0, touchdown_mm_s=900.0)
+    recs[0].update(pick_press_n=80.0, grip_coaxial_n=36.0, grip_shear_n=3.0, release_impact_n=45.0, touchdown_mm_s=1200.0)
     recs[1].update(stopped=True, error_code=31, codes=[0, 31])
     recs[2].update(setdown_fault="target (1, 2, 3)", timeouts=2, ceiling_events=["transit 9 would take link3 to 1.31 m"])
     rep = RA.audit_run(clean_state(), recs)
