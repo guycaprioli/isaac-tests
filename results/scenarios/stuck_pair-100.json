@@ -2,7 +2,7 @@
  "scenario": "stuck_pair",
  "seed": 100,
  "n_phones": 8,
- "git": "3764b90",
+ "git": "e87142c",
  "summary_text": "two welded pairs of phones: one rigid footprint 0.15 m wide",
  "expect": "oversize check flags the pair after the lift; the unit goes to the reject area",
  "summary": {
@@ -30,24 +30,24 @@
   "rejected_unit_phones": 4,
   "phone_in_reject": 0,
   "operator_items": 0,
-  "cycle_s": 12.977777777777215
+  "cycle_s": 12.4833333333328
  },
  "failure_causes": "none",
- "wall_min": 1.620378835995992,
- "sim_s": 79.99999999999653,
+ "wall_min": 1.7876750667889914,
+ "sim_s": 77.03333333333003,
  "cut_short": "",
  "exception": null,
  "stopped": false,
  "pad_stacks": {
-  "motorola": {
+  "motorola-1": {
    "n": 2,
    "max_z_m": 0.014
   },
-  "other": {
+  "other-1": {
    "n": 1,
    "max_z_m": 0.005
   },
-  "google": {
+  "google-1": {
    "n": 1,
    "max_z_m": 0.004
   },
@@ -58,46 +58,46 @@
  },
  "finals": {
   "/World/phones/phone_00": {
-   "state": "pad:motorola",
+   "state": "pad:motorola-1",
    "brand": "motorola",
    "model": "moto_g_power",
    "face_up": false,
    "xyz": [
-    0.159,
-    -0.636,
+    0.268,
+    -0.376,
     0.014
    ]
   },
   "/World/phones/phone_01": {
-   "state": "pad:other",
+   "state": "pad:other-1",
    "brand": "other",
    "model": "lg_g4",
    "face_up": true,
    "xyz": [
-    0.436,
-    -0.485,
+    0.396,
+    -0.239,
     0.005
    ]
   },
   "/World/phones/phone_02": {
-   "state": "pad:google",
+   "state": "pad:google-1",
    "brand": "google",
    "model": "pixel_3",
    "face_up": false,
    "xyz": [
-    -0.159,
-    -0.636,
+    -0.274,
+    -0.373,
     0.004
    ]
   },
   "/World/phones/phone_03": {
-   "state": "pad:motorola",
+   "state": "pad:motorola-1",
    "brand": "motorola",
    "model": "moto_g_power",
    "face_up": true,
    "xyz": [
-    0.159,
-    -0.636,
+    0.271,
+    -0.374,
     0.005
    ]
   },
@@ -107,8 +107,8 @@
    "model": "lg_g4",
    "face_up": true,
    "xyz": [
-    -0.646,
-    0.158,
+    -0.685,
+    0.067,
     0.015
    ]
   },
@@ -118,9 +118,9 @@
    "model": "pixel_3",
    "face_up": true,
    "xyz": [
-    -0.642,
-    0.084,
-    0.014
+    -0.612,
+    0.071,
+    0.011
    ]
   },
   "/World/phones/phone_06": {
@@ -129,8 +129,8 @@
    "model": "lg_g4",
    "face_up": true,
    "xyz": [
-    -0.641,
-    0.092,
+    -0.723,
+    0.082,
     0.005
    ]
   },
@@ -140,8 +140,8 @@
    "model": "iphone_6",
    "face_up": true,
    "xyz": [
-    -0.663,
-    0.022,
+    -0.654,
+    0.06,
     0.003
    ]
   }
@@ -155,14 +155,14 @@
    "truth_brand": "motorola",
    "face": "up",
    "views": "cam1+wrist+station",
-   "confidence": 0.9995366369340529,
+   "confidence": 0.9996055475702504,
    "brand": "motorola",
    "detour": true,
-   "pad": "motorola",
-   "verdict": "right",
+   "pad": "motorola-1",
+   "verdict": "wrong",
    "ok": true,
    "skipped": false,
-   "cycle_s": 12.466666666666994,
+   "cycle_s": 11.81666666666703,
    "fault": "",
    "note": ""
   },
@@ -173,7 +173,7 @@
    "truth_brand": "other",
    "face": "up",
    "views": "cam1+wrist",
-   "confidence": 0.20032541585221744,
+   "confidence": 0.2003218216548292,
    "brand": "screen",
    "detour": false,
    "pad": "reject",
@@ -191,14 +191,14 @@
    "truth_brand": "other",
    "face": "up",
    "views": "cam1+wrist",
-   "confidence": 0.2001931177110642,
+   "confidence": 0.20024459681483267,
    "brand": "screen",
    "detour": false,
    "pad": "reject",
    "verdict": "rejected",
    "ok": true,
    "skipped": false,
-   "cycle_s": 15.333333333332465,
+   "cycle_s": 13.499999999999236,
    "fault": "",
    "note": "not one phone (the coplanar neighbour came up with it), to the reject area"
   },
@@ -209,14 +209,14 @@
    "truth_brand": "motorola",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9976823534422177,
+   "confidence": 0.9976423805360627,
    "brand": "motorola",
    "detour": false,
-   "pad": "motorola",
-   "verdict": "right",
+   "pad": "motorola-1",
+   "verdict": "wrong",
    "ok": true,
    "skipped": false,
-   "cycle_s": 11.299999999999358,
+   "cycle_s": 11.933333333332655,
    "fault": "",
    "note": ""
   },
@@ -227,14 +227,14 @@
    "truth_brand": "google",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9983320529227714,
+   "confidence": 0.9984161206894924,
    "brand": "google",
    "detour": false,
-   "pad": "google",
-   "verdict": "right",
+   "pad": "google-1",
+   "verdict": "wrong",
    "ok": true,
    "skipped": false,
-   "cycle_s": 12.933333333332605,
+   "cycle_s": 12.183333333332648,
    "fault": "",
    "note": ""
   },
@@ -245,14 +245,14 @@
    "truth_brand": "other",
    "face": "up",
    "views": "cam1+wrist+station",
-   "confidence": 0.9995114845801756,
+   "confidence": 0.9995094165553126,
    "brand": "other",
    "detour": true,
-   "pad": "other",
-   "verdict": "right",
+   "pad": "other-1",
+   "verdict": "wrong",
    "ok": true,
    "skipped": false,
-   "cycle_s": 14.59999999999917,
+   "cycle_s": 14.233333333332524,
    "fault": "",
    "note": ""
   }
@@ -262,9 +262,9 @@
    "n": 1,
    "path": "cam1:box0",
    "model": "?",
-   "zone": "motorola",
+   "zone": "motorola-1",
    "status": "ok",
-   "cycle_s": 12.466666666666994,
+   "cycle_s": 11.81666666666703,
    "fault": "",
    "note": ""
   },
@@ -280,21 +280,21 @@
   },
   {
    "n": 3,
-   "path": "cam1:box3",
+   "path": "cam1:box4",
    "model": "?",
    "zone": "reject",
    "status": "ok",
-   "cycle_s": 15.333333333332465,
+   "cycle_s": 13.499999999999236,
    "fault": "",
    "note": "not one phone (the coplanar neighbour came up with it), to the reject area"
   },
   {
    "n": 4,
-   "path": "cam1:box1",
+   "path": "cam1:box0",
    "model": "?",
-   "zone": "motorola",
+   "zone": "motorola-1",
    "status": "ok",
-   "cycle_s": 11.299999999999358,
+   "cycle_s": 11.933333333332655,
    "fault": "",
    "note": ""
   },
@@ -302,9 +302,9 @@
    "n": 5,
    "path": "cam1:box1",
    "model": "?",
-   "zone": "google",
+   "zone": "google-1",
    "status": "ok",
-   "cycle_s": 12.933333333332605,
+   "cycle_s": 12.183333333332648,
    "fault": "",
    "note": ""
   },
@@ -312,9 +312,9 @@
    "n": 6,
    "path": "cam1:box0",
    "model": "?",
-   "zone": "other",
+   "zone": "other-1",
    "status": "ok",
-   "cycle_s": 14.59999999999917,
+   "cycle_s": 14.233333333332524,
    "fault": "",
    "note": ""
   }
@@ -348,12 +348,12 @@
     "reason": "the coplanar neighbour came up with it",
     "phones": 2,
     "from": [
-     -0.022910418236541136,
-     0.3984912088589972
+     -0.02270682546394104,
+     0.3986244551425934
     ],
     "spot": [
-     -0.6464392319893777,
-     0.06794350112397493
+     -0.6961653267577913,
+     0.07316992428735761
     ],
     "pick": 2,
     "cleanup": false
@@ -363,12 +363,12 @@
     "reason": "the coplanar neighbour came up with it",
     "phones": 2,
     "from": [
-     0.0965554028924328,
-     0.5550935731197542
+     0.09562965855965189,
+     0.5550956054855026
     ],
     "spot": [
-     -0.6406901665096567,
-     0.12264220536922996
+     -0.6464392319893777,
+     0.06794350112397493
     ],
     "pick": 3,
     "cleanup": false
@@ -402,13 +402,14 @@
   "rounds": 0,
   "extra_sim_s": 0.0,
   "extra_wall_s": 0.0,
-  "gpu_mb_max": 3107,
+  "gpu_mb_max": 3101,
   "gpu_mb_start": 1498,
-  "gpu_mb_end": 3107
+  "gpu_mb_end": 3101
  },
  "drops_injected": 0,
+ "drop_stats": {},
  "noise_factor": 1.0,
  "drop_rate": 0.0,
  "seal_fail_rate": 0.0,
- "loop_stats": "15 overhead frames, 15 detector calls at 26 ms, 93 boxes on noisy depth, 38 detections dropped outside the pile; wrist captures 18, split looks 6 (4 applied, 106 ms each); events {'wrist_looks': 6, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 4, 'seam_straddle': 0}"
+ "loop_stats": "15 overhead frames, 15 detector calls at 32 ms, 97 boxes on noisy depth, 35 detections dropped outside the pile; wrist captures 18, split looks 6 (3 applied, 117 ms each); events {'wrist_looks': 6, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 3, 'seam_straddle': 0}"
 }

@@ -1,0 +1,29 @@
+== 2026-12-19T13:48:50+00:00 clutter seed 100 -> scenario-clutter-100.log
+2026-12-19T13:50:29Z [1,528ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+2026-12-19T13:50:29Z [1,528ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+2026-12-19T13:50:29Z [1,528ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+2026-12-19T13:50:31Z [3,655ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+2026-12-19T13:50:31Z [3,655ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+2026-12-19T13:50:31Z [3,655ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+RESULT scenario setup: clutter seed 100, 10 phones; non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin; expect: detector rejects most; a gripped object that is not a phone is carried to the reject area when the hold is sound (else released and listed for the operator)
+RESULT scenario: clutter seed 100: picks_ok 12/14, skipped 21, unknown 0, rejected 4, wrong_pad 0, drops 0, strays 0, operator_items 3, cycle_s 13.2, wall_min 7.2, failures: other 1; skipped (covered) 1; skipped (not seen) 1; wrong object 1; lone phone in reject 2; non-phone objects moved 1; gripped 4 non-phone object(s); loop reports 2 operator item(s); clean-up found 9 strays, re-sorted 2; picks under another phone 8 of 25 while a free one was there; covered skips 19 of 35 hovers, fallback rounds 0
+| clutter | 100 | 10 | 12/14 | 21 | 0 | 4 | 0 | 0 | 0 | 3 | 13.2 | 7.2 | other 1; skipped (covered) 1; skipped (not seen) 1; wrong object 1; lone phone in reject 2; non-phone objects moved 1; gripped 4 non-phone object(s); loop reports 2 operator item(s); clean-up found 9 strays, re-sorted 2; picks under another phone 8 of 25 while a free one was there; covered skips 19 of 35 hovers, fallback rounds 0 | scenario-clutter-100.log |
+== 2026-12-19T13:57:52+00:00 stuck_pair seed 100 -> scenario-stuck_pair-100.log
+2026-12-19T14:08:30Z [1,587ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+2026-12-19T14:08:30Z [1,587ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+2026-12-19T14:08:30Z [1,587ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+2026-12-19T14:08:32Z [3,808ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+2026-12-19T14:08:32Z [3,808ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+2026-12-19T14:08:32Z [3,808ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+RESULT scenario setup: stuck_pair seed 100, 8 phones; two welded pairs of phones: one rigid footprint 0.15 m wide; expect: oversize check flags the pair after the lift; the unit goes to the reject area
+RESULT scenario: stuck_pair seed 100: picks_ok 6/6, skipped 0, unknown 0, rejected 4, wrong_pad 0, drops 0, strays 0, operator_items 0, cycle_s 12.5, wall_min 1.8, failures: none
+| stuck_pair | 100 | 8 | 6/6 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 12.5 | 1.8 | none | scenario-stuck_pair-100.log |
+== 2026-12-19T14:10:28+00:00 stuck_stack seed 100 -> scenario-stuck_stack-100.log
