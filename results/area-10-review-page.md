@@ -112,6 +112,26 @@ isaac-review.service`), all pages fetched from the Tailscale address afterwards.
 | `/files/../CLAUDE.md`, `/files/review/feedback.jsonl` | 404 | | |
 | `http://127.0.0.1:8787/` | connection refused (bound to the Tailscale address only, `ss -ltnp`) | | |
 
+### Status rows with queued and planned columns (#61 follow-up, 22:31 UTC)
+
+Owner feedback: the cloud card read idle a minute before a seven-hour queue started, because the panel
+showed only the lock holder. Commit 2064f09: each resource row (agent1 GPU, cloud VM) now has three
+columns. Running: the lock holder as before. Queued: the `.queue` tickets with owner names in ticket order
+and age; on the VM also the tmux session names (`tmux ls -F '#S'` added to the one cached ssh). Planned
+next: the non-done entries of `cloud/hs-lane/state/plan.json` (kept by the cloud operator session; fields
+set, runs, status, started_utc, expected_end_utc, note) with status, run count and expected end; "no plan"
+when the file is absent, and the read fails alone. Below the table: "next free: cloud VM at about <time>",
+the latest `expected_end_utc` among the non-done entries. Live after the restart (22:31 UTC, from
+100.70.199.49, `/status` 200 6.5 kB 1.4 ms, `/` 200 67.1 kB 16 ms): agent1 running `scenario-two_piles-100`,
+3 queued (`scenario-stuck_pair-100` 48 min, `issue-52-audit-tight_stack-guard` 37 min,
+`area-3-prescan-adaptive-heap_covered-100-triggered` 8 s); VM running `scenario-backs_up@hs-canada-1-101`,
+1 queued, tmux `lane-20261219-222603`, `lane-20261219-222607`; plan: running issue #36 rerun (30 runs, ends
+about 02:30), queued #3 force-guard A/B (12, 05:30), queued #22 drop recovery (6, 07:15); next free: cloud
+VM at about 2026-12-20 07:15 UTC (8.7 h). Side fix in the same pass: `parse_owner` accepts the shell lock
+scripts' owner line `<owner> <time>` without a pid (the local gpu lock had one; the since column was empty).
+Three fixture tests added (tmux section, plan reader and next-free with done/bad entries and an absent file,
+the three-column panel with and without the plan file); 19 pass.
+
 Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safety, matching, the cache,
 options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
 the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on

@@ -237,6 +237,8 @@ def test_lock_status_and_queue(rs, tmp_path):
     assert [q["owner"] for q in st["gpu"]["queue"]] == ["scenario-clutter-100", "issue-1-quad"] and 115 < st["gpu"]["queue"][0]["age_s"] < 130
     assert st["controller"] == {"held": None, "queue": []}
     assert st["camera"]["held"]["owner"] == "(no owner file)"
+    # the shell lock scripts write '<owner> <time>' with no pid
+    assert rs.parse_owner("scenario-two_piles-100 2026-12-19T22:31:30+00:00") == {"owner": "scenario-two_piles-100", "since": "2026-12-19 22:31:30", "pid": None}
 
 
 def test_newest_log_last_result(rs, tmp_path):

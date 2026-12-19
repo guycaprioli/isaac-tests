@@ -723,10 +723,10 @@ PLAN_PATH = os.path.join(REPO, "cloud", "hs-lane", "state", "plan.json")   # kep
 def parse_owner(text):
     """'<owner> <iso time> pid <pid>' from a lock's owner file."""
     text = (text or "").strip()
-    m = re.match(r"(\S+)\s+(\S+)\s+pid\s+(\d+)", text)
+    m = re.match(r"(\S+)\s+(\d{4}-\d{2}-\d{2}T\S+)(?:\s+pid\s+(\d+))?", text)
     if not m:
         return {"owner": text or "(no owner file)", "since": "", "pid": None}
-    return {"owner": m.group(1), "since": m.group(2)[:19].replace("T", " "), "pid": int(m.group(3))}
+    return {"owner": m.group(1), "since": m.group(2)[:19].replace("T", " "), "pid": int(m.group(3)) if m.group(3) else None}
 
 
 def parse_queue_names(names, now=None):
