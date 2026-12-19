@@ -600,8 +600,11 @@ class CameraRig:
     specs: name -> camera prim path. annotators: names from the Replicator registry.
     """
 
-    def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False):
+    def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False, mode=None):
         import omni.replicator.core as rep
+        # mode (results/area-3-memory.md): "pause" (default) pauses the render products between captures; "running"
+        # leaves them on; "tick" pauses them and keeps one tiny render product of the first camera on every frame.
+        self.mode = mode or os.environ.get("CAMERA_RIG_MODE", "pause")
         self.rps, self.ann = {}, {}
         self.paths = dict(specs)           # camera prim paths by name
         for name, path in specs.items():
@@ -615,9 +618,16 @@ class CameraRig:
                 self.ann[name][a] = ann
         self.enabled = True
         self.captures = {name: 0 for name in specs}      # capture() calls per camera (memory watch, results/area-3-memory.md)
+        self.tick_rp = None
+        if self.mode == "tick" and specs:
+            self.tick_rp = rep.create.render_product(next(iter(specs.values())), (64, 36))
+            self.tick_ann = rep.AnnotatorRegistry.get_annotator("rgb")
+            self.tick_ann.attach([self.tick_rp])
         self.pause()
 
     def set_enabled(self, enabled, names=None):
+        if self.mode == "running":
+            enabled = True
         for name, rp in self.rps.items():
             if names is None or name in names:
                 rp.hydra_texture.set_updates_enabled(bool(enabled))

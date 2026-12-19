@@ -14,6 +14,7 @@ growing length.
 """
 from __future__ import annotations
 
+import functools
 import gc
 import os
 import subprocess
@@ -183,6 +184,7 @@ class MemWatch:
             self.attrib = {}
         self.attrib.setdefault(key, [0, 0])
 
+        @functools.wraps(fn)                 # keeps the signature: cell.sorting inspects hooks for their keywords
         def wrapped(*a, **k):
             g0 = self.gpu_probe().get("pid_mb")
             try:

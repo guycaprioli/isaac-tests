@@ -158,7 +158,7 @@ sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
 
-clf = BrandClassifier.from_dir(CLASSIFIER)
+clf = BrandClassifier.from_dir(CLASSIFIER, os.environ.get("CLASSIFIER_DEVICE") or None)   # CLASSIFIER_DEVICE=cpu keeps torch off the GPU
 clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
 THRESHOLD = clf.threshold
 truth = GroundTruthPerception(stage)                # scoring only: the loop is given the detector's perception
