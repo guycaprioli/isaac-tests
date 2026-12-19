@@ -13,8 +13,17 @@ _(to be written when the runs are in: what held, what broke, which situations ne
 
 ## Change log
 
-_(empty: every code or setting change made during the campaign, with the run that motivated it and the
-numbers before and after, goes here.)_
+Fixes made before the baseline run (found in the demo recordings heap20, dump40, drop recordings). The baseline run
+(`campaign3`, seed 100, from a frozen snapshot of the tree before these commits) is the "before"; the "after" is a rerun
+from this branch at seed 100.
+
+| # | cause | fix | commit | scenario | before (baseline row) | after (rerun) |
+|---|---|---|---|---|---|---|
+| 1 | dump40 crashed: a wrist estimate or region outside the image gave a negative-size mgrid | skipped and counted | 16a3111 | dumped_spill | _pending_ | _pending_ |
+| 2 | heap20: 3 phones on a pad outside the pile camera's view were marked failed by the read-back | read-back only for pads in the pile camera's view | b7dc895 | heap_covered | _pending_ | _pending_ |
+| 3 | clean-up counted phones sitting on a pad as strays; wrist phantoms at the hover | subtract by pad rectangle and stack height; hover phantoms are false detections | b7dc895 | drop_30 | _pending_ | _pending_ |
+| 4 | a pad's stack could grow without limit; no accounting of N | `SortSettings.max_stack` 12 (warn at 10); RESULT accounting line placed + operator + unaccounted = N | dd56f23 | pads_full | _pending_ | _pending_ |
+| 5 | scenario-v1.py exit 127 (pxr loaded before Kit; ICU from isaac-env.sh) | import order, no isaac-env.sh | 76a0858, 033e226 | harness | all runs | none |
 
 ## How to read the table
 
