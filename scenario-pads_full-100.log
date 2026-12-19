@@ -15,3 +15,8 @@ with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-sixty_cap
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-heap_covered@view_down-100 2026-12-19T05:08:53+00:00)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-heap_covered@view_down-100 2026-12-19T05:08:53+00:00)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-heap_covered@view_three-100 2026-12-19T05:16:29+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40-100 2026-12-19T05:24:48+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40-100 2026-12-19T05:24:48+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40-100 2026-12-19T05:24:48+00:00)
+scripts/with-gpu-lock.sh: line 16: syntax error near unexpected token `)'
+scripts/with-gpu-lock.sh: line 16: `wner 2>/dev/null || echo '?'))" >&2'

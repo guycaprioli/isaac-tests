@@ -468,3 +468,80 @@ RESULT pick 21: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.4 s, covere
 RESULT pick 22: cam1:box5 (?) -> motorola: OK, 14.2 s, station detour 3.5 s, , stack 4
 RESULT pick 23: cam1:box2 (?) -> apple: OK, 14.5 s, station detour 3.5 s, , stack 3
 RESULT pick 24: cam1:box2 (?) -> samsung: OK, 13.1 s, station detour 3.4 s, , stack 4
+RESULT pick 25: cam1:box0 (?) -> google: OK, 14.2 s, station detour 3.7 s, , stack 3
+RESULT pick 26: cam1:box2 (?) -> other: OK, 12.9 s, , stack 3
+RESULT pick 27: cam1:box0 (?) -> google: OK, 11.9 s, , stack 4
+RESULT pick 28: cam1:box0 (?) -> other: OK, 14.7 s, station detour 3.5 s, , stack 4
+RESULT stop: perception offers 0 phones, 0 out of tries, 0 held as covered, 0 in a zone
+RESULT clean-up: starting, 0 dropped phone(s), 19 set-downs recorded
+RESULT   clean-up: pose 1 (-546, -546, 350): 5 detection(s)
+RESULT   clean-up: pose 2 (-546, -195, 350): 4 detection(s)
+RESULT   clean-up: pose 3 (-546, 155, 350): 3 detection(s)
+RESULT   clean-up: pose 4 (-546, 506, 350): 1 detection(s)
+RESULT   clean-up: pose 5 (-182, 506, 350): 1 detection(s)
+RESULT   clean-up: pose 6 (-182, 155, 350): 2 detection(s)
+RESULT   clean-up: pose 7 (-182, -195, 350): 1 detection(s)
+RESULT   clean-up: pose 8 (-182, -546, 350): 3 detection(s)
+RESULT   clean-up: pose 9 (182, -546, 350): 3 detection(s)
+RESULT   clean-up: pose 10 (182, -195, 350): 2 detection(s)
+RESULT   clean-up: pose 11 (182, 155, 350): 1 detection(s)
+RESULT   clean-up: pose 12 (182, 506, 350): 1 detection(s)
+RESULT   clean-up: pose 13 (546, 506, 350): 0 detection(s)
+RESULT   clean-up: pose 14 (546, 155, 350): 0 detection(s)
+RESULT   clean-up: pose 15 (546, -195, 350): 1 detection(s)
+RESULT   clean-up: pose 16 (546, -546, 350): 2 detection(s)
+RESULT   clean-up: ignored 7 detection(s) that are not loose phones: {'in the station': 2, 'at the base': 4, 'overhead only, on a pad': 1}
+RESULT clean-up: 30 wrist detections in 16 frames, 1 overhead, 9 after merging (9 seen by the wrist, 0 by the overhead only), 8 are placements, 1 strays
+RESULT   stray: wrist:box0 at (-0.114, 0.334) top 7 mm, seen by wrist, brand screen
+RESULT clean-up: re-picking ? / screen at (-0.114, 0.334)
+RESULT clean-up try 29: wrist:box0 (None -> unknown) at (-0.114, 0.334) top 7.5 mm (max 9.8), yaw 124, tilt 0 deg, face ?, 1 candidates
+RESULT pick 29: wrist:box0 (?) -> apple: OK, 14.1 s, station detour 3.2 s, , stack 4
+RESULT clean-up: 16 poses planned, 16 flown (0 refused), 16 frames, 30 wrist and 1 overhead detections, 1 strays, 1 re-sorted, 0 false detections; scan 31 s, clean-up 45 s
+RESULT accounting: N 20 = placed 20 + operator 0 (not seen 0) + unaccounted 0; reconciles
+RESULT record: pick 1: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.3 s
+RESULT record: pick 2: ? ? face ?; views cam1+wrist -> google; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 3: moto_g motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 13.9 s
+RESULT record: pick 4: htc_one_m8 other face down; views cam1+wrist+wrist -> other; detour no; pad other: right; FAILED other 12.6 s
+RESULT record: pick 5: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 16.7 s
+RESULT record: pick 6: ? ? face ?; views cam1+wrist -> google; detour no; pad unknown: skipped; FAILED skipped: covered 6.8 s
+RESULT record: pick 7: galaxy_s8 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 13.8 s
+RESULT record: pick 8: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 9: galaxy_s2 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 16.3 s
+RESULT record: pick 10: droid_razr motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 18.8 s
+RESULT record: pick 11: ? ? face ?; views cam1+wrist -> google; detour no; pad unknown: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 12: iphone_11 apple face down; views cam1+wrist+wrist -> apple; detour no; pad apple: right; OK 11.8 s
+RESULT record: pick 13: galaxy_s5 samsung face down; views cam1 -> other; detour no; pad unknown: unknown; FAILED other 13.2 s
+RESULT record: pick 14: galaxy_s5 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.3 s
+RESULT record: pick 15: nexus_5 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 12.7 s
+RESULT record: pick 16: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 17: oneplus_7t other face down; views cam1+wrist -> other; detour no; pad other: right; OK 15.6 s
+RESULT record: pick 18: pixel_4a google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 13.5 s
+RESULT record: pick 19: moto_g_power motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 13.2 s
+RESULT record: pick 20: htc_one_m8 other face down; views cam1+wrist -> other; detour no; pad other: right; OK 11.4 s
+RESULT record: pick 21: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.4 s
+RESULT record: pick 22: moto_g5_plus motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 14.2 s
+RESULT record: pick 23: iphone_6 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 14.5 s
+RESULT record: pick 24: galaxy_s20 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 13.1 s
+RESULT record: pick 25: pixel_3 google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 14.2 s
+RESULT record: pick 26: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: right; OK 12.9 s
+RESULT record: pick 27: pixel google face down; views cam1+wrist -> google; detour no; pad google: right; OK 11.9 s
+RESULT record: pick 28: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 14.7 s
+RESULT record: pick 29: iphone_x apple face up; views wrist+wrist+station -> apple; detour yes; pad apple: right; OK 14.1 s
+RESULT view: {'view': 'three', 'rounds': 30, 'extra_sim_s': 0.0, 'extra_wall_s': 37.16571927070618, 'gpu_mb_max': 3611, 'gpu_mb_start': 1814, 'visibility': {'parked': {'n_phones': 19, 'per_camera': {'cam1': 0.632, 'obl_ne': 0.0, 'obl_nw': 0.0, 'obl_n': 0.579}, 'oblique_union_cumulative': [0.0, 0.0, 0.579], 'oblique_order': ['obl_ne', 'obl_nw', 'obl_n'], 'oblique_plus_down': 0.632}, 'over_pile': {'n_phones': 19, 'per_camera': {'cam1': 0.474, 'obl_ne': 0.0, 'obl_nw': 0.0, 'obl_n': 0.579}, 'oblique_union_cumulative': [0.0, 0.0, 0.579], 'oblique_order': ['obl_ne', 'obl_nw', 'obl_n'], 'oblique_plus_down': 0.632}}, 'gpu_mb_end': 3466, 'cloud_flags': 113, 'cloud_blind': 0}
+RESULT summary: 20 of 22 picks succeeded; mean cycle 13.9 s (min 11.3, max 18.8), 258 phones/hour; station detours 12, mean 3.9 s; 7 skipped at the hover (42.5 s); 405 s simulated
+RESULT pads: by truth 20 placed on a pad, 0 on unknown [], 0 on a wrong pad []; pad stacks {'google': {'n': 4, 'max_z_m': 0.029}, 'samsung': {'n': 4, 'max_z_m': 0.029}, 'apple': {'n': 4, 'max_z_m': 0.028}, 'motorola': {'n': 4, 'max_z_m': 0.032}, 'other': {'n': 4, 'max_z_m': 0.033}}
+RESULT where phones ended: 20 phones: pad 20, in the pile patch 0 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'pad': 20}; left []; clutter {}
+RESULT seals: grips 22, sealed 22, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': True, 'strays_found': 1, 'strays_sorted': 1, 'operator_items': [], 'cleanup_log': {'poses': 16, 'flown': 16, 'refused': 0, 'frames': 16, 'wrist_detections': 30, 'overhead_detections': 1, 'merged': 9, 'strays': 1, 'sorted': 1, 'false_detections': 0, 'operator': 0, 'scan_s': 31.03333333330511, 'total_s': 45.2999999999588}, 'accounting': {'N': 20, 'placed': 20, 'operator': 0, 'unaccounted': 0, 'over': 0, 'operator_not_seen': 0}, 'pad_full': 0}; cover {'covered_skips': 7, 'hovers': 29, 'fallback_rounds': 0, 'choices_scored': 28, 'under_another': 8, 'under_another_any': 8}
+RESULT perception: 68 overhead frames, 84 detector calls at 33 ms, 728 boxes on noisy depth, 92 detections dropped outside the pile; wrist captures 92, split looks 32 (22 applied, 183 ms each); events {'wrist_looks': 32, 'not_seen': 0, 'moved': 3, 'wrist_covered': 7, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 22, 'seam_straddle': 0, 'scan_frames': 16}
+RESULT scenario: heap_covered seed 100: picks_ok 20/22, skipped 7, unknown 0, wrong_pad 0, drops 0, strays 0, operator_items 0, cycle_s 13.9, wall_min 8.2, failures: other 2; skipped (covered) 1; clean-up found 1 strays, re-sorted 1; picks under another phone 8 of 28 while a free one was there; covered skips 7 of 29 hovers, fallback rounds 0
+RESULT done.
+2026-12-19T05:16:36Z [6,593ms] [Warning] [cell.arm_sim] tune_drives skipped (AttributeError: 'SimArm' object has no attribute 'arm'); joint drives stay at the asset's defaults
+2026-12-19T05:16:36Z [6,715ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_17771481684337363282/link1
+
+2026-12-19T05:16:36Z [6,721ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T05:16:38Z [8,400ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::settings::ISettings v1.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-19T05:16:48Z [19,014ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T05:16:53Z [23,568ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 568 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=568
+[497.140s] Simulation App Shutting Down
