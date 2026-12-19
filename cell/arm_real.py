@@ -147,6 +147,21 @@ class RealArm(Arm):
     def get_gripper_position(self, **kwargs) -> Tuple[int, float]:
         return self._send("get_gripper_position", **kwargs)
 
+    # ----- F/T sensor: plain pass-through to the SDK --------------------------
+    def set_ft_sensor_enable(self, on_off) -> int:
+        return self._send("set_ft_sensor_enable", 1 if on_off else 0)
+
+    def set_ft_sensor_zero(self) -> int:
+        return self._send("set_ft_sensor_zero")
+
+    def get_ft_sensor_data(self, is_raw: bool = False) -> Tuple[int, List[float]]:
+        if is_raw:
+            return self._send("get_ft_sensor_data", is_raw=True)
+        return self._send("get_ft_sensor_data")
+
+    def get_joints_torque(self) -> Tuple[int, List[float]]:
+        return self._send("get_joints_torque")
+
     def move_joint_space_to_pose_mm(self, x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=None, mvacc_deg_s2=None,
                                     wait=True, timeout=None) -> int:
         """Joint-space transit through the controller's inverse kinematics (see cell.arm.Arm)."""

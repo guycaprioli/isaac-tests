@@ -113,7 +113,10 @@ root = get_assets_root_path()
 stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850/uf850.usd", path="/World/uf850")
 arm = Articulation("/World/uf850")
 link6 = stage.GetPrimAtPath("/World/uf850/link6")
-sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+FT = os.environ.get("FT", "0") == "1"             # the F/T sensor model on (area 4, force set-down): read in both paths
+GUARDED = os.environ.get("GUARDED", "0") == "1"   # the force backstop on the set-down and the pick (SortSettings.guarded_setdown, guarded_pick)
+CUP_CONTACT = os.environ.get("CUP_CONTACT", "0") == "1"   # the cup gets a compliant collider (SimArm.cup_contact)
+sim = SimArm(app, stage, arm, link6, tool_length=0.20, cup_contact=CUP_CONTACT)
 if "drops" in scn.needs or DROP_RATE > 0:
     if not hasattr(sim, "set_drops"):                 # an older checkout without the drop-recovery merge
         msg = "SimArm has no set_drops (the drop-recovery branch is not merged here)"
@@ -157,6 +160,9 @@ rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane"))
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
+if FT or GUARDED:
+    sim.set_ft_sensor_enable(1)
+    print(f"RESULT F/T sensor model on (guarded {GUARDED}, cup contact {CUP_CONTACT})", flush=True)
 
 clf = BrandClassifier.from_dir(CLASSIFIER)
 clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
@@ -252,6 +258,109 @@ def score_choice(det):
 
 
 settings.attempt_hook = score_choice
+if GUARDED:
+    settings.guarded_setdown = settings.guarded_pick = True
+
+
+# --- area 4 force set-down: truth for each guarded/unguarded descent (scoring only, the loop never reads it) ---
+from pxr import Usd as _Usd
+_bbox = UsdGeom.BBoxCache(_Usd.TimeCode.Default(), [UsdGeom.Tokens.default_], useExtentsHint=False)
+_guard_ctx = {}
+
+
+def _phone_prims():
+    return [d.path for d in truth.find_phones()]
+
+
+def _world_top(path):
+    _bbox.Clear()
+    return _bbox.ComputeWorldBound(stage.GetPrimAtPath(path)).ComputeAlignedRange().GetMax()[2]
+
+
+def _frame(path):
+    """(centre, axes as rows (world), half extents) of a phone prim, from its local bound."""
+    prim = stage.GetPrimAtPath(path)
+    _bbox.Clear()
+    b = _bbox.ComputeUntransformedBound(prim)      # in the prim's own frame (ComputeLocalBound already carries the prim's transform)
+    rng = b.GetRange()
+    M = b.GetMatrix() * UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(_Usd.TimeCode.Default())
+    lo, hi = rng.GetMin(), rng.GetMax()
+    c_local = (lo + hi) / 2
+    half = [(hi[i] - lo[i]) / 2 * Gf.Vec3d(*[M[i][k] for k in range(3)]).GetLength() for i in range(3)]
+    axes = [Gf.Vec3d(*[M[i][k] for k in range(3)]).GetNormalized() for i in range(3)]
+    return M.Transform(c_local), axes, half
+
+
+def true_top_at(x, y, skip=None):
+    """The highest phone face over (x, y) m: the top plane of every phone whose footprint holds the point."""
+    best = None
+    for path in _phone_prims():
+        if path == skip:
+            continue
+        try:
+            c, axes, half = _frame(path)
+        except Exception:
+            continue
+        k = min(range(3), key=lambda i: half[i])          # the thickness axis
+        n = axes[k] * (1.0 if axes[k][2] >= 0 else -1.0)
+        if abs(n[2]) < 0.2:
+            continue                                       # on its edge: use its bound below
+        f = c + n * half[k]
+        z = f[2] - (n[0] * (x - f[0]) + n[1] * (y - f[1])) / n[2]
+        p = Gf.Vec3d(x, y, z) - c
+        if all(abs(p * axes[i]) <= half[i] + 1e-4 for i in range(3) if i != k):
+            best = z if best is None else max(best, z)
+    return best
+
+
+def pad_true_top(pad, skip=None):
+    tops = [_world_top(d.path) for d in truth.find_phones() if d.path != skip and S.pad_of(d.x, d.y, zones) == pad]
+    return max(tops) if tops else 0.0
+
+
+def guard_hook(kind, info):
+    rec = {"kind": kind}
+    rec.update({k: (round(v, 2) if isinstance(v, float) else v) for k, v in info.items()})
+    if kind == "pick_plan":
+        t = true_top_at(info["x_mm"] / 1000, info["y_mm"] / 1000)
+        _guard_ctx["pick_true"] = None if t is None else t * 1000
+        return
+    if kind == "pick":
+        tt = _guard_ctx.pop("pick_true", None)
+        rec["true_top_mm"] = None if tt is None else round(tt, 2)
+        rec["depth_mm"] = None if tt is None else round(tt - info["z_stop_mm"], 2)     # cup tip below the true face: pressed in
+    elif kind == "setdown_plan":
+        _guard_ctx["pad_true"] = pad_true_top(info["pad"], skip=info.get("held")) * 1000
+        held = info.get("held")
+        if held and stage.GetPrimAtPath(held):          # the held phone's true lowest point under the TCP (the loop's carry is an estimate)
+            _bbox.Clear()
+            low = _bbox.ComputeWorldBound(stage.GetPrimAtPath(held)).ComputeAlignedRange().GetMin()[2] * 1000
+            tcp_z = sim.get_position()[1][2]
+            _guard_ctx["true_carry"] = round(tcp_z - low, 2)
+        return
+    elif kind == "setdown":
+        tt = _guard_ctx.pop("pad_true", None)
+        rec["true_top_mm"] = None if tt is None else round(tt, 2)
+        low = info["z_stop_mm"] - info["carry_mm"]                                     # the held phone's lowest point at the stop
+        rec["depth_mm"] = None if tt is None else round(tt - low, 2)
+        rec["est_err_mm"] = None if tt is None else round(info["est_top_mm"] - tt, 2)
+        tc = _guard_ctx.pop("true_carry", None)
+        rec["true_carry_mm"] = tc
+        if tc is not None and tt is not None:
+            rec["true_depth_mm"] = round(tt - (info["z_stop_mm"] - tc), 2)        # with the held phone's true lowest point
+    elif kind == "released":
+        held = info.get("held")
+        if held and stage.GetPrimAtPath(held):
+            c, axes, half = _frame(held)
+            k = min(range(3), key=lambda i: half[i])
+            rec["offset_mm"] = round(math.hypot(c[0] * 1000 - info["x_mm"], c[1] * 1000 - info["y_mm"]), 1)
+            rec["tilt_deg"] = round(math.degrees(math.acos(min(1.0, abs(axes[k][2])))), 1)
+            rec["top_now_mm"] = round(pad_true_top(info["pad"]) * 1000, 2)
+    print("RESULT   guard " + json.dumps(rec, default=str), flush=True)
+
+
+if FT or GUARDED:
+    settings.guard_hook = guard_hook
 if os.environ.get("TOPNESS", "1") == "0":              # the old pick order (height alone) for a before/after run
     from cell.perception import Perception as _Perception
     _Perception.RANK_BY_TOPNESS = False
@@ -333,7 +442,8 @@ def log(m):
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
-                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan")):
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
+                     "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded")):
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")

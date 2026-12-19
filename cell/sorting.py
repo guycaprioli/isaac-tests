@@ -13,6 +13,7 @@ from cell import geometry as G
 from cell.perception import RANK_TOL_M, overlap_fraction
 from cell import tools as T
 from cell import unit_check as UC
+from cell import guarded as GD
 from cell.arm import VACUUM_ON_HOLDING
 
 
@@ -172,6 +173,44 @@ class SortSettings:
     # that fails is set back down at a free spot in the pile (cell.unit_check.free_spot) and tried again later; its
     # second failure sends it to the unknown pad, never a brand pad. Needs a live hook whose detection carries held_unit.
     unit_check: bool = True
+    # The F/T sensor backstop (area 4, force set-down; results/area-4-force-setdown.md). Policy: the force reading
+    # never triggers the release or the grip; the planned heights stay the computed ones, the sensor only stops a
+    # descent early when the tool meets something above the planned end (an overshoot of the estimate).
+    # guarded_setdown: from the pad hover fast to guarded_approach_mm above the planned release height, then down
+    # at guarded_speed_mm_s polling the sensor to the release height, release_drop_mm above the pad's planned top
+    # (the phone drops the rest); a tool-axis force more than contact_force_n off its value at the start of the slow
+    # segment stops the arm and the phone is released there (an "early contact", logged with how early). Off: the
+    # old set-down to place_clearance_m above count x thickness, no sensing. Also used for the unit check's
+    # set-back-down in the pile (planned top: the table). guarded_pick: the same on the pick descent, to the computed
+    # grip height (cup: approach_mm above the estimated top); a trip grips at the stop height, after a compliant
+    # press of up to guarded_press_mm while the force stays under guarded_press_max_n (cup only, for the seal).
+    # Both need a backend whose get_ft_sensor_data answers 0 (cell.arm.Arm.has_ft_sensor); without one they do nothing.
+    guarded_setdown: bool = False
+    guarded_pick: bool = False
+    guarded_speed_mm_s: float = 25.0
+    guarded_acc_mm_s2: float = 500.0
+    guarded_approach_mm: float = 20.0
+    contact_force_n: float = 3.0
+    release_drop_mm: float = 10.0
+    guarded_press_mm: float = 2.0
+    guarded_press_max_n: float = 10.0
+    # A trip whose contact lies more than implausible_trip_mm above the planned release surface (the planned top plus
+    # release_drop_mm: a genuine trip is always at least the drop above the planned top), or whose reading is above the
+    # sensor's capacity (ft_capacity_n, 400 N for the UFACTORY sensor), is logged as an "implausible trip" with its
+    # trace and never overwrites the pad's record (the record goes on as if there had been no trip). The phone is
+    # still released where the arm stopped: the backstop has done its job either way.
+    implausible_trip_mm: float = 10.0
+    ft_capacity_n: float = 400.0
+    # The pad's stack top, from outside (the pad camera estimator, cell/pad_height.py on area-3-pad-height):
+    # stack_top_fn(pad_name) -> the measured top height of the pad's stack in metres (base frame, table z = 0), or
+    # None when it has none. Consulted before each placement: a value is the planned top (the release goes
+    # release_drop_mm above it on the guarded path, place_clearance_m above it on the old one). None falls back to
+    # the pad's record (the last placement's top plus its thickness; a backstop trip sets it from the contact height)
+    # and, with no record, to count x thickness. A trip is logged with the difference to this estimate.
+    stack_top_fn: Optional[object] = None
+    # Instrument: guard_hook(kind, info) is called with kind "pick_plan", "pick", "setdown_plan", "setdown" and
+    # "released" (dicts with the heights, see _pick_and_place); scripts add the truth from the stage. Never steers.
+    guard_hook: Optional[object] = None
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -308,7 +347,8 @@ class SortResults(list):
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
         self.prescan_unwired = False             # SortSettings.prescan was True but no perception set-up wired it
-        self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
+        self.unit_routed: List[dict] = []
+        self.stack_top_m: Dict[str, float] = {}     # per pad: the stack top the next placement plans with (see SortSettings.stack_top_fn)        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
 
 
 def still_holding(arm) -> bool:
@@ -465,7 +505,7 @@ def setdown_diagnostics(arm, target, q_hover=None, live=None, det=None) -> str:
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
                    stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None,
-                   unit_trips: int = 0, pile_xy=None) -> PickResult:
+                   unit_trips: int = 0, pile_xy=None, stack_tops=None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, [station detour,] carry, set down,
     release, retreat.
 
@@ -491,7 +531,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     t0 = now_s(arm)
     try:
         return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                               unit_trips, pile_xy)
+                               unit_trips, pile_xy, stack_tops)
     except ControllerError as exc:
         note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
                 f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
@@ -502,7 +542,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                    unit_trips=0, pile_xy=None) -> PickResult:
+                    unit_trips=0, pile_xy=None, stack_tops=None) -> PickResult:
     """pick_and_place's body; raises ControllerError when the policy says to stop."""
     def _cap(z):
         """A brand pad at its stack cap takes no more: a phone the wrist or the station re-routes there goes to the unknown
@@ -583,6 +623,70 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         phase("descend blended" if blended else "descend", t_d)
         return c
 
+    has_ft = (s.guarded_setdown or s.guarded_pick or s.guard_hook is not None) and bool(getattr(arm, "has_ft_sensor", lambda: False)())
+    use_ft_set = bool(s.guarded_setdown) and has_ft
+    use_ft_pick = bool(s.guarded_pick) and has_ft
+
+    def hook(kind, **info):
+        if s.guard_hook is not None:
+            try:
+                s.guard_hook(kind, info)
+            except Exception as exc:        # an instrument must never end a pick
+                if log is not None:
+                    log(f"RESULT   guard hook {kind} failed: {type(exc).__name__}: {exc}")
+
+    def peak_begin():
+        if hasattr(arm, "ft_peak_begin"):
+            arm.ft_peak_begin()
+
+    def peak_end():
+        return arm.ft_peak_end() if hasattr(arm, "ft_peak_end") else None
+
+    def xy_err_mm(x, y):
+        c, pos = arm.get_position()
+        return math.hypot(pos[0] - x, pos[1] - y) if c == 0 and pos else None
+
+    def planned_top(zname, d, fallback_m):
+        """(top m, source) for pad zname: stack_top_fn, else the pad's record, else fallback_m (count x thickness)."""
+        if s.stack_top_fn is not None:
+            try:
+                v = s.stack_top_fn(zname)
+            except Exception:
+                v = None
+            if v is not None:
+                return float(v), "camera"
+        if stack_tops is not None and zname in stack_tops:
+            return float(stack_tops[zname]), "record"
+        return float(fallback_m), "count"
+
+    def guarded(x, y, z_end, yaw, press=0.0):
+        g = GD.guarded_descent(arm, x, y, z_end, yaw, speed=s.guarded_speed_mm_s, acc=s.guarded_acc_mm_s2,
+                               threshold_n=s.contact_force_n, press_mm=press, press_max_n=s.guarded_press_max_n, trace=True)
+        errs.append((g.code, xy_err_mm(x, y), None))
+        return g
+
+    def put_down(x, y, top_m, carry, yaw, where):
+        """The set-down descent from the hover over (x, y) mm: (code, planned TCP z mm, GuardResult or None, peak N)."""
+        drop_m = s.release_drop_mm / 1000.0 if use_ft_set else s.place_clearance_m
+        z_rel = (top_m + drop_m + carry) * 1000.0
+        peak_begin()
+        if not use_ft_set:
+            c = mv(x, y, z_rel, yaw, False)
+            return c, z_rel, None, peak_end()
+        z_app = min(s.hover_mm, z_rel + s.guarded_approach_mm)
+        c = mv(x, y, z_app, yaw, True)
+        if c not in (0, CODE_WAIT_FINISH_TIMEOUT):
+            return c, z_rel, None, peak_end()
+        g = guarded(x, y, z_rel, yaw)
+        pk = peak_end()
+        if log is not None:
+            if g.tripped:
+                log(f"RESULT   early contact at {where}: stopped {g.early_mm:.1f} mm above the planned release height "
+                    f"(contact tcp {g.z_contact_mm:.1f} mm, planned {z_rel:.1f}), {g.peak_n:.1f} N over the carried load")
+            elif g.note:
+                log(f"RESULT   guarded set-down at {where}: {g.note}, fell back to the planned height")
+        return (0 if g.code == 0 else g.code), z_rel, g, pk
+
     # A round cup does not care about yaw: try the phone's own yaw first (so the phone's
     # orientation relative to the tool is known) and turn by 90 deg if the pose is unreachable.
     # Jaws must close across the width, so they only get the quarter turns.
@@ -658,7 +762,34 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                               f"{det.width * 1000:.0f} mm phone wider than the {tool.stroke_mm:.0f} mm stroke less clearance", codes, zone_name)
         codes.append(release(det.width))         # open the jaws for this phone before the descend
-    codes.append(descend(px * 1000, py * 1000, grip_z_mm(det), pick_yaw))
+    gz = grip_z_mm(det)
+    hook("pick_plan", x_mm=px * 1000, y_mm=py * 1000, est_top_mm=ptop * 1000, grip_z_mm=gz, guarded=use_ft_pick, path=det.path)
+    gp = None
+    if use_ft_pick:
+        z_app = min(s.hover_mm, gz + s.guarded_approach_mm)
+        t_d = now_s(arm)
+        c_app = mv(px * 1000, py * 1000, z_app, pick_yaw, True)
+        peak_begin()
+        gp = guarded(px * 1000, py * 1000, gz, pick_yaw, press=0.0 if jaws else s.guarded_press_mm)
+        pk_pick = peak_end()
+        codes.append(c_app if c_app not in (0, CODE_WAIT_FINISH_TIMEOUT) else gp.code)
+        phase("descend guarded", t_d)
+    else:
+        peak_begin()
+        codes.append(descend(px * 1000, py * 1000, gz, pick_yaw))
+        pk_pick = peak_end()
+    c_z, tcp_z = arm.get_position()
+    z_now = tcp_z[2] if c_z == 0 and tcp_z else float("nan")
+    if log is not None and (gp is not None or pk_pick is not None):
+        contact = gp.z_contact_mm if gp is not None and gp.tripped else None
+        log(f"RESULT   pick descent: est top {ptop * 1000:.1f} mm, grip target {gz:.1f}, stopped {z_now:.1f}"
+            + (f", CONTACT at {contact:.1f} mm ({contact - gz:+.1f} vs target, {contact - ptop * 1000:+.1f} vs est top), press {gp.press_mm:.1f} mm"
+               if contact is not None else (", no contact" if gp is not None else ", unguarded"))
+            + (f", peak {pk_pick:.1f} N" if pk_pick is not None else "") + (f", guard peak {gp.peak_n:.1f} N" if gp is not None else ""))
+    hook("pick", x_mm=px * 1000, y_mm=py * 1000, est_top_mm=ptop * 1000, grip_z_mm=gz, z_stop_mm=z_now, guarded=use_ft_pick,
+         tripped=bool(gp is not None and gp.tripped), z_contact_mm=(gp.z_contact_mm if gp is not None else None),
+         press_mm=(gp.press_mm if gp is not None else 0.0), peak_n=pk_pick, guard_peak_n=(gp.peak_n if gp is not None else None), path=det.path,
+         trace=(gp.trace[-8:] if gp is not None else None))
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -668,7 +799,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):
         if jaws or (held is not None and grip == 0):
             release(det.width)                      # holding the table or the like (or closed jaws): let go before moving
-        codes.append(mv(px * 1000, py * 1000, grip_z_mm(det) - s.retry_lower_mm, pick_yaw, False))
+        if not (gp is not None and gp.tripped):    # after a backstop trip the tool is on the phone already: no lower retry
+            codes.append(mv(px * 1000, py * 1000, grip_z_mm(det) - s.retry_lower_mm, pick_yaw, False))
         grip = grasp()
         held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     codes.append(grip)
@@ -736,6 +868,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
     detour_s, station_used = 0.0, False
     unit_reason = ""
+    unit_extra_m = 0.0    # a unit of more than one phone routed to a pad: how much thicker it is than one phone
     if s.unit_check and held_meas is not None:
         if held_meas.thickness_m is None and picked is not None:
             held_meas.thickness_m = getattr(picked, "wrist_unit_thickness", None)
@@ -752,7 +885,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it to unknown.
             fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))
             codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, transit=True))
-            codes.append(mv(fx * 1000, fy * 1000, (s.place_clearance_m + carry_m + extra_m) * 1000, pick_yaw, False))
+            c_sb, _, g_sb, _ = put_down(fx * 1000, fy * 1000, 0.0, carry_m + extra_m, pick_yaw, "the pile set-back")
+            codes.append(c_sb)
             codes.append(release(det.width))
             if hasattr(arm, "run"):
                 arm.run(0.3)
@@ -768,6 +902,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         zx, zy, zyaw = zone
         stack_height_m = (stacks or {}).get(zone_name, 0) * det.thickness
         carry_m += extra_m
+        unit_extra_m = extra_m
         if log is not None:
             log(f"RESULT   unit check: trip {unit_trips + 1} of the same unit: to the unknown pad for the operator")
     if not unit_reason and s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
@@ -807,7 +942,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         a = math.radians(place_yaw - pick_yaw)
         dx, dy = held_meas.centre_dx, held_meas.centre_dy
         zx, zy = zx - (dx * math.cos(a) - dy * math.sin(a)), zy - (dx * math.sin(a) + dy * math.cos(a))
-    place_z = stack_height_m + s.place_clearance_m + carry_m   # TCP height at set-down (cup: stack + thickness + clearance + hang)
+    if use_ft_set or s.stack_top_fn is not None:
+        est_top_m, top_src = planned_top(zone_name, det, stack_height_m)
+    else:
+        est_top_m, top_src = stack_height_m, "count"       # the old path, unchanged
+    place_z = est_top_m + (s.release_drop_mm / 1000.0 if use_ft_set else s.place_clearance_m) + carry_m   # TCP height at the release (cup: top + drop + thickness + hang)
     t_tr = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
     phase("transit pad", t_tr)
@@ -815,8 +954,37 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         return lost("pad transit")
     q_hover = arm.get_servo_angle()[1] if log is not None else None
     t_sd = now_s(arm)
-    codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
-    phase("setdown", t_sd)
+    held_path = arm.gripped_object() if hasattr(arm, "gripped_object") else None
+    hook("setdown_plan", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, est_top_mm=est_top_m * 1000, source=top_src,
+         carry_mm=carry_m * 1000, z_target_mm=place_z * 1000, guarded=use_ft_set, held=held_path, count=(stacks or {}).get(zone_name, 0))
+    c_sd, _, g_sd, pk_sd = put_down(zx * 1000, zy * 1000, est_top_m, carry_m, place_yaw, f"pad {zone_name}")
+    codes.append(c_sd)
+    phase("setdown guarded" if g_sd is not None else "setdown", t_sd)
+    c_z, tcp_z = arm.get_position()
+    z_stop = tcp_z[2] if c_z == 0 and tcp_z else float("nan")
+    contact_top_m = None
+    implausible = ""
+    if g_sd is not None and g_sd.tripped and g_sd.z_contact_mm is not None:
+        contact_top_m = g_sd.z_contact_mm / 1000.0 - carry_m      # what the held phone's lowest point touched
+        # A genuine set-down trip always lies at least release_drop_mm above the planned top (the descent ends that
+        # far above it), so the limit counts from there: more than implausible_trip_mm above the planned release surface.
+        above_mm = (contact_top_m - est_top_m) * 1000.0 - s.release_drop_mm
+        if above_mm > s.implausible_trip_mm:
+            implausible = f"contact {above_mm:.1f} mm above the planned release surface (top + {s.release_drop_mm:.0f} mm; limit {s.implausible_trip_mm:.0f})"
+        if g_sd.peak_n > s.ft_capacity_n:
+            implausible = (implausible + "; " if implausible else "") + f"{g_sd.peak_n:.0f} N, above the sensor's {s.ft_capacity_n:.0f} N capacity"
+        if implausible and log is not None:
+            log(f"RESULT   implausible trip at pad {zone_name}: {implausible}; the pad's record is kept; trace (tcp z mm, dFz N) {g_sd.trace[-8:]}")
+    if log is not None:
+        log(f"RESULT   set-down at pad {zone_name}: est top {est_top_m * 1000:.1f} mm ({top_src}, {(stacks or {}).get(zone_name, 0)} phones), "
+            f"carry {carry_m * 1000:.1f}, target tcp {place_z * 1000:.1f}, stopped {z_stop:.1f}"
+            + (f", EARLY CONTACT: surface at {contact_top_m * 1000:.1f} mm, {contact_top_m * 1000 - est_top_m * 1000:+.1f} vs the estimate" if contact_top_m is not None else "")
+            + (f", peak {pk_sd:.1f} N" if pk_sd is not None else "") + (f", guard peak {g_sd.peak_n:.1f} N" if g_sd is not None else ""))
+    hook("setdown", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, est_top_mm=est_top_m * 1000, source=top_src, carry_mm=carry_m * 1000,
+         z_target_mm=place_z * 1000, z_stop_mm=z_stop, guarded=use_ft_set, tripped=contact_top_m is not None,
+         z_contact_mm=(g_sd.z_contact_mm if g_sd is not None else None), peak_n=pk_sd,
+         guard_peak_n=(g_sd.peak_n if g_sd is not None else None), held=held_path,
+         trace=(g_sd.trace[-8:] if g_sd is not None else None), implausible=implausible, unit_extra_mm=unit_extra_m * 1000)
     if codes[-1] == CODE_WAIT_FINISH_TIMEOUT and errs[-1][1] is not None and errs[-1][1] <= s.setdown_arrived_mm:
         if log is not None:
             log(f"RESULT   set-down wait timed out {errs[-1][1]:.1f} mm from the target: arrived (the phone rests on the stack)")
@@ -833,6 +1001,12 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     codes.append(release(det.width))
     if hasattr(arm, "run"):
         arm.run(0.3)
+    if stack_tops is not None:
+        # The pad's record: the contact surface plus this phone after a trip, else the planned top plus this phone.
+        # An implausible trip leaves it as if there had been no trip. A unit of two phones adds its own thickness.
+        stack_tops[zone_name] = (contact_top_m if contact_top_m is not None and not implausible else est_top_m) + det.thickness + unit_extra_m
+    hook("released", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, yaw_deg=place_yaw - yaw_shift, held=held_path,
+         record_mm=(stack_tops[zone_name] * 1000 if stack_tops is not None else None))
     retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True)
     codes.append(retreat)
     # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
@@ -875,6 +1049,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         zone_of = lambda d: perception.classify(d) or G.UNKNOWN_ZONE   # noqa: E731
     stacks = stacks if stacks is not None else {k: 0 for k in zones}
     results = SortResults()
+    stack_tops: Dict[str, float] = results.stack_top_m
     ledger = PhoneLedger(s.match_mm)
     trips = UC.TripLedger()                       # units that failed the one-phone test, by where they were set back down
     n_ok = 0
@@ -909,7 +1084,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                              refine=refine, zone_of=zone_of, station_view=station_view,
                              unit_trips=(max(trips.trips(det.x, det.y), UC.TRIPS_TO_UNKNOWN - 1) if cleanup else trips.trips(det.x, det.y)),
-                             pile_xy=[(d.x, d.y) for d in current.values()])   # in the clean-up there is no pile to set a unit back into
+                             pile_xy=[(d.x, d.y) for d in current.values()], stack_tops=stack_tops)   # in the clean-up there is no pile to set a unit back into
         res.cleanup = cleanup
         if res.unit_trip or res.unit_reason:
             n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))

@@ -1,0 +1,16 @@
+== 2026-12-19T17:40:41+00:00 force-sensor-v1.py
+RESULT block: tripped True, contact tcp 49.333 mm, stop 49.33 mm, block top 50.0 mm, stop - top -0.67 mm, peak 9.6 N, baseline +0.0 N, 52 samples, 0.97 s
+RESULT block trace (z mm, dFz N), last 12: [(53.81, 0.0), (53.39, 0.0), (52.97, 0.0), (52.56, 0.0), (52.14, 0.0), (51.72, 0.0), (51.31, 0.0), (50.89, 0.0), (50.48, 0.0), (50.1, 1.6), (49.72, 5.6), (49.33, 9.6)]
+RESULT block: held 0.5 s after the stop, Fz +8.8 N, tcp 49.33 mm
+RESULT static load: grip code 0, held /World/phones/p0, phone alpha 172 g = 1.69 N; tool-axis change -1.60 N (|change| - m g = -0.09 N), spread -1.60..-1.60 N
+RESULT held set-down: carry 9.7 mm, tripped True, contact tcp 59.507, phone bottom at contact 49.86 mm, block top 50.0, bottom - top -0.14 mm, peak 28.4 N, still held True
+RESULT free descent: reached True, tripped False, stop 39.83 mm (planned 40.0), peak 0.4 N, 0.98 s
+== 2026-12-19T17:50:42+00:00 tight_stack guard -> scenario-tight_stack@ft_guard-100.log
+   exit 0 37 guard lines; RESULT scenario setup: tight_stack seed 100, 12 phones; 12 phones dropped on a 0.10 m patch, three or four deep; expect: pick from the top down; covered phones held until uncovered
+== 2026-12-19T18:07:54+00:00 tight_stack old -> scenario-tight_stack@ft_old-100.log
+   exit 0 37 guard lines; RESULT scenario setup: tight_stack seed 100, 12 phones; 12 phones dropped on a 0.10 m patch, three or four deep; expect: pick from the top down; covered phones held until uncovered
+== 2026-12-19T18:22:55+00:00 high40 guard -> scenario-high40@ft_guard-100.log
+   exit 134 108 guard lines; RESULT scenario setup: high40 seed 100, 40 phones; 40 phones in a mound (the owner's piled-high recording): the pick order matters; expect: free phones on top first; picks under another phone while a free one is available stay near zero
+== 2026-12-19T19:26:18+00:00 high40 old -> scenario-high40@ft_old-100.log
+   exit 0 97 guard lines; RESULT scenario setup: high40 seed 100, 40 phones; 40 phones in a mound (the owner's piled-high recording): the pick order matters; expect: free phones on top first; picks under another phone while a free one is available stay near zero
+== done 2026-12-19T19:54:08+00:00

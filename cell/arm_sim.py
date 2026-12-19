@@ -15,8 +15,11 @@ reports roll 180, pitch 0, yaw 0. Build the SimArm before the timeline plays
 (the surface gripper's attachment joint must exist at simulation start) and
 call `calibrate_zero()` afterwards only with nothing near the arm.
 
-Every move blocks until done (the `wait` flag is accepted; wait=False still
-runs the move to completion, which the SDK would do asynchronously).
+Every move blocks until done, except a straight line sent with wait=False and no
+radius (area 4, force set-down): it runs asynchronously as on the controller, each
+physics step advancing it, until it ends or set_state(4) stops it (cell/guarded.py
+polls the F/T sensor model during it). A blended line (radius, wait=False) is held
+back and run with the next line, as before.
 
 Tools (cell/tools.py, PLAN-v2 area 8 step 5): `tool=` takes a ToolSpec. The default
 is the single 30 mm cup every earlier run used (`cup30`, built from the legacy
@@ -77,12 +80,26 @@ def gf_to_rpy(R: Gf.Matrix3d) -> Tuple[float, float, float]:
 
 
 class SimArm(FakeArm):
+    _hold = None              # after set_state(4) stopped a line: keep the TCP where it stopped (closed loop), as the controller holds position
+    _async = None             # an asynchronous line in progress (set before __init__ runs: FakeArm's constructor reads state)
+    _ft_mon = None
     def __init__(self, app, stage, articulation, link_prim, tool_length: float = 0.20, cup_radius: float = 0.015,
                  coaxial_force_limit: float = 40.0, shear_force_limit: float = 20.0, max_grip_distance: float = 0.02,
                  lead_rad: float = 0.15, settle_timeout_s: float = 3.0, calibrate_zero: bool = False,
                  gripper: bool = True, tool_visual: bool = True, retry_interval: float = 1.0,
-                 joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None):
+                 joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None,
+                 cup_contact: bool = False, ft_sensor: bool = False):
         super().__init__(port="sim")
+        # cup_contact: the cup (bellows) gets a collider with a compliant contact (CUP_CONTACT_STIFFNESS),
+        # so a cup pressed on a phone pushes it and the F/T sensor feels it. Off: the cup passes through
+        # phones as in every earlier run. ft_sensor: the six-axis sensor model is on from the start.
+        self.cup_contact = bool(cup_contact)
+        self._async = None
+        self._ft_mon = None
+        self._ft_row = None
+        self._ft_Rj = None
+        self._ft_hold = None
+        self._ft_t = -1.0
         self.app, self.stage, self.arm, self.link = app, stage, articulation, link_prim
         self.tool = tool if tool is not None else T.cup_spec(tool_length, cup_radius, coaxial_force_limit, shear_force_limit, max_grip_distance)
         self.tool_length = float(self.tool.tool_length)
@@ -177,6 +194,27 @@ class SimArm(FakeArm):
             cup.CreateRadiusAttr(spec.cup_radius); cup.CreateHeightAttr(spec.cup_height); cup.CreateAxisAttr("Z")
             UsdGeom.Xformable(cup.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(cx, cy, self.tool_length - spec.cup_height / 2))
             cup.CreateDisplayColorAttr([Gf.Vec3f(0.1, 0.1, 0.1)])
+            if self.cup_contact:
+                self._cup_collider(cup.GetPrim())
+
+    # The cup's bellows as a compliant contact: 3 N/mm (a 30 mm bellows cup gives a few millimetres
+    # under a few newtons; ESTIMATED, no UFACTORY figure), damped. Only with cup_contact.
+    CUP_CONTACT_STIFFNESS = 3000.0     # N/m
+    CUP_CONTACT_DAMPING = 30.0         # N.s/m
+
+    def _cup_collider(self, prim):
+        from pxr import PhysxSchema
+        UsdPhysics.CollisionAPI.Apply(prim)
+        mpath = str(self.link.GetPath()) + "/tool/cup_material"
+        if not self.stage.GetPrimAtPath(mpath):
+            mat = UsdShade.Material.Define(self.stage, mpath)
+            pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
+            pm.CreateStaticFrictionAttr().Set(0.8); pm.CreateDynamicFrictionAttr().Set(0.6); pm.CreateRestitutionAttr().Set(0.0)
+            px = PhysxSchema.PhysxMaterialAPI.Apply(mat.GetPrim())
+            px.CreateCompliantContactStiffnessAttr().Set(self.CUP_CONTACT_STIFFNESS)
+            px.CreateCompliantContactDampingAttr().Set(self.CUP_CONTACT_DAMPING)
+        mat = UsdShade.Material(self.stage.GetPrimAtPath(mpath))
+        UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, UsdShade.Tokens.weakerThanDescendants, "physics")
 
     def _build_gripper(self, coaxial, shear, max_dist, retry_interval=1.0, joint_enabled=True, forward_sign=1, cups=((0.0, 0.0),)):
         """One Isaac surface gripper per cup, its attachment joint at the cup tip pointing out
@@ -312,8 +350,170 @@ class SimArm(FakeArm):
 
     # ----- simulation plumbing -----------------------------------------------
     def _step(self):
+        if self._async is not None:
+            self._async_tick()
+        elif self._hold is not None:
+            self._hold["targets"], *_ = self._track(self._hold["pg"], self._hold["Rg"], self._hold["targets"])
         self.app.update()
         self.sim_time += DT
+        if self._ft_mon is not None:
+            f = self._ft_tool_raw()
+            if f is not None:
+                rel = abs(f[2] - self._ft_mon["ref"])
+                self._ft_mon["peak"] = max(self._ft_mon["peak"], rel)
+                self._ft_mon["n"] += 1
+
+    def step_once(self):
+        """One physics step (cell.guarded.tick): an asynchronous line advances by one step."""
+        self._step()
+
+    # ----- asynchronous line (set_position with wait=False and no radius) -----------------------
+    # As on the controller: the call returns at once, the line runs while the caller polls (each
+    # physics step advances it, cell.guarded.tick), get_state says 1 while it runs, set_state(4)
+    # stops it where it is. Tracked by the Jacobian tracker (no oracle knots). Any blocking move
+    # first runs an unfinished one to its end, as the controller's queue would.
+    @property
+    def state(self) -> int:
+        if self._async is not None:
+            return STATE_MOVING
+        return super().state
+
+    def _start_async(self, cur, target, speed, acc):
+        legs = self._legs([cur, target])
+        total_mm = sum(leg["d_mm"] for leg in legs)
+        T_lin, arc_of_t, _ = multi_trapezoid([(leg["d_mm"], speed, acc) for leg in legs])
+        T_rot, s_rot = _trapezoid(sum(abs(leg["ang"]) for leg in legs), 90.0, 360.0)
+        if total_mm <= 1e-9 or T_rot > T_lin:
+            T, u_of_t = T_rot, s_rot
+        else:
+            T, u_of_t = T_lin, (lambda t: arc_of_t(t) / total_mm)
+        self._async = {"legs": legs, "total": total_mm, "T": max(T, DT), "u": u_of_t, "t": 0.0, "t0": self.sim_time,
+                       "targets": self.arm.get_dof_position_targets().numpy()[0].astype(float), "target": list(target)}
+        self._state = STATE_MOVING
+        return CODE_OK
+
+    def _async_tick(self):
+        a = self._async
+        a["t"] += DT
+        p, R = self._pose_at(a["legs"], max(0.0, min(1.0, a["u"](a["t"]))), a["total"])
+        pg, Rg = self._flange_goal(p, R)
+        a["targets"], pe, ae, lead = self._track(pg, Rg, a["targets"])
+        if a["t"] >= a["T"] and ((pe < 0.001 and ae < 0.3 and lead < 0.01) or a["t"] > a["T"] + self.settle_timeout_s):
+            code = CODE_OK if pe < 0.001 else CODE_WAIT_FINISH_TIMEOUT
+            self._async = None
+            self._state = STATE_SLEEPING
+            self.moves.append({"kind": "tcp", "target": a["target"], "sim_s": self.sim_time - a["t0"], "pos_err_mm": pe * 1000,
+                               "ang_err_deg": ae, "code": code, "legs": 1, "async": True})
+
+    def _finish_async(self):
+        self._hold = None
+        n = 0
+        while self._async is not None and n < int(60.0 / DT):
+            self._step()
+            n += 1
+
+    def _stop_async(self):
+        if self._async is not None:
+            a, self._async = self._async, None
+            # Hold where it stopped, closed loop on the TCP: a plain joint target at the measured angles would
+            # drop the drives' gravity lead and let the arm sag ~1 mm onto whatever it touched (12.8 N in the
+            # first force-sensor-v1 run).
+            p, R = self._tcp()
+            pg, Rg = self._flange_goal(p, R)
+            self._hold = {"pg": pg, "Rg": Rg, "targets": a["targets"]}
+            self.moves.append({"kind": "tcp", "target": a["target"], "sim_s": self.sim_time - a["t0"], "pos_err_mm": None,
+                               "ang_err_deg": None, "code": CODE_OK, "legs": 1, "async": True, "stopped": True})
+
+    def set_state(self, state: int = 0) -> int:
+        if state == 4:
+            self._stop_async()
+        return super().set_state(state)
+
+    # ----- six-axis F/T sensor model (UFACTORY sensor, docs/force-sensor-2026-12-19.md) ---------
+    # The reading is Isaac's incoming-joint force of the flange link (get_link_incoming_joint_force on the
+    # experimental Articulation the scripts use; get_measured_joint_forces, row joint_index + 1, on the deprecated one) (joint 6's reaction:
+    # everything that loads the flange, i.e. the link's own weight, the tool, a held phone through
+    # the surface-gripper joint, contacts on the cup), rotated from the joint's child frame into the
+    # tool frame (the flange frame here: C is identity), zeroed by set_ft_sensor_zero, quantised to
+    # the sensor's 0.4 N / 0.01 N.m and sampled-and-held at 200 Hz of sim time. Torques are about the
+    # joint-6 origin, not the (unknown) sensor origin. No noise beyond quantisation, no crosstalk,
+    # no hysteresis, no filter. The sensor's own height (FT_SENSOR_HEIGHT_M) is not in the tool.
+    FT_RES_N = 0.4
+    FT_RES_NM = 0.01
+    FT_PERIOD_S = 1.0 / 200.0
+
+    def _ft_setup(self):
+        if self._ft_row is not None:
+            return
+        self._ft_row = list(self.arm.link_names).index(self.link.GetName())
+        link_path = self.link.GetPath()
+        Rj = Gf.Matrix3d(1.0)
+        root = self.link.GetParent()
+        while root and root.GetParent() and root.GetName() not in ("uf850", "lite6", "World"):
+            root = root.GetParent()
+        for prim in Usd.PrimRange(root):
+            if not prim.IsA(UsdPhysics.Joint):
+                continue
+            j = UsdPhysics.Joint(prim)
+            if j.GetExcludeFromArticulationAttr().Get():
+                continue
+            if list(j.GetBody1Rel().GetTargets()) == [link_path]:
+                q = j.GetLocalRot1Attr().Get()
+                if q is not None:
+                    Rj = Gf.Matrix3d(Gf.Rotation(Gf.Quatd(q.GetReal(), Gf.Vec3d(q.GetImaginary()))))
+                break
+        self._ft_Rj = Rj
+
+    def _ft_tool_raw(self):
+        """[Fx, Fy, Fz, Tx, Ty, Tz] in the tool frame, unzeroed and unquantised."""
+        if self._ft_row is None:
+            return None
+        if hasattr(self.arm, "get_link_incoming_joint_force"):     # isaacsim.core.experimental.prims.Articulation (the scripts')
+            f3, t3 = self.arm.get_link_incoming_joint_force(link_indices=[self._ft_row])
+            F = np.concatenate([np.asarray(f3.numpy() if hasattr(f3, "numpy") else f3)[0][0],
+                                np.asarray(t3.numpy() if hasattr(t3, "numpy") else t3)[0][0]]).astype(float)
+        else:                                                         # isaacsim.core.prims.Articulation (deprecated)
+            F = self.arm.get_measured_joint_forces()
+            F = (F.numpy() if hasattr(F, "numpy") else np.asarray(F))[0][self._ft_row].astype(float)
+        f = Gf.Vec3d(*F[:3]) * self._ft_Rj
+        t = Gf.Vec3d(*F[3:6]) * self._ft_Rj
+        return [f[0], f[1], f[2], t[0], t[1], t[2]]
+
+    def set_ft_sensor_enable(self, on_off) -> int:
+        self._record("set_ft_sensor_enable", on_off=on_off)
+        if on_off:
+            self._ft_setup()
+        self._ft_on = bool(on_off)
+        return CODE_OK
+
+    def set_ft_sensor_zero(self) -> int:
+        self._record("set_ft_sensor_zero")
+        if not self._ft_on:
+            return CODE_NOT_READY
+        self._ft_zero = list(self._ft_tool_raw())
+        self._ft_hold = None
+        return CODE_OK
+
+    def get_ft_sensor_data(self, is_raw: bool = False):
+        if not self._ft_on:
+            return CODE_NOT_READY, [0.0] * 6
+        if self._ft_hold is None or self.sim_time - self._ft_t >= self.FT_PERIOD_S - 1e-9:
+            self._ft_hold, self._ft_t = self._ft_tool_raw(), self.sim_time
+        v = list(self._ft_hold) if is_raw else [a - b for a, b in zip(self._ft_hold, self._ft_zero)]
+        return CODE_OK, [round(x / self.FT_RES_N) * self.FT_RES_N for x in v[:3]] + [round(x / self.FT_RES_NM) * self.FT_RES_NM for x in v[3:]]
+
+    def ft_peak_begin(self):
+        """Instrument (sim only, not an SDK call): from now, track the largest |Fz - Fz now| every physics
+        step, also inside blocking moves the program cannot poll during."""
+        if not self._ft_on:
+            self._ft_mon = None
+            return
+        f = self._ft_tool_raw()
+        self._ft_mon = {"ref": f[2], "peak": 0.0, "n": 0}
+
+    def ft_peak_end(self):
+        m, self._ft_mon = self._ft_mon, None
+        return None if m is None else m["peak"]
 
     def _q(self):
         return self.arm.get_dof_positions().numpy()[0].astype(float)
@@ -389,6 +589,7 @@ class SimArm(FakeArm):
         code = self.check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian)
         if code != CODE_OK:
             return code
+        self._finish_async()
         cur = self._tcp_pose_sdk()
         start = list(self._pending_blend["target"]) if self._pending_blend is not None else cur
         target = list(start)
@@ -399,6 +600,8 @@ class SimArm(FakeArm):
             self._last_tcp_speed = float(speed)
         if mvacc is not None:
             self._last_tcp_acc = float(mvacc)
+        if not wait and (radius is None or radius < 0) and self._pending_blend is None:
+            return self._start_async(cur, target, self._last_tcp_speed, self._last_tcp_acc)
         if radius is not None and radius >= 0 and not wait:
             self._pending_blend = {"target": target, "speed": self._last_tcp_speed, "acc": self._last_tcp_acc, "radius": float(radius)}
             return CODE_OK
@@ -624,6 +827,7 @@ class SimArm(FakeArm):
         code = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian)
         if code != CODE_OK:
             return code
+        self._finish_async()
         self._flush_blend()
         q0 = np.degrees(self._q())
         q1 = q0.copy()
@@ -1047,6 +1251,8 @@ class SimArm(FakeArm):
     def emergency_stop(self) -> None:
         self._record("emergency_stop")
         self._pending_blend = None
+        self._async = None
+        self._hold = None
         q = self._q()
         self.arm.set_dof_position_targets(q[None])
         if self.gripper is not None:
