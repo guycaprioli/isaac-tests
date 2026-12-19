@@ -1,0 +1,8 @@
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+RESULT controller TCP offset now [0, 0, 0] (read only, not changed)
+RESULT wrist swing tilt 5: largest joint change from the vertical pick, tool yaw kept: median 10 max 18 deg; tool yaw free (best of 36): median 8 max 13 deg
+RESULT wrist swing tilt 10: largest joint change from the vertical pick, tool yaw kept: median 20 max 37 deg; tool yaw free (best of 36): median 17 max 28 deg
+RESULT wrist swing tilt 20: largest joint change from the vertical pick, tool yaw kept: median 40 max 100 deg; tool yaw free (best of 36): median 34 max 80 deg
+RESULT wrist swing tilt 30: largest joint change from the vertical pick, tool yaw kept: median 54 max 94 deg; tool yaw free (best of 36): median 47 max 72 deg
