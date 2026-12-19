@@ -5,3 +5,65 @@ with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by ?)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by ?)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-heap_covered@view_four-100 2026-12-19T05:51:00+00:00)
 with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-heap_covered@view_four-100 2026-12-19T05:51:00+00:00)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797660033.380309  490123 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797660033.380332  490123 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+2026-12-19T06:00:33Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261219_060033.log
+[0.034s] [ext: omni.assets.plugins-0.0.0] startup
+[0.035s] [ext: omni.blobkey-1.1.2] startup
+[0.035s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.101s] [ext: omni.client.lib-1.1.1] startup
+[0.108s] [ext: omni.client-1.3.0] startup
+[0.110s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.111s] [ext: omni.grpc.lib-1.0.1] startup
+[0.115s] [ext: omni.metrics.core-0.0.3] startup
+[0.115s] [ext: omni.datastore-0.0.0] startup
+[0.115s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.118s] [ext: omni.hsscclient-1.1.4] startup
+[0.118s] [ext: omni.stats-1.0.1] startup
+[0.119s] [ext: omni.ujitso.default-1.0.0] startup
+[0.122s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.244s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.245s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-12-19T06:00:33Z [555ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+2026-12-19T06:00:33Z [555ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | AMD Radeon 8060S Graphics (RAD.. |        |     | 76458   MB | 1002      | 0          |
+|     |                                  |        |     |            | 1586      | 00000000.. |
+|     |                                  |        |     |            | bd        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 113059
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-19T06:00:34Z [795ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-19T06:00:34Z [804ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[0.914s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.915s] [ext: omni.kit.telemetry-0.5.2] startup
+[0.955s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[0.956s] [ext: omni.kit.test-2.2.3] startup
+[0.990s] [ext: omni.materialx.libs-1.0.9] startup
+[0.996s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[0.996s] [ext: omni.usd.config-1.0.8] startup
+[0.999s] [ext: omni.usd.libs-1.0.3] startup
+[1.059s] [ext: omni.iray.libs-0.0.1] startup
+[1.062s] [ext: omni.mdl-57.0.6] startup
+[1.095s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.098s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.173s] [ext: omni.appwindow-1.2.2] startup
+[1.174s] [ext: omni.kit.renderer.core-1.3

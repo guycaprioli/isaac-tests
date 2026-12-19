@@ -729,3 +729,60 @@ RESULT pick 38: cam1:box0 (?) -> other: OK, 14.5 s, station detour 3.5 s, , stac
   out = np.where(valid, z + noise, 0.0)
 2026-12-19T06:00:27Z [567,792ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/env_isaacsim/lib/python3.12/site-packages/numpy/lib/_function_base_impl.py:1518: RuntimeWarning: invalid value encountered in subtract
   a = op(a[slice1], a[slice2])
+2026-12-19T06:00:29Z [569,758ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a1de526d5f987d55f/cell/depth_noise.py:55: RuntimeWarning: invalid value encountered in add
+  noise = rng.standard_normal(z.shape) * s + _smooth_field(z.shape, rng) * 0.5 * s
+2026-12-19T06:00:29Z [569,758ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a1de526d5f987d55f/cell/depth_noise.py:56: RuntimeWarning: invalid value encountered in add
+  out = np.where(valid, z + noise, 0.0)
+2026-12-19T06:00:29Z [569,761ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/env_isaacsim/lib/python3.12/site-packages/numpy/lib/_function_base_impl.py:1518: RuntimeWarning: invalid value encountered in subtract
+  a = op(a[slice1], a[slice2])
+RESULT stop: perception offers 0 phones, 0 out of tries, 0 held as covered, 0 in a zone
+RESULT accounting: N 20 = placed 20 + operator 0 (not seen 0) + unaccounted 0; reconciles
+RESULT record: pick 1: nexus_5 google face down; views cam1+wrist+wrist -> google; detour no; pad google: right; FAILED other 12.6 s
+RESULT record: pick 2: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 13.8 s
+RESULT record: pick 3: lumia_920 other face down; views cam1+wrist+wrist -> other; detour no; pad other: right; OK 21.0 s
+RESULT record: pick 4: ? ? face ?; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 5: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 6: galaxy_s2 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 17.2 s
+RESULT record: pick 7: galaxy_s8 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 17.2 s
+RESULT record: pick 8: ? ? face ?; views cam1+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 5.3 s
+RESULT record: pick 9: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 10: ? ? face ?; views cam1+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 11: iphone_11 apple face down; views cam1+wrist+station -> apple; detour yes; pad unknown: unknown; OK 14.3 s
+RESULT record: pick 12: pixel google face down; views cam1+wrist -> google; detour no; pad google: right; OK 14.7 s
+RESULT record: pick 13: ? ? face ?; views cam1+wrist+wrist -> motorola; detour no; pad unknown: skipped; FAILED skipped: covered 6.7 s
+RESULT record: pick 14: ? ? face ?; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 15: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 16: ? ? face ?; views cam1+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 17: moto_g motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 13.9 s
+RESULT record: pick 18: htc_one_m8 other face down; views cam1+wrist+wrist+station -> other; detour yes; pad unknown: unknown; OK 14.3 s
+RESULT record: pick 19: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 4.9 s
+RESULT record: pick 20: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 8.3 s
+RESULT record: pick 21: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 22: ? ? face ?; views cam1+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 23: nexus_5 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 11.7 s
+RESULT record: pick 24: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 25: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.9 s
+RESULT record: pick 26: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 27: oneplus_7t other face down; views cam1+wrist -> other; detour no; pad other: right; OK 12.7 s
+RESULT record: pick 28: iphone_x apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 14.3 s
+RESULT record: pick 29: droid_razr motorola face up; views cam1 -> screen; detour no; pad unknown: unknown; FAILED other 13.1 s
+RESULT record: pick 30: galaxy_s5 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.4 s
+RESULT record: pick 31: moto_g5_plus motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 14.8 s
+RESULT record: pick 32: pixel_4a google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 14.4 s
+RESULT record: pick 33: droid_razr motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 13.7 s
+RESULT record: pick 34: moto_g_power motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 12.0 s
+RESULT record: pick 35: iphone_6 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 17.9 s
+RESULT record: pick 36: pixel_3 google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 16.9 s
+RESULT record: pick 37: galaxy_s20 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 14.1 s
+RESULT record: pick 38: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 14.5 s
+RESULT view: {'view': 'four', 'rounds': 40, 'extra_sim_s': 0.0, 'extra_wall_s': 62.60734677314758, 'gpu_mb_max': 4645, 'gpu_mb_start': 1814, 'visibility': {'parked': {'n_phones': 19, 'per_camera': {'cam1': 0.632, 'obl_ne': 0.632, 'obl_nw': 0.526, 'obl_n': 0.579, 'obl_s': 0.526}, 'oblique_union_cumulative': [0.632, 0.684, 0.684, 0.684], 'oblique_order': ['obl_ne', 'obl_nw', 'obl_n', 'obl_s'], 'oblique_plus_down': 0.737}, 'over_pile': {'n_phones': 19, 'per_camera': {'cam1': 0.474, 'obl_ne': 0.632, 'obl_nw': 0.526, 'obl_n': 0.579, 'obl_s': 0.211}, 'oblique_union_cumulative': [0.632, 0.684, 0.684, 0.684], 'oblique_order': ['obl_ne', 'obl_nw', 'obl_n', 'obl_s'], 'oblique_plus_down': 0.737}}, 'gpu_mb_end': 4645, 'cloud_flags': 147, 'cloud_blind': 0}
+RESULT summary: 20 of 22 picks succeeded; mean cycle 14.8 s (min 11.4, max 21.0), 244 phones/hour; station detours 14, mean 4.1 s; 16 skipped at the hover (99.5 s); 460 s simulated
+RESULT pads: by truth 20 placed on a pad, 2 on unknown ['htc_one_m8', 'iphone_11'], 0 on a wrong pad []; pad stacks {'google': {'n': 4, 'max_z_m': 0.029}, 'samsung': {'n': 4, 'max_z_m': 0.029}, 'apple': {'n': 3, 'max_z_m': 0.02}, 'motorola': {'n': 4, 'max_z_m': 0.031}, 'other': {'n': 3, 'max_z_m': 0.024}, 'unknown': {'n': 2, 'max_z_m': 0.013}}
+RESULT where phones ended: 20 phones: pad 20, in the pile patch 0 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'pad': 20}; left []; clutter {}
+RESULT seals: grips 22, sealed 22, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': False, 'strays_found': 0, 'strays_sorted': 0, 'operator_items': [], 'cleanup_log': {}, 'accounting': {'N': 20, 'placed': 20, 'operator': 0, 'unaccounted': 0, 'over': 0, 'operator_not_seen': 0}, 'pad_full': 0}; cover {'covered_skips': 16, 'hovers': 38, 'fallback_rounds': 0, 'choices_scored': 38, 'under_another': 12, 'under_another_any': 12}
+RESULT perception: 95 overhead frames, 95 detector calls at 28 ms, 1131 boxes on noisy depth, 151 detections dropped outside the pile; wrist captures 90, split looks 46 (34 applied, 150 ms each); events {'wrist_looks': 46, 'not_seen': 0, 'moved': 12, 'wrist_covered': 21, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 34, 'seam_straddle': 1}
+RESULT scenario: heap_covered seed 100: picks_ok 20/22, skipped 16, unknown 2, wrong_pad 0, drops 0, strays 0, operator_items 2, cycle_s 14.8, wall_min 9.4, failures: other 2; skipped (covered) 1; picks under another phone 12 of 38 while a free one was there; covered skips 16 of 38 hovers, fallback rounds 0
+RESULT done.
+[571.876s] Simulation App Shutting Down

@@ -170,7 +170,13 @@ view_stats = {"view": VIEW, "rounds": 0, "extra_sim_s": 0.0, "extra_wall_s": 0.0
 
 
 def gpu_mb():
+    """GPU memory this process holds (nvidia-smi compute apps, by pid), MiB; the whole card's use when the pid is not listed."""
     try:
+        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+        for line in out.strip().splitlines():
+            pid, mb = [t.strip() for t in line.split(",")]
+            if int(pid) == os.getpid():
+                return int(mb)
         out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
         return int(out.strip().splitlines()[0])
     except Exception:
