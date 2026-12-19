@@ -600,23 +600,55 @@ class CameraRig:
     specs: name -> camera prim path. annotators: names from the Replicator registry.
     """
 
-    def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False):
+    def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False, mode=None):
         import omni.replicator.core as rep
+        # mode (results/area-9-gpu-leak.md): "pause" pauses the render products between captures (fast, but the
+        # renderer keeps about 110 MiB of GPU memory per capture); "running" leaves them on (flat, about 2.5 times the
+        # wall time); "auto" (default) pauses until this process holds half the card (cell.memwatch.RunningSwitch),
+        # then leaves them running. Experiments: "tick" pauses them and keeps one tiny render product of the first
+        # camera on every frame; "recreate" makes and destroys the render products per capture (both still grow).
+        self.mode = mode or os.environ.get("CAMERA_RIG_MODE", "auto")
+        self.requested_mode = self.mode
+        self.switch = None
+        if self.mode == "auto":
+            from cell.memwatch import RunningSwitch
+            self.switch = RunningSwitch()
+        self.switched = None               # (captures, MiB) when "auto" went to running
+        self.res, self.annotators, self.seg_colorize = res, tuple(annotators), seg_colorize
         self.rps, self.ann = {}, {}
         self.paths = dict(specs)           # camera prim paths by name
-        for name, path in specs.items():
-            rp = rep.create.render_product(path, res)
-            self.rps[name] = rp
-            self.ann[name] = {}
-            for a in annotators:
-                params = {"colorize": seg_colorize} if "segmentation" in a else None
-                ann = rep.AnnotatorRegistry.get_annotator(a, init_params=params) if params else rep.AnnotatorRegistry.get_annotator(a)
-                ann.attach([rp])
-                self.ann[name][a] = ann
+        if self.mode != "recreate":        # "recreate": each capture makes its render products and destroys them after
+            for name in specs:
+                self._make(name)
         self.enabled = True
+        self.captures = {name: 0 for name in specs}      # capture() calls per camera (memory watch, results/area-9-gpu-leak.md)
+        self.tick_rp = None
+        if self.mode == "tick" and specs:
+            self.tick_rp = rep.create.render_product(next(iter(specs.values())), (64, 36))
+            self.tick_ann = rep.AnnotatorRegistry.get_annotator("rgb")
+            self.tick_ann.attach([self.tick_rp])
         self.pause()
 
+    def _make(self, name):
+        import omni.replicator.core as rep
+        rp = rep.create.render_product(self.paths[name], self.res)
+        self.rps[name] = rp
+        self.ann[name] = {}
+        for a in self.annotators:
+            params = {"colorize": self.seg_colorize} if "segmentation" in a else None
+            ann = rep.AnnotatorRegistry.get_annotator(a, init_params=params) if params else rep.AnnotatorRegistry.get_annotator(a)
+            ann.attach([rp])
+            self.ann[name][a] = ann
+
+    def _drop(self, name):
+        rp = self.rps.pop(name)
+        for ann in self.ann.pop(name).values():
+            ann.detach([rp])
+        rp.destroy()
+
     def set_enabled(self, enabled, names=None):
+        if self.mode == "running":
+            enabled = True
         for name, rp in self.rps.items():
             if names is None or name in names:
                 rp.hydra_texture.set_updates_enabled(bool(enabled))
@@ -628,16 +660,41 @@ class CameraRig:
     def resume(self):
         self.set_enabled(True)
 
-    def capture(self, step, names=None, warmup=8, keep_running=False):
+    def capture(self, step, names=None, warmup=None, keep_running=False):
         """Render the named cameras: enable, step the simulation `warmup` frames with
         `step()`, read every annotator, pause again. Returns name -> annotator -> data."""
-        names = list(self.rps) if names is None else list(names)
+        names = list(self.paths) if names is None else list(names)
+        if self.mode == "recreate":
+            for n in names:
+                self._make(n)
+        if warmup is None:
+            warmup = int(os.environ.get("CAMERA_RIG_WARMUP", "8"))
+        for n in names:
+            self.captures[n] = self.captures.get(n, 0) + 1
+        tr = getattr(self, "trace", None)           # diagnosis (results/area-9-gpu-leak.md): tr(label) after each stage
+        tr and tr("before")
         self.set_enabled(True, names)
-        for _ in range(warmup):
+        tr and tr("enabled")
+        for i in range(warmup):
             step()
+            tr and tr(f"step{i}")
         out = {n: {a: ann.get_data() for a, ann in self.ann[n].items()} for n in names}
+        tr and tr("read")
         if not keep_running:
             self.set_enabled(False, names)
+        if self.mode == "recreate":
+            for n in names:
+                self._drop(n)
+        tr and tr("paused")
+        if self.mode == "auto" and self.switch is not None and self.switch.due():
+            self.mode = "running"          # from here on set_enabled keeps every render product on
+            self.resume()
+            self.switched = (sum(self.captures.values()), self.switch.last_mb)
+            print(f"RESULT camera rig: auto mode leaves the render products running from capture {self.switched[0]} on "
+                  f"(GPU {self.switched[1]} MiB >= {self.switch.threshold_mb:.0f} MiB; results/area-9-gpu-leak.md)", flush=True)
+        if os.environ.get("CAMERA_RIG_GC") == "1":     # experiment (results/area-9-gpu-leak.md): a full collection after each capture
+            import gc
+            gc.collect()
         return out
 
     def save(self, step, out_dir, prefix, names=None, warmup=8):

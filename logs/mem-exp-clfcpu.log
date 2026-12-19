@@ -1,0 +1,543 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797685833.948797  619469 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797685833.948833  619469 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+2026-12-19T13:10:33Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261219_131033.log
+[0.037s] [ext: omni.assets.plugins-0.0.0] startup
+[0.038s] [ext: omni.blobkey-1.1.2] startup
+[0.038s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.106s] [ext: omni.client.lib-1.1.1] startup
+[0.113s] [ext: omni.client-1.3.0] startup
+[0.116s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.118s] [ext: omni.grpc.lib-1.0.1] startup
+[0.121s] [ext: omni.metrics.core-0.0.3] startup
+[0.121s] [ext: omni.datastore-0.0.0] startup
+[0.122s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.124s] [ext: omni.hsscclient-1.1.4] startup
+[0.124s] [ext: omni.stats-1.0.1] startup
+[0.125s] [ext: omni.ujitso.default-1.0.0] startup
+[0.128s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.264s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.264s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-12-19T13:10:34Z [597ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+2026-12-19T13:10:34Z [597ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | AMD Radeon 8060S Graphics (RAD.. |        |     | 76458   MB | 1002      | 0          |
+|     |                                  |        |     |            | 1586      | 00000000.. |
+|     |                                  |        |     |            | bd        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 112943
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-19T13:10:34Z [844ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-19T13:10:34Z [853ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[0.976s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.977s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.014s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.015s] [ext: omni.kit.test-2.2.3] startup
+[1.051s] [ext: omni.materialx.libs-1.0.9] startup
+[1.057s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.057s] [ext: omni.usd.config-1.0.8] startup
+[1.059s] [ext: omni.usd.libs-1.0.3] startup
+[1.123s] [ext: omni.iray.libs-0.0.1] startup
+[1.126s] [ext: omni.mdl-57.0.6] startup
+[1.162s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.164s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.245s] [ext: omni.appwindow-1.2.2] startup
+[1.247s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.291s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.293s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.469s] [ext: omni.ui-3.3.10] startup
+[1.478s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.478s] [ext: carb.audio-0.1.0] startup
+[1.482s] [ext: omni.uiaudio-1.0.0] startup
+[1.482s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.482s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.484s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.486s] [ext: omni.usd_resolver-1.0.0] startup
+[1.488s] [ext: omni.usd.core-1.10.42] startup
+[1.491s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.491s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.492s] [ext: isaacsim.common-6.2.0] startup
+[1.493s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.506s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.508s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.512s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.513s] [ext: omni.activity.core-1.0.4] startup
+[1.514s] [ext: omni.cubric-0.1.0] startup
+[1.514s] [ext: omni.graph.exec-0.9.6] startup
+[1.515s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.517s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.533s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.537s] [ext: omni.inspect-1.0.2] startup
+[1.538s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.539s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.540s] [ext: omni.kit.commands-1.6.2] startup
+[1.542s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.543s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.543s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.546s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.551s] [ext: omni.timeline-1.1.2] startup
+[1.553s] [ext: omni.usd-1.19.11] startup
+[1.578s] [ext: omni.graph.core-3.1.8] startup
+[1.580s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.581s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.581s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.582s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.585s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.585s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.585s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.586s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.586s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.587s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-19T13:10:35Z [1,575ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-19T13:10:35Z [1,575ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/scenario-v1.py(53): <module>
+
+2026-12-19T13:10:35Z [1,575ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.619s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.621s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.622s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.622s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.623s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.623s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.623s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.629s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.631s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.633s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.656s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.658s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.659s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.659s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.664s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.670s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.672s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.672s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.674s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.676s] [ext: omni.warp.core-1.17.0] startup
+[1.777s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.777s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.779s] [ext: omni.physics-110.4.4] startup
+[1.781s] [ext: omni.physx.gpu-110.4.4] startup
+[1.782s] [ext: omni.physx.foundation-110.4.4] startup
+[1.783s] [ext: omni.usdphysics-110.4.4] startup
+[1.784s] [ext: omni.physx.cooking-110.4.4] startup
+[1.785s] [ext: omni.physx-110.4.4] startup
+[1.795s] [ext: omni.physics.physx-110.4.4] startup
+[1.796s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.798s] [ext: omni.physics.tensors-110.4.4] startup
+[1.801s] [ext: omni.physx.tensors-110.4.4] startup
+[1.804s] [ext: omni.usdex.libs-3.0.0] startup
+[1.811s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.819s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.822s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[1.956s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[1.958s] [ext: omni.kit.clipboard-1.1.1] startup
+[1.958s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[1.960s] [ext: omni.kit.context_menu-1.10.0] startup
+[1.961s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[1.963s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[1.964s] [ext: omni.kit.search_core-1.0.8] startup
+[1.965s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[1.965s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[1.966s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[1.970s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[1.970s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[1.972s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[1.973s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[1.973s] [ext: omni.ui.scene-2.1.1] startup
+[1.978s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[1.990s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[1.992s] [ext: omni.kit.material.library-3.1.8] startup
+[1.997s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[1.998s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.045s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.055s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.060s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.068s] [ext: isaacsim.core.version-2.2.1] startup
+[2.069s] [ext: isaacsim.app.about-2.3.2] startup
+[2.072s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.075s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.107s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.109s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.114s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.121s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.122s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.124s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.125s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.126s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.128s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.760s] [ext: isaacsim.core.api-5.3.2] startup
+[2.764s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.766s] [ext: omni.graph.tools-1.81.0] startup
+[2.780s] [ext: omni.graph-1.142.6] startup
+[2.806s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.818s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.820s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.821s] [ext: omni.index.libs-392300.2120.0] startup
+[2.821s] [ext: omni.index-1.0.1] startup
+[2.821s] [ext: omni.ujitso.client-0.0.0] startup
+[2.822s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.822s] [ext: omni.volume-0.5.2] startup
+[2.826s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-19T13:10:36Z [2,821ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.850s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.853s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.856s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.858s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.858s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.861s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.864s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.864s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.876s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.877s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.879s] [ext: omni.graph.action_core-1.1.9] startup
+[2.881s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.882s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.901s] [ext: omni.graph.action-2.10.2] startup
+[2.903s] [ext: omni.graph.image.core-0.6.1] startup
+[2.904s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.905s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.911s] [ext: omni.graph.nodes-2.12.1] startup
+[2.918s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.919s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.921s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.923s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.924s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.924s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.926s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.927s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.933s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.934s] [ext: omni.kit.window.file-2.0.17] startup
+[2.936s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.942s] [ext: omni.kit.window.property-1.15.2] startup
+[2.950s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.957s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.963s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.964s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.966s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.971s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.979s] [ext: omni.syntheticdata-0.6.17] startup
+[3.000s] [ext: omni.replicator.nv-1.1.7] startup
+[3.004s] [ext: omni.videoencoding-0.2.1] startup
+[3.005s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-19T13:10:36Z [2,995ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-19T13:10:36Z [3,046ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.173s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.197s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.198s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.199s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.211s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.215s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.219s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.221s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.221s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.224s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.226s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.227s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.230s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.231s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.232s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.233s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.235s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.237s] [ext: omni.kit.search.files-1.0.4] startup
+[3.237s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.238s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.244s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.303s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.306s] [ext: omni.kit.selection-0.1.6] startup
+[3.307s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.313s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.317s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.319s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.321s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.323s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.325s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.328s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.339s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.391s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.409s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.425s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.433s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.441s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.460s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.463s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.478s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.484s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.489s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.490s] [ext: omni.rtx.spg-0.4.0] startup
+[3.494s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.498s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.512s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.520s] [ext: omni.sensors.net-1.4.0] startup
+[3.522s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.531s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.534s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.536s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.537s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.541s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.543s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.681s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.686s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.690s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.696s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.704s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.704s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.711s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.731s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.734s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.734s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.737s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.741s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.743s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.744s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.748s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.749s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.749s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.750s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.751s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.754s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.755s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.757s] [ext: omni.kit.property.light-1.0.16] startup
+[3.784s] [ext: omni.kit.property.material-1.15.1] startup
+[3.790s] [ext: omni.kit.property.render-1.2.2] startup
+[3.792s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.795s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.797s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.799s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-19T13:10:37Z [3,785ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-19T13:10:37Z [3,785ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/scenario-v1.py(53): <module>
+
+2026-12-19T13:10:37Z [3,785ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.986s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.989s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.993s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.994s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.996s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.999s] [ext: omni.kit.window.console-1.1.12] startup
+[4.002s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[4.004s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[4.005s] [ext: omni.ocio-0.1.1] startup
+[4.006s] [ext: omni.physx.commands-110.4.4] startup
+[4.009s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[4.017s] [ext: omni.rtx.window.settings-0.8.5] startup
+[4.021s] [ext: omni.rtx.settings.core-0.7.2] startup
+[4.023s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[4.029s] [ext: semantics.schema.editor-2.0.2] startup
+[4.031s] [ext: semantics.schema.property-2.0.2] startup
+[4.032s] [ext: omni.kit.menu.common-2.0.2] startup
+[4.033s] [ext: isaacsim.exp.base-6.2.0] startup
+[4.034s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[4.035s] Simulation App Starting
+2026-12-19T13:10:37Z [4,026ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[5.045s] Simulation App Startup Complete
+[5.054s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-19 13:10:46][base.py:449] - - API -> motion_enable -> code=3
+RESULT IK oracle: attached
+RESULT scenario setup: heap_covered seed 100, 20 phones; 20 phones in a mound (pile kind high): most are covered at the hover; expect: free phones are picked first; once all free ones are held or out of tries the loop tries the highest covered one; reports how many hovers were skipped as covered (the demo saw 26 of 46)
+RESULT layout: zones brand ['apple', 'samsung', 'google', 'motorola', 'other', 'unknown']; phones catalogue; threshold 0.950; perception detector: detector ../../../runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/runs/classify-v2; station on, rule fused; git b42174e
+RESULT start: 20 phones, 0 non-phone objects; 20 phones in a mound (pile kind high, patch 0.18 m); by brand {'google': 4, 'samsung': 4, 'apple': 4, 'motorola': 4, 'other': 4}; 12 face up, 0 tilted over 45 deg
+RESULT first frame: 11 detections for 20 phones, 11 within 50 mm of a phone; centre 6.1 mm mean (max 18.7), top height 5.3 mm, yaw 29.2 deg; 13 of 13 boxes on noisy depth; detector 38 ms
+2026-12-19T13:10:40Z [6,434ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_3276974448866322484/link3
+
+2026-12-19T13:10:40Z [6,436ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T13:10:52Z [18,300ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T13:10:54Z [20,226ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: start t 0 s; gpu pid 1906 MiB card 2222 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8435 MiB; py objects 713878; captures 2; cap_cam1 2; cap_wrist 0; cap_station 0
+2026-12-19T13:10:56Z [22,765ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 550 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=550
+2026-12-19T13:11:10Z [36,397ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 1 t 16 s; gpu pid 2051 MiB card 2367 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8568 MiB; py objects 715268; captures 8; cap_cam1 4; cap_wrist 4; cap_station 0
+RESULT pick 1: cam1:box10 (?) -> set back in the pile: NOT ONE PHONE, 11.0 s, not one phone (19.9 mm thick: thicker than any phone (11.6 mm)): set back down at (-0.130, 0.492)
+2026-12-19T13:11:28Z [55,143ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 2 t 35 s; gpu pid 2244 MiB card 2560 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8622 MiB; py objects 715370; captures 14; cap_cam1 6; cap_wrist 7; cap_station 1
+RESULT pick 2: cam1:box10 (?) -> unknown: OK, 13.8 s, station detour 3.5 s, , stack 1
+2026-12-19T13:11:37Z [63,279ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 3 t 43 s; gpu pid 2406 MiB card 2722 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8629 MiB; py objects 715947; captures 18; cap_cam1 9; cap_wrist 8; cap_station 1
+RESULT pick 3: cam1:box7 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+2026-12-19T13:11:55Z [81,231ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 4 t 61 s; gpu pid 2567 MiB card 2883 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8606 MiB; py objects 715430; captures 24; cap_cam1 11; cap_wrist 11; cap_station 2
+RESULT pick 4: cam1:box7 (?) -> unknown: OK, 13.7 s, station detour 3.4 s, , stack 2
+2026-12-19T13:12:03Z [89,370ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 5 t 69 s; gpu pid 2793 MiB card 3109 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8655 MiB; py objects 715946; captures 28; cap_cam1 14; cap_wrist 12; cap_station 2
+RESULT pick 5: cam1:box7 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+2026-12-19T13:12:20Z [106,827ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 6 t 87 s; gpu pid 2954 MiB card 3270 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8675 MiB; py objects 715503; captures 34; cap_cam1 16; cap_wrist 15; cap_station 3
+RESULT pick 6: cam1:box8 (?) -> motorola: OK, 14.0 s, station detour 3.4 s, , stack 1
+2026-12-19T13:12:29Z [115,347ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 7 t 95 s; gpu pid 3180 MiB card 3496 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8675 MiB; py objects 715783; captures 38; cap_cam1 19; cap_wrist 16; cap_station 3
+RESULT pick 7: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+2026-12-19T13:12:46Z [132,551ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 8 t 112 s; gpu pid 3277 MiB card 3593 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8688 MiB; py objects 715983; captures 43; cap_cam1 21; cap_wrist 19; cap_station 3
+RESULT pick 8: cam1:box0 (?) -> set back in the pile: NOT ONE PHONE, 12.9 s, not one phone (13.9 mm thick: thicker than any phone (11.6 mm)): set back down at (0.130, 0.422)
+2026-12-19T13:13:06Z [152,985ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 9 t 133 s; gpu pid 3406 MiB card 3722 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8646 MiB; py objects 715507; captures 50; cap_cam1 23; cap_wrist 23; cap_station 4
+RESULT pick 9: cam1:box13 (?) (aimed at cam1:box14) -> google: OK, 15.0 s, station detour 3.5 s, , stack 1
+2026-12-19T13:13:16Z [162,347ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 10 t 142 s; gpu pid 3633 MiB card 3949 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8702 MiB; py objects 716364; captures 55; cap_cam1 26; cap_wrist 25; cap_station 4
+RESULT pick 10: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+2026-12-19T13:13:35Z [181,564ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 11 t 161 s; gpu pid 3793 MiB card 4110 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8716 MiB; py objects 716092; captures 62; cap_cam1 28; cap_wrist 29; cap_station 5
+RESULT pick 11: cam1:box10 (?) -> motorola: OK, 14.7 s, station detour 3.5 s, , stack 2
+2026-12-19T13:13:50Z [196,374ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 12 t 176 s; gpu pid 3859 MiB card 4175 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8724 MiB; py objects 716217; captures 67; cap_cam1 30; cap_wrist 32; cap_station 5
+RESULT pick 12: cam1:box2 (?) -> google: OK, 11.9 s, , stack 2
+2026-12-19T13:13:59Z [205,208ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 13 t 185 s; gpu pid 4085 MiB card 4401 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8744 MiB; py objects 716303; captures 71; cap_cam1 33; cap_wrist 33; cap_station 5
+RESULT pick 13: cam1:box4 (None) -> samsung: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+2026-12-19T13:14:09Z [215,239ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 14 t 195 s; gpu pid 4343 MiB card 4659 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8758 MiB; py objects 715942; captures 76; cap_cam1 36; cap_wrist 35; cap_station 5
+RESULT pick 14: cam1:box10 (None) -> unknown: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+2026-12-19T13:14:17Z [224,116ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 15 t 204 s; gpu pid 4537 MiB card 4853 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8740 MiB; py objects 715971; captures 80; cap_cam1 39; cap_wrist 36; cap_station 5
+RESULT pick 15: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+2026-12-19T13:14:26Z [232,747ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 16 t 212 s; gpu pid 4795 MiB card 5111 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8782 MiB; py objects 715853; captures 84; cap_cam1 42; cap_wrist 37; cap_station 5
+RESULT pick 16: cam1:box3 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+2026-12-19T13:14:44Z [250,557ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 17 t 230 s; gpu pid 4892 MiB card 5208 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8795 MiB; py objects 715851; captures 89; cap_cam1 44; cap_wrist 40; cap_station 5
+RESULT pick 17: cam1:box4 (?) -> other: OK, 14.5 s, , stack 1
+2026-12-19T13:15:02Z [269,131ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 18 t 249 s; gpu pid 5021 MiB card 5337 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8807 MiB; py objects 716353; captures 94; cap_cam1 46; cap_wrist 43; cap_station 5
+RESULT pick 18: cam1:box8 (?) -> samsung: OK, 15.6 s, , stack 1
+2026-12-19T13:15:19Z [286,124ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 19 t 266 s; gpu pid 5150 MiB card 5466 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8814 MiB; py objects 715920; captures 100; cap_cam1 48; cap_wrist 46; cap_station 6
+RESULT memory growth types: method +90, dict +80, list +70, tuple +66, builtin_function_or_method +36, ReferenceType +35, Path +15, PickResult +10
+RESULT memory growth tracked: sim.calls +56 (now 123), sim.moves +46 (now 96), sim.grip_events +10 (now 22)
+RESULT pick 19: cam1:box8 (?) -> motorola: OK, 13.4 s, station detour 3.5 s, , stack 3
+2026-12-19T13:15:29Z [295,887ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 20 t 276 s; gpu pid 5377 MiB card 5693 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8790 MiB; py objects 715906; captures 104; cap_cam1 51; cap_wrist 47; cap_station 6
+RESULT pick 20: cam1:box2 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+2026-12-19T13:15:50Z [316,324ms] [Error] [omni.kit.app._impl] [py stderr]: /home/guy/code/isaac-tests/.claude/worktrees/agent-a8d35d4bdf79247d9/cell/memwatch.py:73: FutureWarning: `torch.distributed.reduce_op` is deprecated, please use `torch.distributed.ReduceOp` instead
+  if isinstance(o, torch.Tensor):
+RESULT memory: pick 21 t 296 s; gpu pid 5537 MiB card 5854 MiB; torch alloc ? reserved ? MiB, tensors cuda 0 cpu 122; render products 4, prims 567; rss 8823 MiB; py objects 716483; captures 110; cap_cam1 53; cap_wrist 50; cap_station 7
+RESULT pick 21: cam1:box7 (?) -> samsung: OK, 16.3 s, station detour 3.1 s, , stack 2
+RESULT cut short: wall budget 300 s used; scoring what is on the table
+RESULT view: {'view': 'down', 'rounds': 0, 'extra_sim_s': 0.0, 'extra_wall_s': 0.0, 'gpu_mb_max': 5537, 'gpu_mb_start': 1498, 'gpu_mb_end': 5537}
+RESULT summary: no picks returned (wall budget 300 s used); 229 s simulated
+RESULT pads: by truth 10 placed on a pad, 2 on unknown ['oneplus_7t', 'iphone_4'], 0 on a wrong pad []; pad stacks {'google': {'n': 2, 'max_z_m': 0.012}, 'motorola': {'n': 3, 'max_z_m': 0.023}, 'samsung': {'n': 2, 'max_z_m': 0.012}, 'unknown': {'n': 2, 'max_z_m': 0.013}, 'other': {'n': 1, 'max_z_m': 0.005}}
+RESULT where phones ended: 20 phones: pad 10, in the pile patch 10 (1 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'left': 10, 'pad': 10}; left ['phone_00', 'phone_01', 'phone_02', 'phone_05', 'phone_11', 'phone_13', 'phone_14', 'phone_16', 'phone_17', 'phone_18']; clutter {}
+RESULT seals: grips 12, sealed 12, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {}; cover {'covered_skips': 0, 'hovers': 19, 'fallback_rounds': 0, 'choices_scored': 21, 'under_another': 7, 'under_another_any': 7}
+RESULT perception: 52 overhead frames, 52 detector calls at 36 ms, 766 boxes on noisy depth, 67 detections dropped outside the pile; wrist captures 50, split looks 26 (20 applied, 205 ms each); events {'wrist_looks': 26, 'not_seen': 0, 'moved': 6, 'wrist_covered': 13, 'wrong_phone': 4, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 20, 'seam_straddle': 1}
+RESULT scenario: heap_covered seed 100: picks_ok 10/10, skipped 9, unknown 2, wrong_pad 0, drops 0, strays 0, operator_items 12, cycle_s 14.3, wall_min 5.2, failures: skipped 1; left 10; CUT SHORT (wall budget 300 s used); picks under another phone 7 of 21 while a free one was there
+RESULT done.
+[317.341s] Simulation App Shutting Down

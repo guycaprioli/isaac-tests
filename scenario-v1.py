@@ -50,7 +50,17 @@ def find(rel):
 CLASSIFIER = find(os.environ.get("CLASSIFIER", "runs/classify-v2"))
 DETECTOR = find(os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt"))
 
-app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
+app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"] + os.environ.get("KIT_ARGS", "").split()})   # KIT_ARGS: extra Kit settings for an experiment
+if os.environ.get("CARB_SETTINGS"):                  # "key=value;key=value": renderer settings for an experiment (results/area-9-gpu-leak.md)
+    import carb, json as _json
+    for _kv in os.environ["CARB_SETTINGS"].split(";"):
+        _k, _v = _kv.split("=", 1)
+        try:
+            _v = _json.loads(_v)
+        except ValueError:
+            pass
+        carb.settings.get_settings().set(_k, _v)
+        print(f"RESULT carb setting {_k} = {carb.settings.get_settings().get(_k)!r}", flush=True)
 from cell import scenarios as S                      # after SimulationApp: cell.scenarios imports pxr, and a pxr loaded before Kit starts clashes with Kit's own (symbol lookup errors, exit 127)
 
 if SCENARIO not in S.SCENARIOS:
@@ -165,7 +175,7 @@ if FT or GUARDED:
     sim.set_ft_sensor_enable(1)
     print(f"RESULT F/T sensor model on (guarded {GUARDED}, cup contact {CUP_CONTACT})", flush=True)
 
-clf = BrandClassifier.from_dir(CLASSIFIER)
+clf = BrandClassifier.from_dir(CLASSIFIER, os.environ.get("CLASSIFIER_DEVICE") or None)   # CLASSIFIER_DEVICE=cpu keeps torch off the GPU
 clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
 THRESHOLD = clf.threshold
 truth = GroundTruthPerception(stage)                # scoring only: the loop is given the detector's perception
@@ -439,11 +449,42 @@ phases = {}
 n_grip0 = len(sim.grip_events)
 
 
+from cell.memwatch import MemWatch
+MEMWATCH = os.environ.get("MEMWATCH", "0") == "1"   # opt-in (issue 4)       # a `RESULT memory:` line per pick; every MEMWATCH_EVERY picks what grew (results/area-9-gpu-leak.md)
+memwatch = MemWatch(stage, track={"loop": loop, "perception": loop.perception, "frames": loop.frames, "depth_refiner": loop.depth_refiner,
+                                  "brand_refiner": loop.brand_refiner, "boxes": loop.boxes, "scan_perception": loop.scan_perception,
+                                  "sim": sim, "rig": rig, "classifier": clf},
+                    every=int(os.environ.get("MEMWATCH_EVERY", "10")), tracemalloc_frames=int(os.environ.get("TRACEMALLOC", "0")),
+                    log=lambda m: print(m, flush=True),
+                    counters=lambda: {"captures": sum(rig.captures.values()), **{f"cap_{k}": v for k, v in rig.captures.items()}}) if MEMWATCH else None
+
+if memwatch is not None and os.environ.get("MEMWATCH_ATTRIB") == "1":   # GPU memory change per call of the loop's main steps (slow: diagnosis only)
+    memwatch.attribute(rig, ["capture"], "rig")
+    memwatch.attribute(loop.boxes, ["boxes"], "detector")
+    memwatch.attribute(clf, ["probabilities"], "classifier")
+    memwatch.attribute(loop.depth_refiner, ["refine", "held_phone", "held_unit"], "wrist")
+    memwatch.attribute(loop.perception, ["find_phones"], "overhead")
+    memwatch.attribute(sim, ["move_joint_space_to_pose_mm", "set_position", "set_servo_angle", "set_vacuum_gripper", "run", "get_position"], "sim")
+    hooks = {k: memwatch.wrap(f, f"hook.{k}") for k, f in hooks.items()}
+    station_view = memwatch.wrap(station_view, "station.view")
+if memwatch is not None and os.environ.get("MEMWATCH_TRACE") == "1":   # GPU memory at each stage of every capture (diagnosis)
+    _trace_rows = []
+
+    def _trace(label):
+        _trace_rows.append((label, memwatch.gpu_probe().get("pid_mb")))
+        if label == "paused":
+            print("RESULT capture trace: " + " ".join(f"{l} {m}" for l, m in _trace_rows), flush=True)
+            _trace_rows.clear()
+    rig.trace = _trace
+
+
 def log(m):
     recorder.on_log(m)
     all_lines.append(m)
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
+        if memwatch is not None:
+            memwatch.sample(f"pick {len(pick_lines)}")
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
                      "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded")):
@@ -469,6 +510,8 @@ if prescan_mode(settings) != "off":
     from cell.sorting import now_s
     perception = loop.use_prescan(settings, sim_time=lambda: now_s(sim))
     loop.prescan.log = log
+    if memwatch is not None:
+        memwatch.track.update(prescan=loop.prescan, ranked=perception)
     if prescan_mode(settings) == "triggered":
         print(f"RESULT prescan: triggered, {settings.prescan_poses} wrist poses {1000 * TP.PRESCAN_RANGE_M:.0f} mm over the mound top on a full scan, "
               f"one on a local rescan; cap {settings.prescan_cap or 'off'}; check: target {settings.plan_height_tol_mm:.0f} mm, "
@@ -514,6 +557,21 @@ if obl_names:
     except Exception as e:
         print(f"RESULT view visibility failed: {type(e).__name__}: {e}", flush=True)
 results, cut_short, exc = None, "", None
+if memwatch is not None:
+    memwatch.sample("start")
+if int(os.environ.get("MEM_PROBE_MOVES", "0")) > 0:      # diagnosis (results/area-9-gpu-leak.md): memleak-probe-v2's move-and-capture loop in this scene, no picks
+    _cams = os.environ.get("MEM_PROBE_CAMS", f"{G.PILE_CAMERA},wrist").split(",")
+    _poses = [((G.PILE_CENTRE[0] - 0.12) * 1000, G.PILE_CENTRE[1] * 1000, 200.0), ((G.PILE_CENTRE[0] + 0.12) * 1000, G.PILE_CENTRE[1] * 1000, 120.0)]
+    for _i in range(1, int(os.environ["MEM_PROBE_MOVES"]) + 1):
+        sim.move_joint_space_to_pose_mm(*_poses[_i % 2], yaw_deg=0.0, speed_deg_s=60.0, mvacc_deg_s2=600.0)
+        if os.environ.get("MEM_PROBE_STATION") == "1" and _i % 5 == 0:
+            station_view.__self__.capture() if hasattr(station_view, "__self__") else None
+        _n = _cams[_i % len(_cams)]
+        np.asarray(rig.capture(sim._step, [_n])[_n]["rgb"]).sum()
+        if _i % 5 == 0:
+            memwatch.sample(f"probe move {_i}")
+    app.close()
+    sys.exit(0)
 try:
     results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
 except WallBudget as e:
@@ -650,7 +708,7 @@ print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get(
 print(f"RESULT loop report: {lr}; cover {cov}", flush=True)
 print(f"RESULT perception: {loop.stats()}", flush=True)
 print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
-write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
+write_row({"memory": memwatch.samples if memwatch is not None else None, "summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
            "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
