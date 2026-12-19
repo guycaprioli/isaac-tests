@@ -36,6 +36,7 @@ def test_tune_drives_failure_is_logged(monkeypatch, caplog):
     from cell.arm_fake import FakeArm
     monkeypatch.setattr(FakeArm, "connect", lambda self, port=None, **kw: None)
     arm = object.__new__(SimArm)
+    arm.arm = object()
 
     def bad():
         raise RuntimeError("physics not running")
@@ -43,6 +44,46 @@ def test_tune_drives_failure_is_logged(monkeypatch, caplog):
     with caplog.at_level(logging.WARNING, logger="cell.arm_sim"):
         arm.connect()
     assert any("physics not running" in r.getMessage() for r in caplog.records)
+
+
+def test_connect_tunes_the_drives_once_the_articulation_exists(monkeypatch, caplog):
+    """Audit G follow-up (results/area-4-drives.md): the constructor's auto-connect runs before self.arm exists and
+    must neither warn nor count as tuned; the explicit connect() afterwards must call tune_drives."""
+    pytest.importorskip("pxr")
+    from cell.arm_sim import SimArm
+    from cell.arm_fake import FakeArm
+    monkeypatch.setattr(FakeArm, "connect", lambda self, port=None, **kw: None)
+    arm = object.__new__(SimArm)
+    calls = []
+    arm.tune_drives = lambda: calls.append(1)
+    with caplog.at_level(logging.WARNING, logger="cell.arm_sim"):
+        arm.connect()                                  # constructor-time: no articulation yet
+    assert calls == [] and not arm.drives_tuned and not caplog.records
+    arm.arm = object()
+    arm.connect()
+    assert calls == [1] and arm.drives_tuned
+
+
+def test_tune_drives_sets_efforts_and_floors_stiffness():
+    pytest.importorskip("pxr")
+    from cell.arm_sim import SimArm
+
+    class Wrap:
+        def __init__(self, a): self.a = np.asarray(a, float)
+        def numpy(self): return self.a
+
+    class Art:
+        num_dofs = 6
+        def __init__(self): self.eff = None; self.gains = None
+        def set_dof_max_efforts(self, e): self.eff = e
+        def get_dof_gains(self): return Wrap([[5000, 5000, 3000, 3000, 189, 75]]), Wrap([[1.0] * 6])
+        def set_dof_gains(self, stiffnesses, dampings): self.gains = (stiffnesses, dampings)
+    arm = object.__new__(SimArm)
+    arm.arm = Art()
+    k, d = arm.tune_drives()
+    assert (arm.arm.eff == 1000.0).all() and arm.arm.eff.shape == (1, 6)
+    assert k[4] == SimArm.MIN_STIFFNESS and k[5] == SimArm.MIN_STIFFNESS and k[0] == 5000
+    assert np.allclose(arm.arm.gains[1][0], k * SimArm.DRIVE_DAMPING_OVER_STIFFNESS)
 
 
 def test_perception_cloud_catalogue_fallback_warns(monkeypatch, caplog):

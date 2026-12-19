@@ -171,7 +171,12 @@ if DETECTOR:
     st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
     cams[B.STATION_CAMERA_NAME] = st["camera"]
 rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane") if DETECTOR else ("rgb",))
+if os.environ.get("DRIVES") == "untuned":        # results/area-4-drives.md: the asset's own drives, for the comparison
+    sim.tune_drives = lambda *a, **k: None
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
+_k, _d = (a.numpy()[0] for a in sim.arm.get_dof_gains())
+print(f"RESULT drives: tuned {sim.drives_tuned}; stiffness {np.round(_k, 0).tolist()}; damping {np.round(_d, 1).tolist()}; "
+      f"max effort {np.round(sim.arm.get_dof_max_efforts().numpy()[0], 0).tolist()}", flush=True)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 truth = GroundTruthPerception(stage)
 perception, hooks, station_view, loop = truth, {}, None, None
