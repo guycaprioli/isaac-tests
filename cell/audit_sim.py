@@ -52,6 +52,7 @@ class AuditRecorder:
         self._bbox = None
         self.steps = 0
         self.ft_ok = False
+        self.failed = ""
 
     @staticmethod
     def _new():
@@ -70,6 +71,8 @@ class AuditRecorder:
             def chained(kind, info, _prev=prev):
                 try:
                     self.on_guard(kind, info)
+                except Exception as e:      # the loop's own hook wrapper would log it; keep the script's hook running
+                    print(f"RESULT audit recorder: guard hook {kind} failed: {type(e).__name__}: {e}", flush=True)
                 finally:
                     if _prev is not None:
                         _prev(kind, info)
@@ -142,6 +145,14 @@ class AuditRecorder:
 
     # ----- per step --------------------------------------------------------------------------------------------------
     def on_step(self, sim):
+        try:
+            self._on_step(sim)
+        except Exception as e:              # an instrument never ends a run: report once, stop recording
+            print(f"RESULT audit recorder: step hook failed ({type(e).__name__}: {e}); recorder off", flush=True)
+            self.failed = f"{type(e).__name__}: {e}"
+            sim.step_hook = None
+
+    def _on_step(self, sim):
         self.steps += 1
         f = sim._ft_tool_raw() if self.ft_ok else None
         if f is not None:
