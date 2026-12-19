@@ -214,3 +214,20 @@ def test_cup_path_is_unchanged_with_an_explicit_cup30():
     r2 = pick_and_place(explicit, det, zone, 0.0, SortSettings())
     assert r1.ok and r2.ok
     assert [c for c in plain.calls if c[0] != "connect"] == [c for c in explicit.calls if c[0] != "connect"]
+
+
+def test_stiff_cup_tilt_seal_on_the_cup_specs():
+    """issue #21: the cup specs carry the stiff cup's tilt limit (A 4.8, B 10.4 deg, estimates until the bench)."""
+    from cell import tilt_pick as TP
+    for spec in (T.CUP30, T.VACUUM5, T.VACUUM5_DP15, T.cup_spec()):
+        assert T.has_tilt_limit(spec)
+        assert spec.seal_full_deg == pytest.approx(4.76, abs=0.01) and spec.seal_none_deg == pytest.approx(10.39, abs=0.01)
+        assert T.seal_fraction(spec, 0.0) == 1.0 and T.seal_fraction(spec, 4.7) == 1.0
+        assert T.seal_fraction(spec, 10.4) == 0.0 and T.seal_fraction(spec, 30.0) == 0.0
+        assert T.seal_fraction(spec, 7.6) == pytest.approx(TP.seal_fraction(7.6))
+    assert not T.has_tilt_limit(T.FINGERS) and T.seal_fraction(T.FINGERS, 40.0) == 1.0
+    import dataclasses
+    loose = dataclasses.replace(T.CUP30, seal_full_deg=None, seal_none_deg=None)     # the one-line way back to the any-tilt seal
+    assert T.seal_fraction(loose, 40.0) == 1.0
+    bellows = dataclasses.replace(T.CUP30, seal_full_deg=10.0, seal_none_deg=20.0)   # the bench's numbers replace A and B
+    assert T.seal_fraction(bellows, 9.0) == 1.0 and 0.0 < T.seal_fraction(bellows, 15.0) < 1.0

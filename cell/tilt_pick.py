@@ -300,7 +300,9 @@ def plan_tilt(arm, x_m: float, y_m: float, z_top_m: float, tilt_deg: float, tilt
             p.note = (f"{len(scored)} of {n_yaw} yaws reachable" if checked else "no IK on this backend: pose unchecked")
             return p
     # Nothing reachable down to the floor: defer; keep the best reachable pose below it for the last-item try.
-    t = floor - step_deg if levels else want
+    t = want
+    while t >= floor - 1e-9:                       # the coarse grid from the cap down, below the floor
+        t -= step_deg
     while t > 0.5 and best_any is None:
         sub = plan_tilt(arm, x_m, y_m, z_top_m, t, tilt_dir_deg, cur_yaw_deg, hover_mm, approach_mm, t, 0.0, step_deg, n_yaw,
                         margin_deg, wrist_margin_deg)
