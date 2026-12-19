@@ -468,6 +468,16 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view) -> PickResult:
+    def _cap(z):
+        """A brand pad at its stack cap takes no more: a phone the wrist or the station re-routes there goes to the unknown
+        pad instead (pads_full: the pre-pick cap sees the unknown zone, the station then re-routed phones to apple up to 16)."""
+        if (s.max_stack and zones and z != G.UNKNOWN_ZONE and G.UNKNOWN_ZONE in zones
+                and (stacks or {}).get(z, 0) >= s.max_stack):
+            if log is not None:
+                log(f"RESULT   pad {z} is full ({(stacks or {}).get(z, 0)} phones, limit {s.max_stack}): this phone goes to the unknown pad")
+            return G.UNKNOWN_ZONE
+        return z
+
     """pick_and_place's body; raises ControllerError when the policy says to stop."""
     zone_of = zone_of or model_zone_of
     zone_name = zone_of(det)
@@ -585,7 +595,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             if log is not None:
                 log(f"RESULT   wrist refine: centre ({px:.3f}, {py:.3f}), top {ptop * 1000:.1f} mm, tilt {det.tilt_deg:.1f} deg, yaw {det.yaw_deg:.0f}")
             if zones is not None:                 # the wrist view may have changed the brand answer
-                new_zone = zone_of(det)
+                new_zone = _cap(zone_of(det))
                 if new_zone in zones and new_zone != zone_name:
                     if log is not None:
                         log(f"RESULT   re-routed after the wrist view: {zone_name} -> {new_zone}")
@@ -620,7 +630,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                               f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
         picked = other                              # sort the phone we actually have
         if zones is not None and (zone_of(picked) in zones):
-            zone_name = zone_of(picked)
+            zone_name = _cap(zone_of(picked))
             zone = zones[zone_name]
             stack_height_m = (stacks or {}).get(zone_name, 0) * picked.thickness
     zx, zy, zyaw = zone
@@ -691,7 +701,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         station_used = True
         detour_s = now_s(arm) - t_st
         if zones is not None:
-            new_zone = zone_of(det)
+            new_zone = _cap(zone_of(det))
             if new_zone in zones:
                 zone_name, zone = new_zone, zones[new_zone]
                 zx, zy, zyaw = zone

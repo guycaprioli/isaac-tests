@@ -995,3 +995,23 @@ def test_hold_follows_the_overhead_position_not_the_wrist_shifted_one():
     results = sort_pile(arm, per, zones, SortSettings(match_mm=25.0, moved_mm=100.0), log=lambda m: None, refine=refine)
     assert looks.count("/World/phones/p0") <= 2, looks      # once, and once more after the pile changed
     assert [r.path for r in results if r.ok] == ["/World/phones/p1"]
+
+
+def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
+    """pads_full: the cap is checked on the zone before the pick (unknown), the station then re-routed to apple up to 16 phones."""
+    arm = ready_fake()
+    zones = G.pad_layout()
+    zone_of = partial(brand_zone_of, threshold=T)
+    det = _scored("/World/phones/p0", "iphone_6", SCREEN)
+    stacks = {k: 0 for k in zones}
+    stacks["apple"] = 12
+    logs = []
+    res = pick_and_place(arm, det, zones[zone_of(det)], 0.0, SortSettings(station=True, station_threshold=T, max_stack=12),
+                         zones=zones, stacks=stacks, zone_of=zone_of, station_view=FakeStation(BACK), log=logs.append)
+    assert res.ok and res.zone == G.UNKNOWN_ZONE
+    assert any("pad apple is full" in m for m in logs)
+    stacks["apple"] = 11
+    res2 = pick_and_place(arm, _scored("/World/phones/p1", "iphone_6", SCREEN), zones[G.UNKNOWN_ZONE], 0.0,
+                          SortSettings(station=True, station_threshold=T, max_stack=12),
+                          zones=zones, stacks=stacks, zone_of=zone_of, station_view=FakeStation(BACK))
+    assert res2.ok and res2.zone == "apple"
