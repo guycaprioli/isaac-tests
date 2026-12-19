@@ -123,3 +123,5 @@ seed 100).
 
 | scenario | seed | N | picks ok | skipped | unknown | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tight_stack | 100 | 12 | 12/12 | 8 | 3 | 0 | 0 | 0 | 3 | 13.6 | 4.0 | skipped (covered) 1; covered skips 8 of 20 hovers, fallback rounds 0 | scenario-tight_stack-100.log |
+| noise_x4 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.2 | 2.6 | none | scenario-noise_x4-100.log |
