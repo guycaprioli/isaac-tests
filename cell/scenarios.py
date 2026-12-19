@@ -739,6 +739,8 @@ EXTRA = [
     _s("thin", "every second phone is 3.5 mm thick", "thin phones are detected and gripped as the others, cup seals on a thin body", layout=thin, default_n=10),
     _s("stuck_stack", "two phones welded one on top of the other: one unit twice a phone's thickness",
        "the thickness check refuses the unit after the lift; it goes back once, then to the unknown pad and the operator list", layout=stuck_stack, default_n=8),
+    _s("sixty_cap8", "the sixty-phone run with the pad cap at 8 instead of 12 (stacks of 12 toppled in sixty: the motorola pad held 6 of the 12 the loop counted)",
+       "no stack topples; phones past the cap go to the unknown pad and the operator", default_n=60, settle_s=6.0, settings={"max_stack": 8}),
     _s("glare_hard", "screens up under a lamp straight over the table at four times the first glare's intensity, dome at a fifth",
        "specular blow-out on glossy black screens: skip or unknown, never a wrong pad", layout=screens_up, even_light=False, dome_intensity=200.0,
        lamp={"intensity": 20000.0, "tilt_deg": 0.0}),

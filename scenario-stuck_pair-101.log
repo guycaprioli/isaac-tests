@@ -444,3 +444,7 @@ RESULT start: 8 phones, 0 non-phone objects; 2 welded pairs among 8 phones; by b
 RESULT first frame: 5 detections for 8 phones, 5 within 50 mm of a phone; centre 10.1 mm mean (max 20.3), top height 5.0 mm, yaw 34.7 deg; 5 of 5 boxes on noisy depth; detector 38 ms
 RESULT pick 1: cam1:box0 (?) -> set back in the pile: NOT ONE PHONE, 14.1 s, not one phone (the coplanar neighbour came up with it): set back down at (0.068, 0.574)
 RESULT pick 2: cam1:box6 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 3: cam1:box7 (?) -> set back in the pile: NOT ONE PHONE, 14.0 s, not one phone (the coplanar neighbour came up with it): set back down at (0.035, 0.327)
+RESULT pick 4: cam1:box4 (?) -> set back in the pile: NOT ONE PHONE, 20.6 s, not one phone (the coplanar neighbour came up with it): set back down at (-0.117, 0.390)
+RESULT pick 5: cam1:box3 (?) -> other: OK, 15.0 s, , stack 1
+RESULT pick 6: cam1:box0 (?) -> unknown: OK, 14.5 s, not one phone (the coplanar neighbour came up with it), second trip: unknown pad, stack 1
