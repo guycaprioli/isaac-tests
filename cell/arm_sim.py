@@ -80,6 +80,7 @@ def gf_to_rpy(R: Gf.Matrix3d) -> Tuple[float, float, float]:
 
 
 class SimArm(FakeArm):
+    _hold = None              # after set_state(4) stopped a line: keep the TCP where it stopped (closed loop), as the controller holds position
     _async = None             # an asynchronous line in progress (set before __init__ runs: FakeArm's constructor reads state)
     _ft_mon = None
     def __init__(self, app, stage, articulation, link_prim, tool_length: float = 0.20, cup_radius: float = 0.015,
@@ -351,6 +352,8 @@ class SimArm(FakeArm):
     def _step(self):
         if self._async is not None:
             self._async_tick()
+        elif self._hold is not None:
+            self._hold["targets"], *_ = self._track(self._hold["pg"], self._hold["Rg"], self._hold["targets"])
         self.app.update()
         self.sim_time += DT
         if self._ft_mon is not None:
@@ -403,6 +406,7 @@ class SimArm(FakeArm):
                                "ang_err_deg": ae, "code": code, "legs": 1, "async": True})
 
     def _finish_async(self):
+        self._hold = None
         n = 0
         while self._async is not None and n < int(60.0 / DT):
             self._step()
@@ -411,7 +415,12 @@ class SimArm(FakeArm):
     def _stop_async(self):
         if self._async is not None:
             a, self._async = self._async, None
-            self.arm.set_dof_position_targets(self._q()[None])     # hold where it is
+            # Hold where it stopped, closed loop on the TCP: a plain joint target at the measured angles would
+            # drop the drives' gravity lead and let the arm sag ~1 mm onto whatever it touched (12.8 N in the
+            # first force-sensor-v1 run).
+            p, R = self._tcp()
+            pg, Rg = self._flange_goal(p, R)
+            self._hold = {"pg": pg, "Rg": Rg, "targets": a["targets"]}
             self.moves.append({"kind": "tcp", "target": a["target"], "sim_s": self.sim_time - a["t0"], "pos_err_mm": None,
                                "ang_err_deg": None, "code": CODE_OK, "legs": 1, "async": True, "stopped": True})
 
@@ -1243,6 +1252,7 @@ class SimArm(FakeArm):
         self._record("emergency_stop")
         self._pending_blend = None
         self._async = None
+        self._hold = None
         q = self._q()
         self.arm.set_dof_position_targets(q[None])
         if self.gripper is not None:
