@@ -10,15 +10,15 @@ from cell import geometry as G
 from cell import pad_height as PH
 from cell.depth_noise import realsense_like
 
-PADS = G.pad_layout()
+PADS = G.legacy_pad_layout()     # brand name -> its first pad (apple-1, ...): the single-pad names these tests were written with
 CAM164 = PH.PadCamera.looking_down(0.0, -G.CAMERA_PIPE_Y, 1.64, G.D435_HFOV_DEG)
 CAM120 = PH.PadCamera.looking_down(0.0, -G.CAMERA_PIPE_Y, 1.20, G.D435_DEPTH_HFOV_DEG)
 SIZE = (0.15, 0.075)
 
 
-def stack(pad, thicknesses, rng=None, offsets=None, tilts=None, yaw_sd=3.0, xy_sd=0.004):
+def stack(pad, thicknesses, rng=None, offsets=None, tilts=None, yaw_sd=3.0, xy_sd=0.004, pads=None):
     """Boxes stacked on a pad; each one's bottom at the top of the one below (at its centre). Returns (boxes, top)."""
-    x, y, yaw = PADS[pad]
+    x, y, yaw = (pads or PADS)[pad]
     rng = rng or np.random.default_rng(0)
     boxes, z = [], 0.0
     a = math.radians(yaw)
@@ -215,3 +215,22 @@ def test_stack_top_fn_hook():
     block = ((x, y, 0.40), PH.box_rotation(yaw), (0.30, 0.20, 0.05))
     hidden = {"cam": realsense_like(PH.render_depth(CAM120, boxes + [block]), "D435", np.random.default_rng(13))}
     assert PH.stack_top_fn(est, frames_fn=lambda: hidden)("google") is None
+
+
+
+def test_default_pads_are_the_18_brand_pads_with_their_own_footprint():
+    """With no pads given the estimator watches the three-per-brand layout (18 pads, no reject area) at PAD_SIZE."""
+    est = PH.PadHeightEstimator({"cam2": CAM120})
+    assert len(est.pads) == 18 and G.REJECT_ZONE not in est.pads
+    assert est.size_of("apple-2") == tuple(G.PAD_SIZE) and est.size_of("apple") == tuple(G.DROP_ZONE_SIZE)
+    boxes, tops = [], {}
+    for k, pad in enumerate(est.pads):
+        b, t = stack(pad, [0.008] * (k % 4), np.random.default_rng(k), pads=est.pads)
+        boxes += b
+        tops[pad] = t
+    est.update({"cam2": realsense_like(PH.render_depth(CAM120, boxes), "D435", np.random.default_rng(21))})
+    out = est.measure_all()
+    seen = {p: r for p, r in out.items() if r.top_m is not None}
+    assert len(seen) == 18, sorted(set(est.pads) - set(seen))
+    for pad, r in seen.items():
+        assert abs(r.top_m - tops[pad]) < 0.004, (pad, r)

@@ -122,9 +122,9 @@ def vec(env, default):
     return tuple(float(x) for x in v.split(",")) if v else default
 
 
-EYE = vec("EYE", (-1.0, 0.86, 1.28))   # demo-frame-v1.py: arm, pile, station, six pads clear of the insets (layout of 2026-12-18)
-TARGET = vec("TARGET", (0.14, 0.09, 0.11))
-HFOV = float(os.environ.get("HFOV", "74"))
+EYE = vec("EYE", (0.02, 0.98, 1.50))   # demo-frame-v1.py: arm, pile, station, 18 pads and the reject area clear of the insets (layout of 2026-12-19)
+TARGET = vec("TARGET", (-0.05, 0.13, 0.12))
+HFOV = float(os.environ.get("HFOV", "81"))
 
 
 def font(kind, size):
@@ -249,7 +249,7 @@ class Recorder:
         rate = ""
         if c["sorted"] and self.t_sort is not None and self.sim.sim_time > self.t_sort:
             rate = f"   {3600 * c['sorted'] / (self.sim.sim_time - self.t_sort):.0f} phones/h"
-        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}" + (f"   rejected {c['rejected']}" if c.get("rejected") else "") + f"{rate}" + (f"   dropped {c['dropped']}" if c.get("dropped") else "")
+        c["totals"] = f"sorted {c['sorted']}   unknown {c['unknown']}" + (f"   rejected {c['rejected']}" if c.get("rejected") else "") + (f"   pads full {c['pads_full']}" if c.get("pads_full") else "") + f"{rate}" + (f"   dropped {c['dropped']}" if c.get("dropped") else "")
 
     def finish(self):
         for f in self.pending:
@@ -287,18 +287,18 @@ class Recorder:
             c["action"] = (f"pick {c['pick']}: brand read from overhead + wrist: {c['brand']} ({conf} confidence)"
                            + ("" if sure else ", not sure yet"))
             return
-        m = re.match(r"RESULT   re-routed after the wrist view: \w+ -> (\w+)", line)
+        m = re.match(r"RESULT   re-routed after the wrist view: [\w-]+ -> ([\w-]+)", line)
         if m:
             c["pad"] = m.group(1)
             return
-        m = re.match(r"RESULT   station: (\S+) -> (\w+) ([\d.?]+) -> (\w+), detour", line)
+        m = re.match(r"RESULT   station: (\S+) -> (\w+) ([\d.?]+) -> ([\w-]+), detour", line)
         if m:
             c["brand"], c["pad"] = m.group(2), m.group(4)
             c["conf"] = None if m.group(3) == "?" else float(m.group(3))
             c["action"] = f"pick {c['pick']}: underside read at the station: {c['brand']} ({m.group(3)} confidence), to the {c['pad']} pad"
             self.marks.setdefault("poster", self.frames)
             return
-        m = re.match(r"RESULT pick (\d+): \S+ \((\S+)\) -> (\w+): (OK|FAILED|SKIPPED at the hover|STOPPED), ([\d.]+) s", line)
+        m = re.match(r"RESULT pick (\d+): \S+ \((\S+)\) -> ([\w-]+): (OK|FAILED|SKIPPED at the hover|STOPPED), ([\d.]+) s", line)
         if m:
             n, pad, status, cyc = int(m.group(1)), m.group(3), m.group(4), float(m.group(5))
             if status == "OK" and pad == G.REJECT_ZONE:
@@ -306,7 +306,7 @@ class Recorder:
                 c["action"] = f"pick {n}: " + ("not a phone, to the reject area" if "not a phone" in line else "not one phone, to the reject area") + f" ({cyc:.1f} s)"
             elif status == "OK":
                 c["sorted"] += 1
-                if pad == G.UNKNOWN_ZONE:
+                if G.brand_of_pad(pad) == G.UNKNOWN_ZONE:
                     c["unknown"] += 1
                 c["action"] = f"pick {n}: placed on the {pad} pad in {cyc:.1f} s"
             elif status.startswith("SKIPPED"):
@@ -315,15 +315,30 @@ class Recorder:
                 c["action"] = f"pick {n}: {status.lower()} ({pad} pad)"
             self.marks[f"pick{n}"] = self.frames
             return
+        m = re.match(r"RESULT skip \S+: pads full for (\w+)", line)
+        if m:
+            c["pads_full"] = c.get("pads_full", 0) + 1
+            c["action"] = f"{m.group(1)}: all three pads full, phone left for the operator"
+            return
         if line.startswith("RESULT stop:"):
             c["action"] = "pile sorted"
 
     # --- drop recovery captions (PLAN.md 2026-12-18): one block, kept apart from the rest of the log parser
     def drop_caption(self, line):
         c = self.cap
+        m = re.match(r"RESULT   drop detected in carry at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\) mm", line)
+        if m:
+            c["drop_at"] = f"({float(m.group(1)) / 1000:.2f}, {float(m.group(2)) / 1000:.2f}) m"
+            c["action"] = f"pick {c['pick']}: phone dropped at {c['drop_at']}, will collect at the end"
+            return True
+        m = re.match(r"RESULT   drop locator: the wrist camera sees a phone at \(([-\d.]+), ([-\d.]+)\)", line)
+        if m:
+            c["drop_at"] = f"({float(m.group(1)):.2f}, {float(m.group(2)):.2f}) m"
+            c["action"] = f"pick {c['pick']}: phone dropped at {c['drop_at']} (seen by the wrist camera), will collect at the end"
+            return True
         if line.startswith("RESULT   dropped in transit"):
             c["dropped"] = c.get("dropped", 0) + 1
-            c["action"] = "phone dropped in transit, collecting at the end"
+            c["action"] = f"phone dropped at {c.get('drop_at', 'in transit')}, will collect at the end"
             return True
         if line.startswith("RESULT pick") and "DROPPED" in line:
             n = re.match(r"RESULT pick (\d+)", line)
@@ -600,7 +615,7 @@ if SCN is not None:                       # the speeds scenario-v1.py runs at
     _scn_speeds = dict(fast=(float(os.environ.get("FAST_MM_S", "250")), float(os.environ.get("FAST_MM_S2", "2500"))),
                        slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
                        transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")))
-settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE, **_scn_speeds,
+settings = SortSettings(hold_watch=os.environ.get("HOLD_WATCH", "1") != "0", max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE, **_scn_speeds,
                         **(DETECTOR_LOOP.settings_kwargs() if DETECTOR_LOOP is not None else {}))
 settings.expected_phones = N_PHONES
 if SCN is not None:
@@ -662,7 +677,7 @@ after = {d.path: d for d in truth.find_phones()}
 
 def pad_of(d):
     for name, (px, py, _) in ZONES.items():
-        if math.hypot(d.x - px, d.y - py) < (0.15 if name == G.REJECT_ZONE else G.DROP_ZONE_SIZE[0] / 2):
+        if math.hypot(d.x - px, d.y - py) < (0.15 if name == G.REJECT_ZONE else G.zone_size(name)[0] / 2 + 0.01):
             return name
     return None
 
@@ -677,9 +692,9 @@ for path, d in after.items():
         continue
     t = truth_by_path.get(path)
     placed += 1
-    if pad == G.UNKNOWN_ZONE:
+    if G.brand_of_pad(pad) == G.UNKNOWN_ZONE:
         unknown += 1
-    elif t is not None and pad != (t.brand if t.brand in ZONES else "other"):
+    elif t is not None and G.brand_of_pad(pad) != (t.brand if t.brand in G.BRAND_ZONES else "other"):
         wrong += 1
 ok = [r for r in results if r.ok]
 det_res = [r for r in results if r.station_used]

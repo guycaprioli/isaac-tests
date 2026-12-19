@@ -71,6 +71,7 @@ CODE_STATE_NOT_READY = 9        # not enabled / wrong mode / not in motion state
 CODE_PARAM_ERROR = 12
 CODE_SUCTION_CUP_TOUT = 41      # set_vacuum_gripper(wait=True) timed out
 CODE_WAIT_FINISH_TIMEOUT = 100  # wait=True timed out
+CODE_HOLD_LOST = 101            # not an SDK code: a carry was stopped because the gripper stopped holding (the hold watch)
 CODE_NOT_CONNECTED = -1
 CODE_NOT_READY = -2
 CODE_TCP_LIMIT = -6
@@ -177,6 +178,27 @@ class Arm(ABC):
     #: the simulator). ``cell.sorting`` reads it: with it False the loop stops on the first
     #: controller error and leaves it standing for a person (docs/arm-day.md, section D).
     auto_recover_allowed: bool = True
+
+    # ----- hold watch (a drop is noticed during the carry, not after it) ------------------------
+    #: While `hold_watch` is on and the gripper holds something at the start of a move, a backend that can
+    #: look at the gripper during the move checks the held state at every step (SimArm: each physics step;
+    #: FakeArm: each 50 ms of its clock). When the hold is lost it stops the move at once, returns
+    #: ``CODE_HOLD_LOST`` and leaves the loss in `hold_event` ({"tcp_mm", "t", "frac", "move"}).
+    #: MirrorArm and ViamArm block inside a move call: poll `get_vacuum_gripper` from a thread at 10 to 20 Hz
+    #: with `HoldWatcher` below and stop the move when it fires (a hook, not wired yet: docs/arm-day.md).
+    hold_watch: bool = False
+    hold_event: Optional[dict] = None
+
+    def set_hold_watch(self, on: bool) -> None:
+        """Switch the hold watch on or off; switching it on clears any earlier loss."""
+        self.hold_watch = bool(on)
+        if on:
+            self.hold_event = None
+
+    def take_hold_event(self) -> Optional[dict]:
+        """The loss the hold watch recorded in the last move, once (None when the hold never failed)."""
+        ev, self.hold_event = self.hold_event, None
+        return ev
 
     # ----- connection, enable, mode, state ----------------------------------
     @abstractmethod
@@ -399,3 +421,49 @@ class Arm(ABC):
             if not lo <= a <= hi:
                 return CODE_JOINT_LIMIT
         return CODE_OK
+
+
+class HoldWatcher:
+    """Polls `held_fn()` (True while the gripper holds, e.g. ``lambda: arm.get_vacuum_gripper()[1] == VACUUM_ON_HOLDING``)
+    from a thread at `hz` while a blocking move runs. `lost` is set on the first False after a True; `on_lost` (for instance
+    a call that stops the move) runs once, from the thread. For backends that cannot look during a move call:
+
+        with HoldWatcher(lambda: held(arm), on_lost=arm.emergency_stop_move) as w:
+            code = arm.set_servo_angle(..., wait=True)
+        if w.lost: ...
+    """
+
+    def __init__(self, held_fn, hz: float = 15.0, on_lost=None):
+        import threading
+        import time
+        self._held, self._period, self._on_lost = held_fn, 1.0 / hz, on_lost
+        self.lost = False
+        self.lost_at: Optional[float] = None
+        self._seen_holding = False
+        self._stop = threading.Event()
+        self._time = time.monotonic
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self):
+        while not self._stop.is_set():
+            try:
+                holding = bool(self._held())
+            except Exception:
+                holding = self._seen_holding
+            if holding:
+                self._seen_holding = True
+            elif self._seen_holding and not self.lost:
+                self.lost, self.lost_at = True, self._time()
+                if self._on_lost is not None:
+                    self._on_lost()
+                return
+            self._stop.wait(self._period)
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+        return False

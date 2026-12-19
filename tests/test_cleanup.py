@@ -290,7 +290,7 @@ def _det(x, y, z_top=0.012, scan="wrist"):
 
 def test_a_phone_on_a_pad_with_a_setdown_is_a_placement_wherever_on_the_pad_it_lies():
     """drops20 of 2026-12-19: a phone set down 58 mm off the pad centre was 'a stray' once the 60 mm circle missed it."""
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     ax, ay, yaw = zones["apple"]
     sd = [{"x": ax, "y": ay, "zone": "apple"}]
     top = lambda s: 0.008                                         # one phone on the pad
@@ -324,7 +324,7 @@ def test_a_full_pad_stops_taking_phones_and_the_rest_go_to_the_operator():
     arm, per, zones = world(n_pile=4)
     res, logs = run(arm, per, zones, expected_phones=4, max_stack=2)
     assert len(on_pad(arm, zones)) == 2                              # the cap is two
-    assert len(res.pad_full) == 2 and any("pad alpha is full" in l for l in logs)
+    assert len(res.pad_full) == 2 and any("pads full for alpha" in l for l in logs)
     assert any("warning: pad alpha holds 2" in l for l in logs)
     assert sum("full" in o for o in res.operator_items) == 2
     assert res.accounting["placed"] == 2 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0

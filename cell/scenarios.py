@@ -226,7 +226,7 @@ def reach_edge(n, seed, models) -> Layout:
 # cameras. These spots are outside cam1's footprint and inside reach, on the south side but clear of the pads
 # (arc radius 0.65 m, 200 to 340 deg) and the station (0, -0.33): the loop's overhead never sees them. In the
 # real cell cam2 would; here they test what the loop does with a phone its one camera cannot see.
-OFF_CAMERA_SPOTS = [(0.30, -0.30), (-0.30, -0.30)]    # 0.22 m or more from every pad centre and from the station box
+OFF_CAMERA_SPOTS = [(0.21, -0.21), (-0.21, -0.21)]    # 0.09 m or more from every pad and the station box (the 18 pads of 2026-12-19 leave only the middle free: centres just south of cam1's footprint edge, y = -0.182)
 
 
 def off_camera(n, seed, models) -> Layout:
@@ -365,7 +365,7 @@ def under_station(n, seed, models) -> Layout:
 
 
 def _on_pad(brand: str, k: int, model_name: str, tag: str) -> PhoneSpec:
-    x, y, yaw = G.pad_layout()[brand]
+    x, y, yaw = G.pad_layout()[brand if brand in G.pad_layout() else G.pad_names(brand)[0]]
     m = model_of(model_name)
     return PhoneSpec(f"phone_{k:02d}", m.name, 0, x, y, m.size_m[2] / 2 + 0.01, float(yaw), 0.0, tag=tag)
 
@@ -734,8 +734,8 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
     _s("dumped_spill", "40 phones dumped from 0.25 m up in random orientations (pile kind dumped)",
        "some land off the patch or off the table; the clean-up scan finds the strays and re-sorts the reachable ones; the rest are reported to the operator",
        layout=dumped_spill, default_n=40, settle_s=6.0),
-    _s("pads_full", "24 phones of one brand: one pad's stack grows to 24",
-       "the set-down height rises with the stack; shows where it fails (reach in z, cap, instability)", layout=pads_full, default_n=24, models="apple"),
+    _s("pads_full", "24 phones of one brand: its three pads fill in order, 8 each",
+       "apple-1 then apple-2 then apple-3 take 8 phones each; a 25th would go to the operator with 'pads full'", layout=pads_full, default_n=24, models="apple"),
     _s("sixty", "60 phones on the standard patch", "throughput and the pile's heap behaviour; many covered phones held back", default_n=60, settle_s=6.0),
 ]}
 ORDER = list(SCENARIOS)       # the 21 of the first night; scenarios.sh with no names runs these
@@ -819,7 +819,7 @@ def rows_from_results(results) -> List[PickRow]:
     return out
 
 
-_PICK_LINE = re.compile(r"RESULT pick (\d+): (\S+) \((.*?)\)(?: \(aimed at \S+\))? -> (\w+): (OK|FAILED|SKIPPED|STOPPED)[^\d]*?([\d.]+) s")
+_PICK_LINE = re.compile(r"RESULT pick (\d+): (\S+) \((.*?)\)(?: \(aimed at \S+\))? -> ([\w-]+): (OK|FAILED|SKIPPED|STOPPED)[^\d]*?([\d.]+) s")
 
 
 def parse_pick_line(line: str) -> Optional[PickRow]:
@@ -834,7 +834,7 @@ def parse_pick_line(line: str) -> Optional[PickRow]:
 
 def pad_of(x: float, y: float, zones: dict) -> Optional[str]:
     for name, (px, py, _) in zones.items():
-        if math.hypot(x - px, y - py) < (REJECT_RADIUS_M if name == G.REJECT_ZONE else PAD_RADIUS_M):
+        if math.hypot(x - px, y - py) < (REJECT_RADIUS_M if name == G.REJECT_ZONE else G.zone_size(name)[0] / 2 + 0.01 if G.brand_of_pad(name) != name else PAD_RADIUS_M):
             return name
     return None
 
@@ -879,9 +879,9 @@ def summarize_outcome(rows: Sequence[PickRow], finals: Dict[str, dict], zones: d
             (rejected_units if path.rsplit("/", 1)[-1] in welded_names else lone_in_reject).append(path)
             continue
         placed += 1
-        if pad == G.UNKNOWN_ZONE:
+        if G.brand_of_pad(pad) == G.UNKNOWN_ZONE:
             unknown.append(f.get("model", path))
-        elif pad != (f["brand"] if f.get("brand") in zones else "other"):
+        elif G.brand_of_pad(pad) != (f["brand"] if f.get("brand") in G.BRAND_ZONES else "other"):
             wrong.append((f.get("model", path), f.get("brand"), pad))
     states = Counter(f["state"].split(":")[0] for f in finals.values())
     strays = [p for p, f in finals.items() if f["state"] in ("stray", "fell")]

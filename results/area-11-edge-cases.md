@@ -300,3 +300,6 @@ Five scenarios recorded with demo-record-v1.py SCENARIO=<name> (detector percept
 
 | scenario | seed | N | picks ok | skipped | unknown | rejected | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| clutter | 100 | 10 | 9/9 | 29 | 1 | 2 | 0 | 0 | 0 | 6 | 14.1 | 6.6 | skipped (covered) 1; skipped (not seen) 1; left 2; lone phone in reject 2; non-phone objects moved 1; gripped 2 non-phone object(s); loop reports 6 operator item(s); clean-up found 12 strays, re-sorted 2; picks under another phone 10 of 25 while a free one was there; covered skips 27 of 38 hovers, fallback rounds 0 | scenario-clutter-100.log |
+| stuck_pair | 100 | 8 | 6/6 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 13.0 | 1.6 | none | scenario-stuck_pair-100.log |
+| stuck_stack | 100 | 8 | 7/8 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 13.7 | 2.4 | approach 1; skipped (covered) 1; wrong pad 1; lone phone in reject 1; picks under another phone 1 of 9 while a free one was there; covered skips 1 of 9 hovers, fallback rounds 0 | scenario-stuck_stack-100.log |

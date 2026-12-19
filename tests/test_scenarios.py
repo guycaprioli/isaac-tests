@@ -118,7 +118,7 @@ def test_off_camera_phones_are_south_of_cam1_inside_reach_and_clear_of_the_pads(
     assert len(off) == 2 and len(L.phones) == 8
     lo, hi = S.CAM1_Y_RANGE
     for p in off:
-        assert p.y < lo - 0.10                                                # outside cam1's footprint, phone width included
+        assert p.y < lo - 0.005                                               # centre outside cam1's footprint (the 18 pads leave room only at its edge)
         assert math.hypot(p.x, p.y) < S.REACH_FAR_M
         assert pad_clear(p.x, p.y)
         assert math.hypot(p.x - G.STATION[0], p.y - G.STATION[1]) > 0.2       # not on the station
@@ -131,7 +131,7 @@ def test_off_camera_phones_are_south_of_cam1_inside_reach_and_clear_of_the_pads(
 
 def pad_clear(x, y):
     zones = G.pad_layout()
-    return all(math.hypot(x - zx, y - zy) > 0.21 for zx, zy, _ in zones.values())
+    return all(math.hypot(x - zx, y - zy) > G.zone_size(n)[1] / 2 + 0.09 for n, (zx, zy, _) in zones.items())
 
 
 def test_stuck_pair_welds_two_phones_side_by_side():
@@ -312,16 +312,16 @@ def test_noise_scaling_multiplies_sigma_and_restores():
 
 def test_classify_final_states():
     zones = G.pad_layout()
-    ax, ay, _ = zones["apple"]
-    assert S.classify_final(ax, ay, 0.01, G.PILE_CENTRE, zones) == "pad:apple"
+    ax, ay, _ = zones["apple-1"]
+    assert S.classify_final(ax, ay, 0.01, G.PILE_CENTRE, zones) == "pad:apple-1"
     pc = G.PILE_CENTRE
     assert S.classify_final(pc[0], pc[1], 0.004, pc, zones) == "left"
     assert S.classify_final(0.9, -0.1, 0.004, pc, zones) == "stray"
     assert S.classify_final(0.9, -0.1, -2.0, pc, zones) == "fell"
     assert S.classify_final(0.3, 0.0, 0.2, pc, zones) == "held"
-    assert S.classify_final(0.30, -0.30, 0.004, (0.30, -0.30), zones) == "left"      # an off-camera phone never taken
-    assert S.classify_final(0.8, -0.1, 0.004, (0.30, -0.30), zones) == "stray"       # moved far and left outside the pile
-    assert S.classify_final(ax, ay, 0.17, pc, zones) == "pad:apple"          # a tall stack on a pad is still the pad
+    assert S.classify_final(0.21, -0.21, 0.004, (0.21, -0.21), zones) == "left"      # an off-camera phone never taken
+    assert S.classify_final(0.8, -0.1, 0.004, (0.21, -0.21), zones) == "stray"       # moved far and left outside the pile
+    assert S.classify_final(ax, ay, 0.17, pc, zones) == "pad:apple-1"          # a tall stack on a pad is still the pad
 
 
 def test_summarize_outcome_counts_what_an_operator_has_to_handle():

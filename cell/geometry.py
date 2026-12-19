@@ -197,8 +197,16 @@ DROP_ZONE_SIZE = (0.22, 0.13)    # m, long side tangential to the arc
 # 0.65 m and 200 to 340 deg give 70 mm between neighbouring pads (0.60 m would need
 # 195 to 345 deg for 60 mm), the farthest pad corner at 0.72 m, inside the 0.80 m
 # tool-down reach.
-PAD_RADIUS = 0.65
-PAD_ARC_DEG = (200.0, 340.0)
+# (First layout, six pads, 2026-12-18: PAD_RADIUS 0.65 m, azimuth 200 to 340 deg. Replaced 2026-12-19 by three pads per
+# brand on two arcs: see pad_layout. PAD_RADIUS stays the middle of the pads' reach for the tests that size the station.)
+PADS_PER_BRAND = 3
+PAD_SIZE = (0.17, 0.09)          # m, long side radial: a phone (0.161 x 0.076 m at most) fits with a few mm to spare
+OUTER_PAD_RADIUS = 0.70          # twelve pads, corners at 0.787 m (tool-down reach 0.80 m)
+OUTER_PAD_ARC_DEG = (192.0, 348.0)
+INNER_PAD_RADIUS = 0.46          # six pads, three each side of the station
+INNER_PAD_AZIMUTHS_DEG = (188.0, 211.0, 234.0, 306.0, 329.0, 352.0)   # apple, samsung, google | motorola, other, unknown
+PAD_RADIUS = 0.58
+PAD_ARC_DEG = (192.0, 348.0)
 # Model layout (drop_zones, the 2026-12-17 Phase 2 stand-in sort): eight pads, wider arc.
 DROP_ZONE_RADIUS = 0.68          # m from the arm centre
 DROP_ZONE_ARC_DEG = (160.0, 340.0)   # west round to the south-east, clear of the pile
@@ -231,27 +239,32 @@ def drop_zones():
 
 # The reject area (owner's decision of 2026-12-19): a holding place for what is not a sortable phone, an
 # object the loop gripped that is not a phone (charger, box, case, coil) and a unit the after-lift check
-# refuses as not one phone (a stuck pair or stack). It is not a brand and not the unknown pad (a phone whose
-# brand could not be read). It sits past the west end of the pad arc (azimuth 174 deg, 0.65 m, the pads
-# start at 200 deg), long side radial: 78 mm clear of the apple pad (the 60 mm rule), 0.47 m from the
-# station, corners at 0.76 m (inside the 0.80 m tool-down reach), wholly inside cam2's footprint (its
-# tangential side straddles the table seam, which is 0 mm wide), far from the pile and the frame columns.
+# refuses as not one phone (a stuck pair or stack). It is not a brand and not the unknown pads (a phone whose
+# brand could not be read). It sits at the west end of the outer pad arc (azimuth 174 deg, 0.70 m, the
+# outer pads start at 192 deg), long side along the arc: 55 mm clear of every pad (the layout's 50 mm rule),
+# 0.47 m from the station, corners at 0.78 m (inside the 0.80 m tool-down reach), wholly inside cam2's
+# footprint (it straddles the 0 mm seam), far from the pile and the frame columns.
 REJECT_ZONE = "reject"
-REJECT_SIZE = (0.22, 0.16)       # m, long side radial
+REJECT_SIZE = (0.20, 0.14)       # m, long side along the arc
 REJECT_AZIMUTH_DEG = 174.0
-REJECT_GRID_STEP = (0.07, 0.055)  # m, the offset grid of set-downs along and across the zone's long side
+REJECT_RADIUS = 0.70
+REJECT_GRID_STEP = (0.065, 0.05)  # m, the offset grid of set-downs along and across the zone's long side
 REJECT_CAPACITY = 9              # flat set-downs the 3 x 3 grid holds; past it the area is full and the operator takes the rest
 
 
 def zone_size(name=None):
-    """The (long, short) size of a zone's rectangle: the reject area is larger than a brand pad."""
-    return REJECT_SIZE if name == REJECT_ZONE else DROP_ZONE_SIZE
+    """The (long, short) size of a zone's rectangle: the reject area and the 18 brand pads have their own."""
+    if name == REJECT_ZONE:
+        return REJECT_SIZE
+    if name is not None and brand_of_pad(name) in BRAND_ZONES and brand_of_pad(name) != name:
+        return PAD_SIZE
+    return DROP_ZONE_SIZE
 
 
 def reject_zone():
-    """(x, y, yaw_deg) of the reject area; the yaw is the direction of its long side (radial)."""
+    """(x, y, yaw_deg) of the reject area; the yaw is the direction of its long side (along the arc)."""
     a = math.radians(REJECT_AZIMUTH_DEG)
-    return (PAD_RADIUS * math.cos(a), PAD_RADIUS * math.sin(a), REJECT_AZIMUTH_DEG % 180.0)
+    return (REJECT_RADIUS * math.cos(a), REJECT_RADIUS * math.sin(a), (REJECT_AZIMUTH_DEG + 90.0) % 180.0)
 
 
 def reject_offset(k: int):
@@ -272,13 +285,43 @@ def reject_spot(k: int):
     return (x + u * c - v * s, y + u * s + v * c, yaw)
 
 
+def brand_of_pad(name: str) -> str:
+    """The brand a pad belongs to: "apple-2" -> "apple"; a name with no pad number (a legacy layout, the reject area) is its own."""
+    base, sep, num = name.rpartition("-")
+    return base if sep and num.isdigit() else name
+
+
+def pad_names(brand: str):
+    """The brand's pads in the order the loop fills them: apple-1, apple-2, apple-3."""
+    return [f"{brand}-{i}" for i in range(1, PADS_PER_BRAND + 1)]
+
+
 def pad_layout():
-    """The six brand pads and the reject area, the single source of their positions: name -> (x, y, yaw_deg).
-    The brand pads are on the PAD_RADIUS arc over PAD_ARC_DEG about the arm centre, long side tangential;
-    the reject area comes last (REJECT_ZONE) and is not a brand, so BRAND_ZONES stays six."""
-    zones = arc_zones(BRAND_ZONES, radius=PAD_RADIUS, arc_deg=PAD_ARC_DEG)
-    zones[REJECT_ZONE] = reject_zone()
-    return zones
+    """Every drop pad, the single source of their positions: name -> (x, y, yaw_deg). Three pads per brand (owner,
+    2026-12-19), 18 in all, on two concentric arcs on the south half, long side radial: an outer arc of twelve at
+    OUTER_PAD_RADIUS (two per brand, west to east, the brand's -2 and -3) and an inner arc of six at INNER_PAD_RADIUS
+    (one per brand, its -1; the middle is left open for the under-view station). The reject area comes last
+    (REJECT_ZONE); it is not a brand, so BRAND_ZONES stays six."""
+    zones = {}
+    outer = arc_zones(range(12), radius=OUTER_PAD_RADIUS, arc_deg=OUTER_PAD_ARC_DEG)
+    for k, brand in enumerate(BRAND_ZONES):
+        x, y, yaw = outer[2 * k]
+        zones[brand + "-2"] = (x, y, (math.degrees(math.atan2(y, x)) + 360.0) % 180.0)
+        x, y, yaw = outer[2 * k + 1]
+        zones[brand + "-3"] = (x, y, (math.degrees(math.atan2(y, x)) + 360.0) % 180.0)
+    for brand, az in zip(BRAND_ZONES, INNER_PAD_AZIMUTHS_DEG):
+        a = math.radians(az)
+        zones[brand + "-1"] = (INNER_PAD_RADIUS * math.cos(a), INNER_PAD_RADIUS * math.sin(a), az % 180.0)
+    ordered = {n: zones[n] for b in BRAND_ZONES for n in pad_names(b)}
+    ordered[REJECT_ZONE] = reject_zone()
+    return ordered
+
+
+def legacy_pad_layout():
+    """One pad per brand under its plain name (the first of its three), no reject area: the single-pad layout the older scripts
+    and tests were written for. Same positions as pad_layout()."""
+    full = pad_layout()
+    return {b: full[b + "-1"] for b in BRAND_ZONES}
 
 
 # --- The under-view station (PLAN-v2 area 1 step 6, area 7 step 4) -------------
