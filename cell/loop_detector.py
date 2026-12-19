@@ -47,6 +47,8 @@ class DetectorLoop:
         self.boxes = SubprocessBoxes(weights if os.path.isabs(weights) else os.path.join(HERE, weights), conf=conf, imgsz=1280, device=device).start()
         self.frames = RigFrames(stage, rig, step, depth_noise="D435" if noise else "none", seed=seed)
         cx, cy = pile_centre
+        self.pile_centre = tuple(pile_centre)
+        self.prescan = None                              # a cell.topness.WristPrescan once use_prescan wired it
         self.in_pile = lambda det: math.hypot(det.x - cx, det.y - cy) < pile_radius and det.z_top < 0.10
         self.perception = DetectorPerception(self.boxes, frames=self.frames, keep=self.in_pile, brand_classifier=classifier,
                                              noisy_mask=noisy_mask, noisy_policy="locate")
@@ -58,6 +60,26 @@ class DetectorLoop:
         self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "wrong_phone": 0,
                                        "identify_far": 0, "hang_unseen": 0, "wrist_split": 0, "seam_straddle": 0}
         self.before_refine: Optional[Callable] = None     # test hook, called with the detection before the wrist looks
+
+    def use_prescan(self, settings, sim_time: Optional[Callable] = None):
+        """Wire SortSettings.prescan: the wrist pre-scan (cell.topness.WristPrescan, carried by the arm through the
+        loop's joint-space transits at the settings' transit speeds, then to park_mm) replaces settings.prescan, and the
+        returned perception (a cell.topness.RankedPerception round self.perception) ranks with its fused D405 cloud.
+        Pass the returned perception to sort_pile. With settings.prescan off it returns self.perception unchanged."""
+        if not settings.prescan:
+            return self.perception
+        from cell import topness as TP
+        from cell.depth_noise import sigma as depth_sigma
+        from cell.sorting import tool_of
+        ranked = TP.RankedPerception(self.perception, lambda: self.prescan.points() if self.prescan else None,
+                                     sigma_m=1.12 * float(depth_sigma(TP.PRESCAN_RANGE_M, "D405")) if self.noise else 0.0)
+        self.prescan = TP.WristPrescan(self.arm, self.depth_refiner.capture, self.depth_refiner.model, self.pile_centre,
+                                       tool_of(self.arm).tool_length, n_poses=getattr(settings, "prescan_poses", 3),
+                                       speed_deg_s=settings.transit_deg_s, acc_deg_s2=settings.transit_deg_s2, park_mm=settings.park_mm,
+                                       top_fn=lambda: ranked.last_top, sim_time=sim_time, log=self.log)
+        settings.prescan = self.prescan
+        self.ranked = ranked
+        return ranked
 
     # --- hooks for cell.sorting.sort_pile ---------------------------------------------------
     def refine(self, det, wrist_split: Optional[bool] = None):

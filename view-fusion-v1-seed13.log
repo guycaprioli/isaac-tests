@@ -1,0 +1,127 @@
+RESULT view-fusion-v1 analysis of runs/view-fusion-v1/seed13.npz: seed 13, 40 phones, pile high, mound top 107 mm, hover TCP z 187 mm
+RESULT camera cam1: D435 at (0.000, 0.457, 1.640) m, elevation 90 deg, range to the pile centre 1.61 m
+RESULT camera obl_ne: D435 at (1.057, 1.082, 1.200) m, elevation 44 deg, range to the pile centre 1.70 m
+RESULT camera obl_nw: D435 at (-1.057, 1.082, 1.200) m, elevation 44 deg, range to the pile centre 1.70 m
+RESULT camera obl_n: D435 at (0.000, 1.068, 1.400) m, elevation 66 deg, range to the pile centre 1.50 m
+RESULT camera obl_s: D435 at (0.000, -0.457, 1.300) m, elevation 54 deg, range to the pile centre 1.56 m
+RESULT camera wrist_0: D405 at (0.000, 0.387, 0.457) m, elevation 81 deg, range to the pile centre 0.43 m
+RESULT camera wrist_1: D405 at (-0.070, 0.507, 0.457) m, elevation 79 deg, range to the pile centre 0.44 m
+RESULT camera wrist_2: D405 at (0.070, 0.507, 0.457) m, elevation 79 deg, range to the pile centre 0.44 m
+RESULT truth: 8 of 40 phones free (top face covered <= 10%); covered 32; free tops [15, 16, 29, 29, 34, 41, 42, 88] mm
+RESULT   truth phone_00 (htc_one_m8): covered, cover 100%, top 9 mm, tilt 0 deg; under phone_02 47%, phone_05 45%, phone_29 35%, phone_26 33%, phone_16 28%, phone_13 25%, phone_08 16%, phone_17 14%, phone_07 10%, phone_03 7%, phone_25 7%, phone_12 5%, phone_06 2%, phone_09 1%
+RESULT   truth phone_01 (lg_g4): covered, cover 78%, top 15 mm, tilt 8 deg; under phone_14 54%, phone_36 48%, phone_33 20%
+RESULT   truth phone_02 (iphone_6): covered, cover 97%, top 21 mm, tilt 7 deg; under phone_29 76%, phone_08 41%, phone_12 39%, phone_07 37%, phone_16 30%, phone_06 25%, phone_09 24%, phone_26 23%, phone_30 9%, phone_05 6%, phone_17 5%
+RESULT   truth phone_03 (htc_one_m8): covered, cover 94%, top 14 mm, tilt 4 deg; under phone_27 40%, phone_16 33%, phone_21 32%, phone_20 15%, phone_29 11%, phone_04 9%, phone_02 9%, phone_17 7%, phone_08 4%, phone_11 3%, phone_26 2%
+RESULT   truth phone_04 (moto_g): covered, cover 89%, top 20 mm, tilt 13 deg; under phone_21 56%, phone_08 35%, phone_37 24%, phone_38 23%, phone_12 17%, phone_06 13%, phone_11 6%, phone_27 1%
+RESULT   truth phone_05 (nexus_5): covered, cover 79%, top 22 mm, tilt 10 deg; under phone_07 39%, phone_13 38%, phone_25 11%, phone_19 3%, phone_26 3%, phone_17 2%, phone_30 2%
+RESULT   truth phone_06 (galaxy_s8): covered, cover 94%, top 33 mm, tilt 14 deg; under phone_12 65%, phone_37 46%, phone_29 39%, phone_09 32%, phone_35 23%, phone_07 19%, phone_10 10%, phone_16 6%, phone_21 2%, phone_30 2%
+RESULT   truth phone_07 (pixel): covered, cover 66%, top 36 mm, tilt 14 deg; under phone_09 43%, phone_12 42%, phone_29 32%, phone_30 29%, phone_19 9%, phone_35 3%, phone_34 1%
+RESULT   truth phone_08 (moto_g_power): covered, cover 99%, top 31 mm, tilt 14 deg; under phone_12 57%, phone_06 56%, phone_29 43%, phone_37 31%, phone_21 26%, phone_09 16%, phone_07 15%, phone_16 15%, phone_35 5%, phone_26 2%
+RESULT   truth phone_09 (moto_g): covered, cover 90%, top 57 mm, tilt 18 deg; under phone_35 43%, phone_30 37%, phone_29 31%, phone_37 26%
+RESULT   truth phone_10 (pixel_3): covered, cover 93%, top 21 mm, tilt 9 deg; under phone_34 48%, phone_32 46%, phone_35 37%, phone_36 31%, phone_37 27%, phone_09 12%, phone_14 9%, phone_01 3%
+RESULT   truth phone_11 (iphone_4): covered, cover 17%, top 36 mm, tilt 26 deg; under phone_23 15%, phone_27 10%
+RESULT   truth phone_12 (galaxy_s20): covered, cover 93%, top 49 mm, tilt 13 deg; under phone_09 48%, phone_29 41%, phone_37 34%, phone_35 16%, phone_30 15%, phone_21 11%, phone_16 2%
+RESULT   truth phone_13 (iphone_x): covered, cover 26%, top 29 mm, tilt 16 deg; under phone_25 25%, phone_17 5%, phone_26 3%
+RESULT   truth phone_14 (iphone_6): covered, cover 82%, top 23 mm, tilt 8 deg; under phone_36 42%, phone_33 41%
+RESULT   truth phone_15 (galaxy_s2): covered, cover 71%, top 9 mm, tilt 0 deg; under phone_39 69%, phone_14 2%, phone_33 1%
+RESULT   truth phone_16 (galaxy_s8): covered, cover 91%, top 43 mm, tilt 21 deg; under phone_17 40%, phone_29 33%, phone_26 31%, phone_25 18%, phone_21 16%, phone_20 12%, phone_27 3%
+RESULT   truth phone_17 (lg_g4): covered, cover 95%, top 41 mm, tilt 21 deg; under phone_25 55%, phone_26 53%, phone_20 23%, phone_24 10%, phone_29 2%
+RESULT   truth phone_18 (lumia_920): covered, cover 56%, top 11 mm, tilt 0 deg; under phone_19 56%, phone_30 11%, phone_34 9%
+RESULT   truth phone_19 (iphone_11): covered, cover 19%, top 24 mm, tilt 11 deg; under phone_30 14%, phone_34 10%
+RESULT   truth phone_20 (galaxy_s20): covered, cover 46%, top 31 mm, tilt 17 deg; under phone_24 40%, phone_27 3%, phone_23 3%
+RESULT   truth phone_21 (nexus_5): covered, cover 45%, top 56 mm, tilt 21 deg; under phone_37 16%, phone_27 14%, phone_11 10%, phone_38 5%
+RESULT   truth phone_22 (galaxy_s5): free, cover 0%, top 15 mm, tilt 11 deg
+RESULT   truth phone_23 (lumia_920): free, cover 3%, top 29 mm, tilt 24 deg; under phone_22 3%
+RESULT   truth phone_24 (pixel_4a): free, cover 0%, top 29 mm, tilt 17 deg
+RESULT   truth phone_25 (pixel): covered, cover 54%, top 57 mm, tilt 21 deg; under phone_26 54%
+RESULT   truth phone_26 (moto_g_power): covered, cover 14%, top 65 mm, tilt 21 deg; under phone_29 14%
+RESULT   truth phone_27 (oneplus_7t): covered, cover 41%, top 41 mm, tilt 24 deg; under phone_23 41%
+RESULT   truth phone_28 (droid_razr): covered, cover 51%, top 22 mm, tilt 13 deg; under phone_31 30%, phone_33 21%, phone_38 13%
+RESULT   truth phone_29 (pixel_4a): free, cover 6%, top 88 mm, tilt 18 deg; under phone_35 6%
+RESULT   truth phone_30 (iphone_4): covered, cover 30%, top 62 mm, tilt 18 deg; under phone_29 17%, phone_35 14%
+RESULT   truth phone_31 (iphone_11): free, cover 0%, top 34 mm, tilt 20 deg
+RESULT   truth phone_32 (moto_g5_plus): covered, cover 66%, top 38 mm, tilt 27 deg; under phone_33 40%, phone_38 36%, phone_36 21%, phone_28 9%
+RESULT   truth phone_33 (oneplus_7t): free, cover 0%, top 42 mm, tilt 15 deg
+RESULT   truth phone_34 (moto_g5_plus): covered, cover 91%, top 33 mm, tilt 10 deg; under phone_35 46%, phone_32 32%, phone_30 23%, phone_36 9%, phone_37 9%, phone_09 5%
+RESULT   truth phone_35 (galaxy_s5): covered, cover 12%, top 64 mm, tilt 28 deg; under phone_32 11%, phone_36 2%
+RESULT   truth phone_36 (pixel_3): free, cover 0%, top 41 mm, tilt 19 deg
+RESULT   truth phone_37 (galaxy_s2): covered, cover 42%, top 64 mm, tilt 22 deg; under phone_35 38%, phone_32 4%
+RESULT   truth phone_38 (droid_razr): covered, cover 43%, top 49 mm, tilt 15 deg; under phone_33 41%, phone_31 2%
+RESULT   truth phone_39 (iphone_x): free, cover 0%, top 16 mm, tilt 0 deg
+RESULT parked set (a) over 10 noise draws: P@5 0.37 +- 0.16, P@10 0.37 +- 0.16, recall 0.11 +- 0.13, covered in top 10 2.6 +- 0.9, candidates 4.4, judged free 1.0 of which truly covered 0.1, first pick free 0.60
+RESULT parked set (a) down only, noise draw 0: P@5 0.40, P@10 0.40, recall 0.12, covered in top 10 2, table in top 10 1, face coverage 0.990 (free faces >= 95% seen 0.88); 5 patches, 1 judged free; 219993 points, cell scatter 4.2 mm, table threshold up to 13.7 mm, planarity 14.8 mm, step 5.3 mm
+RESULT   (a) height map vs truth surface on phone cells: median abs 3.8 mm, p90 10.3 mm
+RESULT     (a) #1: patch pick point (0.228, 0.328) h 26 mm area 91 cm2 up 0.09 occl 0.04 -> judged free; truth phone_31 free (purity 0.79)
+RESULT     (a) #2: patch pick point (-0.037, 0.203) h 50 mm area 819 cm2 up 0.22 occl 0.06 -> judged covered; truth phone_22 free (purity 0.03)
+RESULT     (a) #3: patch pick point (0.042, 0.633) h 21 mm area 87 cm2 up 0.22 occl 0.03 -> judged covered; truth phone_19 covered 19% (purity 0.64)
+RESULT     (a) #4: patch pick point (-0.157, 0.548) h 21 mm area 24 cm2 up 0.27 occl 0.03 -> judged covered; truth phone_13 covered 26% (purity 0.89)
+RESULT     (a) #5: patch pick point (0.138, 0.742) h 16 mm area 20 cm2 up 0.00 occl 0.00 -> judged covered; truth table  (purity 1.00)
+RESULT parked set (b) over 10 noise draws: P@5 0.68 +- 0.24, P@10 0.43 +- 0.10, recall 0.34 +- 0.17, covered in top 10 4.3 +- 0.8, candidates 8.0, judged free 3.1 of which truly covered 0.4, first pick free 0.70
+RESULT parked set (b) down + NE + NW, noise draw 0: P@5 1.00, P@10 0.56, recall 0.62, covered in top 10 4, table in top 10 0, face coverage 0.995 (free faces >= 95% seen 1.00); 9 patches, 5 judged free; 570024 points, cell scatter 2.4 mm, table threshold up to 8.6 mm, planarity 8.3 mm, step 4.0 mm
+RESULT   (b) height map vs truth surface on phone cells: median abs 2.6 mm, p90 8.4 mm
+RESULT     (b) #1: patch pick point (-0.022, 0.453) h 56 mm area 323 cm2 up 0.07 occl 0.06 -> judged free; truth phone_29 free (purity 0.15)
+RESULT     (b) #2: patch pick point (0.182, 0.463) h 46 mm area 100 cm2 up 0.05 occl 0.08 -> judged free; truth phone_33 free (purity 0.77)
+RESULT     (b) #3: patch pick point (-0.032, 0.203) h 37 mm area 162 cm2 up 0.08 occl 0.05 -> judged free; truth phone_22 free (purity 0.14)
+RESULT     (b) #4: patch pick point (0.228, 0.307) h 29 mm area 73 cm2 up 0.00 occl 0.03 -> judged free; truth phone_31 free (purity 0.93)
+RESULT     (b) #5: patch pick point (-0.157, 0.288) h 23 mm area 58 cm2 up 0.12 occl 0.05 -> judged free; truth phone_24 free (purity 0.89)
+RESULT     (b) #6: patch pick point (-0.137, 0.443) h 64 mm area 77 cm2 up 0.12 occl 0.10 -> judged covered; truth phone_26 covered 14% (purity 0.81)
+RESULT     (b) #7: patch pick point (0.073, 0.307) h 39 mm area 20 cm2 up 0.13 occl 0.04 -> judged covered; truth phone_11 covered 17% (purity 1.00)
+RESULT     (b) #8: patch pick point (-0.172, 0.552) h 17 mm area 42 cm2 up 0.25 occl 0.02 -> judged covered; truth phone_13 covered 26% (purity 0.90)
+RESULT     (b) #9: patch pick point (0.057, 0.633) h 15 mm area 88 cm2 up 0.21 occl 0.03 -> judged covered; truth phone_19 covered 19% (purity 0.65)
+RESULT parked set (c) over 10 noise draws: P@5 0.68 +- 0.10, P@10 0.50 +- 0.09, recall 0.39 +- 0.13, covered in top 10 5.0 +- 0.9, candidates 10.4, judged free 3.5 of which truly covered 0.4, first pick free 0.90
+RESULT parked set (c) down + NE + NW + N, noise draw 0: P@5 0.60, P@10 0.40, recall 0.25, covered in top 10 6, table in top 10 0, face coverage 0.995 (free faces >= 95% seen 1.00); 10 patches, 2 judged free; 839157 points, cell scatter 2.0 mm, table threshold up to 7.7 mm, planarity 7.0 mm, step 4.0 mm
+RESULT   (c) height map vs truth surface on phone cells: median abs 2.4 mm, p90 7.7 mm
+RESULT     (c) #1: patch pick point (-0.117, 0.323) h 24 mm area 54 cm2 up 0.08 occl 0.05 -> judged free; truth phone_24 free (purity 0.92)
+RESULT     (c) #2: patch pick point (0.312, 0.568) h 17 mm area 122 cm2 up 0.12 occl 0.05 -> judged free; truth phone_39 free (purity 0.57)
+RESULT     (c) #3: patch pick point (-0.142, 0.453) h 66 mm area 77 cm2 up 0.12 occl 0.20 -> judged covered; truth phone_26 covered 14% (purity 0.86)
+RESULT     (c) #4: patch pick point (0.013, 0.578) h 63 mm area 21 cm2 up 0.18 occl 0.17 -> judged covered; truth phone_30 covered 30% (purity 0.96)
+RESULT     (c) #5: patch pick point (-0.012, 0.203) h 58 mm area 267 cm2 up 0.25 occl 0.11 -> judged covered; truth phone_22 free (purity 0.08)
+RESULT     (c) #6: patch pick point (-0.073, 0.363) h 48 mm area 20 cm2 up 0.36 occl 0.06 -> judged covered; truth phone_20 covered 46% (purity 0.54)
+RESULT     (c) #7: patch pick point (0.172, 0.453) h 44 mm area 167 cm2 up 0.10 occl 0.10 -> judged covered; truth phone_33 free (purity 0.43)
+RESULT     (c) #8: patch pick point (0.068, 0.302) h 40 mm area 21 cm2 up 0.13 occl 0.05 -> judged covered; truth phone_11 covered 17% (purity 0.98)
+RESULT     (c) #9: patch pick point (-0.177, 0.538) h 18 mm area 30 cm2 up 0.23 occl 0.05 -> judged covered; truth phone_13 covered 26% (purity 0.96)
+RESULT     (c) #10: patch pick point (0.038, 0.633) h 16 mm area 55 cm2 up 0.28 occl 0.07 -> judged covered; truth phone_19 covered 19% (purity 0.75)
+RESULT parked set (d) over 10 noise draws: P@5 0.78 +- 0.17, P@10 0.50 +- 0.11, recall 0.49 +- 0.12, covered in top 10 4.8 +- 0.9, candidates 11.4, judged free 4.1 of which truly covered 0.2, first pick free 0.90
+RESULT parked set (d) down + all four, noise draw 0: P@5 0.60, P@10 0.50, recall 0.38, covered in top 10 5, table in top 10 0, face coverage 0.995 (free faces >= 95% seen 1.00); 11 patches, 3 judged free; 977127 points, cell scatter 1.9 mm, table threshold up to 7.3 mm, planarity 6.5 mm, step 4.0 mm
+RESULT   (d) height map vs truth surface on phone cells: median abs 2.3 mm, p90 7.5 mm
+RESULT     (d) #1: patch pick point (-0.012, 0.468) h 88 mm area 47 cm2 up 0.05 occl 0.16 -> judged free; truth phone_29 free (purity 0.99)
+RESULT     (d) #2: patch pick point (-0.007, 0.243) h 35 mm area 134 cm2 up 0.02 occl 0.07 -> judged free; truth phone_23 free (purity 0.46)
+RESULT     (d) #3: patch pick point (-0.167, 0.283) h 26 mm area 57 cm2 up 0.01 occl 0.04 -> judged free; truth phone_24 free (purity 0.90)
+RESULT     (d) #4: patch pick point (0.018, 0.562) h 66 mm area 106 cm2 up 0.20 occl 0.16 -> judged covered; truth phone_30 covered 30% (purity 0.20)
+RESULT     (d) #5: patch pick point (-0.157, 0.453) h 64 mm area 91 cm2 up 0.17 occl 0.18 -> judged covered; truth phone_26 covered 14% (purity 0.74)
+RESULT     (d) #6: patch pick point (0.228, 0.312) h 44 mm area 177 cm2 up 0.11 occl 0.12 -> judged covered; truth phone_31 free (purity 0.39)
+RESULT     (d) #7: patch pick point (0.068, 0.302) h 39 mm area 22 cm2 up 0.10 occl 0.08 -> judged covered; truth phone_11 covered 17% (purity 0.95)
+RESULT     (d) #8: patch pick point (-0.182, 0.532) h 19 mm area 30 cm2 up 0.24 occl 0.06 -> judged covered; truth phone_13 covered 26% (purity 0.97)
+RESULT     (d) #9: patch pick point (0.307, 0.573) h 17 mm area 125 cm2 up 0.14 occl 0.06 -> judged covered; truth phone_39 free (purity 0.57)
+RESULT     (d) #10: patch pick point (0.057, 0.633) h 15 mm area 59 cm2 up 0.30 occl 0.07 -> judged covered; truth phone_19 covered 19% (purity 0.70)
+RESULT parked set (e) over 10 noise draws: P@5 0.80 +- 0.00, P@10 0.61 +- 0.03, recall 0.76 +- 0.04, covered in top 10 3.9 +- 0.3, candidates 15.0, judged free 7.1 of which truly covered 1.0, first pick free 1.00
+RESULT parked set (e) down + wrist pre-scan, noise draw 0: P@5 0.80, P@10 0.60, recall 0.75, covered in top 10 4, table in top 10 0, face coverage 0.991 (free faces >= 95% seen 1.00); 15 patches, 7 judged free; 2853306 points, cell scatter 0.5 mm, table threshold up to 11.2 mm, planarity 2.5 mm, step 4.0 mm
+RESULT   (e) height map vs truth surface on phone cells: median abs 0.4 mm, p90 6.2 mm
+RESULT     (e) #1: patch pick point (-0.032, 0.448) h 88 mm area 47 cm2 up 0.08 occl 0.11 -> judged free; truth phone_29 free (purity 1.00)
+RESULT     (e) #2: patch pick point (-0.157, 0.443) h 61 mm area 56 cm2 up 0.11 occl 0.15 -> judged free; truth phone_26 covered 14% (purity 1.00)
+RESULT     (e) #3: patch pick point (0.177, 0.458) h 41 mm area 65 cm2 up 0.01 occl 0.11 -> judged free; truth phone_33 free (purity 1.00)
+RESULT     (e) #4: patch pick point (0.158, 0.552) h 40 mm area 48 cm2 up 0.00 occl 0.06 -> judged free; truth phone_36 free (purity 1.00)
+RESULT     (e) #5: patch pick point (0.228, 0.312) h 34 mm area 66 cm2 up 0.00 occl 0.04 -> judged free; truth phone_31 free (purity 1.00)
+RESULT     (e) #6: patch pick point (-0.132, 0.312) h 29 mm area 48 cm2 up 0.00 occl 0.05 -> judged free; truth phone_24 free (purity 1.00)
+RESULT     (e) #7: patch pick point (0.318, 0.557) h 16 mm area 59 cm2 up 0.00 occl 0.00 -> judged free; truth phone_39 free (purity 1.00)
+RESULT     (e) #8: patch pick point (0.068, 0.483) h 68 mm area 34 cm2 up 0.12 occl 0.09 -> judged covered; truth phone_35 covered 12% (purity 1.00)
+RESULT     (e) #9: patch pick point (0.018, 0.573) h 60 mm area 18 cm2 up 0.24 occl 0.01 -> judged covered; truth phone_30 covered 30% (purity 1.00)
+RESULT     (e) #10: patch pick point (-0.012, 0.343) h 55 mm area 33 cm2 up 0.08 occl 0.06 -> judged covered; truth phone_27 covered 41% (purity 1.00)
+RESULT hover set (a) over 10 noise draws: P@5 0.52 +- 0.10, P@10 0.43 +- 0.11, recall 0.26 +- 0.09, covered in top 10 4.1 +- 0.9, candidates 7.4, judged free 2.5 of which truly covered 0.4, first pick free 0.70
+RESULT hover set (a) down only, noise draw 0: P@5 0.60, P@10 0.33, recall 0.38, covered in top 10 5, table in top 10 1, face coverage 0.626 (free faces >= 95% seen 0.50); 9 patches, 3 judged free; 201580 points, cell scatter 4.2 mm, table threshold up to 13.4 mm, planarity 14.6 mm, step 5.2 mm
+RESULT hover set (b) over 10 noise draws: P@5 0.42 +- 0.19, P@10 0.37 +- 0.14, recall 0.14 +- 0.14, covered in top 10 3.8 +- 1.1, candidates 6.0, judged free 1.4 of which truly covered 0.3, first pick free 0.70
+RESULT hover set (b) down + NE + NW, noise draw 0: P@5 0.20, P@10 0.17, recall 0.00, covered in top 10 5, table in top 10 0, face coverage 0.995 (free faces >= 95% seen 1.00); 6 patches, 1 judged free; 549488 points, cell scatter 2.4 mm, table threshold up to 8.3 mm, planarity 8.5 mm, step 4.0 mm
+RESULT hover set (c) over 10 noise draws: P@5 0.72 +- 0.13, P@10 0.45 +- 0.10, recall 0.41 +- 0.13, covered in top 10 5.4 +- 1.0, candidates 10.3, judged free 3.9 of which truly covered 0.6, first pick free 0.70
+RESULT hover set (c) down + NE + NW + N, noise draw 0: P@5 0.60, P@10 0.30, recall 0.38, covered in top 10 7, table in top 10 0, face coverage 0.995 (free faces >= 95% seen 1.00); 11 patches, 4 judged free; 816053 points, cell scatter 2.0 mm, table threshold up to 7.4 mm, planarity 7.0 mm, step 4.0 mm
+RESULT hover set (d) over 10 noise draws: P@5 0.70 +- 0.13, P@10 0.51 +- 0.11, recall 0.44 +- 0.16, covered in top 10 4.6 +- 0.9, candidates 10.8, judged free 4.4 of which truly covered 0.9, first pick free 0.70
+RESULT hover set (d) down + all four, noise draw 0: P@5 0.60, P@10 0.44, recall 0.38, covered in top 10 5, table in top 10 0, face coverage 0.995 (free faces >= 95% seen 1.00); 9 patches, 4 judged free; 959196 points, cell scatter 1.9 mm, table threshold up to 7.4 mm, planarity 6.5 mm, step 4.0 mm
+RESULT hover set (e) over 10 noise draws: P@5 0.80 +- 0.00, P@10 0.61 +- 0.03, recall 0.76 +- 0.04, covered in top 10 3.9 +- 0.3, candidates 15.0, judged free 7.1 of which truly covered 1.0, first pick free 1.00
+RESULT hover set (e) down + wrist pre-scan, noise draw 0: P@5 0.80, P@10 0.60, recall 0.75, covered in top 10 4, table in top 10 0, face coverage 0.991 (free faces >= 95% seen 1.00); 15 patches, 7 judged free; 2834893 points, cell scatter 0.5 mm, table threshold up to 11.3 mm, planarity 2.5 mm, step 4.0 mm
+RESULT table: mean over 10 noise draws; set | candidates | first pick free | P@5 | P@10 | recall | covered in top 10 | judged free but covered | free-face coverage  (parked / arm at hover)
+RESULT table: (a) down only                | 4.4 / 7.4 | 0.60 / 0.70 | 0.37 / 0.52 | 0.37 / 0.43 | 0.11 / 0.26 | 2.6 / 4.1 | 0.1 / 0.4 | 0.990 / 0.626
+RESULT table: (b) down + NE + NW           | 8.0 / 6.0 | 0.70 / 0.70 | 0.68 / 0.42 | 0.43 / 0.37 | 0.34 / 0.14 | 4.3 / 3.8 | 0.4 / 0.3 | 0.995 / 0.995
+RESULT table: (c) down + NE + NW + N       | 10.4 / 10.3 | 0.90 / 0.70 | 0.68 / 0.72 | 0.50 / 0.45 | 0.39 / 0.41 | 5.0 / 5.4 | 0.4 / 0.6 | 0.995 / 0.995
+RESULT table: (d) down + all four          | 11.4 / 10.8 | 0.90 / 0.70 | 0.78 / 0.70 | 0.50 / 0.51 | 0.49 / 0.44 | 4.8 / 4.6 | 0.2 / 0.9 | 0.995 / 0.995
+RESULT table: (e) down + wrist pre-scan    | 15.0 / 15.0 | 1.00 / 1.00 | 0.80 / 0.80 | 0.61 / 0.61 | 0.76 / 0.76 | 3.9 / 3.9 | 1.0 / 1.0 | 0.991 / 0.991
+RESULT figures: /home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/runs/view-fusion-v1/view-fusion-v1-seed13.png, /home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/runs/view-fusion-v1/view-fusion-v1-seed13-cameras.png
+RESULT analysis took 56 s

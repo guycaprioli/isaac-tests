@@ -1,0 +1,1169 @@
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40@prescan-100 2026-12-19T11:09:35+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40@prescan-100 2026-12-19T11:09:35+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40@prescan-100 2026-12-19T11:09:35+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40@prescan-100 2026-12-19T11:09:35+00:00)
+with-gpu-lock: waiting for /home/guy/.cell-locks/gpu (held by scenario-high40@prescan-100 2026-12-19T11:09:35+00:00)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797680057.604830  565649 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797680057.604864  565649 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+2026-12-19T11:34:17Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261219_113417.log
+[0.038s] [ext: omni.assets.plugins-0.0.0] startup
+[0.039s] [ext: omni.blobkey-1.1.2] startup
+[0.039s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.106s] [ext: omni.client.lib-1.1.1] startup
+[0.113s] [ext: omni.client-1.3.0] startup
+[0.116s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.117s] [ext: omni.grpc.lib-1.0.1] startup
+[0.121s] [ext: omni.metrics.core-0.0.3] startup
+[0.121s] [ext: omni.datastore-0.0.0] startup
+[0.122s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.124s] [ext: omni.hsscclient-1.1.4] startup
+[0.125s] [ext: omni.stats-1.0.1] startup
+[0.125s] [ext: omni.ujitso.default-1.0.0] startup
+[0.130s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.259s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.259s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-12-19T11:34:18Z [591ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+2026-12-19T11:34:18Z [591ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | AMD Radeon 8060S Graphics (RAD.. |        |     | 76458   MB | 1002      | 0          |
+|     |                                  |        |     |            | 1586      | 00000000.. |
+|     |                                  |        |     |            | bd        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 113036
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-19T11:34:18Z [850ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-19T11:34:18Z [859ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[0.983s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.984s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.022s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.023s] [ext: omni.kit.test-2.2.3] startup
+[1.058s] [ext: omni.materialx.libs-1.0.9] startup
+[1.064s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.065s] [ext: omni.usd.config-1.0.8] startup
+[1.067s] [ext: omni.usd.libs-1.0.3] startup
+[1.128s] [ext: omni.iray.libs-0.0.1] startup
+[1.131s] [ext: omni.mdl-57.0.6] startup
+[1.169s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.170s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.253s] [ext: omni.appwindow-1.2.2] startup
+[1.255s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.300s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.301s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.471s] [ext: omni.ui-3.3.10] startup
+[1.478s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.479s] [ext: carb.audio-0.1.0] startup
+[1.482s] [ext: omni.uiaudio-1.0.0] startup
+[1.482s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.482s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.484s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.488s] [ext: omni.usd_resolver-1.0.0] startup
+[1.490s] [ext: omni.usd.core-1.10.42] startup
+[1.492s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.493s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.493s] [ext: isaacsim.common-6.2.0] startup
+[1.494s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.505s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.506s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.509s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.510s] [ext: omni.activity.core-1.0.4] startup
+[1.511s] [ext: omni.cubric-0.1.0] startup
+[1.511s] [ext: omni.graph.exec-0.9.6] startup
+[1.512s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.514s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.530s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.535s] [ext: omni.inspect-1.0.2] startup
+[1.537s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.538s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.539s] [ext: omni.kit.commands-1.6.2] startup
+[1.541s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.542s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.542s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.545s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.548s] [ext: omni.timeline-1.1.2] startup
+[1.549s] [ext: omni.usd-1.19.11] startup
+[1.573s] [ext: omni.graph.core-3.1.8] startup
+[1.575s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.576s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.577s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.577s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.580s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.581s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.582s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.582s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.582s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.583s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-19T11:34:19Z [1,571ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-19T11:34:19Z [1,571ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/scenario-v1.py(53): <module>
+
+2026-12-19T11:34:19Z [1,571ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.614s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.616s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.617s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.617s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.617s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.617s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.618s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.623s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.625s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.627s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.649s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.651s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.651s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.652s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.657s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.664s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.666s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.666s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.667s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.669s] [ext: omni.warp.core-1.17.0] startup
+[1.769s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.770s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.771s] [ext: omni.physics-110.4.4] startup
+[1.773s] [ext: omni.physx.gpu-110.4.4] startup
+[1.774s] [ext: omni.physx.foundation-110.4.4] startup
+[1.775s] [ext: omni.usdphysics-110.4.4] startup
+[1.776s] [ext: omni.physx.cooking-110.4.4] startup
+[1.777s] [ext: omni.physx-110.4.4] startup
+[1.787s] [ext: omni.physics.physx-110.4.4] startup
+[1.788s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.789s] [ext: omni.physics.tensors-110.4.4] startup
+[1.792s] [ext: omni.physx.tensors-110.4.4] startup
+[1.796s] [ext: omni.usdex.libs-3.0.0] startup
+[1.803s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.811s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.813s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[1.948s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[1.949s] [ext: omni.kit.clipboard-1.1.1] startup
+[1.950s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[1.952s] [ext: omni.kit.context_menu-1.10.0] startup
+[1.953s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[1.955s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[1.955s] [ext: omni.kit.search_core-1.0.8] startup
+[1.955s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[1.956s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[1.956s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[1.959s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[1.959s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[1.960s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[1.961s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[1.961s] [ext: omni.ui.scene-2.1.1] startup
+[1.965s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[1.974s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[1.975s] [ext: omni.kit.material.library-3.1.8] startup
+[1.978s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[1.979s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.024s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.036s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.041s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.048s] [ext: isaacsim.core.version-2.2.1] startup
+[2.050s] [ext: isaacsim.app.about-2.3.2] startup
+[2.053s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.055s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.087s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.089s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.094s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.101s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.102s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.104s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.105s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.106s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.108s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.712s] [ext: isaacsim.core.api-5.3.2] startup
+[2.716s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.717s] [ext: omni.graph.tools-1.81.0] startup
+[2.730s] [ext: omni.graph-1.142.6] startup
+[2.755s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.767s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.769s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.769s] [ext: omni.index.libs-392300.2120.0] startup
+[2.769s] [ext: omni.index-1.0.1] startup
+[2.770s] [ext: omni.ujitso.client-0.0.0] startup
+[2.770s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.770s] [ext: omni.volume-0.5.2] startup
+[2.774s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-19T11:34:20Z [2,772ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.799s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.802s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.805s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.807s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.807s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.810s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.813s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.813s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.825s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.826s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.827s] [ext: omni.graph.action_core-1.1.9] startup
+[2.829s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.831s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.851s] [ext: omni.graph.action-2.10.2] startup
+[2.852s] [ext: omni.graph.image.core-0.6.1] startup
+[2.853s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.853s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.857s] [ext: omni.graph.nodes-2.12.1] startup
+[2.864s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.865s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.867s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.868s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.868s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.869s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.870s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.871s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.876s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.877s] [ext: omni.kit.window.file-2.0.17] startup
+[2.879s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.885s] [ext: omni.kit.window.property-1.15.2] startup
+[2.893s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.899s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.906s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.907s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.909s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.913s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.922s] [ext: omni.syntheticdata-0.6.17] startup
+[2.942s] [ext: omni.replicator.nv-1.1.7] startup
+[2.947s] [ext: omni.videoencoding-0.2.1] startup
+[2.948s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-19T11:34:20Z [2,940ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-19T11:34:20Z [2,989ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.111s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.137s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.139s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.140s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.153s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.159s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.163s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.166s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.166s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.170s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.173s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.174s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.178s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.179s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.181s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.182s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.184s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.186s] [ext: omni.kit.search.files-1.0.4] startup
+[3.186s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.187s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.193s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.253s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.255s] [ext: omni.kit.selection-0.1.6] startup
+[3.256s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.262s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.267s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.269s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.270s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.272s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.274s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.277s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.288s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.342s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.359s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.375s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.384s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.392s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.411s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.414s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.430s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.437s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.441s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.442s] [ext: omni.rtx.spg-0.4.0] startup
+[3.446s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.452s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.467s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.473s] [ext: omni.sensors.net-1.4.0] startup
+[3.475s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.484s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.487s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.489s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.490s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.493s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.495s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.638s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.643s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.647s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.653s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.661s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.661s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.668s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.694s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.700s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.701s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.704s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.708s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.711s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.712s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.716s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.717s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.717s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.718s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.719s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.722s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.723s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.725s] [ext: omni.kit.property.light-1.0.16] startup
+[3.751s] [ext: omni.kit.property.material-1.15.1] startup
+[3.755s] [ext: omni.kit.property.render-1.2.2] startup
+[3.756s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.759s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.760s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.761s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-19T11:34:21Z [3,746ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-19T11:34:21Z [3,746ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/scenario-v1.py(53): <module>
+
+2026-12-19T11:34:21Z [3,746ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.953s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.957s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.962s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.965s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.967s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.970s] [ext: omni.kit.window.console-1.1.12] startup
+[3.974s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.977s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.979s] [ext: omni.ocio-0.1.1] startup
+[3.980s] [ext: omni.physx.commands-110.4.4] startup
+[3.983s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.993s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.998s] [ext: omni.rtx.settings.core-0.7.2] startup
+[4.001s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[4.009s] [ext: semantics.schema.editor-2.0.2] startup
+[4.012s] [ext: semantics.schema.property-2.0.2] startup
+[4.013s] [ext: omni.kit.menu.common-2.0.2] startup
+[4.015s] [ext: isaacsim.exp.base-6.2.0] startup
+[4.015s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[4.017s] Simulation App Starting
+2026-12-19T11:34:21Z [4,007ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[5.029s] Simulation App Startup Complete
+[5.038s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-19 11:34:30][base.py:449] - - API -> motion_enable -> code=3
+RESULT IK oracle: attached
+RESULT scenario setup: high40 seed 100, 40 phones; 40 phones in a mound (the owner's piled-high recording): the pick order matters; expect: free phones on top first; picks under another phone while a free one is available stay near zero
+RESULT layout: zones brand ['apple', 'samsung', 'google', 'motorola', 'other', 'unknown']; phones catalogue; threshold 0.950; perception detector: detector ../../../runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/runs/classify-v2; station on, rule fused; git 2c2d633
+RESULT start: 40 phones, 0 non-phone objects; 40 phones in a mound (pile kind high, patch 0.18 m); by brand {'other': 8, 'samsung': 8, 'motorola': 8, 'google': 8, 'apple': 8}; 15 face up, 2 tilted over 45 deg
+RESULT first frame: 17 detections for 40 phones, 16 within 50 mm of a phone; centre 10.3 mm mean (max 41.8), top height 11.3 mm, yaw 37.6 deg; 26 of 27 boxes on noisy depth; detector 577 ms
+RESULT pick 1: cam1:box9 (?) -> unknown: OK, 13.6 s, station detour 3.5 s, , stack 1
+RESULT pick 2: cam1:box10 (?) -> apple: OK, 11.8 s, , stack 1
+RESULT pick 3: cam1:box19 (None) -> unknown: SKIPPED at the hover, 5.3 s, covered (wrist view at the hover)
+RESULT pick 4: cam1:box11 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT pick 5: cam1:box16 (?) -> google: OK, 13.3 s, station detour 3.5 s, , stack 1
+RESULT pick 6: cam1:box20 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT pick 7: cam1:box13 (?) -> unknown: OK, 16.3 s, station detour 3.3 s, , stack 2
+RESULT pick 8: cam1:box21 (None) -> unknown: SKIPPED at the hover, 7.9 s, covered (wrist view at the hover)
+RESULT pick 9: cam1:box24 (None) -> unknown: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT pick 10: cam1:box19 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT pick 11: cam1:box12 (?) -> apple: OK, 10.5 s, , stack 2
+RESULT pick 12: cam1:box19 (None) -> other: SKIPPED at the hover, 4.7 s, covered (wrist view at the hover)
+RESULT pick 13: cam1:box24 (None) -> unknown: SKIPPED at the hover, 6.9 s, covered (wrist view at the hover)
+RESULT pick 14: cam1:box22 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT pick 15: cam1:box21 (?) -> set back in the pile: NOT ONE PHONE, 13.5 s, not one phone (face 157 x 113 mm: wider than any phone (76 mm)): set back down at (0.130, 0.422)
+RESULT pick 16: cam1:box17 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 17: cam1:box4 (?) -> other: OK, 14.7 s, , stack 1
+RESULT pick 18: cam1:box15 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT pick 19: cam1:box29 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 20: cam1:box20 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 21: cam1:box8 (?) -> motorola: OK, 14.0 s, , stack 1
+RESULT pick 22: cam1:box9 (?) -> samsung: OK, 16.9 s, , stack 1
+RESULT pick 23: cam1:box15 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT pick 24: cam1:box9 (?) -> other: OK, 12.3 s, , stack 2
+RESULT pick 25: cam1:box8 (?) -> google: OK, 11.4 s, , stack 2
+RESULT pick 26: cam1:box8 (None) -> unknown: SKIPPED at the hover, 5.1 s, covered (wrist view at the hover)
+RESULT pick 27: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 28: cam1:box20 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 29: cam1:box17 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 30: cam1:box26 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT pick 31: cam1:box18 (None) -> other: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 32: cam1:box27 (?) -> apple: OK, 13.3 s, , stack 3
+RESULT pick 33: cam1:box17 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT pick 34: cam1:box4 (?) -> google: OK, 14.1 s, station detour 3.5 s, , stack 3
+RESULT pick 35: cam1:box15 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT pick 36: cam1:box6 (?) -> apple: OK, 13.7 s, station detour 3.0 s, , stack 4
+RESULT pick 37: cam1:box14 (None) -> unknown: SKIPPED at the hover, 5.2 s, covered (wrist view at the hover)
+RESULT pick 38: cam1:box5 (?) -> samsung: OK, 12.6 s, , stack 2
+RESULT pick 39: cam1:box16 (None) -> unknown: SKIPPED at the hover, 5.3 s, covered (wrist view at the hover)
+RESULT pick 40: cam1:box8 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT pick 41: cam1:box9 (?) -> motorola: OK, 13.8 s, station detour 3.5 s, , stack 2
+RESULT pick 42: cam1:box13 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 43: cam1:box11 (?) -> samsung: OK, 13.6 s, station detour 3.5 s, , stack 3
+RESULT pick 44: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 45: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT pick 46: cam1:box6 (?) -> google: OK, 13.3 s, station detour 3.1 s, , stack 4
+RESULT pick 47: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 48: cam1:box5 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 49: cam1:box9 (None) -> other: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 50: cam1:box18 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 51: cam1:box25 (None) -> unknown: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT pick 52: cam1:box8 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 53: cam1:box13 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 54: cam1:box19 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 55: cam1:box8 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT pick 56: cam1:box15 (?) (aimed at cam1:box16) -> other: OK, 15.3 s, , stack 3
+RESULT pick 57: cam1:box18 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT pick 58: cam1:box5 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 59: cam1:box7 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 60: cam1:box19 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 61: cam1:box14 (None) -> motorola: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT pick 62: cam1:box17 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 63: cam1:box23 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 64: cam1:box11 (None) -> other: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT pick 65: cam1:box17 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+2026-12-19T11:34:23Z [6,377ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_6226265219269018423/link_base
+
+2026-12-19T11:34:23Z [6,379ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T11:34:36Z [18,516ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T11:34:41Z [23,540ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 552 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=552
+2026-12-19T11:47:05Z [767,965ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:05Z [767,965ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:05Z [767,965ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:05Z [767,965ms] [Error] [carb.scenerenderer-rtx.plugin] Failed to execute RenderGraph on device 0. Error Code: 1
+2026-12-19T11:47:05Z [767,965ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [767,965ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [767,966ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:05Z [767,966ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:05Z [767,966ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:05Z [767,966ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [767,966ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [767,980ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:05Z [767,980ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:05Z [767,980ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:05Z [767,980ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [767,980ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [767,983ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:05Z [767,983ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:05Z [767,983ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:05Z [767,983ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [767,983ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [767,984ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:05Z [767,985ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:05Z [767,985ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:05Z [767,985ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [767,985ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,025ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Failed to update params for RenderOp 96
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.rtx] Failed to update params for RenderOp DLSS RenderOp. Will not execute this or subsequent RenderGraph operations. Aborting RenderGraph execution
+2026-12-19T11:47:05Z [768,025ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,025ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,029ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,029ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,029ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,064ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,064ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,064ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,064ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,064ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,064ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,064ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,065ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,065ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,065ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,065ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,065ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,083ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,083ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,084ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,084ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,084ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,104ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,104ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,104ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,121ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,121ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,122ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,122ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,141ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,142ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,142ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,142ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,169ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,169ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,170ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,170ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,191ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,191ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,191ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,370ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:05Z [768,370ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:05Z [768,370ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,693ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,693ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,693ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,701ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,701ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,701ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,736ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,736ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,737ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,737ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,737ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,758ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,758ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,758ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,781ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager-allocate' [size: unknown]
+2026-12-19T11:47:09Z [771,781ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager-allocate",
+}
+2026-12-19T11:47:09Z [771,781ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,781ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 2.
+2026-12-19T11:47:09Z [771,781ms] [Error] [omni.rtx] Unable to allocate buffer
+2026-12-19T11:47:09Z [771,781ms] [Error] [omni.rtx] Buffer creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,783ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager-allocate' [size: unknown]
+2026-12-19T11:47:09Z [771,783ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager-allocate",
+}
+2026-12-19T11:47:09Z [771,783ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,783ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 2.
+2026-12-19T11:47:09Z [771,783ms] [Error] [omni.rtx] Unable to allocate buffer
+2026-12-19T11:47:09Z [771,783ms] [Error] [omni.rtx] Buffer creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'Synthetic Image Data Color (LDR)' [size: unknown]
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="Synthetic Image Data Color (LDR)",
+}
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'Synthetic Image Data Distance to Image Plane' [size: unknown]
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="Synthetic Image Data Distance to Image Plane",
+}
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,824ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,826ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,826ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,826ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,827ms] [Error] [omni.syntheticdata.plugin] SdRenderVarPtr wrong host buffer from texture size : DistanceToImagePlaneSDhost [0 / 3686400]
+2026-12-19T11:47:09Z [771,845ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'Synthetic Image Data Color (LDR)' [size: unknown]
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="Synthetic Image Data Color (LDR)",
+}
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'Synthetic Image Data Distance to Image Plane' [size: unknown]
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="Synthetic Image Data Distance to Image Plane",
+}
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,846ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,848ms] [Warning] [omni.syntheticdata.plugin] SdPostRenderVarToHost : invalid input resource for renderVar LdrColorSD
+2026-12-19T11:47:09Z [771,867ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'LdrColor' [size: unknown]
+2026-12-19T11:47:09Z [771,867ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="LdrColor",
+}
+2026-12-19T11:47:09Z [771,867ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,867ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,867ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,867ms] [Error] [carb.scenerenderer-rtx.plugin] Failed to allocate 1280x720 LdrColor resource for device mask 0x1
+2026-12-19T11:47:09Z [771,867ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,867ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,879ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'LdrColor' [size: unknown]
+2026-12-19T11:47:09Z [771,879ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="LdrColor",
+}
+2026-12-19T11:47:09Z [771,880ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,880ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,880ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,880ms] [Error] [carb.scenerenderer-rtx.plugin] Failed to allocate 1280x720 LdrColor resource for device mask 0x1
+2026-12-19T11:47:09Z [771,880ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,880ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,887ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'LdrColor' [size: unknown]
+2026-12-19T11:47:09Z [771,887ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="LdrColor",
+}
+2026-12-19T11:47:09Z [771,887ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,887ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:09Z [771,887ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,887ms] [Error] [carb.scenerenderer-rtx.plugin] Failed to allocate 1280x720 LdrColor resource for device mask 0x1
+2026-12-19T11:47:09Z [771,887ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,887ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,901ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:09Z [771,901ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:09Z [771,902ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:09Z [771,902ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+RESULT exception in sort_pile: ValueError: not enough values to unpack (expected 2, got 1)
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/scenario-v1.py", line 392, in <module>
+    results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/sorting.py", line 1048, in sort_pile
+    res, stop = attempt(det, model, len(order))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/sorting.py", line 908, in attempt
+    res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/sorting.py", line 493, in pick_and_place
+    return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/sorting.py", line 600, in _pick_and_place
+    refined = call_refine(refine, det, s)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/sorting.py", line 291, in call_refine
+    return refine(det)
+           ^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/scenario-v1.py", line 294, in refine
+    return self._refine(det)
+           ^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/loop_detector.py", line 91, in refine
+    data = self.depth_refiner.capture()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/perception_vision.py", line 383, in capture
+    data["distance_to_image_plane"] = realsense_like(np.asarray(data["distance_to_image_plane"], dtype=float),
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/depth_noise.py", line 55, in realsense_like
+    noise = rng.standard_normal(z.shape) * s + _smooth_field(z.shape, rng) * 0.5 * s
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/cell/depth_noise.py", line 37, in _smooth_field
+    h, w = shape
+    ^^^^
+2026-12-19T11:47:09Z [771,920ms] [Error] [omni.kit.app._impl] [py stderr]: ValueError: not enough values to unpack (expected 2, got 1)
+RESULT view: {'view': 'down', 'rounds': 0, 'extra_sim_s': 0.0, 'extra_wall_s': 0.0, 'gpu_mb_max': 15620, 'gpu_mb_start': 1498, 'gpu_mb_end': 15620}
+RESULT summary: no picks returned (ValueError: not enough values to unpack (expected 2, got 1)); 566 s simulated
+RESULT pads: by truth 18 placed on a pad, 2 on unknown ['galaxy_s2', 'iphone_4'], 0 on a wrong pad []; pad stacks {'google': {'n': 4, 'max_z_m': 0.029}, 'samsung': {'n': 3, 'max_z_m': 0.02}, 'motorola': {'n': 2, 'max_z_m': 0.013}, 'apple': {'n': 4, 'max_z_m': 0.028}, 'unknown': {'n': 2, 'max_z_m': 0.013}, 'other': {'n': 3, 'max_z_m': 0.023}}
+RESULT where phones ended: 40 phones: pad 18, in the pile patch 22 (11 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'left': 22, 'pad': 18}; left ['phone_00', 'phone_01', 'phone_02', 'phone_06', 'phone_07', 'phone_08', 'phone_10', 'phone_13', 'phone_17', 'phone_18', 'phone_19', 'phone_20', 'phone_23', 'phone_25', 'phone_26', 'phone_28', 'phone_30', 'phone_31', 'phone_32', 'phone_35', 'phone_36', 'phone_38']; clutter {}
+RESULT seals: grips 19, sealed 19, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {}; cover {'covered_skips': 0, 'hovers': 64, 'fallback_rounds': 0, 'choices_scored': 66, 'under_another': 33, 'under_another_any': 33}
+RESULT perception: 179 overhead frames, 179 detector calls at 31 ms, 5361 boxes on noisy depth, 1614 detections dropped outside the pile; wrist captures 120, split looks 81 (71 applied, 291 ms each); events {'wrist_looks': 81, 'not_seen': 0, 'moved': 22, 'wrist_covered': 57, 'wrong_phone': 4, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 71, 'seam_straddle': 0}
+RESULT scenario: high40 seed 100: picks_ok 18/18, skipped 46, unknown 2, wrong_pad 0, drops 0, strays 0, operator_items 24, cycle_s 13.6, wall_min 12.8, failures: skipped 1; left 22; EXCEPTION (ValueError: not enough values to unpack (expected 2, got 1)); picks under another phone 33 of 66 while a free one was there
+RESULT done.
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,569ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Failed to create texture from OvTexture for asset /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/dome_light.png
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Failed to loadUJITSOTexture for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/dome_light.png
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Failed to request UJITSO build result for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/dome_light.png:0
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,569ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,570ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failed to create texture from OvTexture for asset /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/disk_light.png
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failed to loadUJITSOTexture for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/disk_light.png
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failed to request UJITSO build result for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/disk_light.png:0
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,570ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failed to create texture from OvTexture for asset /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/sphere_light.png
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failed to loadUJITSOTexture for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/sphere_light.png
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,570ms] [Error] [omni.rtx] Failed to request UJITSO build result for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/sphere_light.png:0
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,571ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to create texture from OvTexture for asset /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/sounds/listener.png
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to loadUJITSOTexture for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/sounds/listener.png
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to request UJITSO build result for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/sounds/listener.png:0
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,571ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to create texture from OvTexture for asset /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/sounds/sound.png
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to loadUJITSOTexture for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/sounds/sound.png
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to request UJITSO build result for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/sounds/sound.png:0
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,571ms] [Warning] [omni.rtx] Reaping thread purging all memory, this should only occur when the system cannot allocate more memory.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'MemoryManager chunk' [size: unknown]
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="MemoryManager chunk",
+}
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] vkAllocateMemory failed for flags: 0.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to create texture from OvTexture for asset /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/distant_light.png
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to loadUJITSOTexture for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/distant_light.png
+2026-12-19T11:47:10Z [772,571ms] [Error] [omni.rtx] Failed to request UJITSO build result for: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/resources/icons/lights/distant_light.png:0
+2026-12-19T11:47:10Z [772,600ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,600ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,600ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,600ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,601ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,603ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,603ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,603ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,603ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,603ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,604ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,604ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,604ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,604ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,604ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,607ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,607ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,607ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,607ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,607ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,624ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,624ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,624ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,624ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,624ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,638ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,638ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,638ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,638ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,638ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,639ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,640ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,640ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,640ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,640ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,647ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,647ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,647ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,647ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,647ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,651ms] [Error] [omni.rtx] NGX CreateFeature failed: 0xbad00002
+2026-12-19T11:47:10Z [772,651ms] [Error] [omni.rtx] Failed to create feature: 13
+2026-12-19T11:47:10Z [772,651ms] [Error] [gpu.foundation.plugin] RenderOp 'DLSS RenderOp' failed with error: Unknown Error
+2026-12-19T11:47:10Z [772,651ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,651ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,696ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'CopyDepth output' [size: unknown]
+2026-12-19T11:47:10Z [772,696ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="CopyDepth output",
+}
+2026-12-19T11:47:10Z [772,696ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,696ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:10Z [772,696ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,696ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,696ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,703ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'Tonemapping Output' [size: unknown]
+2026-12-19T11:47:10Z [772,703ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="Tonemapping Output",
+}
+2026-12-19T11:47:10Z [772,703ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,703ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:10Z [772,703ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,703ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,703ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,706ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'CopyDepth output' [size: unknown]
+2026-12-19T11:47:10Z [772,706ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="CopyDepth output",
+}
+2026-12-19T11:47:10Z [772,706ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,706ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:10Z [772,706ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,706ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,706ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,710ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'Tonemapping Output' [size: unknown]
+2026-12-19T11:47:10Z [772,710ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="Tonemapping Output",
+}
+2026-12-19T11:47:10Z [772,710ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,710ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:10Z [772,710ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,710ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,710ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+2026-12-19T11:47:10Z [772,731ms] [Error] [omni.rtx] Out of GPU memory allocating resource 'CopyDepth output' [size: unknown]
+2026-12-19T11:47:10Z [772,731ms] [Error] [omni.rtx] Failure injector rule to repro:
+{
+    debugName="CopyDepth output",
+}
+2026-12-19T11:47:10Z [772,731ms] [Error] [omni.rtx] VkResult: ERROR_OUT_OF_DEVICE_MEMORY
+2026-12-19T11:47:10Z [772,731ms] [Error] [omni.rtx] vkAllocateMemory failed.
+2026-12-19T11:47:10Z [772,731ms] [Error] [omni.rtx] Texture creation failed for the device: 0.
+2026-12-19T11:47:10Z [772,732ms] [Warning] [rtx.hydra] Rendering failed.
+2026-12-19T11:47:10Z [772,732ms] [Error] [omni.usd.multitick.render] multiTickRateRender() returned null (partition 1/1); skipping partition and closing frame
+[773.028s] Simulation App Shutting Down
