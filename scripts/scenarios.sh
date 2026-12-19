@@ -7,10 +7,10 @@
 #        TIMEOUT=1500      seconds per run (default 1500); the script stops its loop at TIMEOUT-120 and still writes the row
 #        N_PHONES, DROP_RATE, CLASSIFIER, ...  passed through to scenario-v1.py
 # Needs: ~/env_isaacsim, the GPU (nothing else on it), scripts/with-gpu-lock.sh. Run it from the checkout it belongs to.
+# (Does not source scripts/isaac-env.sh: its ICU 74 on LD_LIBRARY_PATH breaks the physx and pxr plugins, exit 127 on every run, 2026-12-19.)
 set -u
 cd "$(dirname "$0")/.."
 source ~/env_isaacsim/bin/activate
-[ -f scripts/isaac-env.sh ] && [ -f ~/opt/libxml2-compat/lib/libxml2.so.2 ] && source scripts/isaac-env.sh
 TIMEOUT="${TIMEOUT:-1500}"
 SEEDS="${SEEDS:-100}"
 ORDER=$(python - <<'PY'
