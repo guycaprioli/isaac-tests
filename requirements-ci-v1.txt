@@ -1,0 +1,9 @@
+# CPU-only test environment, the same set as ~/env_mujoco on agent1 (versions seen 2026-12-19:
+# mujoco 4.2.0, numpy 2.5.5, scipy 1.18.1, opencv 5.1.0). Isaac-only tests skip without isaacsim.
+mujoco
+numpy
+scipy
+pytest
+usd-core
+pillow
+opencv-python-headless

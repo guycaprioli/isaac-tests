@@ -130,3 +130,8 @@ may work at once; these rules keep them from colliding.
   (`git push origin fix/wrist-cam-tilt fix/wrist-cam-tilt:main`). Area branches with unmerged work are pushed
   under their own names; internal `worktree-agent-*` branches are not, unless they hold unmerged results.
   Nothing under `demo/*.mp4`, `runs/`, `dataset-*` or the lane `state/` and `logs/` folders goes up (gitignored).
+- GitHub Actions runs the CPU test suite (`.github/workflows/tests.yml`, `requirements-ci-v1.txt`) on every push to
+  `main`, `fix/wrist-cam-tilt` and `area-*` and on every pull request; a red run blocks a merge the same way a red
+  `scripts/check.sh` does. The GPU smoke scripts are not in CI. `gh` (GitHub CLI 2.108) is in `~/.local/bin`.
+- The Hyperstack lane VM has a read-only deploy key and `origin` set, so it can `git fetch`/`checkout` a branch;
+  `sync.sh` (rsync) is still the way to carry uncommitted work and the untracked `runs/` models there.
