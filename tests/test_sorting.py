@@ -1015,3 +1015,16 @@ def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
                           SortSettings(station=True, station_threshold=T, max_stack=12),
                           zones=zones, stacks=stacks, zone_of=zone_of, station_view=FakeStation(BACK))
     assert res2.ok and res2.zone == "apple"
+
+
+def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop():
+    """pads_full: 24 apple phones, cap 12: the first twelve on apple, then the unknown pad up to its own cap, then the operator."""
+    arm = ready_fake()
+    zones = G.pad_layout()
+    dets = [Detection(f"/World/phones/p{i}", "iphone_6", 0.05 * (i % 4), 0.4, 0.008, 0.004, 0.0, True, brand="apple", brand_confidence=0.99)
+            for i in range(5)]
+    per = ScriptedPerception(dets, zones, arm, zone_of=partial(brand_zone_of, threshold=T))
+    res = sort_pile(arm, per, zones, SortSettings(max_stack=2), log=lambda m: None, zone_of=partial(brand_zone_of, threshold=T))
+    placed = [r.zone for r in res if r.ok]
+    assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth is left for the operator
+    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "unknown"

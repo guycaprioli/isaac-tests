@@ -469,6 +469,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view) -> PickResult:
+    """pick_and_place's body; raises ControllerError when the policy says to stop."""
     def _cap(z):
         """A brand pad at its stack cap takes no more: a phone the wrist or the station re-routes there goes to the unknown
         pad instead (pads_full: the pre-pick cap sees the unknown zone, the station then re-routed phones to apple up to 16)."""
@@ -479,9 +480,12 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             return G.UNKNOWN_ZONE
         return z
 
-    """pick_and_place's body; raises ControllerError when the policy says to stop."""
     zone_of = zone_of or model_zone_of
     zone_name = zone_of(det)
+    capped = _cap(zone_name) if zones and zone_name in zones else zone_name    # the first look may already say the brand pad is full
+    if capped != zone_name:
+        zone_name = capped
+        zone, stack_height_m = zones[zone_name], (stacks or {}).get(zone_name, 0) * det.thickness
     tool = tool_of(arm)
     jaws = tool.kind == "jaws"
     px, py, ptop = det.pick_point()
@@ -902,7 +906,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             log(f"RESULT skip {det.path}: no zone for {model}")
             ledger.miss(det, s.max_misses)
             continue
-        if s.max_stack and stacks.get(model, 0) >= s.max_stack:
+        unknown_room = G.UNKNOWN_ZONE in zones and stacks.get(G.UNKNOWN_ZONE, 0) < (s.max_stack or 0)
+        if s.max_stack and stacks.get(model, 0) >= s.max_stack and not (model != G.UNKNOWN_ZONE and unknown_room):
             results.pad_full.append({"path": det.path, "zone": model, "x": det.x, "y": det.y, "stack": stacks.get(model, 0)})
             log(f"RESULT skip {det.path}: pad {model} is full ({stacks.get(model, 0)} phones, limit {s.max_stack}); left for the operator")
             ledger.miss(det, s.max_misses)
