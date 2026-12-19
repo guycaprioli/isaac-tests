@@ -466,6 +466,24 @@ def render_depth(camera: PadCamera, boxes: Sequence[tuple], table_z: float = 0.0
     return out
 
 
+def stack_top_fn(estimator: PadHeightEstimator, frames_fn=None, min_confidence: float = 0.5, use: str = "top_max",
+                 expected_fn=None):
+    """A `stack_top_fn(pad_name) -> Optional[float]` for the sorting loop's hook: refreshes the frames with
+    frames_fn() (camera name -> depth) when given, measures the pad and returns the stack top in metres above the
+    table (`top_max_m`, the highest point a set-down must clear, by default; `use="top"` for the centre value), or
+    None when the measurement is refused or below min_confidence (the loop then keeps its dead reckoning and the
+    force backstop). expected_fn(pad) -> the dead-reckoned top, passed as the sanity check."""
+    def fn(pad_name: str) -> Optional[float]:
+        if frames_fn is not None:
+            estimator.update(frames_fn())
+        r = estimator.measure(pad_name, expected_fn(pad_name) if expected_fn else None)
+        if not r.ok(min_confidence):
+            return None
+        v = r.top_max_m if use == "top_max" else r.top_m
+        return None if v is None else float(v) - estimator.table_z
+    return fn
+
+
 def timed_measure_all(est: PadHeightEstimator, expected=None):
     t0 = time.perf_counter()
     out = est.measure_all(expected)

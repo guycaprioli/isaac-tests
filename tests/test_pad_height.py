@@ -198,3 +198,20 @@ def test_measure_all_is_fast_and_complete():
     for pad, r in out.items():
         assert r.top_m is not None and abs(r.top_m - tops[pad]) < 0.004, (pad, r)
     assert dt < 1.0
+
+
+def test_stack_top_fn_hook():
+    boxes, top = stack("google", [0.008] * 3)
+    frames = {"cam": realsense_like(PH.render_depth(CAM120, boxes), "D435", np.random.default_rng(12))}
+    est = PH.PadHeightEstimator({"cam": CAM120}, PADS)
+    fn = PH.stack_top_fn(est, frames_fn=lambda: frames)
+    v = fn("google")
+    assert v is not None and top - 0.002 < v < top + 0.012          # the highest point: at or a little over the centre top
+    assert fn("apple") == 0.0
+    centre = PH.stack_top_fn(est, use="top")("google")
+    assert abs(centre - top) < 0.003
+    # refused when occluded
+    x, y, yaw = PADS["google"]
+    block = ((x, y, 0.40), PH.box_rotation(yaw), (0.30, 0.20, 0.05))
+    hidden = {"cam": realsense_like(PH.render_depth(CAM120, boxes + [block]), "D435", np.random.default_rng(13))}
+    assert PH.stack_top_fn(est, frames_fn=lambda: hidden)("google") is None
