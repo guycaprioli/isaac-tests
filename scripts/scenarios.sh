@@ -25,13 +25,13 @@ DOC=results/area-11-edge-cases.md
 mkdir -p results/scenarios
 for name in $LIST; do
   for seed in $SEEDS; do
-    log="scenario-$name-$seed.log"
+    TAG="${TAG:-}"; log="scenario-$name$TAG-$seed.log"
     echo "== $(date -Is) $name seed $seed -> $log"
-    rm -f "results/scenarios/$name-$seed.json"
+    rm -f "results/scenarios/$name$TAG-$seed.json"
     SCENARIO="$name" SEED="$seed" HEADLESS=1 WALL_BUDGET_S=$((TIMEOUT - 120)) \
-      scripts/with-gpu-lock.sh "scenario-$name-$seed" timeout -k 60 "$TIMEOUT" $PY scenario-v1.py 2>&1 | tee "$log" | grep -E "RESULT scenario|Traceback|Error"
+      TAG="$TAG" scripts/with-gpu-lock.sh "scenario-$name$TAG-$seed" timeout -k 60 "$TIMEOUT" $PY scenario-v1.py 2>&1 | tee "$log" | grep -E "RESULT scenario|Traceback|Error"
     status=${PIPESTATUS[0]}
-    $PY scripts/scenario-row.py "$name" "$seed" "$log" "$status" || echo "could not write the row for $name $seed"
+    $PY scripts/scenario-row.py "$name$TAG" "$seed" "$log" "$status" || echo "could not write the row for $name $seed"
     sleep 5                              # the lock is free for a moment: other holders get a turn
   done
 done

@@ -92,8 +92,9 @@ def _on_term(sig, frm):
 
 t_wall = time.time()
 git_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, capture_output=True, text=True).stdout.strip()
-base = f"{SCENARIO}-{SEED}"
-row = {"scenario": SCENARIO, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
+TAG = os.environ.get("TAG", "")                   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
+base = f"{SCENARIO}{TAG}-{SEED}"
+row = {"scenario": SCENARIO + TAG, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
 
 
 def write_row(extra):

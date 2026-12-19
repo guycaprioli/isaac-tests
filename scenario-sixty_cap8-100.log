@@ -482,3 +482,6 @@ RESULT pick 42: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.1 s, cover
 RESULT   warning: pad motorola holds 6 phones, the limit is 8
 RESULT pick 43: cam1:box10 (?) -> motorola: OK, 10.9 s, , stack 6
 RESULT pick 44: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 45: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 46: cam1:box23 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 47: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
