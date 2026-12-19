@@ -8,7 +8,7 @@ Every piece of work is an issue in guycaprioli/isaac-tests. This file lists the 
 - Results files stay the evidence, PLAN.md the decisions, issues the state.
 - Labels: `area-1` to `area-11` and `area-cloud` (PLAN-v2 areas); `needs-bench` (real cameras, cup, arm); `needs-gpu` (Isaac run under the GPU lock); `needs-owner` (owner decision); `in-flight` (a branch exists); `agent-ok` (no GPU, no hardware, no shared-file conflict, safe for an outside agent); `wip-salvage`.
 - Milestones: Close-out of in-flight branches; Bench day 1 (cameras, cup, phones); Arm delivery; Phase 3 synthetic data.
-- Board columns (Now / Next / Blocked (bench or owner) / Done) are recorded per issue below. The GitHub Project could not be created: the gh token lacks the `project` scope (`gh auth refresh -s project,read:project` is owner-only). Until then, filter issues by milestone and label.
+- Project board: https://github.com/users/guycaprioli/projects/1 (created 2026-12-19 after the owner granted the `project` scope); columns Now / Next / Blocked (bench or owner) / Done.
 - Outside agents (Codex, Gemini, Jules): take only `agent-ok` issues; AGENTS.md and GEMINI.md point to CLAUDE.md. Never run anything that needs the GPU, cameras or arm.
 
 ## Issues
