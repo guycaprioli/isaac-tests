@@ -1,0 +1,735 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797552398.732546   89969 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797552398.732605   89969 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+2026-12-18T00:06:38Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261218_000638.log
+[0.042s] [ext: omni.assets.plugins-0.0.0] startup
+[0.044s] [ext: omni.blobkey-1.1.2] startup
+[0.044s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.136s] [ext: omni.client.lib-1.1.1] startup
+[0.145s] [ext: omni.client-1.3.0] startup
+[0.148s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.149s] [ext: omni.grpc.lib-1.0.1] startup
+[0.154s] [ext: omni.metrics.core-0.0.3] startup
+[0.154s] [ext: omni.datastore-0.0.0] startup
+[0.154s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.156s] [ext: omni.hsscclient-1.1.4] startup
+[0.157s] [ext: omni.stats-1.0.1] startup
+[0.158s] [ext: omni.ujitso.default-1.0.0] startup
+[0.160s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.314s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.315s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-12-18T00:06:39Z [755ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+2026-12-18T00:06:39Z [755ms] [Warning] [omni.rtx] Skipping unsupported non-NVIDIA GPU: AMD Radeon 8060S Graphics (RADV STRIX_HALO)
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|---------------------------------------------------------------------------------------------|
+| 1   | AMD Radeon 8060S Graphics (RAD.. |        |     | 76458   MB | 1002      | 0          |
+|     |                                  |        |     |            | 1586      | 00000000.. |
+|     |                                  |        |     |            | bd        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 115335
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-18T00:06:39Z [998ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-18T00:06:39Z [1,007ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[1.103s] [ext: omni.kit.pipapi-0.0.0] startup
+[1.104s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.138s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.139s] [ext: omni.kit.test-2.2.3] startup
+[1.174s] [ext: omni.materialx.libs-1.0.9] startup
+[1.180s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.181s] [ext: omni.usd.config-1.0.8] startup
+[1.183s] [ext: omni.usd.libs-1.0.3] startup
+[1.243s] [ext: omni.iray.libs-0.0.1] startup
+[1.246s] [ext: omni.mdl-57.0.6] startup
+[1.287s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.289s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.371s] [ext: omni.appwindow-1.2.2] startup
+[1.373s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.416s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.418s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.574s] [ext: omni.ui-3.3.10] startup
+[1.581s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.582s] [ext: carb.audio-0.1.0] startup
+[1.585s] [ext: omni.uiaudio-1.0.0] startup
+[1.586s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.586s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.587s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.589s] [ext: omni.usd_resolver-1.0.0] startup
+[1.591s] [ext: omni.usd.core-1.10.42] startup
+[1.593s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.594s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.594s] [ext: isaacsim.common-6.2.0] startup
+[1.595s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.605s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.607s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.610s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.611s] [ext: omni.activity.core-1.0.4] startup
+[1.612s] [ext: omni.cubric-0.1.0] startup
+[1.612s] [ext: omni.graph.exec-0.9.6] startup
+[1.612s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.615s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.630s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.634s] [ext: omni.inspect-1.0.2] startup
+[1.635s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.636s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.637s] [ext: omni.kit.commands-1.6.2] startup
+[1.639s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.640s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.640s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.642s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.646s] [ext: omni.timeline-1.1.2] startup
+[1.647s] [ext: omni.usd-1.19.11] startup
+[1.670s] [ext: omni.graph.core-3.1.8] startup
+[1.672s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.673s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.674s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.674s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.677s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.677s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.677s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.678s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.678s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.679s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-18T00:06:40Z [1,665ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-18T00:06:40Z [1,666ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/dataset-v1.py(16): <module>
+
+2026-12-18T00:06:40Z [1,666ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.709s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.711s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.712s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.712s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.712s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.713s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.713s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.718s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.720s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.722s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.741s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.743s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.743s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.744s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.749s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.753s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.754s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.755s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.756s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.757s] [ext: omni.warp.core-1.17.0] startup
+[1.851s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.852s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.854s] [ext: omni.physics-110.4.4] startup
+[1.855s] [ext: omni.physx.gpu-110.4.4] startup
+[1.856s] [ext: omni.physx.foundation-110.4.4] startup
+[1.857s] [ext: omni.usdphysics-110.4.4] startup
+[1.858s] [ext: omni.physx.cooking-110.4.4] startup
+[1.859s] [ext: omni.physx-110.4.4] startup
+[1.865s] [ext: omni.physics.physx-110.4.4] startup
+[1.867s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.868s] [ext: omni.physics.tensors-110.4.4] startup
+[1.870s] [ext: omni.physx.tensors-110.4.4] startup
+[1.874s] [ext: omni.usdex.libs-3.0.0] startup
+[1.880s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.888s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.890s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[2.041s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[2.043s] [ext: omni.kit.clipboard-1.1.1] startup
+[2.044s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[2.045s] [ext: omni.kit.context_menu-1.10.0] startup
+[2.046s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[2.047s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[2.047s] [ext: omni.kit.search_core-1.0.8] startup
+[2.047s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[2.048s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[2.050s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[2.052s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[2.052s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[2.054s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[2.054s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[2.055s] [ext: omni.ui.scene-2.1.1] startup
+[2.058s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[2.067s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[2.068s] [ext: omni.kit.material.library-3.1.8] startup
+[2.071s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[2.072s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.114s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.124s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.129s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.137s] [ext: isaacsim.core.version-2.2.1] startup
+[2.138s] [ext: isaacsim.app.about-2.3.2] startup
+[2.141s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.144s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.174s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.176s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.181s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.187s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.188s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.190s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.191s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.192s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.194s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.768s] [ext: isaacsim.core.api-5.3.2] startup
+[2.771s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.772s] [ext: omni.graph.tools-1.81.0] startup
+[2.785s] [ext: omni.graph-1.142.6] startup
+[2.812s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.827s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.829s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.830s] [ext: omni.index.libs-392300.2120.0] startup
+[2.830s] [ext: omni.index-1.0.1] startup
+[2.831s] [ext: omni.ujitso.client-0.0.0] startup
+[2.831s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.832s] [ext: omni.volume-0.5.2] startup
+[2.837s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-18T00:06:41Z [2,833ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.862s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.865s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.868s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.870s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.870s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.873s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.876s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.876s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.888s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.889s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.891s] [ext: omni.graph.action_core-1.1.9] startup
+[2.892s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.894s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.911s] [ext: omni.graph.action-2.10.2] startup
+[2.912s] [ext: omni.graph.image.core-0.6.1] startup
+[2.913s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.913s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.917s] [ext: omni.graph.nodes-2.12.1] startup
+[2.922s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.922s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.924s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.925s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.925s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.926s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.927s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.928s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.933s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.934s] [ext: omni.kit.window.file-2.0.17] startup
+[2.936s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.942s] [ext: omni.kit.window.property-1.15.2] startup
+[2.950s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.957s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.963s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.964s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.965s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.968s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.976s] [ext: omni.syntheticdata-0.6.17] startup
+[3.001s] [ext: omni.replicator.nv-1.1.7] startup
+[3.006s] [ext: omni.videoencoding-0.2.1] startup
+[3.007s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-18T00:06:41Z [2,996ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-18T00:06:41Z [3,042ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.141s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.166s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.167s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.168s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.178s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.182s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.185s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.187s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.188s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.190s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.193s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.194s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.196s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.197s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.199s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.200s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.202s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.203s] [ext: omni.kit.search.files-1.0.4] startup
+[3.204s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.205s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.210s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.267s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.269s] [ext: omni.kit.selection-0.1.6] startup
+[3.270s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.275s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.280s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.282s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.283s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.285s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.287s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.290s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.300s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.348s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.364s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.378s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.386s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.393s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.412s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.415s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.428s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.434s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.438s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.439s] [ext: omni.rtx.spg-0.4.0] startup
+[3.443s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.447s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.461s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.468s] [ext: omni.sensors.net-1.4.0] startup
+[3.470s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.479s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.481s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.483s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.484s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.487s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.489s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.622s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.627s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.631s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.637s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.645s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.645s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.652s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.671s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.674s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.675s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.678s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.682s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.684s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.685s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.689s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.690s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.690s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.691s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.692s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.694s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.695s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.697s] [ext: omni.kit.property.light-1.0.16] startup
+[3.721s] [ext: omni.kit.property.material-1.15.1] startup
+[3.726s] [ext: omni.kit.property.render-1.2.2] startup
+[3.727s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.729s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.730s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.731s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-18T00:06:42Z [3,715ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-18T00:06:42Z [3,715ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/dataset-v1.py(16): <module>
+
+2026-12-18T00:06:42Z [3,715ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.910s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.913s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.916s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.918s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.920s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.922s] [ext: omni.kit.window.console-1.1.12] startup
+[3.925s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.927s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.928s] [ext: omni.ocio-0.1.1] startup
+[3.929s] [ext: omni.physx.commands-110.4.4] startup
+[3.932s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.939s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.942s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.944s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.949s] [ext: semantics.schema.editor-2.0.2] startup
+[3.951s] [ext: semantics.schema.property-2.0.2] startup
+[3.952s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.953s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.953s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.955s] Simulation App Starting
+2026-12-18T00:06:42Z [3,942ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.879s] Simulation App Startup Complete
+[4.886s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+RESULT layout 0: 5 phones, 10 annotations so far, 2.2 s
+RESULT layout 1: 11 phones, 32 annotations so far, 2.2 s
+RESULT layout 2: 12 phones, 52 annotations so far, 2.3 s
+RESULT layout 3: 2 phones, 56 annotations so far, 2.0 s
+RESULT layout 4: 6 phones, 68 annotations so far, 2.2 s
+RESULT layout 5: 9 phones, 86 annotations so far, 2.2 s
+RESULT layout 6: 8 phones, 102 annotations so far, 2.1 s
+RESULT layout 7: 7 phones, 116 annotations so far, 2.1 s
+RESULT layout 8: 2 phones, 120 annotations so far, 2.0 s
+RESULT layout 9: 9 phones, 138 annotations so far, 2.2 s
+RESULT layout 10: 4 phones, 146 annotations so far, 2.1 s
+RESULT layout 11: 9 phones, 164 annotations so far, 2.3 s
+RESULT layout 12: 8 phones, 180 annotations so far, 2.4 s
+RESULT layout 13: 3 phones, 186 annotations so far, 2.0 s
+RESULT layout 14: 12 phones, 207 annotations so far, 2.2 s
+RESULT layout 15: 6 phones, 219 annotations so far, 2.2 s
+RESULT layout 16: 7 phones, 232 annotations so far, 2.1 s
+RESULT layout 17: 11 phones, 251 annotations so far, 2.2 s
+RESULT layout 18: 2 phones, 255 annotations so far, 2.0 s
+RESULT layout 19: 2 phones, 259 annotations so far, 2.1 s
+RESULT layout 20: 7 phones, 273 annotations so far, 2.1 s
+RESULT layout 21: 10 phones, 293 annotations so far, 2.2 s
+RESULT layout 22: 11 phones, 313 annotations so far, 2.3 s
+RESULT layout 23: 3 phones, 318 annotations so far, 2.1 s
+RESULT layout 24: 2 phones, 322 annotations so far, 2.1 s
+RESULT layout 25: 8 phones, 337 annotations so far, 2.1 s
+RESULT layout 26: 4 phones, 345 annotations so far, 2.0 s
+RESULT layout 27: 12 phones, 369 annotations so far, 2.3 s
+RESULT layout 28: 7 phones, 382 annotations so far, 2.2 s
+RESULT layout 29: 12 phones, 406 annotations so far, 2.2 s
+RESULT layout 30: 4 phones, 414 annotations so far, 2.1 s
+RESULT layout 31: 12 phones, 434 annotations so far, 2.4 s
+RESULT layout 32: 8 phones, 450 annotations so far, 2.1 s
+RESULT layout 33: 4 phones, 458 annotations so far, 2.0 s
+RESULT layout 34: 5 phones, 467 annotations so far, 2.2 s
+RESULT layout 35: 7 phones, 481 annotations so far, 2.1 s
+RESULT layout 36: 8 phones, 497 annotations so far, 2.3 s
+RESULT layout 37: 2 phones, 501 annotations so far, 2.0 s
+RESULT layout 38: 2 phones, 505 annotations so far, 2.0 s
+RESULT layout 39: 8 phones, 520 annotations so far, 2.2 s
+RESULT layout 40: 8 phones, 536 annotations so far, 2.2 s
+RESULT layout 41: 10 phones, 551 annotations so far, 2.2 s
+RESULT layout 42: 5 phones, 561 annotations so far, 2.2 s
+RESULT layout 43: 12 phones, 585 annotations so far, 2.3 s
+RESULT layout 44: 11 phones, 607 annotations so far, 2.2 s
+RESULT layout 45: 8 phones, 623 annotations so far, 2.2 s
+RESULT layout 46: 3 phones, 629 annotations so far, 2.1 s
+RESULT layout 47: 3 phones, 635 annotations so far, 2.1 s
+RESULT layout 48: 4 phones, 642 annotations so far, 2.2 s
+RESULT layout 49: 7 phones, 653 annotations so far, 2.1 s
+RESULT layout 50: 3 phones, 659 annotations so far, 2.0 s
+RESULT layout 51: 10 phones, 678 annotations so far, 2.2 s
+RESULT layout 52: 4 phones, 686 annotations so far, 2.1 s
+RESULT layout 53: 11 phones, 705 annotations so far, 2.3 s
+RESULT layout 54: 5 phones, 715 annotations so far, 2.1 s
+RESULT layout 55: 7 phones, 729 annotations so far, 2.2 s
+RESULT layout 56: 12 phones, 752 annotations so far, 2.3 s
+RESULT layout 57: 10 phones, 772 annotations so far, 2.3 s
+RESULT layout 58: 2 phones, 776 annotations so far, 2.0 s
+RESULT layout 59: 9 phones, 794 annotations so far, 2.1 s
+RESULT layout 60: 11 phones, 816 annotations so far, 2.3 s
+RESULT layout 61: 9 phones, 834 annotations so far, 2.2 s
+RESULT layout 62: 7 phones, 848 annotations so far, 2.1 s
+RESULT layout 63: 9 phones, 866 annotations so far, 2.3 s
+RESULT layout 64: 12 phones, 890 annotations so far, 2.3 s
+RESULT layout 65: 12 phones, 914 annotations so far, 2.2 s
+RESULT layout 66: 2 phones, 917 annotations so far, 2.1 s
+RESULT layout 67: 12 phones, 941 annotations so far, 2.2 s
+RESULT layout 68: 11 phones, 962 annotations so far, 2.2 s
+RESULT layout 69: 8 phones, 978 annotations so far, 2.2 s
+RESULT layout 70: 4 phones, 986 annotations so far, 2.1 s
+RESULT layout 71: 9 phones, 1003 annotations so far, 2.3 s
+RESULT layout 72: 11 phones, 1022 annotations so far, 2.2 s
+RESULT layout 73: 3 phones, 1028 annotations so far, 2.0 s
+RESULT layout 74: 3 phones, 1034 annotations so far, 2.0 s
+RESULT layout 75: 5 phones, 1044 annotations so far, 2.1 s
+RESULT layout 76: 3 phones, 1050 annotations so far, 2.2 s
+RESULT layout 77: 6 phones, 1062 annotations so far, 2.1 s
+RESULT layout 78: 6 phones, 1074 annotations so far, 2.1 s
+RESULT layout 79: 4 phones, 1082 annotations so far, 2.0 s
+RESULT layout 80: 10 phones, 1102 annotations so far, 2.2 s
+RESULT layout 81: 2 phones, 1106 annotations so far, 2.0 s
+RESULT layout 82: 5 phones, 1116 annotations so far, 2.0 s
+RESULT layout 83: 2 phones, 1120 annotations so far, 2.0 s
+RESULT layout 84: 2 phones, 1124 annotations so far, 2.0 s
+RESULT layout 85: 12 phones, 1148 annotations so far, 2.2 s
+RESULT layout 86: 2 phones, 1152 annotations so far, 2.0 s
+RESULT layout 87: 5 phones, 1160 annotations so far, 2.1 s
+RESULT layout 88: 3 phones, 1166 annotations so far, 2.1 s
+RESULT layout 89: 5 phones, 1176 annotations so far, 2.0 s
+RESULT layout 90: 3 phones, 1181 annotations so far, 2.0 s
+RESULT layout 91: 12 phones, 1205 annotations so far, 2.2 s
+RESULT layout 92: 5 phones, 1215 annotations so far, 2.2 s
+RESULT layout 93: 6 phones, 1227 annotations so far, 2.2 s
+RESULT layout 94: 5 phones, 1237 annotations so far, 2.1 s
+RESULT layout 95: 10 phones, 1257 annotations so far, 2.2 s
+RESULT layout 96: 8 phones, 1273 annotations so far, 2.1 s
+RESULT layout 97: 2 phones, 1277 annotations so far, 2.1 s
+RESULT layout 98: 8 phones, 1293 annotations so far, 2.2 s
+RESULT layout 99: 6 phones, 1303 annotations so far, 2.1 s
+RESULT layout 100: 4 phones, 1311 annotations so far, 2.1 s
+RESULT layout 101: 5 phones, 1319 annotations so far, 2.1 s
+RESULT layout 102: 7 phones, 1333 annotations so far, 2.2 s
+RESULT layout 103: 3 phones, 1339 annotations so far, 2.0 s
+RESULT layout 104: 2 phones, 1343 annotations so far, 2.0 s
+RESULT layout 105: 11 phones, 1360 annotations so far, 2.1 s
+RESULT layout 106: 12 phones, 1384 annotations so far, 2.3 s
+RESULT layout 107: 5 phones, 1394 annotations so far, 2.0 s
+RESULT layout 108: 3 phones, 1400 annotations so far, 2.0 s
+RESULT layout 109: 8 phones, 1416 annotations so far, 2.2 s
+RESULT layout 110: 5 phones, 1426 annotations so far, 2.1 s
+RESULT layout 111: 3 phones, 1432 annotations so far, 2.0 s
+RESULT layout 112: 2 phones, 1436 annotations so far, 2.0 s
+RESULT layout 113: 8 phones, 1452 annotations so far, 2.1 s
+RESULT layout 114: 12 phones, 1474 annotations so far, 2.2 s
+RESULT layout 115: 10 phones, 1493 annotations so far, 2.2 s
+RESULT layout 116: 4 phones, 1501 annotations so far, 2.1 s
+RESULT layout 117: 7 phones, 1513 annotations so far, 2.2 s
+RESULT layout 118: 3 phones, 1519 annotations so far, 2.0 s
+RESULT layout 119: 8 phones, 1533 annotations so far, 2.2 s
+RESULT layout 120: 8 phones, 1549 annotations so far, 2.1 s
+RESULT layout 121: 3 phones, 1555 annotations so far, 2.0 s
+RESULT layout 122: 8 phones, 1571 annotations so far, 2.2 s
+RESULT layout 123: 2 phones, 1575 annotations so far, 2.1 s
+RESULT layout 124: 3 phones, 1581 annotations so far, 2.1 s
+RESULT layout 125: 11 phones, 1601 annotations so far, 2.2 s
+RESULT layout 126: 6 phones, 1613 annotations so far, 2.1 s
+RESULT layout 127: 8 phones, 1629 annotations so far, 2.1 s
+RESULT layout 128: 4 phones, 1637 annotations so far, 2.1 s
+RESULT layout 129: 6 phones, 1649 annotations so far, 2.2 s
+RESULT layout 130: 8 phones, 1665 annotations so far, 2.2 s
+RESULT layout 131: 8 phones, 1681 annotations so far, 2.3 s
+RESULT layout 132: 10 phones, 1701 annotations so far, 2.1 s
+RESULT layout 133: 11 phones, 1723 annotations so far, 2.2 s
+RESULT layout 134: 5 phones, 1733 annotations so far, 2.2 s
+RESULT layout 135: 11 phones, 1755 annotations so far, 2.2 s
+RESULT layout 136: 2 phones, 1759 annotations so far, 2.0 s
+RESULT layout 137: 6 phones, 1771 annotations so far, 2.1 s
+RESULT layout 138: 8 phones, 1787 annotations so far, 2.1 s
+RESULT layout 139: 5 phones, 1797 annotations so far, 2.1 s
+RESULT layout 140: 2 phones, 1801 annotations so far, 2.1 s
+RESULT layout 141: 2 phones, 1805 annotations so far, 2.0 s
+RESULT layout 142: 9 phones, 1823 annotations so far, 2.1 s
+RESULT layout 143: 6 phones, 1835 annotations so far, 2.1 s
+RESULT layout 144: 8 phones, 1851 annotations so far, 2.1 s
+RESULT layout 145: 8 phones, 1866 annotations so far, 2.1 s
+RESULT layout 146: 6 phones, 1878 annotations so far, 2.2 s
+RESULT layout 147: 11 phones, 1898 annotations so far, 2.2 s
+RESULT layout 148: 2 phones, 1902 annotations so far, 2.0 s
+RESULT layout 149: 7 phones, 1916 annotations so far, 2.1 s
+RESULT layout 150: 2 phones, 1920 annotations so far, 2.0 s
+RESULT layout 151: 12 phones, 1941 annotations so far, 2.3 s
+RESULT layout 152: 2 phones, 1945 annotations so far, 2.0 s
+RESULT layout 153: 11 phones, 1966 annotations so far, 2.1 s
+RESULT layout 154: 3 phones, 1972 annotations so far, 2.1 s
+RESULT layout 155: 11 phones, 1994 annotations so far, 2.2 s
+RESULT layout 156: 3 phones, 1999 annotations so far, 2.1 s
+RESULT layout 157: 11 phones, 2020 annotations so far, 2.2 s
+RESULT layout 158: 3 phones, 2026 annotations so far, 2.1 s
+RESULT layout 159: 10 phones, 2046 annotations so far, 2.3 s
+RESULT layout 160: 10 phones, 2066 annotations so far, 2.2 s
+RESULT layout 161: 4 phones, 2074 annotations so far, 2.0 s
+RESULT layout 162: 12 phones, 2098 annotations so far, 2.2 s
+RESULT layout 163: 6 phones, 2109 annotations so far, 2.1 s
+RESULT layout 164: 10 phones, 2127 annotations so far, 2.1 s
+RESULT layout 165: 4 phones, 2135 annotations so far, 2.1 s
+RESULT layout 166: 7 phones, 2149 annotations so far, 2.2 s
+RESULT layout 167: 6 phones, 2161 annotations so far, 2.1 s
+RESULT layout 168: 10 phones, 2181 annotations so far, 2.2 s
+RESULT layout 169: 11 phones, 2201 annotations so far, 2.3 s
+RESULT layout 170: 6 phones, 2213 annotations so far, 2.1 s
+RESULT layout 171: 5 phones, 2223 annotations so far, 2.2 s
+RESULT layout 172: 7 phones, 2237 annotations so far, 2.2 s
+RESULT layout 173: 10 phones, 2257 annotations so far, 2.3 s
+RESULT layout 174: 10 phones, 2277 annotations so far, 2.1 s
+RESULT layout 175: 11 phones, 2299 annotations so far, 2.3 s
+RESULT layout 176: 3 phones, 2305 annotations so far, 2.0 s
+RESULT layout 177: 11 phones, 2327 annotations so far, 2.3 s
+RESULT layout 178: 7 phones, 2341 annotations so far, 2.1 s
+RESULT layout 179: 10 phones, 2361 annotations so far, 2.2 s
+RESULT layout 180: 2 phones, 2365 annotations so far, 2.0 s
+RESULT layout 181: 6 phones, 2377 annotations so far, 2.2 s
+RESULT layout 182: 2 phones, 2381 annotations so far, 2.1 s
+RESULT layout 183: 12 phones, 2403 annotations so far, 2.2 s
+RESULT layout 184: 3 phones, 2408 annotations so far, 2.0 s
+RESULT layout 185: 11 phones, 2429 annotations so far, 2.1 s
+RESULT layout 186: 5 phones, 2438 annotations so far, 2.1 s
+RESULT layout 187: 8 phones, 2454 annotations so far, 2.1 s
+RESULT layout 188: 3 phones, 2460 annotations so far, 2.0 s
+RESULT layout 189: 3 phones, 2466 annotations so far, 2.1 s
+RESULT layout 190: 12 phones, 2490 annotations so far, 2.3 s
+RESULT layout 191: 7 phones, 2504 annotations so far, 2.1 s
+RESULT layout 192: 4 phones, 2512 annotations so far, 2.1 s
+RESULT layout 193: 6 phones, 2524 annotations so far, 2.1 s
+RESULT layout 194: 5 phones, 2533 annotations so far, 2.1 s
+RESULT layout 195: 6 phones, 2545 annotations so far, 2.1 s
+RESULT layout 196: 12 phones, 2569 annotations so far, 2.2 s
+RESULT layout 197: 7 phones, 2582 annotations so far, 2.2 s
+RESULT layout 198: 6 phones, 2594 annotations so far, 2.1 s
+RESULT layout 199: 6 phones, 2606 annotations so far, 2.2 s
+RESULT layout 200: 3 phones, 2612 annotations so far, 2.1 s
+RESULT layout 201: 6 phones, 2624 annotations so far, 2.2 s
+RESULT layout 202: 11 phones, 2645 annotations so far, 2.2 s
+RESULT layout 203: 12 phones, 2669 annotations so far, 2.2 s
+RESULT layout 204: 12 phones, 2690 annotations so far, 2.2 s
+RESULT layout 205: 12 phones, 2714 annotations so far, 2.2 s
+RESULT layout 206: 6 phones, 2726 annotations so far, 2.1 s
+RESULT layout 207: 2 phones, 2730 annotations so far, 2.0 s
+RESULT layout 208: 10 phones, 2750 annotations so far, 2.2 s
+RESULT layout 209: 10 phones, 2770 annotations so far, 2.2 s
+RESULT layout 210: 10 phones, 2790 annotations so far, 2.2 s
+RESULT layout 211: 8 phones, 2806 annotations so far, 2.2 s
+RESULT layout 212: 2 phones, 2810 annotations so far, 2.1 s
+RESULT layout 213: 7 phones, 2823 annotations so far, 2.2 s
+RESULT layout 214: 10 phones, 2843 annotations so far, 2.2 s
+RESULT layout 215: 5 phones, 2853 annotations so far, 2.1 s
+RESULT layout 216: 5 phones, 2863 annotations so far, 2.1 s
+RESULT layout 217: 3 phones, 2869 annotations so far, 2.1 s
+RESULT layout 218: 7 phones, 2883 annotations so far, 2.3 s
+RESULT layout 219: 10 phones, 2903 annotations so far, 2.2 s
+RESULT layout 220: 8 phones, 2919 annotations so far, 2.2 s
+RESULT layout 221: 6 phones, 2931 annotations so far, 2.1 s
+RESULT layout 222: 11 phones, 2950 annotations so far, 2.3 s
+RESULT layout 223: 3 phones, 2956 annotations so far, 2.1 s
+RESULT layout 224: 6 phones, 2968 annotations so far, 2.1 s
+RESULT layout 225: 6 phones, 2980 annotations so far, 2.2 s
+RESULT layout 226: 3 phones, 2985 annotations so far, 2.1 s
+RESULT layout 227: 9 phones, 3003 annotations so far, 2.3 s
+RESULT layout 228: 10 phones, 3023 annotations so far, 2.3 s
+RESULT layout 229: 2 phones, 3027 annotations so far, 2.1 s
+RESULT layout 230: 5 phones, 3037 annotations so far, 2.1 s
+RESULT layout 231: 11 phones, 3059 annotations so far, 2.3 s
+RESULT layout 232: 11 phones, 3081 annotations so far, 2.3 s
+RESULT layout 233: 4 phones, 3089 annotations so far, 2.1 s
+RESULT layout 234: 4 phones, 3097 annotations so far, 2.0 s
+RESULT layout 235: 6 phones, 3108 annotations so far, 2.1 s
+RESULT layout 236: 9 phones, 3126 annotations so far, 2.2 s
+RESULT layout 237: 5 phones, 3136 annotations so far, 2.2 s
+RESULT layout 238: 3 phones, 3142 annotations so far, 2.1 s
+RESULT layout 239: 11 phones, 3161 annotations so far, 2.2 s
+RESULT layout 240: 3 phones, 3167 annotations so far, 2.1 s
+RESULT layout 241: 7 phones, 3181 annotations so far, 2.2 s
+RESULT layout 242: 2 phones, 3185 annotations so far, 2.2 s
+RESULT layout 243: 7 phones, 3198 annotations so far, 2.1 s
+RESULT layout 244: 2 phones, 3201 annotations so far, 2.1 s
+RESULT layout 245: 8 phones, 3217 annotations so far, 2.3 s
+RESULT layout 246: 12 phones, 3240 annotations so far, 2.3 s
+RESULT layout 247: 8 phones, 3255 annotations so far, 2.2 s
+RESULT layout 248: 10 phones, 3273 annotations so far, 2.2 s
+RESULT layout 249: 2 phones, 3277 annotations so far, 2.1 s
+RESULT layout 250: 9 phones, 3294 annotations so far, 2.2 s
+RESULT layout 251: 10 phones, 3314 annotations so far, 2.3 s
+RESULT layout 252: 7 phones, 3327 annotations so far, 2.2 s
+RESULT layout 253: 5 phones, 3337 annotations so far, 2.1 s
+RESULT layout 254: 2 phones, 3341 annotations so far, 2.0 s
+RESULT layout 255: 2 phones, 3345 annotations so far, 2.1 s
+RESULT layout 256: 5 phones, 3355 annotations so far, 2.2 s
+RESULT layout 257: 8 phones, 3371 annotations so far, 2.2 s
+RESULT layout 258: 2 phones, 3374 annotations so far, 2.0 s
+RESULT layout 259: 12 phones, 3397 annotations so far, 2.2 s
+RESULT layout 260: 5 phones, 3407 annotations so far, 2.2 s
+RESULT layout 261: 6 phones, 3419 annotations so far, 2.2 s
+RESULT layout 262: 11 phones, 3440 annotations so far, 2.2 s
+RESULT layout 263: 7 phones, 3453 annotations so far, 2.2 s
+RESULT layout 264: 5 phones, 3463 annotations so far, 2.2 s
+RESULT layout 265: 6 phones, 3475 annotations so far, 2.1 s
+RESULT layout 266: 7 phones, 3489 annotations so far, 2.1 s
+RESULT layout 267: 5 phones, 3499 annotations so far, 2.1 s
+RESULT layout 268: 12 phones, 3519 annotations so far, 2.2 s
+RESULT layout 269: 5 phones, 3529 annotations so far, 2.1 s
+RESULT layout 270: 8 phones, 3545 annotations so far, 2.2 s
+RESULT layout 271: 8 phones, 3561 annotations so far, 2.1 s
+RESULT layout 272: 2 phones, 3565 annotations so far, 2.1 s
+RESULT layout 273: 8 phones, 3580 annotations so far, 2.2 s
+RESULT layout 274: 9 phones, 3598 annotations so far, 2.2 s
+RESULT layout 275: 11 phones, 3620 annotations so far, 2.4 s
+RESULT layout 276: 7 phones, 3630 annotations so far, 2.1 s
+RESULT layout 277: 9 phones, 3647 annotations so far, 2.2 s
+RESULT layout 278: 9 phones, 3664 annotations so far, 2.2 s
+RESULT layout 279: 11 phones, 3686 annotations so far, 2.3 s
+RESULT layout 280: 6 phones, 3698 annotations so far, 2.2 s
+RESULT layout 281: 10 phones, 3717 annotations so far, 2.2 s
+RESULT layout 282: 3 phones, 3723 annotations so far, 2.1 s
+RESULT layout 283: 10 phones, 3742 annotations so far, 2.3 s
+RESULT layout 284: 8 phones, 3758 annotations so far, 2.2 s
+RESULT layout 285: 7 phones, 3772 annotations so far, 2.2 s
+RESULT layout 286: 12 phones, 3795 annotations so far, 2.3 s
+RESULT layout 287: 3 phones, 3801 annotations so far, 2.0 s
+RESULT layout 288: 11 phones, 3821 annotations so far, 2.2 s
+RESULT layout 289: 7 phones, 3835 annotations so far, 2.1 s
+RESULT layout 290: 12 phones, 3859 annotations so far, 2.2 s
+RESULT layout 291: 10 phones, 3878 annotations so far, 2.2 s
+RESULT layout 292: 2 phones, 3882 annotations so far, 2.1 s
+RESULT layout 293: 6 phones, 3894 annotations so far, 2.3 s
+RESULT layout 294: 10 phones, 3914 annotations so far, 2.3 s
+RESULT layout 295: 5 phones, 3924 annotations so far, 2.1 s
+RESULT layout 296: 2 phones, 3928 annotations so far, 2.0 s
+RESULT layout 297: 5 phones, 3937 annotations so far, 2.1 s
+RESULT layout 298: 5 phones, 3947 annotations so far, 2.1 s
+RESULT layout 299: 5 phones, 3957 annotations so far, 2.2 s
+RESULT dataset: 300 layouts, 600 images, 3957 instances in 11.5 min (3133 images/hour); written to /home/guy/code/isaac-tests/dataset-train
+RESULT done.
+2026-12-18T00:06:44Z [5,771ms] [Warning] [omni.fabric.plugin] Warning: attribute primvars:displayColor:indices not found for path /World/cell/table1_top
+
+2026-12-18T00:06:45Z [7,044ms] [Warning] [omni.sensors] SyntheticDataStableIdMap: skipped 4 renderer instance(s) without a stable ID. Semantic prim paths are still emitted using path-derived IDs, but non-semantic per-instance mappings are unavailable for this frame.
+2026-12-18T00:06:45Z [7,225ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+[695.462s] Simulation App Shutting Down
+EXIT 0
