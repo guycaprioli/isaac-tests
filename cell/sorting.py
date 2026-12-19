@@ -48,6 +48,12 @@ class SortSettings:
     suction_timeout_s: float = 1.5
     place_clearance_m: float = 0.004
     land_tolerance_mm: float = 40.0
+    # The placement check reads the pad's phone back through the perception (cam1 only). A pad that is not wholly in
+    # that camera's view (every brand pad: they sit on the south half under cam2) gives a box cut by the image edge
+    # or nothing, and its centre is off by 50 to 65 mm: demo-record-heap20.log marked three phones sitting on the
+    # apple pad "landed 58 to 65 mm off" and the loop then refused them as already sorted. So the check runs only
+    # for a pad whose centre is this far inside the pile camera's footprint; None checks every pad (the old rule).
+    verify_view_margin_m: Optional[float] = 0.14
     max_picks: int = 60
     max_misses: int = 2                # give up on a phone after this many failed attempts
     transit_deg_s: float = 60.0        # joint-space transit speed and acceleration
@@ -270,6 +276,7 @@ class SortResults(list):
         self.strays_sorted = 0
         self.operator_items: List[str] = []      # what the operator collects by hand
         self.cleanup_log: dict = {}              # poses, frames, detections, time
+        self.accounting: dict = {}               # N, placed, operator, not_seen, over (when expected_phones is set)
 
 
 def still_holding(arm) -> bool:
@@ -817,6 +824,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             # frame, so a box of the same name is another phone); the script scores against truth.
             after = None if s.match_mm > 0 else next((d for d in perception.find_phones() if d.path == res.path), None)
             zone_used = zones.get(placed_model, zone)
+            if after is not None and s.verify_view_margin_m is not None and not G.in_camera_view(
+                    zone_used[0], zone_used[1], G.PILE_CAMERA, s.verify_view_margin_m):
+                after = None                          # the pad is not in the pile camera's view: no honest read-back
             if after is not None:
                 err = math.hypot(after.x - zone_used[0], after.y - zone_used[1]) * 1000
                 if err > s.land_tolerance_mm:
@@ -950,7 +960,7 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
         log(f"RESULT   clean-up: ignored {sum(why_not.values())} detection(s) that are not loose phones: {why_not}")
     n_wrist = sum(1 for d in merged if getattr(d, "_scan", "") == "wrist")
     thick = lambda sd: stacks.get(sd["zone"], 0) * G.PHONE_SIZE[2]   # noqa: E731
-    strays = CL.strays_of(merged, results.setdowns, thick, s.placed_mm)
+    strays = CL.strays_of(merged, results.setdowns, thick, s.placed_mm, zones)
     results.strays_found = len(strays)
     log(f"RESULT clean-up: {len(wrist)} wrist detections in {frames} frames, {len(over)} overhead, {len(merged)} after merging "
         f"({n_wrist} seen by the wrist, {len(merged) - n_wrist} by the overhead only), {len(merged) - len(strays)} are placements, {len(strays)} strays")
@@ -976,20 +986,30 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
             break
         if res.ok:
             sorted_n += 1
-        elif res.skipped and "no detection at the hover" in res.note and getattr(d, "_scan", "") != "wrist":
-            phantoms += 1       # the overhead alone saw it and the wrist, at the hover, found nothing: a false detection
-            log(f"RESULT   clean-up: nothing at ({d.x:.3f}, {d.y:.3f}) under the wrist camera, a false overhead detection")
+        elif res.skipped and "no detection at the hover" in res.note:
+            # the scan saw something and the wrist, at the hover, found nothing in two looks: a false detection (drops20 of
+            # 2026-12-19 listed two such wrist readings beside the station as operator items). A real phone lost this way
+            # still shows as the shortfall against expected_phones below, as "not seen".
+            phantoms += 1
+            log(f"RESULT   clean-up: nothing at ({d.x:.3f}, {d.y:.3f}) under the wrist camera, a false detection (seen by {getattr(d, '_scan', '?')})")
         else:
             operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm not picked up: {res.note or 'dropped again'}")
     results.strays_sorted = sorted_n
     # a dropped phone never found again
+    placed_n = sum(1 for r in results if r.ok)
     if s.expected_phones is not None:
-        accounted = sum(1 for r in results if r.ok) + len(operator)
+        accounted = placed_n + len(operator)
         unseen = max(0, s.expected_phones - accounted)
+        n_over = max(0, accounted - s.expected_phones)
     else:
-        unseen = max(0, n_drops - results.strays_found)
+        unseen, n_over = max(0, n_drops - results.strays_found), 0
     if unseen:
         operator.extend(["not seen"] * unseen)
+    if s.expected_phones is not None:
+        results.accounting = {"N": s.expected_phones, "placed": placed_n, "operator": len(operator) - unseen, "not_seen": unseen, "over": n_over}
+        a = results.accounting
+        log(f"RESULT accounting: N {a['N']} = placed {a['placed']} + operator {a['operator']} + not seen {a['not_seen']}"
+            + (f"; OVER by {n_over}: more items than phones, some counted twice" if n_over else "; reconciles"))
     results.operator_items = operator
     results.cleanup_log = {"poses": len(poses), "flown": flown, "refused": refused, "frames": frames, "wrist_detections": len(wrist),
                            "overhead_detections": len(over), "merged": len(merged), "strays": results.strays_found,

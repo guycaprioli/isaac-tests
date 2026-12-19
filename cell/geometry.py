@@ -69,6 +69,14 @@ def focal_length_mm(hfov_deg, horizontal_aperture_mm=20.955):
     return horizontal_aperture_mm / 2 / math.tan(math.radians(hfov_deg) / 2)
 
 
+def in_camera_view(x, y, camera="cam1", margin=0.0, hfov_deg=None, height=None):
+    """Whether the table point (x, y) is inside the straight-down footprint of an overhead camera, shrunk by
+    `margin` metres on every side (the footprint is 2.27 x 1.28 m for a D435 at 1.64 m, x along the table)."""
+    cx, cy, cz = OVERHEAD_CAMERAS[camera]
+    w, h = footprint(D435_HFOV_DEG if hfov_deg is None else hfov_deg, cz if height is None else height)
+    return abs(x - cx) <= w / 2 - margin and abs(y - cy) <= h / 2 - margin
+
+
 def vfov_deg(hfov_deg, aspect=16 / 9):
     return math.degrees(2 * math.atan(math.tan(math.radians(hfov_deg) / 2) / aspect))
 

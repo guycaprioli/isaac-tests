@@ -926,3 +926,43 @@ def test_wrist_split_recentre_is_followed_and_logged():
     assert any("wrist split" in m and "neighbour" in m and "(0.500, -0.040)" in m for m in lines)
     assert any("split re-centred the pick 37 mm" in m for m in lines)
     assert not any("phone moved" in m for m in lines)
+
+
+class OffsetPerception(ScriptedPerception):
+    """A placed phone reads 60 mm off its zone centre, as a box clipped by the image edge does."""
+    def find_phones(self):
+        out = super().find_phones()
+        for d in out:
+            if d.path in self.placed:
+                d.x += 0.060
+        return out
+
+
+def _one_phone_run(zone_xy, margin):
+    arm = ready_fake()
+    zones = {"bravo": (zone_xy[0], zone_xy[1], 0.0)}
+    det = Detection("/World/phones/p0", "bravo", 0.0, 0.45, 0.008, 0.004, 30.0, True)
+    per = OffsetPerception([det], zones, arm)
+    s = SortSettings(max_picks=1, verify_view_margin_m=margin)
+    return sort_pile(arm, per, zones, s, log=lambda m: None)
+
+
+def test_placement_read_back_is_skipped_for_a_pad_outside_the_pile_cameras_view():
+    """demo-record-heap20.log: phones sitting on the apple pad (y = -0.222, beyond cam1's edge at -0.18) were marked
+    'landed 61 mm off' because cam1 saw a clipped box. A pad not wholly in view is no longer read back."""
+    res = _one_phone_run((0.5, -0.6), 0.14)
+    assert res[0].ok, res[0].note
+    old = _one_phone_run((0.5, -0.6), None)                       # the old rule reads every pad back
+    assert not old[0].ok and "landed 60 mm" in old[0].note
+
+
+def test_placement_read_back_still_runs_for_a_pad_in_the_cameras_view():
+    res = _one_phone_run((0.0, 0.55), 0.14)
+    assert not res[0].ok and "landed 60 mm off" in res[0].note
+
+
+def test_in_camera_view_geometry():
+    assert G.in_camera_view(0.0, 0.457, "cam1") and not G.in_camera_view(0.0, -0.3, "cam1")
+    apple = G.pad_layout()["apple"]
+    assert not G.in_camera_view(apple[0], apple[1], "cam1", 0.14)
+    assert G.in_camera_view(0.0, 0.0, "cam1") and not G.in_camera_view(0.0, 0.0, "cam1", 0.25)
