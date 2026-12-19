@@ -42,6 +42,8 @@ the "Decisions needed" list at the end, not into guesses.
 | Drops: re-sorting (2026-12-18) | A dropped phone that lands on a pad or a stack is re-sorted in the clean-up like any other: a detection within 60 mm of a recorded set-down is a sorted phone unless the wrist sees it higher than the stack the loop knows of. |
 | Drops: clean-up scan (2026-12-18) | The scan is done with the arm's wrist camera flying a serpentine over the work area (pile patch skipped, pads and station surroundings included), plus whatever the overhead camera sees; detections within 40 mm are one phone (cell/cleanup.py, results/area-4-drop-recovery.md). |
 | Cell layout | Pick area under cam1, drop area under cam2, the two footprints overlapping a little in the middle of the table (owner, 2026-12-18). Pile 0.36 m directly under cam1 at (0, 0.457); six brand pads on the south half at 0.65 m, 200 to 340 degrees (`pad_layout()`), under cam2; station at (0, -0.33). Supersedes the sim's earlier pile at (0.52, 0.15) and western arc. layout-v1.png, results/area-7-layout.md. |
+| Transits | Joint-space moves with no via point or planner shaping (owner, 2026-12-19): the swing between pile and pads is accepted; the Viam planned path stays an option, not the default. |
+| Control path | The vendor SDK drives the arm for the first real runs, Viam keeps cameras, vision and data (owner, 2026-12-19, per docs/sdk-vs-viam.md); production path decided after two arm-day measurements. |
 | Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
 
 ## The cell, as the sim will build it
