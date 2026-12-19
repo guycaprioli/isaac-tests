@@ -6,6 +6,8 @@ has created, resized or destroyed anything, and every step that needs the token 
 dry-run path. No token is stored in the repo; doctl keeps it in `~/.config/doctl` (written by
 `doctl auth init`) or reads `DIGITALOCEAN_ACCESS_TOKEN` from the owner's shell.
 
+**Layout since 2026-12-19:** the vendor-neutral scripts (sync, bootstrap, run-queue, fetch, smoke, requirements, cloud-init) live in `cloud/lane-common/`; the files with those names here are thin wrappers, so every command below works unchanged. The Hyperstack lane is `cloud/hs-lane/`. `bootstrap.sh` also takes `--driver N` now (installs an NVIDIA driver >= N, one reboot); this lane does not use it.
+
 Settings for every script are in `common.sh` and can be overridden from the environment
 (`DO_SIZE`, `DO_REGION`, `DO_IMAGE`, `DO_NAME`, `DO_TAG`, `LANE_USER`, `REMOTE_REPO`, `HOST_TAG`).
 
