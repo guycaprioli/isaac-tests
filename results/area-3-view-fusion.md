@@ -125,15 +125,73 @@ parked south-west (south view 33 percent blocked) set (d) gave P@5 0.76 and reca
 - The wrist D405 pre-scan is what resolves it: 0.4 mm cell error, every step found, 14 candidates,
   first pick and top five always free, 9 phones judged free and none of them covered, recall 0.82.
 
-Recommendation: two oblique D435s on the NE and NW uprights (a third on the north rail if it is free to
+Recommendation from seed 11 alone (superseded by the six-scene one below): two oblique D435s on the NE and NW uprights (a third on the north rail if it is free to
 add; not the south pipe, which sees the arm base) are worth having for coverage while the arm is over the
 pile and for a better first guess, but they do not fix "which phone is on top".
 The wrist pre-scan complements them rather than being replaced by them: it is what decides topness;
 the obliques say where to pre-scan and watch the pile while the arm is in the way.
 
+## Six scenes (seeds 11 to 16)
+
+Same capture and analysis at seeds 12 to 16 (`SEED=N` capture under the GPU lock, about 1 min each;
+`ANALYSE=runs/view-fusion-v1/seedN.npz`; logs `view-fusion-v1-capture-seedN.log`, `view-fusion-v1-seedN.log`;
+per-scene scores `results/view-fusion/seedN.json`; per-scene figures under `runs/view-fusion-v1/`). The scenes:
+mound tops 104, 95, 107, 113, 139, 113 mm; 11, 18, 8, 7, 9, 9 phones free of 40. `SUMMARY=1 python
+view-fusion-v1.py` (`view-fusion-v1-seeds.log`) gives each metric as the mean over the six scenes of each
+scene's 10-draw mean, plus or minus the scene-to-scene sd, with the range; figure `view-fusion-v1-seeds.png`.
+
+Arm parked:
+
+| set | first pick free | P@5 | P@10 | covered in top 10 | judged free but covered | recall | free-face coverage |
+|---|---|---|---|---|---|---|---|
+| (a) down only | 0.60 +- 0.28 [0.20, 1.00] | 0.58 +- 0.22 [0.37, 0.93] | 0.57 +- 0.21 | 2.1 +- 0.9 | 0.57 +- 0.58 | 0.17 +- 0.09 | 0.992 +- 0.004 |
+| (b) + NE + NW | 0.77 +- 0.16 [0.50, 1.00] | 0.69 +- 0.14 [0.42, 0.88] | 0.63 +- 0.16 | 2.8 +- 1.4 | 0.42 +- 0.25 | 0.25 +- 0.06 | 0.998 +- 0.002 |
+| (c) + N rail | 0.92 +- 0.07 [0.80, 1.00] | 0.77 +- 0.16 [0.48, 0.98] | 0.65 +- 0.19 | 3.3 +- 1.9 | 0.38 +- 0.25 | 0.36 +- 0.09 | 0.998 +- 0.002 |
+| (d) + S pipe | 0.90 +- 0.10 [0.70, 1.00] | 0.76 +- 0.17 [0.44, 1.00] | 0.66 +- 0.19 | 3.2 +- 1.8 | 0.38 +- 0.39 | 0.36 +- 0.12 | 0.998 +- 0.002 |
+| (e) down + wrist pre-scan | 1.00 +- 0.00 | 0.95 +- 0.07 [0.80, 1.00] | 0.73 +- 0.16 | 2.7 +- 1.6 | 0.23 +- 0.37 | 0.73 +- 0.16 | 0.995 +- 0.003 |
+
+Arm over the pile at the hover:
+
+| set | first pick free | P@5 | P@10 | covered in top 10 | judged free but covered | recall | free-face coverage |
+|---|---|---|---|---|---|---|---|
+| (a) down only | 0.85 +- 0.13 | 0.68 +- 0.18 | 0.66 +- 0.20 | 2.1 +- 1.3 | 0.40 +- 0.38 | 0.24 +- 0.10 | 0.75 +- 0.09 [0.63, 0.84] |
+| (b) + NE + NW | 0.68 +- 0.17 | 0.58 +- 0.16 | 0.58 +- 0.19 | 2.8 +- 1.2 | 0.65 +- 0.31 | 0.20 +- 0.06 | 0.996 |
+| (c) + N rail | 0.85 +- 0.10 | 0.74 +- 0.16 | 0.63 +- 0.18 | 3.3 +- 1.8 | 0.55 +- 0.28 | 0.32 +- 0.10 | 0.996 |
+| (d) + S pipe | 0.80 +- 0.14 | 0.72 +- 0.18 | 0.63 +- 0.17 | 3.4 +- 1.7 | 0.65 +- 0.43 | 0.34 +- 0.14 | 0.996 |
+| (e) down + wrist pre-scan | 0.93 +- 0.15 | 0.92 +- 0.09 | 0.73 +- 0.16 | 2.7 +- 1.6 | 0.38 +- 0.43 | 0.73 +- 0.16 | 0.981 +- 0.029 |
+
+"Covered in top 10" grows with the obliques because they find more candidates (a covered phone the
+method judged covered still fills a top-10 slot when fewer than ten are judged free); "judged free but
+covered" is the count that matters for the first picks. With the arm over the pile, down only does
+better on the first pick than parked (0.85 against 0.60) because the arm hides the merged central blob
+that the parked ranking puts first; it then sees only 75 percent of the free faces.
+
+What the spread says:
+- The scene matters more than the noise: per-scene P@5 for one set spans 0.4 to 0.5 (0.37 to 0.93 for
+  down only: 0.66, 0.93, 0.37, 0.40, 0.76, 0.37 for seeds 11 to 16), against a noise-draw sd of 0.10
+  to 0.17 within a scene. Seed 16 is the hard scene for every D435 set (P@5 0.37 to 0.48).
+- Obliques do help the first pick with the arm parked: free 0.60 -> 0.77 (two) -> 0.92 (three); P@5
+  0.58 -> 0.69 -> 0.77. Two cameras are within one scene-sd of down only on P@5 and do not beat it with
+  the arm over the pile (first pick 0.68 against 0.85); three are the first set clearly better parked
+  (first pick 0.92 +- 0.07, never under 0.80).
+- The fourth (south pipe) adds nothing over three on any metric, parked or at the hover.
+- Coverage with the arm over the pile is the one gain that holds in every scene: 0.63 to 0.84 down only,
+  0.99 to 1.00 with any oblique set.
+- No D435 set gets "judged free but covered" to zero: 0.4 to 0.6 per ranking in the mean, up to 1.2.
+  The pre-scan gets 0.23 parked (four scenes 0, one 0.4, one 1.0) and P@5 0.95; it is the only set with
+  recall above 0.4 (0.73).
+
+Recommendation with the spread in hand: if side cameras are bought, three D435s (NE and NW uprights at
+1.2 m, north top-rail middle at 1.4 m), not two (two are not reliably better than down only) and not
+four (the south pipe sees the arm base and adds nothing). They buy coverage while the arm is over the
+pile and a better first pick with it parked. The wrist pre-scan complements them, and it is not
+optional: it is the only set that comes close to resolving topness (P@5 0.95 +- 0.07, first pick
+always free with the arm parked), so it goes into the loop whatever is decided about the side cameras
+(`SortSettings.prescan`, below).
+
 ## Limits
 
-One scene, one seed: the 10 noise draws measure the noise, not the scene-to-scene spread. The method's
+Six scenes of one pile kind (`high`, 40 phones); the first analysis was one scene. The method's
 constants (EDGE_K, JOIN_K, the table rule, the free rule) were set while looking at this scene and a
 synthetic stack, then held fixed for every set; another mound may move the absolute numbers. Depth
 only: no colour, no detector boxes (the loop's real perception uses both). Phones are boxes in the truth;
