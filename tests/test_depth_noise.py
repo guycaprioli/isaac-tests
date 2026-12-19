@@ -30,3 +30,13 @@ def test_edges_get_holes_and_the_wrist_stays_sharp():
 def test_none_profile_is_exact():
     z = np.random.default_rng(2).uniform(0.2, 2.0, (20, 20))
     assert np.array_equal(realsense_like(z, "none"), z)
+
+
+def test_oakdpro_profile_scales_the_d435_by_the_baseline():
+    p, d = PROFILES["OAKDPRO"], PROFILES["D435"]
+    assert abs(p["b"] - 0.0027) < 1e-4 and p["b"] == d["b"] * 50 / 75
+    assert p["a"] == d["a"] and p["step"] == d["step"] and p["edge_mm"] == d["edge_mm"]
+    assert p["edge_hole_p"] == d["edge_hole_p"] and p["random_hole_p"] == d["random_hole_p"]
+    assert 0.007 < sigma(1.64, "OAKDPRO") < 0.0085 < sigma(1.64, "D435")
+    n = realsense_like(np.full((50, 50), 1.64), "OAKDPRO", np.random.default_rng(3))
+    assert 0.9 < (n > 0).mean() <= 1.0

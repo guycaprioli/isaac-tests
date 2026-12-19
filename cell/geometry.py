@@ -60,6 +60,16 @@ OVERHEAD_CAMERAS = {             # name: (x, y, z)
 # degrees; the vertical follows from the 16:9 sensor.
 D435_HFOV_DEG = 69.4
 D405_HFOV_DEG = 87.0
+# D435 native depth stream (not aligned to colour): 87 x 58 deg (Intel datasheet). D435_HFOV_DEG above
+# stays 69.4 deg: it is the colour FOV and the FOV of depth aligned to colour, which is what the RGB
+# detector pipeline uses. A depth-only fusion can use the wider native depth stream. The Isaac camera
+# prim (cell.build.camera) takes an HFOV and a 16:9 sensor, so an 87 deg prim renders 87 x 56.2 deg
+# (vfov_deg(87)), not 87 x 58: the 1280x720 render keeps square pixels.
+D435_DEPTH_HFOV_DEG = 87.0
+D435_DEPTH_VFOV_DEG = 58.0
+# OAK-D Pro (Luxonis): OV9282 global-shutter stereo pair, 75 mm baseline, dot projector; depth HFOV
+# about 80 deg (assumed from the OV9282 module's FOV; the owner has not said which OAK model is held).
+OAKDPRO_DEPTH_HFOV_DEG = 80.0
 CAMERA_RES = (1280, 720)
 WRIST_CAMERA_OFFSET = (0.06, 0.0, 0.0)   # from the flange, in the levelled camera's frame
 
@@ -81,10 +91,14 @@ def vfov_deg(hfov_deg, aspect=16 / 9):
     return math.degrees(2 * math.atan(math.tan(math.radians(hfov_deg) / 2) / aspect))
 
 
-def footprint(hfov_deg, height, aspect=16 / 9):
-    """Width and height on a plane `height` below a camera looking straight down."""
+def footprint(hfov_deg, height, aspect=16 / 9, vfov_deg=None):
+    """Width and height on a plane `height` below a camera looking straight down. The vertical extent
+    follows from the aspect unless an explicit vertical FOV is given (e.g. D435_DEPTH_VFOV_DEG for the
+    real D435 depth stream; the 16:9 Isaac render of an 87 deg prim is 56.2 deg, the aspect default)."""
     w = 2 * height * math.tan(math.radians(hfov_deg) / 2)
-    return w, w / aspect
+    if vfov_deg is None:
+        return w, w / aspect
+    return w, 2 * height * math.tan(math.radians(vfov_deg) / 2)
 
 
 # --- Lights -------------------------------------------------------------------
