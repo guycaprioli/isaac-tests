@@ -54,6 +54,12 @@ class SortSettings:
     # apple pad "landed 58 to 65 mm off" and the loop then refused them as already sorted. So the check runs only
     # for a pad whose centre is this far inside the pile camera's footprint; None checks every pad (the old rule).
     verify_view_margin_m: Optional[float] = 0.14
+    # A pad's stack cap (overnight campaign, pads_full). Phones stack on a pad one on the other and nothing else
+    # limits the height. A warning is logged when a stack gets within two of the cap; at the cap the loop stops
+    # picking phones for that pad (they stay where they are, are counted as operator items "pad full") and carries
+    # on with the other pads. 0 turns the cap off. The 12 is a default pending the owner's decision: 12 phones are
+    # about 0.1 m, inside the 0.15 m hover clearance; the arm's reach in z and the stack's stability are untested.
+    max_stack: int = 12
     max_picks: int = 60
     max_misses: int = 2                # give up on a phone after this many failed attempts
     transit_deg_s: float = 60.0        # joint-space transit speed and acceleration
@@ -276,7 +282,8 @@ class SortResults(list):
         self.strays_sorted = 0
         self.operator_items: List[str] = []      # what the operator collects by hand
         self.cleanup_log: dict = {}              # poses, frames, detections, time
-        self.accounting: dict = {}               # N, placed, operator, not_seen, over (when expected_phones is set)
+        self.pad_full: List[dict] = []           # phones left in the pile because their pad hit max_stack
+        self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
 
 
 def still_holding(arm) -> bool:
@@ -836,6 +843,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                     res.note = f"{err:.0f} mm off centre"
             if res.ok:
                 stacks[placed_model] = stacks.get(placed_model, 0) + 1
+                if s.max_stack and stacks[placed_model] >= s.max_stack - 2:
+                    log(f"RESULT   warning: pad {placed_model} holds {stacks[placed_model]} phones, the limit is {s.max_stack}")
                 n_ok += 1
                 results.setdowns.append({"x": zone_used[0], "y": zone_used[1], "zone": placed_model})
         if not res.ok and not cleanup:
@@ -880,6 +889,11 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             log(f"RESULT skip {det.path}: no zone for {model}")
             ledger.miss(det, s.max_misses)
             continue
+        if s.max_stack and stacks.get(model, 0) >= s.max_stack:
+            results.pad_full.append({"path": det.path, "zone": model, "x": det.x, "y": det.y, "stack": stacks.get(model, 0)})
+            log(f"RESULT skip {det.path}: pad {model} is full ({stacks.get(model, 0)} phones, limit {s.max_stack}); left for the operator")
+            ledger.miss(det, s.max_misses)
+            continue
         res, stop = attempt(det, model, len(order))
         if stop:
             stopped = True
@@ -889,7 +903,24 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
     elif results.drops and not s.cleanup:
         log(f"RESULT clean-up is off: {len(results.drops)} dropped phone(s) left on the table for the operator")
+    for pf in results.pad_full:
+        results.operator_items.append(f"({pf['x'] * 1000:.0f}, {pf['y'] * 1000:.0f}) mm pad {pf['zone']} full ({pf['stack']} phones, limit {s.max_stack})")
+    _accounting(results, s, log)
     return results
+
+
+def _accounting(results, s, log):
+    """One line that has to add up: expected phones = placed + operator items + unaccounted (a phone neither placed nor
+    listed: still in the pile, covered or out of tries). A negative unaccounted means items were counted twice."""
+    if s.expected_phones is None:
+        return
+    placed = sum(1 for r in results if r.ok)
+    operator = len(results.operator_items)
+    left = s.expected_phones - placed - operator
+    results.accounting = {"N": s.expected_phones, "placed": placed, "operator": operator, "unaccounted": max(0, left), "over": max(0, -left),
+                          "operator_not_seen": sum(1 for o in results.operator_items if o == "not seen")}
+    log(f"RESULT accounting: N {s.expected_phones} = placed {placed} + operator {operator} (not seen {results.accounting['operator_not_seen']}) + unaccounted {max(0, left)}"
+        + (f"; OVER by {-left}: more items than phones, some counted twice" if left < 0 else "; reconciles" if left == 0 else "; still in the pile or lost"))
 
 
 def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all):
@@ -996,20 +1027,13 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
             operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm not picked up: {res.note or 'dropped again'}")
     results.strays_sorted = sorted_n
     # a dropped phone never found again
-    placed_n = sum(1 for r in results if r.ok)
     if s.expected_phones is not None:
-        accounted = placed_n + len(operator)
+        accounted = sum(1 for r in results if r.ok) + len(operator) + len(results.pad_full)
         unseen = max(0, s.expected_phones - accounted)
-        n_over = max(0, accounted - s.expected_phones)
     else:
-        unseen, n_over = max(0, n_drops - results.strays_found), 0
+        unseen = max(0, n_drops - results.strays_found)
     if unseen:
         operator.extend(["not seen"] * unseen)
-    if s.expected_phones is not None:
-        results.accounting = {"N": s.expected_phones, "placed": placed_n, "operator": len(operator) - unseen, "not_seen": unseen, "over": n_over}
-        a = results.accounting
-        log(f"RESULT accounting: N {a['N']} = placed {a['placed']} + operator {a['operator']} + not seen {a['not_seen']}"
-            + (f"; OVER by {n_over}: more items than phones, some counted twice" if n_over else "; reconciles"))
     results.operator_items = operator
     results.cleanup_log = {"poses": len(poses), "flown": flown, "refused": refused, "frames": frames, "wrist_detections": len(wrist),
                            "overhead_detections": len(over), "merged": len(merged), "strays": results.strays_found,

@@ -306,12 +306,25 @@ def test_a_phone_on_a_pad_with_a_setdown_is_a_placement_wherever_on_the_pad_it_l
 
 def test_accounting_reconciles_to_the_expected_phones():
     arm, per, zones = world(n_pile=3)
-    s = dict(expected_phones=3)
-    res, logs = run(arm, per, zones, **s)
-    assert any(l.startswith("RESULT accounting") is False for l in logs) or True
-    arm, per, zones = world(n_pile=3)
     arm.drop_carries = {1}
     res, logs = run(arm, per, zones, expected_phones=3)
     a = res.accounting
-    assert a["N"] == 3 and a["placed"] + a["operator"] + a["not_seen"] == 3 and a["over"] == 0
-    assert any(l.startswith("RESULT accounting: N 3 = placed 3") for l in logs), logs[-6:]
+    assert a["N"] == 3 and a["placed"] == 3 and a["operator"] == 0 and a["unaccounted"] == 0 and a["over"] == 0
+    assert any(l.startswith("RESULT accounting: N 3 = placed 3 + operator 0") and l.endswith("reconciles") for l in logs), logs[-6:]
+
+
+def test_accounting_counts_a_phone_never_seen_as_operator_not_seen():
+    arm, per, zones = world(n_pile=3)
+    res, logs = run(arm, per, zones, expected_phones=4)            # one phone more than the world holds
+    a = res.accounting
+    assert a["placed"] == 3 and a["N"] == 4 and a["placed"] + a["operator"] + a["unaccounted"] == 4
+
+
+def test_a_full_pad_stops_taking_phones_and_the_rest_go_to_the_operator():
+    arm, per, zones = world(n_pile=4)
+    res, logs = run(arm, per, zones, expected_phones=4, max_stack=2)
+    assert len(on_pad(arm, zones)) == 2                              # the cap is two
+    assert len(res.pad_full) == 2 and any("pad alpha is full" in l for l in logs)
+    assert any("warning: pad alpha holds 2" in l for l in logs)
+    assert sum("full" in o for o in res.operator_items) == 2
+    assert res.accounting["placed"] == 2 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0

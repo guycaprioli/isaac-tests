@@ -741,7 +741,8 @@ def loop_report(results) -> dict:
     return {"drops": len(getattr(results, "drops", []) or []), "cleanup_ran": bool(getattr(results, "cleanup_ran", False)),
             "strays_found": int(getattr(results, "strays_found", 0) or 0), "strays_sorted": int(getattr(results, "strays_sorted", 0) or 0),
             "operator_items": list(getattr(results, "operator_items", []) or []),
-            "cleanup_log": dict(getattr(results, "cleanup_log", {}) or {})}
+            "cleanup_log": dict(getattr(results, "cleanup_log", {}) or {}), "accounting": dict(getattr(results, "accounting", {}) or {}),
+            "pad_full": len(getattr(results, "pad_full", []) or [])}
 
 
 FALLBACK_LINE = "free phones all held: trying the highest"
