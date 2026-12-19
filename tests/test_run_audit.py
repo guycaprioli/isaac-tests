@@ -205,11 +205,14 @@ def test_records_from_log(tmp_path):
     lines = ["RESULT pick 1: cam1:box3 (?) -> apple: OK, 10.0 s, , stack 1",
              "RESULT   guard " + json.dumps(g1), "RESULT   guard " + json.dumps(g2),
              "RESULT   set-down fault: tcp 30 mm off",
-             "RESULT pick 2: cam1:box5 (?) -> unknown: FAILED, 12.0 s, codes [0, 100, 0]; moves []"]
+             "RESULT pick 2: cam1:box5 (?) -> unknown: FAILED, 12.0 s, codes [0, 100, 0]; moves []",
+             "RESULT pick 3: cam1:box3 (?) -> set back in the pile: NOT ONE PHONE, 12.9 s, not one phone (16.9 mm thick)",
+             "RESULT pick 4: cam1:box3 (?) (aimed at cam1:box4) -> unknown: OK, 13.7 s, station detour 3.4 s, , stack 2"]
     p = tmp_path / "scenario-x-100.log"
     p.write_text("\n".join(lines) + "\n")
     recs = RA.records_from_log(str(p))
-    assert [r["pick"] for r in recs] == [1, 2]
+    assert [r["pick"] for r in recs] == [1, 2, 3, 4]
+    assert recs[2]["status"] == "NOT ONE PHONE" and recs[3]["pad"] == "unknown" and recs[3]["status"] == "OK"
     assert recs[1]["press_depth_mm"] == 52.83 and recs[1]["release_offset_mm"] == 357.0
     assert recs[1]["phase_peaks_n"] == {"setdown": 930.93} and recs[1]["timeouts"] == 1 and recs[1]["setdown_fault"]
     rep = RA.audit_run(RA.state_from_log(str(p)), recs)

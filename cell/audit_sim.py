@@ -213,9 +213,11 @@ class AuditRecorder:
         if len(P) == len(F) and len(P):
             # From the moment the phone is clear (10 mm over where it was gripped): before that the cup still presses on
             # the pile (the cup's collider) and the flange reading is that contact, not the load the grip carries.
-            up = np.nonzero(P[:, 2] > P[0, 2] + self.settings.grip_clear_m)[0]
-            F = F[int(up[0]):] if len(up) else []
+            # Also not once it is back down near that height (a unit set back into the pile, the cup pushed up by it).
+            clear = P[:, 2] > P[0, 2] + self.settings.grip_clear_m
+            up = np.nonzero(clear)[0]
             self.cur["grip_press_at_lift_n"] = round(RA.filtered_peak([v[2] for v in c["f"][:int(up[0]) if len(up) else None]], k), 2)
+            F = [f for f, ok in zip(F, clear) if ok]
         if F and c["ref"] is not None:
             self.cur["grip_coaxial_n"] = round(RA.filtered_peak([v[2] for v in F], k), 2)
             self.cur["grip_shear_n"] = round(RA.filtered_peak([math.hypot(v[0], v[1]) for v in F], k), 2)
@@ -312,8 +314,8 @@ class AuditRecorder:
             self._close_carry()
             self._phase_end("retreat")       # release and retreat belong to this pick, not to the next one's first transit
             self.n_picks = int(pm.group(1))
-            self.cur.update(pick=self.n_picks, status=pm.group(5))
-            self.cur.setdefault("pad", pm.group(4))
+            self.cur.update(pick=self.n_picks, status=pm.group(4))
+            self.cur.setdefault("pad", pm.group(3))
             self.cur["log_lines"].append(m[:240])
             self.records.append(self.cur)
             self.cur = self._new()

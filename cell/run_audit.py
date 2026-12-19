@@ -494,7 +494,7 @@ def load_records(path: str) -> Tuple[RunState, List[dict]]:
 
 
 # --- records from a log (what an old run's log carries) -------------------------------------------------------------
-PICK_RE = re.compile(r"RESULT pick (\d+): (\S+) \((.*?)\) -> (\w+): (OK|FAILED|SKIPPED at the hover|STOPPED|DROPPED[^,]*),")
+PICK_RE = re.compile(r"RESULT pick (\d+): (\S+) .*?-> (.+?): (.+?), ([\d.]+) s")   # pick, path, pad (or "set back in the pile"), status
 
 
 def records_from_log(path: str) -> List[dict]:
@@ -537,9 +537,9 @@ def records_from_log(path: str) -> List[dict]:
             cur["log_lines"].append(m)
         pm = PICK_RE.match(m)
         if pm:
-            st = pm.group(5)
+            st = pm.group(4)
             cur.update(pick=int(pm.group(1)), status=st, stopped=st == "STOPPED")
-            cur.setdefault("pad", pm.group(4))
+            cur.setdefault("pad", pm.group(3))
             cm = re.search(r"codes \[([-\d, ]*)\]", m)
             if cm:
                 codes = [int(c) for c in cm.group(1).split(",") if c.strip()]
