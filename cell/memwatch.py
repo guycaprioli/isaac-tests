@@ -167,9 +167,43 @@ class MemWatch:
                 self.log(line)
         return s
 
+    # --- attribution: GPU memory change across each call of chosen methods ----------------------
+    def attribute(self, obj, methods, prefix: str):
+        """Wrap obj.<method> for each name: every call measures this pid's GPU memory before and after and adds the
+        change to self.attrib[prefix.method] = [calls, MiB]. Inclusive: a wrapped call inside another counts in both.
+        Slow (two nvidia-smi calls per call): a diagnostic run only."""
+        for m in methods:
+            fn = getattr(obj, m, None)
+            if fn is not None and callable(fn):
+                setattr(obj, m, self.wrap(fn, f"{prefix}.{m}"))
+
+    def wrap(self, fn, key: str):
+        """fn wrapped to add its calls' GPU memory change to self.attrib[key]."""
+        if not hasattr(self, "attrib"):
+            self.attrib = {}
+        self.attrib.setdefault(key, [0, 0])
+
+        def wrapped(*a, **k):
+            g0 = self.gpu_probe().get("pid_mb")
+            try:
+                return fn(*a, **k)
+            finally:
+                g1 = self.gpu_probe().get("pid_mb")
+                rec = self.attrib[key]
+                rec[0] += 1
+                if g0 is not None and g1 is not None:
+                    rec[1] += g1 - g0
+        return wrapped
+
+    def attrib_line(self) -> str:
+        rows = sorted(getattr(self, "attrib", {}).items(), key=lambda kv: -abs(kv[1][1]))
+        return "RESULT memory attribution: " + ", ".join(f"{k} {v[1]:+d} MiB in {v[0]} calls" for k, v in rows if v[0])
+
     def snapshot(self, top: int = 8) -> List[str]:
         """What grew since the last snapshot: object types, tracked containers, tracemalloc sites."""
         lines = []
+        if getattr(self, "attrib", None):
+            lines.append(self.attrib_line())
         tc = type_counts()
         if self._types is not None:
             grew = sorted(((tc[k] - self._types.get(k, 0), k) for k in tc), reverse=True)[:top]
