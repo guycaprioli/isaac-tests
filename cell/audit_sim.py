@@ -186,7 +186,9 @@ class AuditRecorder:
         k = e.get("kind")
         if k in ("grip", "close"):
             if self._press is not None:
-                self.cur["pick_press_n"] = round(RA.filtered_peak(self._press["fz"], self.settings.force_spike_steps), 2)
+                key = "grip_attach_n" if self._press.get("attach") else "pick_press_n"
+                if self.cur.get(key) is None:
+                    self.cur[key] = round(RA.filtered_peak(self._press["fz"], self.settings.force_spike_steps), 2)
                 self._press = None
             ok = e.get("code") in (0, None) and (e.get("object") or k == "close")
             if ok and self._carry is None:
@@ -242,6 +244,10 @@ class AuditRecorder:
         if kind == "pick_plan":
             self._ref_empty = self._last_f
             self._press = {"ref": self._last_f or [0.0] * 6, "fz": []}
+        elif kind == "pick":                # the descent has stopped on the phone: the press is first contact to here;
+            if self._press is not None:     # the grasp after it (the cup sealing, the gripper joint snapping on) is grip_attach_n
+                cur["pick_press_n"] = round(RA.filtered_peak(self._press["fz"], self.settings.force_spike_steps), 2)
+                self._press = {"ref": self._press["ref"], "fz": [], "attach": True}
         elif kind == "setdown_plan":
             self._close_carry()             # the grip load is the lift and the carry; the set-down's contact is setdown_force
             held = info.get("held")
@@ -276,17 +282,22 @@ class AuditRecorder:
     def on_log(self, m: str):
         ph = PHASE_RE.match(m)
         if ph:
-            name = ph.group(1)
-            seg, self._seg = self._seg, self._seg[-3:]         # the last 3 samples of a phase are the next one's reference
-            n0 = self._tail
-            self._tail = len(self._seg)
-            if len(seg) > n0:
-                # the level the phase started at: the median of the previous phase's last samples (one spike cannot set it)
-                ref = float(np.median([f[2] for f in seg[:n0]])) if n0 else seg[0][2]
-                pk = RA.filtered_peak([f[2] - ref for f in seg[n0:]], self.settings.force_spike_steps)
-                d = self.cur["phase_peaks_n"]
-                d[name] = round(max(d.get(name, 0.0), pk), 2)
+            self._phase_end(ph.group(1))
             return
+        self._log_rest(m)
+
+    def _phase_end(self, name):
+        seg, self._seg = self._seg, self._seg[-3:]         # the last 3 samples of a phase are the next one's reference
+        n0 = self._tail
+        self._tail = len(self._seg)
+        if len(seg) > n0:
+            # the level the phase started at: the median of the previous phase's last samples (one spike cannot set it)
+            ref = float(np.median([f[2] for f in seg[:n0]])) if n0 else seg[0][2]
+            pk = RA.filtered_peak([f[2] - ref for f in seg[n0:]], self.settings.force_spike_steps)
+            d = self.cur["phase_peaks_n"]
+            d[name] = round(max(d.get(name, 0.0), pk), 2)
+
+    def _log_rest(self, m):
         if m.startswith("RESULT   set-down fault"):
             self.cur["setdown_fault"] = m[len("RESULT   set-down fault: "):]
             self.cur["log_lines"].append(m[:240])
@@ -299,6 +310,7 @@ class AuditRecorder:
         pm = RA.PICK_RE.match(m)
         if pm:
             self._close_carry()
+            self._phase_end("retreat")       # release and retreat belong to this pick, not to the next one's first transit
             self.n_picks = int(pm.group(1))
             self.cur.update(pick=self.n_picks, status=pm.group(5))
             self.cur.setdefault("pad", pm.group(4))
