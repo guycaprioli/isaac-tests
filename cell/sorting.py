@@ -733,6 +733,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             if hasattr(arm, "run"):
                 arm.run(0.3)
             codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True))
+            if s.park_mm is not None:             # clear the overhead camera's view of the pile, as after a skip
+                arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
             if log is not None:
                 log(f"RESULT   unit check: set back down in the pile at ({fx:.3f}, {fy:.3f}); a second trip sends it to the unknown pad")
             r = _result(det, False, now_s(arm) - t0, f"not one phone ({unit_reason}): set back down at ({fx:.3f}, {fy:.3f})", codes, zone_name)
