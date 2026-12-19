@@ -495,3 +495,26 @@ RESULT pick 53: cam1:box15 (?) -> set back in the pile: NOT ONE PHONE, 14.5 s, n
 RESULT   warning: pad motorola holds 7 phones, the limit is 8
 RESULT pick 54: cam1:box34 (?) -> motorola: OK, 11.4 s, , stack 7
 RESULT pick 55: cam1:box0 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   warning: pad other holds 6 phones, the limit is 8
+RESULT pick 56: cam1:box13 (?) -> other: OK, 13.6 s, station detour 3.4 s, , stack 6
+RESULT pick 57: cam1:box0 (None) -> other: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT pick 58: cam1:box19 (?) -> set back in the pile: NOT ONE PHONE, 14.7 s, not one phone (face 131 x 102 mm: wider than any phone (76 mm)): set back down at (0.117, 0.525)
+RESULT   warning: pad google holds 7 phones, the limit is 8
+RESULT pick 59: cam1:box14 (?) -> google: OK, 11.5 s, , stack 7
+RESULT pick 60: cam1:box0 (None) -> other: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT pick 61: cam1:box35 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT pick 62: cam1:box22 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 63: cam1:box2 (?) -> samsung: OK, 11.8 s, , stack 4
+RESULT pick 64: cam1:box0 (None) -> other: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT pick 65: cam1:box30 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 66: cam1:box22 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   warning: pad google holds 8 phones, the limit is 8
+RESULT pick 67: cam1:box1 (?) -> google: OK, 14.3 s, , stack 8
+RESULT pick 68: cam1:box21 (?) -> samsung: OK, 11.4 s, , stack 5
+RESULT pick 69: cam1:box28 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   warning: pad other holds 7 phones, the limit is 8
+RESULT pick 70: cam1:box0 (?) -> other: OK, 11.5 s, , stack 7
+RESULT pick 71: cam1:box13 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT   warning: pad motorola holds 8 phones, the limit is 8
+RESULT pick 72: cam1:box20 (?) -> motorola: OK, 11.4 s, , stack 8
+RESULT pick 73: cam1:box15 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
