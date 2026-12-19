@@ -1,0 +1,1110 @@
+{
+ "scenario": "high40@a3trig",
+ "seed": 100,
+ "n_phones": 40,
+ "git": "",
+ "summary_text": "40 phones in a mound (the owner's piled-high recording): the pick order matters",
+ "expect": "free phones on top first; picks under another phone while a free one is available stay near zero",
+ "summary": {
+  "picks_ok": 15,
+  "picks_attempted": 17,
+  "skipped": 23,
+  "unknown": 3,
+  "unknown_models": [
+   "iphone_4",
+   "iphone_x",
+   "oneplus_7t"
+  ],
+  "wrong_pad": 0,
+  "wrong_pad_detail": [],
+  "placed": 16,
+  "left": 24,
+  "left_paths": [
+   "/World/phones/phone_00",
+   "/World/phones/phone_01",
+   "/World/phones/phone_02",
+   "/World/phones/phone_03",
+   "/World/phones/phone_04",
+   "/World/phones/phone_05",
+   "/World/phones/phone_06",
+   "/World/phones/phone_07",
+   "/World/phones/phone_10",
+   "/World/phones/phone_12",
+   "/World/phones/phone_13",
+   "/World/phones/phone_14",
+   "/World/phones/phone_16",
+   "/World/phones/phone_18",
+   "/World/phones/phone_19",
+   "/World/phones/phone_20",
+   "/World/phones/phone_21",
+   "/World/phones/phone_23",
+   "/World/phones/phone_25",
+   "/World/phones/phone_26",
+   "/World/phones/phone_28",
+   "/World/phones/phone_29",
+   "/World/phones/phone_36",
+   "/World/phones/phone_37"
+  ],
+  "drops": 0,
+  "strays": 0,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "left": 24,
+   "pad": 16
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 0,
+  "operator_items": 27,
+  "cycle_s": 13.133333333333333
+ },
+ "failure_causes": "failed 2; skipped 1; left 24; CUT SHORT (wall budget 660 s used); picks under another phone 30 of 43 while a free one was there",
+ "wall_min": 11.226439666748046,
+ "sim_s": 514.6666666665218,
+ "cut_short": "wall budget 660 s used",
+ "exception": null,
+ "stopped": false,
+ "pad_stacks": {
+  "other": {
+   "n": 5,
+   "max_z_m": 0.046
+  },
+  "motorola": {
+   "n": 2,
+   "max_z_m": 0.013
+  },
+  "samsung": {
+   "n": 3,
+   "max_z_m": 0.021
+  },
+  "apple": {
+   "n": 2,
+   "max_z_m": 0.012
+  },
+  "unknown": {
+   "n": 3,
+   "max_z_m": 0.021
+  },
+  "google": {
+   "n": 1,
+   "max_z_m": 0.004
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "left",
+   "brand": "other",
+   "model": "oneplus_7t",
+   "face_up": true,
+   "xyz": [
+    0.066,
+    0.486,
+    0.004
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s20",
+   "face_up": false,
+   "xyz": [
+    0.087,
+    0.465,
+    0.013
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g",
+   "face_up": true,
+   "xyz": [
+    0.01,
+    0.458,
+    0.022
+   ]
+  },
+  "/World/phones/phone_03": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": true,
+   "xyz": [
+    0.043,
+    0.356,
+    0.014
+   ]
+  },
+  "/World/phones/phone_04": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s2",
+   "face_up": true,
+   "xyz": [
+    -0.01,
+    0.446,
+    0.03
+   ]
+  },
+  "/World/phones/phone_05": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_4a",
+   "face_up": false,
+   "xyz": [
+    -0.071,
+    0.426,
+    0.027
+   ]
+  },
+  "/World/phones/phone_06": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": false,
+   "xyz": [
+    -0.055,
+    0.51,
+    0.021
+   ]
+  },
+  "/World/phones/phone_07": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": true,
+   "xyz": [
+    -0.069,
+    0.565,
+    0.018
+   ]
+  },
+  "/World/phones/phone_08": {
+   "state": "pad:other",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": true,
+   "xyz": [
+    0.445,
+    -0.493,
+    0.046
+   ]
+  },
+  "/World/phones/phone_09": {
+   "state": "pad:motorola",
+   "brand": "motorola",
+   "model": "moto_g5_plus",
+   "face_up": true,
+   "xyz": [
+    0.155,
+    -0.636,
+    0.013
+   ]
+  },
+  "/World/phones/phone_10": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": true,
+   "xyz": [
+    0.128,
+    0.669,
+    0.004
+   ]
+  },
+  "/World/phones/phone_11": {
+   "state": "pad:motorola",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": false,
+   "xyz": [
+    0.153,
+    -0.623,
+    0.005
+   ]
+  },
+  "/World/phones/phone_12": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": true,
+   "xyz": [
+    -0.029,
+    0.436,
+    0.045
+   ]
+  },
+  "/World/phones/phone_13": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": true,
+   "xyz": [
+    -0.341,
+    0.29,
+    0.004
+   ]
+  },
+  "/World/phones/phone_14": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s20",
+   "face_up": false,
+   "xyz": [
+    0.004,
+    0.296,
+    0.01
+   ]
+  },
+  "/World/phones/phone_15": {
+   "state": "pad:samsung",
+   "brand": "samsung",
+   "model": "galaxy_s5",
+   "face_up": false,
+   "xyz": [
+    -0.434,
+    -0.488,
+    0.021
+   ]
+  },
+  "/World/phones/phone_16": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_6",
+   "face_up": false,
+   "xyz": [
+    0.083,
+    0.459,
+    0.047
+   ]
+  },
+  "/World/phones/phone_17": {
+   "state": "pad:other",
+   "brand": "other",
+   "model": "htc_one_m8",
+   "face_up": false,
+   "xyz": [
+    0.433,
+    -0.476,
+    0.026
+   ]
+  },
+  "/World/phones/phone_18": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": false,
+   "xyz": [
+    -0.093,
+    0.512,
+    0.033
+   ]
+  },
+  "/World/phones/phone_19": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g",
+   "face_up": true,
+   "xyz": [
+    -0.15,
+    0.43,
+    0.019
+   ]
+  },
+  "/World/phones/phone_20": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_4a",
+   "face_up": false,
+   "xyz": [
+    -0.117,
+    0.605,
+    0.021
+   ]
+  },
+  "/World/phones/phone_21": {
+   "state": "left",
+   "brand": "google",
+   "model": "nexus_5",
+   "face_up": false,
+   "xyz": [
+    0.155,
+    0.445,
+    0.018
+   ]
+  },
+  "/World/phones/phone_22": {
+   "state": "pad:apple",
+   "brand": "apple",
+   "model": "iphone_11",
+   "face_up": true,
+   "xyz": [
+    -0.618,
+    -0.224,
+    0.012
+   ]
+  },
+  "/World/phones/phone_23": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_11",
+   "face_up": false,
+   "xyz": [
+    0.258,
+    0.877,
+    0.004
+   ]
+  },
+  "/World/phones/phone_24": {
+   "state": "pad:samsung",
+   "brand": "samsung",
+   "model": "galaxy_s2",
+   "face_up": false,
+   "xyz": [
+    -0.432,
+    -0.482,
+    0.004
+   ]
+  },
+  "/World/phones/phone_25": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_6",
+   "face_up": false,
+   "xyz": [
+    -0.117,
+    0.706,
+    0.013
+   ]
+  },
+  "/World/phones/phone_26": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": false,
+   "xyz": [
+    0.31,
+    1.006,
+    0.004
+   ]
+  },
+  "/World/phones/phone_27": {
+   "state": "pad:unknown",
+   "brand": "apple",
+   "model": "iphone_4",
+   "face_up": false,
+   "xyz": [
+    0.624,
+    -0.227,
+    0.005
+   ]
+  },
+  "/World/phones/phone_28": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g5_plus",
+   "face_up": false,
+   "xyz": [
+    0.188,
+    1.093,
+    0.004
+   ]
+  },
+  "/World/phones/phone_29": {
+   "state": "left",
+   "brand": "other",
+   "model": "htc_one_m8",
+   "face_up": false,
+   "xyz": [
+    -0.183,
+    0.371,
+    0.019
+   ]
+  },
+  "/World/phones/phone_30": {
+   "state": "pad:other",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": false,
+   "xyz": [
+    0.436,
+    -0.48,
+    0.036
+   ]
+  },
+  "/World/phones/phone_31": {
+   "state": "pad:samsung",
+   "brand": "samsung",
+   "model": "galaxy_s5",
+   "face_up": false,
+   "xyz": [
+    -0.433,
+    -0.479,
+    0.013
+   ]
+  },
+  "/World/phones/phone_32": {
+   "state": "pad:other",
+   "brand": "other",
+   "model": "lumia_920",
+   "face_up": true,
+   "xyz": [
+    0.437,
+    -0.491,
+    0.005
+   ]
+  },
+  "/World/phones/phone_33": {
+   "state": "pad:unknown",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": false,
+   "xyz": [
+    0.588,
+    -0.219,
+    0.013
+   ]
+  },
+  "/World/phones/phone_34": {
+   "state": "pad:unknown",
+   "brand": "other",
+   "model": "oneplus_7t",
+   "face_up": false,
+   "xyz": [
+    0.617,
+    -0.225,
+    0.021
+   ]
+  },
+  "/World/phones/phone_35": {
+   "state": "pad:google",
+   "brand": "google",
+   "model": "nexus_5",
+   "face_up": true,
+   "xyz": [
+    -0.161,
+    -0.643,
+    0.004
+   ]
+  },
+  "/World/phones/phone_36": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": false,
+   "xyz": [
+    -0.197,
+    0.924,
+    0.004
+   ]
+  },
+  "/World/phones/phone_37": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_4",
+   "face_up": true,
+   "xyz": [
+    -0.184,
+    0.697,
+    0.015
+   ]
+  },
+  "/World/phones/phone_38": {
+   "state": "pad:apple",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": false,
+   "xyz": [
+    -0.61,
+    -0.224,
+    0.004
+   ]
+  },
+  "/World/phones/phone_39": {
+   "state": "pad:other",
+   "brand": "other",
+   "model": "lumia_920",
+   "face_up": false,
+   "xyz": [
+    0.431,
+    -0.479,
+    0.016
+   ]
+  }
+ },
+ "clutter_finals": {},
+ "records": [],
+ "rows": [
+  {
+   "n": 2,
+   "path": "cam1:box10",
+   "model": "?",
+   "zone": "samsung",
+   "status": "ok",
+   "cycle_s": 10.9,
+   "fault": "",
+   "note": "RESULT pick 2: cam1:box10 (?) -> samsung: OK, 10.9 s, , stack 1"
+  },
+  {
+   "n": 3,
+   "path": "cam1:box8",
+   "model": "None",
+   "zone": "google",
+   "status": "skipped",
+   "cycle_s": 5.6,
+   "fault": "skipped",
+   "note": "RESULT pick 3: cam1:box8 (None) -> google: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 4,
+   "path": "cam1:box14",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.4,
+   "fault": "",
+   "note": "RESULT pick 4: cam1:box14 (?) -> unknown: OK, 13.4 s, station detour 3.4 s, , stack 1"
+  },
+  {
+   "n": 5,
+   "path": "cam1:box22",
+   "model": "?",
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 13.6,
+   "fault": "",
+   "note": "RESULT pick 5: cam1:box22 (?) -> other: OK, 13.6 s, station detour 3.5 s, , stack 1"
+  },
+  {
+   "n": 6,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "samsung",
+   "status": "ok",
+   "cycle_s": 12.1,
+   "fault": "",
+   "note": "RESULT pick 6: cam1:box3 (?) -> samsung: OK, 12.1 s, , stack 2"
+  },
+  {
+   "n": 7,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "apple",
+   "status": "failed",
+   "cycle_s": 18.8,
+   "fault": "failed",
+   "note": "RESULT pick 7: cam1:box3 (?) -> apple: FAILED, 18.8 s, could not reach the pick pose: 12 mm, 189.7 deg off (code 100), stack 0"
+  },
+  {
+   "n": 8,
+   "path": "cam1:box10",
+   "model": "None",
+   "zone": "google",
+   "status": "skipped",
+   "cycle_s": 5.7,
+   "fault": "skipped",
+   "note": "RESULT pick 8: cam1:box10 (None) -> google: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 9,
+   "path": "cam1:box4",
+   "model": "?",
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 12.7,
+   "fault": "",
+   "note": "RESULT pick 9: cam1:box4 (?) -> other: OK, 12.7 s, , stack 2"
+  },
+  {
+   "n": 10,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "apple",
+   "status": "failed",
+   "cycle_s": 17.3,
+   "fault": "failed",
+   "note": "RESULT pick 10: cam1:box3 (?) -> apple: FAILED, 17.3 s, codes [0, 0, 0, 100, 0, 0, 0, 0]; moves [(0, None, None), (0, 2.4259901615126642, 0.0), (0, 0.7318634725"
+  },
+  {
+   "n": 11,
+   "path": "cam1:box8",
+   "model": "None",
+   "zone": "apple",
+   "status": "skipped",
+   "cycle_s": 6.2,
+   "fault": "skipped",
+   "note": "RESULT pick 11: cam1:box8 (None) -> apple: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 12,
+   "path": "cam1:box12",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.8,
+   "fault": "skipped",
+   "note": "RESULT pick 12: cam1:box12 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 13,
+   "path": "cam1:box21",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.6,
+   "fault": "",
+   "note": "RESULT pick 13: cam1:box21 (?) -> unknown: OK, 13.6 s, station detour 3.3 s, , stack 2"
+  },
+  {
+   "n": 14,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "google",
+   "status": "skipped",
+   "cycle_s": 4.6,
+   "fault": "skipped",
+   "note": "RESULT pick 14: cam1:box9 (None) -> google: SKIPPED at the hover, 4.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 15,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.4,
+   "fault": "skipped",
+   "note": "RESULT pick 15: cam1:box9 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 16,
+   "path": "cam1:box4",
+   "model": "None",
+   "zone": "apple",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 16: cam1:box4 (None) -> apple: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 17,
+   "path": "cam1:box25",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.8,
+   "fault": "skipped",
+   "note": "RESULT pick 17: cam1:box25 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 18,
+   "path": "cam1:box13",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.6,
+   "fault": "skipped",
+   "note": "RESULT pick 18: cam1:box13 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 19,
+   "path": "cam1:box20",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.7,
+   "fault": "skipped",
+   "note": "RESULT pick 19: cam1:box20 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 20,
+   "path": "cam1:box24",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.3,
+   "fault": "skipped",
+   "note": "RESULT pick 20: cam1:box24 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 21,
+   "path": "cam1:box12",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 21: cam1:box12 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 22,
+   "path": "cam1:box11",
+   "model": "?",
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 11.3,
+   "fault": "",
+   "note": "RESULT pick 22: cam1:box11 (?) -> other: OK, 11.3 s, , stack 3"
+  },
+  {
+   "n": 23,
+   "path": "cam1:box17",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.6,
+   "fault": "skipped",
+   "note": "RESULT pick 23: cam1:box17 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 24,
+   "path": "cam1:box18",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.7,
+   "fault": "skipped",
+   "note": "RESULT pick 24: cam1:box18 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 25,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 14.0,
+   "fault": "",
+   "note": "RESULT pick 25: cam1:box3 (?) -> other: OK, 14.0 s, station detour 3.5 s, , stack 4"
+  },
+  {
+   "n": 27,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 12.7,
+   "fault": "",
+   "note": "RESULT pick 27: cam1:box6 (?) -> unknown: OK, 12.7 s, not one phone (13.8 mm thick: thicker than any phone (11.6 mm)), second trip: unknown pad, stack 3"
+  },
+  {
+   "n": 28,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "apple",
+   "status": "ok",
+   "cycle_s": 14.1,
+   "fault": "",
+   "note": "RESULT pick 28: cam1:box3 (?) -> apple: OK, 14.1 s, station detour 3.0 s, , stack 1"
+  },
+  {
+   "n": 29,
+   "path": "cam1:box15",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.2,
+   "fault": "skipped",
+   "note": "RESULT pick 29: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 30,
+   "path": "cam1:box4",
+   "model": "None",
+   "zone": "apple",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 30: cam1:box4 (None) -> apple: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 31,
+   "path": "cam1:box18",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.0,
+   "fault": "skipped",
+   "note": "RESULT pick 31: cam1:box18 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 32,
+   "path": "cam1:box16",
+   "model": "?",
+   "zone": "samsung",
+   "status": "ok",
+   "cycle_s": 12.1,
+   "fault": "",
+   "note": "RESULT pick 32: cam1:box16 (?) -> samsung: OK, 12.1 s, , stack 3"
+  },
+  {
+   "n": 34,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "google",
+   "status": "ok",
+   "cycle_s": 14.0,
+   "fault": "",
+   "note": "RESULT pick 34: cam1:box5 (?) -> google: OK, 14.0 s, station detour 3.5 s, , stack 1"
+  },
+  {
+   "n": 35,
+   "path": "cam1:box6",
+   "model": "None",
+   "zone": "apple",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 35: cam1:box6 (None) -> apple: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 36,
+   "path": "cam1:box15",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.2,
+   "fault": "skipped",
+   "note": "RESULT pick 36: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 37,
+   "path": "cam1:box16",
+   "model": "None",
+   "zone": "motorola",
+   "status": "skipped",
+   "cycle_s": 6.0,
+   "fault": "skipped",
+   "note": "RESULT pick 37: cam1:box16 (None) -> motorola: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 38,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "motorola",
+   "status": "ok",
+   "cycle_s": 12.4,
+   "fault": "",
+   "note": "RESULT pick 38: cam1:box7 (?) -> motorola: OK, 12.4 s, , stack 1"
+  },
+  {
+   "n": 39,
+   "path": "cam1:box4",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.0,
+   "fault": "skipped",
+   "note": "RESULT pick 39: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 40,
+   "path": "cam1:box24",
+   "model": "?",
+   "zone": "motorola",
+   "status": "ok",
+   "cycle_s": 16.7,
+   "fault": "",
+   "note": "RESULT pick 40: cam1:box24 (?) -> motorola: OK, 16.7 s, station detour 3.6 s, , stack 2"
+  },
+  {
+   "n": 41,
+   "path": "cam1:box12",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 41: cam1:box12 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 42,
+   "path": "cam1:box11",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.7,
+   "fault": "skipped",
+   "note": "RESULT pick 42: cam1:box11 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 43,
+   "path": "cam1:box10",
+   "model": "?",
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 13.4,
+   "fault": "",
+   "note": "RESULT pick 43: cam1:box10 (?) -> other: OK, 13.4 s, station detour 3.4 s, , stack 5"
+  }
+ ],
+ "layout_notes": "40 phones in a mound (pile kind high, patch 0.18 m)",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {},
+ "where": {
+  "pad": 16,
+  "pile": 24,
+  "pile_under_another": 16,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [],
+  "off_table": [],
+  "held": []
+ },
+ "cover": {
+  "covered_skips": 0,
+  "hovers": 40,
+  "fallback_rounds": 0,
+  "choices_scored": 43,
+  "under_another": 30,
+  "under_another_any": 30
+ },
+ "view": {
+  "view": "down",
+  "rounds": 12,
+  "extra_sim_s": 86.48333333332269,
+  "extra_wall_s": 102.21493482589722,
+  "gpu_mb_max": 10095,
+  "gpu_mb_start": 1498,
+  "gpu_mb_end": 10095,
+  "prescan_rounds": 12,
+  "prescan_poses_ok": 32,
+  "prescan_poses_failed": 0,
+  "prescan_plan": {
+   "mode": "triggered",
+   "scans": 12,
+   "local_scans": 2,
+   "picks": 42,
+   "picks_per_scan": 3.5,
+   "prescan_arm_s": 86.48333333332269,
+   "prescan_arm_s_per_good_pick": 5.765555555554846,
+   "triggers": {
+    "initial": 1,
+    "area_changed": 1,
+    "pick_failed": 2,
+    "unit_refused": 4,
+    "plan_exhausted": 4
+   },
+   "local_by_reason": {
+    "pick_failed": 2
+   },
+   "stale_events": 2,
+   "fresh_failures": 0,
+   "plan_failures": 2,
+   "freed_by_pick": 4,
+   "covered_skips": {
+    "fresh": 7,
+    "older": 16
+   }
+  },
+  "prescan_scans": [
+   {
+    "scan": 1,
+    "reason": "initial",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 0,
+    "arm_s": 5.800000000000196
+   },
+   {
+    "scan": 2,
+    "reason": "unit_refused",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 1,
+    "arm_s": 7.283333333332919
+   },
+   {
+    "scan": 3,
+    "reason": "pick_failed",
+    "kind": "local",
+    "at": [
+     0.1407354284694246,
+     0.7846452571962166
+    ],
+    "picks_on_previous": 6,
+    "arm_s": 10.499999999999403
+   },
+   {
+    "scan": 4,
+    "reason": "pick_failed",
+    "kind": "local",
+    "at": [
+     0.13982366179024236,
+     0.7847357107614634
+    ],
+    "picks_on_previous": 3,
+    "arm_s": 5.183333333337458
+   },
+   {
+    "scan": 5,
+    "reason": "area_changed",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 4,
+    "arm_s": 7.533333333339328
+   },
+   {
+    "scan": 6,
+    "reason": "plan_exhausted",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 1,
+    "arm_s": 7.533333333339328
+   },
+   {
+    "scan": 7,
+    "reason": "plan_exhausted",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 1,
+    "arm_s": 7.533333333339328
+   },
+   {
+    "scan": 8,
+    "reason": "unit_refused",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 10,
+    "arm_s": 7.283333333326709
+   },
+   {
+    "scan": 9,
+    "reason": "unit_refused",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 1,
+    "arm_s": 6.133333333327755
+   },
+   {
+    "scan": 10,
+    "reason": "plan_exhausted",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 1,
+    "arm_s": 7.116666666660194
+   },
+   {
+    "scan": 11,
+    "reason": "unit_refused",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 5,
+    "arm_s": 7.283333333326709
+   },
+   {
+    "scan": 12,
+    "reason": "plan_exhausted",
+    "kind": "full",
+    "at": null,
+    "picks_on_previous": 1,
+    "arm_s": 7.299999999993361
+   }
+  ],
+  "cloud_flags": 474,
+  "cloud_blind": 0
+ },
+ "drops_injected": 0,
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "115 overhead frames, 115 detector calls at 32 ms, 3137 boxes on noisy depth, 913 detections dropped outside the pile; wrist captures 123, split looks 53 (46 applied, 323 ms each); events {'wrist_looks': 53, 'not_seen': 0, 'moved': 14, 'wrist_covered': 28, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 1, 'wrist_split': 46, 'seam_straddle': 1}"
+}
