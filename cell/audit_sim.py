@@ -205,10 +205,17 @@ class AuditRecorder:
         if c is None or self.cur.get("grip_coaxial_n") is not None:
             return
         k = self.settings.force_spike_steps
-        if c["f"] and c["ref"] is not None:
-            self.cur["grip_coaxial_n"] = round(RA.filtered_peak([v[2] for v in c["f"]], k), 2)
-            self.cur["grip_shear_n"] = round(RA.filtered_peak([math.hypot(v[0], v[1]) for v in c["f"]], k), 2)
         P = np.asarray(c["pos"], float)
+        F = c["f"]
+        if len(P) == len(F) and len(P):
+            # From the moment the phone is clear (10 mm over where it was gripped): before that the cup still presses on
+            # the pile (the cup's collider) and the flange reading is that contact, not the load the grip carries.
+            up = np.nonzero(P[:, 2] > P[0, 2] + self.settings.grip_clear_m)[0]
+            F = F[int(up[0]):] if len(up) else []
+            self.cur["grip_press_at_lift_n"] = round(RA.filtered_peak([v[2] for v in c["f"][:int(up[0]) if len(up) else None]], k), 2)
+        if F and c["ref"] is not None:
+            self.cur["grip_coaxial_n"] = round(RA.filtered_peak([v[2] for v in F], k), 2)
+            self.cur["grip_shear_n"] = round(RA.filtered_peak([math.hypot(v[0], v[1]) for v in F], k), 2)
         if len(P) >= 5 and c["mass"]:
             dt = 1.0 / 60.0
             a = (P[2:] - 2 * P[1:-1] + P[:-2]) / dt ** 2

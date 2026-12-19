@@ -159,6 +159,7 @@ class AuditSettings:
     phase_force_default_n: float = 80.0    # any other phase (transits, lift): inertia only, a contact here is a collision
     pick_press_n: float = 10.0             # owner check (a): peak tool-axis force from first contact to grip
     grip_load_frac: float = 0.8            # owner check (b): grip load as a fraction of the cup's coaxial or shear capacity
+    grip_clear_m: float = 0.010            # the grip load counts once the phone is this far over where it was gripped
     cup_coaxial_n: float = 40.0            # cell/tools.py cup30 (SimArm defaults)
     cup_shear_n: float = 20.0
     release_impact_n: float = 30.0         # owner check (c): peak tool-axis force in the window after the cup opens

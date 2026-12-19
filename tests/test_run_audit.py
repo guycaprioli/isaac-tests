@@ -270,8 +270,11 @@ def test_recorder_phases_press_carry_release():
     log("RESULT   phase descend 1.20 s")
     sim.grip_events.append({"kind": "grip", "code": 0, "object": "/World/phones/p0"})
     sim.step(1, f=[0, 0, -2.0, 0, 0, 0])
-    for _ in range(20):                                   # the carry: weight plus a swing
+    sim.step(2, f=[0, 0, -30.0, 0, 0, 0])                 # still pressing on the pile at the start of the lift
+    for k in range(20):                                   # the carry, lifting at 0.3 m/s: weight plus a swing
+        Rec.z = 0.05 + 0.005 * (k + 1)
         sim.step(1, f=[1.5, 0.5, -2.5, 0, 0, 0])
+    log("RESULT   phase lift 1.10 s")
     settings.guard_hook("setdown_plan", {"pad": "apple", "x_mm": 600, "y_mm": -200, "held": "/World/phones/p0"})
     sim.step(3, f=[0, 0, -60.0, 0, 0, 0])
     log("RESULT   phase setdown 2.00 s")
@@ -288,6 +291,7 @@ def test_recorder_phases_press_carry_release():
     assert r["phase_peaks_n"]["setdown"] == pytest.approx(57.5, abs=0.6)
     assert r["pick_press_n"] == pytest.approx(12.0)
     assert r["grip_coaxial_n"] == pytest.approx(2.5) and r["grip_shear_n"] == pytest.approx(math.hypot(1.5, 0.5), abs=0.01)
+    assert r["grip_press_at_lift_n"] == pytest.approx(30.0)
     assert r["grip_accel_load_n"] == pytest.approx(0.2 * 9.81, abs=0.01)
     assert r["touchdown_mm_s"] == pytest.approx(120.0, abs=1)
     assert r["release_offset_mm"] == pytest.approx(0.0, abs=0.1)
