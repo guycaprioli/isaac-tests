@@ -69,3 +69,50 @@ console's recordings list. Numbers above. Not done: the service start (owner: `r
 lingering, a curl check over the tailnet and a browser check from a phone. Next step starts
 with the owner running `review/run.sh` and opening `http://100.70.199.49:8787/` on a phone;
 the first real feedback issue shows whether the body reads well on GitHub mobile.
+
+## Review hub panels 1, 3 and 4 (2026-12-19 evening, issues #58, #60, #61)
+
+Commits 1160a0b and 96e0877 (#58), ae2d9fb (#60), c71cf89 (#61) on `fix/wrist-cam-tilt`, each pushed with
+`main`; plan `docs/review-hub-plan-2026-12-19.md`. Service restarted at 20:56 (`systemctl --user restart
+isaac-review.service`), all pages fetched from the Tailscale address afterwards.
+
+- Shared piece: `Cached`, a value refreshed in a background thread at most every 60 s; `get()` returns the
+  last value at once, so a page renders with stale or empty data and a note ("gh data 18 s old", the last
+  error) when gh or ssh is slow or offline. A refresh that fails keeps the old value. Caches warm at start.
+- Close the loop (#58): `gh issue list` for `owner-feedback` and `run-audit` (one call per label,
+  `GH_NO_UPDATE_NOTIFIER=1`). A recording matches an issue by `feedback: <name>` in the title, the name
+  in backticks, or the name or its scenario as a word (bare words only when they hold a digit or an
+  underscore, so `full` never matches the English word). Picks come from `pick N` in title or body. On the
+  recording page: a card per issue with state, labels, the latest comment (300 chars) and a link; pick
+  buttons carry the count of issues on that pick; the chosen pick lists its issues under the RESULT block.
+  Index: "My open feedback". Live: scn-drop_30 shows #57, #54, #53 (3 of 4 hub issues), high40 shows #50.
+- Decision queue (#60): `/decisions` lists the open `needs-owner` issues (5 today: #2, #12, #13, #39, #51),
+  options from the `- ` lines under an Options or Choices heading as buttons (none of today's issues has
+  one, so all show the text box). `POST /decide` comments through `gh issue comment --body-file -`, removes
+  the label with `gh issue edit`, records `review/decisions.jsonl`, redirects to a result page with the
+  comment link, and forces both caches to refresh. Not exercised against GitHub: no decision was posted
+  (that would answer a real owner question); the write path is covered by the test with gh faked.
+- Live status (#61): `/status` and the top of the index. Local (read per request): the three locks with
+  holder, since and pid, queue tickets with owner and age; newest `logs/*.log` and its last RESULT line.
+  VM (38.128.232.153, one ssh per 60 s, BatchMode, 5 s connect, 25 s cap): GPU lock holder and queue,
+  newest log and its last RESULT line, `nvidia-smi` utilisation and memory, uptime. Cost: hours since
+  2026-12-19 18:05 UTC at $0.5067/h (constants `VM_START`, `VM_RATE`). CI of `main` from `gh run list`.
+  Live at 20:58: local lock `issue-4-gpu-leak` with 4 tickets queued; VM `scenario-high40@prescan@hs-canada-1-103`
+  with 1 queued, GPU 38 %, 8.9 of 49 GB; cost $1.46 at 2.9 h; CI success. The first VM fetch after the
+  restart reported "unreachable" and the next succeeded; cause not chased (one transient in two fetches).
+
+| page (from 100.70.199.49) | status | size | time |
+|---|---|---|---|
+| `/` | 200 | 53.9 kB | 31 ms |
+| `/rec/scn-drop_30` | 200 | 33.8 kB | 5 ms |
+| `/decisions` | 200 | 10.7 kB | 1 ms |
+| `/status` | 200 | 5.1 kB | 3 ms |
+| `/feedback`, `/scenario/scenario-dim-100.log` | 200 | 4.5 / 9.7 kB | 1 ms |
+| `/files/demo/phone-sort-scn-drop_30.mp4` with `Range: bytes=1000-1999` | 206, 1000 B | | |
+| `/files/../CLAUDE.md`, `/files/review/feedback.jsonl` | 404 | | |
+| `http://127.0.0.1:8787/` | connection refused (bound to the Tailscale address only, `ss -ltnp`) | | |
+
+Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safety, matching, the cache,
+options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
+the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on
+picks, #52 and #56, another agent); a Tailscale Serve HTTPS front; lingering (still off).

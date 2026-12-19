@@ -36,6 +36,25 @@ that lands in the GitHub work queue.
   `?t=<s>&pick=<n>` in the URL opens at that time and pick.
 - `/scenario/<log>`: the RESULT lines of one scenario run, with a feedback box.
 - `/feedback`: the local feedback log.
+- `/status` (also at the top of the index): live status. Local: the three cell locks
+  (`~/.cell-locks`, holder and queue tickets) and the newest `logs/*.log` with its last
+  RESULT line, read on every request. Cloud VM (38.128.232.153): the same over one ssh per
+  60 s (`~/.ssh/id_ed25519_do`, BatchMode, 5 s connect timeout, 25 s cap), cached; the
+  page shows "unreachable" and the last good data instead of waiting. The VM's cost since
+  its start (constants `VM_START`, `VM_RATE` in the server) and the CI state of `main`
+  from `gh run list`, cached 60 s.
+- `/decisions` (count at the top of the index): the open `needs-owner` issues. The `- `
+  lines under an `Options` or `Choices` heading in the issue body become buttons; a text
+  box takes anything else. A tap posts `Owner decision (review page, <time>): <answer>`
+  as a comment through `gh issue comment`, removes the `needs-owner` label, records the
+  result in `review/decisions.jsonl` (not committed) and shows the comment link.
+- Issues on each recording page: the `owner-feedback` and `run-audit` issues filed from
+  that recording (matched by `feedback: <name>` in the title, the name in backticks, or the
+  name or scenario as a word), with state, labels, the latest comment (300 chars) and a
+  link; pick buttons carry the count of issues on that pick, and the chosen pick lists
+  them. "My open feedback" on the index lists the open ones. Read with `gh issue list`
+  (`GH_NO_UPDATE_NOTIFIER=1`), cached 60 s and refreshed in the background, so a slow or
+  offline gh never delays a page: the panel shows the data's age and the last error.
 - `/files/demo/...`, `/files/figures/...`, `/files/logs/...`: those three
   folders read-only, nothing else (paths are resolved and checked).
 
@@ -69,5 +88,9 @@ is capped at 4000 characters, and only POST `/feedback` writes anything.
 ## Not provided
 
 No authentication, no HTTPS, no write access to the repository beyond
-`review/feedback.jsonl` and `figures/review/`, no upload, no control of any
-run, lock, camera or arm.
+`review/feedback.jsonl`, `review/decisions.jsonl` and `figures/review/`, no upload, no
+control of any run, lock, camera or arm. Writes to GitHub: feedback issues, decision
+comments and the `needs-owner` label removal, all through `gh` as argument lists.
+
+Tests: `tests/test_review_server.py` (fixtures only: no socket, no gh, no ssh), run by
+`scripts/check.sh` and CI.
