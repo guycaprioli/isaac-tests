@@ -33,14 +33,6 @@ STATION_RULE = os.environ.get("STATION_RULE", "fused")
 OUT = os.path.dirname(os.path.abspath(__file__))
 MAIN = os.environ.get("ISAAC_TESTS_MAIN", "/home/guy/code/isaac-tests")
 sys.path.insert(0, OUT)
-from cell import scenarios as S                      # noqa: E402  (pure python: usable before the app starts)
-
-if SCENARIO not in S.SCENARIOS:
-    print(f"RESULT error: SCENARIO={SCENARIO!r}; choose one of {', '.join(S.ORDER)}", flush=True)
-    sys.exit(2)
-scn = S.SCENARIOS[SCENARIO]
-N_PHONES = int(os.environ.get("N_PHONES", str(scn.default_n)))
-WALL_BUDGET_S = float(os.environ.get("WALL_BUDGET_S", "1380"))
 RES_DIR = os.path.join(OUT, "results", "scenarios")
 os.makedirs(RES_DIR, exist_ok=True)
 
@@ -57,10 +49,18 @@ def find(rel):
 
 CLASSIFIER = find(os.environ.get("CLASSIFIER", "runs/classify-v2"))
 DETECTOR = find(os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt"))
-DROP_RATE = float(os.environ.get("DROP_RATE", str(scn.drop_rate)))
-SEAL_FAIL_RATE = float(os.environ.get("SEAL_FAIL_RATE", str(scn.seal_fail_rate)))
 
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
+from cell import scenarios as S                      # after SimulationApp: cell.scenarios imports pxr, and a pxr loaded before Kit starts clashes with Kit's own (symbol lookup errors, exit 127)
+
+if SCENARIO not in S.SCENARIOS:
+    print(f"RESULT error: SCENARIO={SCENARIO!r}; choose one of {', '.join(S.ORDER)}", flush=True)
+    sys.exit(2)
+scn = S.SCENARIOS[SCENARIO]
+N_PHONES = int(os.environ.get("N_PHONES", str(scn.default_n)))
+WALL_BUDGET_S = float(os.environ.get("WALL_BUDGET_S", "1380"))
+DROP_RATE = float(os.environ.get("DROP_RATE", str(scn.drop_rate)))
+SEAL_FAIL_RATE = float(os.environ.get("SEAL_FAIL_RATE", str(scn.seal_fail_rate)))
 
 import json, math, re, signal, subprocess, time
 from collections import Counter

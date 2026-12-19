@@ -10,10 +10,10 @@
 # Does not source scripts/isaac-env.sh: its ICU 74 on LD_LIBRARY_PATH breaks the physx and pxr plugins (exit 127 on every run, 2026-12-19).
 set -u
 cd "$(dirname "$0")/.."
-source ~/env_isaacsim/bin/activate
+PY=~/env_isaacsim/bin/python         # the interpreter itself, as demo-batch.sh does: no activate script
 TIMEOUT="${TIMEOUT:-1500}"
 SEEDS="${SEEDS:-100}"
-ORDER=$(python - <<'PY'
+ORDER=$($PY - <<'PY'
 import sys; sys.path.insert(0, ".")
 from cell.scenarios import ORDER
 print(" ".join(ORDER))
@@ -29,9 +29,9 @@ for name in $LIST; do
     echo "== $(date -Is) $name seed $seed -> $log"
     rm -f "results/scenarios/$name-$seed.json"
     SCENARIO="$name" SEED="$seed" HEADLESS=1 WALL_BUDGET_S=$((TIMEOUT - 120)) \
-      scripts/with-gpu-lock.sh "scenario-$name-$seed" timeout -k 60 "$TIMEOUT" python scenario-v1.py 2>&1 | tee "$log" | grep -E "RESULT scenario|Traceback|Error"
+      scripts/with-gpu-lock.sh "scenario-$name-$seed" timeout -k 60 "$TIMEOUT" $PY scenario-v1.py 2>&1 | tee "$log" | grep -E "RESULT scenario|Traceback|Error"
     status=${PIPESTATUS[0]}
-    python scripts/scenario-row.py "$name" "$seed" "$log" "$status" || echo "could not write the row for $name $seed"
+    $PY scripts/scenario-row.py "$name" "$seed" "$log" "$status" || echo "could not write the row for $name $seed"
   done
 done
 echo "== done $(date -Is)"
