@@ -52,7 +52,9 @@ def main():
     print(f"RESULT pile: {G.PILE_SIZE} m patch at {G.PILE_CENTRE} directly under {G.PILE_CAMERA}; inside {G.PILE_CAMERA}'s footprint: {inside(pile, fp[G.PILE_CAMERA])} "
           f"(with a phone's half length of spill: {inside(pile_far, fp[G.PILE_CAMERA])}); inside cam2's: {inside(pile, fp['cam2'])}; "
           f"near edge {G.PILE_CENTRE[1] - G.PILE_SIZE / 2:.3f} m from the base, farthest corner {max(math.hypot(x, y) for x, y in pile):.3f} m (reach {G.ARM_REACH})")
-    pads = G.pad_layout()
+    all_zones = G.pad_layout()
+    reject = all_zones.pop(G.REJECT_ZONE)
+    pads = all_zones
     pad_c = {n: corners(x, y, *G.DROP_ZONE_SIZE, yaw) for n, (x, y, yaw) in pads.items()}
     allin = all(inside(c, fp[G.DROP_CAMERA]) for c in pad_c.values())
     south = all(y < 0 for c in pad_c.values() for _, y in c)
@@ -63,12 +65,20 @@ def main():
           f"none inside cam1's: {not any(inside(c, fp['cam1']) for c in pad_c.values())}; clearance between neighbours {1000 * min(gaps):.0f} mm min; farthest corner {far:.3f} m from the base (reach {G.ARM_REACH})")
     for n, (x, y, yaw) in pads.items():
         print(f"RESULT pad {n}: ({x:+.3f}, {y:+.3f}) yaw {yaw:.1f} deg, azimuth {math.degrees(math.atan2(y, x)) % 360:.0f} deg")
+    rj = corners(reject[0], reject[1], *G.REJECT_SIZE, reject[2])
+    rj_gaps = {n: gap(rj, c) for n, c in pad_c.items()}
     st = corners(*G.STATION, G.STATION_SIZE[0], G.STATION_SIZE[1])
     st_gap = min(gap(st, c) for c in pad_c.values())
     print(f"RESULT station: ({G.STATION[0]:+.3f}, {G.STATION[1]:+.3f}) {math.hypot(*G.STATION):.2f} m from the base, inside cam2's footprint: {inside(st, fp['cam2'])}, "
           f"{1000 * st_gap:.0f} mm from the nearest pad, farthest corner {max(math.hypot(x, y) for x, y in st):.3f} m")
     col = [(sx * G.COLUMN_X, sy * G.COLUMN_Y) for sx in (-1, 1) for sy in (-1, 1)]
     cdist = min(math.hypot(x - cx, y - cy) for c in pad_c.values() for x, y in c for cx, cy in col)
+    st_env = corners(*G.STATION, G.STATION_ENVELOPE[0], G.STATION_ENVELOPE[1])
+    cd_rj = min(math.hypot(x - cx, y - cy) for x, y in rj for cx, cy in col)
+    print(f"RESULT reject: ({reject[0]:+.3f}, {reject[1]:+.3f}) yaw {reject[2]:.0f} deg (long side radial), azimuth {math.degrees(math.atan2(reject[1], reject[0])) % 360:.0f} deg, "
+          f"{G.REJECT_SIZE[0]} x {G.REJECT_SIZE[1]} m; inside {G.DROP_CAMERA}'s footprint: {inside(rj, fp[G.DROP_CAMERA])}; nearest pad {min(rj_gaps, key=rj_gaps.get)} {1000 * min(rj_gaps.values()):.0f} mm; "
+          f"station envelope {1000 * gap(rj, st_env):.0f} mm, station box {1000 * gap(rj, st):.0f} mm; farthest corner {max(math.hypot(x, y) for x, y in rj):.3f} m from the base (tool-down reach 0.80); "
+          f"nearest frame column {cd_rj:.2f} m; pile edge {1000 * gap(rj, pile):.0f} mm")
     print(f"RESULT frame columns: at (+-{G.COLUMN_X:.3f}, +-{G.COLUMN_Y:.3f}); nearest pad corner {cdist:.3f} m away")
 
     fig, ax = plt.subplots(figsize=(12, 7.2), dpi=110)
@@ -84,7 +94,7 @@ def main():
         ax.plot([cx], [cy], marker="o", color=col_, ms=6, zorder=5)
         ax.text(-1.17, cy + 0.03, f"{n}: D435 at y {cy:+.3f}, {G.OVERHEAD_CAMERA_Z} m up", color=col_, fontsize=9, zorder=5)
     ax.add_patch(Rectangle((-G.TABLE_HALF_LENGTH, lo), G.TABLE_LENGTH, hi - lo, fc="#8e44ad", alpha=0.10, ec="none", zorder=1))
-    ax.text(-1.17, -0.02, f"footprints overlap\ny {lo:+.2f} to {hi:+.2f} m ({1000 * (hi - lo):.0f} mm)", fontsize=9, color="#6c3483")
+    ax.text(1.17, 0.07, f"footprints overlap\ny {lo:+.2f} to {hi:+.2f} m ({1000 * (hi - lo):.0f} mm)", fontsize=9, color="#6c3483")
     ax.add_patch(Polygon(pile, fc="#f5cba7", ec="#b9770e", lw=1.5, alpha=0.8, zorder=3))
     ax.text(G.PILE_CENTRE[0], G.PILE_CENTRE[1] - 0.12, f"pile {G.PILE_SIZE} m", ha="center", va="center", fontsize=10, zorder=6)
     for n, c in pad_c.items():
@@ -92,6 +102,8 @@ def main():
         x, y, _ = pads[n]
         r = math.hypot(x, y)
         ax.text(x * (1 + 0.16 / r), y * (1 + 0.16 / r), n, ha="center", va="center", fontsize=9, color="#1b4f72", zorder=6)
+    ax.add_patch(Polygon(rj, fc="#f1c0c0", ec="#922b21", lw=1.5, zorder=3))
+    ax.text(reject[0], reject[1] + 0.15, "reject area (not a phone, not one phone)", ha="center", va="center", fontsize=8, color="#922b21", zorder=6)
     ax.add_patch(Polygon(st, fc="#566573", ec="#212f3d", lw=1.3, alpha=0.9, zorder=4))
     ax.text(G.STATION[0], G.STATION[1], "station", color="white", ha="center", va="center", fontsize=8, zorder=6)
     ax.add_patch(Circle((0, 0), G.ARM_REACH, fc="none", ec="#27ae60", lw=1.4, ls="-.", zorder=2))
@@ -108,7 +120,7 @@ def main():
     ax.set_ylim(-G.TABLE_WIDTH - 0.05, G.TABLE_WIDTH + 0.05)
     ax.set_aspect("equal")
     ax.set_xlabel("x along the seam (m)"); ax.set_ylabel("y across the seam (m)")
-    ax.set_title("Cell layout, top view (2026-12-18): pile under cam1, pads and station under cam2, footprints overlapping in the middle")
+    ax.set_title("Cell layout, top view (2026-12-18): pile under cam1, pads, reject area and station under cam2, footprints overlapping in the middle")
     fig.tight_layout()
     fig.savefig(OUT)
     print(f"RESULT figure: {OUT}")

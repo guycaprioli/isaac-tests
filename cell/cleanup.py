@@ -106,8 +106,8 @@ def merge_detections(dets: Sequence, radius_mm: float = MERGE_MM) -> List:
 
 def on_pad_of(d, zones, margin: float = 0.03) -> Optional[str]:
     """The pad whose rectangle (grown by `margin`) holds detection d, else None."""
-    hx, hy = G.DROP_ZONE_SIZE[0] / 2 + margin, G.DROP_ZONE_SIZE[1] / 2 + margin
     for name, (zx, zy, zyaw) in zones.items():
+        hx, hy = G.zone_size(name)[0] / 2 + margin, G.zone_size(name)[1] / 2 + margin
         c, sn = math.cos(math.radians(zyaw)), math.sin(math.radians(zyaw))
         dx, dy = d.x - zx, d.y - zy
         if abs(c * dx + sn * dy) <= hx and abs(-sn * dx + c * dy) <= hy:
@@ -155,14 +155,12 @@ def not_a_phone_why(d, zones, margin: float = 0.03, station_margin: float = 0.02
     sx, sy = G.STATION
     if abs(d.x - sx) <= G.STATION_SIZE[0] / 2 + station_margin and abs(d.y - sy) <= G.STATION_SIZE[1] / 2 + station_margin:
         return "in the station"
+    if G.REJECT_ZONE in zones and on_pad_of(d, {G.REJECT_ZONE: zones[G.REJECT_ZONE]}, margin) is not None:
+        return "in the reject area"          # what the loop put there on purpose is not to be picked again
     scan = getattr(d, "_scan", "")
     if scan == "wrist" and d.z_top < MIN_PHONE_TOP_M:
         return "too flat"
     if scan != "wrist":
-        hx, hy = G.DROP_ZONE_SIZE[0] / 2 + margin, G.DROP_ZONE_SIZE[1] / 2 + margin
-        for zx, zy, zyaw in zones.values():
-            c, sn = math.cos(math.radians(zyaw)), math.sin(math.radians(zyaw))
-            dx, dy = d.x - zx, d.y - zy
-            if abs(c * dx + sn * dy) <= hx and abs(-sn * dx + c * dy) <= hy:
-                return "overhead only, on a pad"
+        if on_pad_of(d, zones, margin) is not None:
+            return "overhead only, on a pad"
     return ""

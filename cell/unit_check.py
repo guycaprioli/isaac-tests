@@ -43,7 +43,9 @@ MIN_THICKNESS_M = min(m.size_m[2] for m in C.CATALOGUE)   # 0.0069 (iPhone 6)
 # pair (2 x 6.9 = 13.8 mm) is 2.2 mm, and the threshold sits in its middle.
 EXTENT_TOL_M = 0.010
 THICKNESS_TOL_M = 0.0011
-TRIPS_TO_UNKNOWN = 2          # the second trip of the same unit routes it to the unknown pad
+TRIPS_TO_UNKNOWN = 2          # the second trip of the same unit routes it away from the pile (to the reject area, else the unknown pad)
+MARGINAL_THICKNESS_M = 0.001  # a refusal on thickness alone within this of the limit may be noise: one set-back before the reject area
+PHONE_THICKNESS_M = 0.0085    # a typical phone, to estimate how many a refused unit holds
 
 
 @dataclass
@@ -74,6 +76,26 @@ def unit_trip(u: Optional[HeldUnit], max_length_m: float = MAX_LENGTH_M, max_wid
     if u.thickness_m is not None and u.thickness_m > max_thickness_m + thickness_tol_m:
         return f"{1000 * u.thickness_m:.1f} mm thick: thicker than any phone ({1000 * max_thickness_m:.1f} mm)"
     return None
+
+
+def marginal(u: Optional[HeldUnit], max_thickness_m: float = MAX_THICKNESS_M, thickness_tol_m: float = THICKNESS_TOL_M,
+             marginal_m: float = MARGINAL_THICKNESS_M) -> bool:
+    """Whether the refusal of `u` is marginal: it trips on thickness alone, within `marginal_m` of the limit
+    (nothing else refuses it: no neighbour came up, the face is a phone's size). Such a unit may be one thick
+    phone read a little thick, so it gets one set-back before it is sent to the reject area."""
+    if u is None or u.co_lifted or u.thickness_m is None:
+        return False
+    if unit_trip(HeldUnit(u.length_m, u.width_m, u.clipped, None, u.co_lifted)) is not None:
+        return False
+    limit = max_thickness_m + thickness_tol_m
+    return u.thickness_m > limit and u.thickness_m - limit <= marginal_m
+
+
+def phones_in(u: Optional[HeldUnit]) -> int:
+    """How many phones a refused unit holds, at least two: its thickness over a typical phone's, else two."""
+    if u is None or u.thickness_m is None:
+        return 2
+    return max(2, int(round(u.thickness_m / PHONE_THICKNESS_M)))
 
 
 def edge_step_thickness(points: np.ndarray, frame: dict, band_m: Tuple[float, float] = (0.008, 0.020),
