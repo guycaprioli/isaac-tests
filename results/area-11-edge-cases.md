@@ -282,3 +282,10 @@ Five scenarios recorded with demo-record-v1.py SCENARIO=<name> (detector percept
 | stuck_pair | 100 | 6/10 | 0 | 4 | 4 | 13.6 | 133 s | 18.4 MB | demo/phone-sort-scn-stuck_pair.mp4 |
 | on_edge | 100 | 11/12 | 0 | 0 | 1 | 14.1 | 178 s | 26.8 MB | demo/phone-sort-scn-on_edge.mp4 |
 | drop_30 | 100 | 7/13 | 0 | 1 | 3 | 15.1 | 176 s | 25.5 MB | demo/phone-sort-scn-drop_30.mp4 |
+
+## Reject area
+
+(prose below the table header is written when the runs end; the rows are appended by scripts/scenarios.sh)
+
+| scenario | seed | N | picks ok | skipped | unknown | rejected | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
