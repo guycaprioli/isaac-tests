@@ -540,8 +540,28 @@ stacks = {name: 0 for name in ZONES}
 settings = SortSettings(max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE,
                         **(DETECTOR_LOOP.settings_kwargs() if DETECTOR_LOOP is not None else {}))
 settings.expected_phones = N_PHONES
+# The wrist pre-scan (SortSettings.prescan, results/area-3-view-fusion.md): on in the demo, PRESCAN=0 turns it off.
+settings.prescan = os.environ.get("PRESCAN", "1") == "1"
+if settings.prescan:
+    if DETECTOR_LOOP is not None:
+        perception = DETECTOR_LOOP.use_prescan(settings, sim_time=lambda: sim.sim_time)
+        DETECTOR_LOOP.prescan.log = rec.log
+    else:                                       # the segmentation perception: the same pre-scan on the wrist camera of the rig
+        from cell import topness as _TP
+        from cell.perception_vision import CameraModel as _CM
+        from cell.sorting import tool_of as _tool_of
+        perception = _TP.RankedPerception(perception, lambda: _prescan.points())
+        _prescan = _TP.WristPrescan(sim, lambda: rig.capture(sim._step, ["wrist"])["wrist"], _CM(stage, sim.wrist_camera_path(), G.D405_HFOV_DEG),
+                                    G.PILE_CENTRE, _tool_of(sim).tool_length, n_poses=settings.prescan_poses, speed_deg_s=settings.transit_deg_s,
+                                    acc_deg_s2=settings.transit_deg_s2, park_mm=settings.park_mm or tuple(1000 * v for v in G.station_hover()),
+                                    top_fn=lambda: perception.last_top,
+                                    sim_time=lambda: sim.sim_time, log=rec.log)
+        settings.prescan = _prescan
+    print(f"RESULT prescan: on ({settings.prescan_poses} wrist poses before each round)", flush=True)
 _hooks = {"refine": refine, **DETECTOR_KW} if DETECTOR_LOOP is None else dict(DETECTOR_KW)   # the detector loop's refine takes the wrist look for both refiners
 results = sort_pile(sim, perception, ZONES, settings, log=rec.log, stacks=stacks, zone_of=zone_of, station_view=indicated_view, **_hooks)
+if callable(settings.prescan) and hasattr(settings.prescan, "summary"):
+    print(f"RESULT {settings.prescan.summary()}", flush=True)
 rec.cap["action"] = f"pile sorted: {rec.cap['sorted']} phones on their pads"
 rec.update_totals()
 sim.run(3.0)                                   # hold the finished layout

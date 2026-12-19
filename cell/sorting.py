@@ -156,7 +156,12 @@ class SortSettings:
     placed_mm: float = CL.PLACED_MM
     stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
     on_cleanup_start: Optional[object] = None   # a callable run when the clean-up begins (scripts: drop rate for the clean-up carries)
-    prescan: Optional[object] = None   # a callable run before each round of picks (scripts: a wrist flyover of the pile for the topness ranking)
+    # The wrist pre-scan (results/area-3-view-fusion.md): before each round of picks the arm flies the wrist D405 over the
+    # pile in two or three poses 0.35 m over the mound top and the fused cloud joins the topness ranking
+    # (cell.topness.WristPrescan and RankedPerception). False: off (the benchmarks). True: on, wired by the perception
+    # set-up (DetectorLoop.use_prescan replaces it with the WristPrescan, a callable). Any callable is run as is.
+    prescan: object = False
+    prescan_poses: int = 3
     prefer_on_top: bool = True         # after a covered skip, the neighbour lying on that phone is taken first
     attempt_hook: Optional[object] = None   # a callable(det) run before each pick attempt (scripts: score the choice against the truth)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
@@ -302,6 +307,7 @@ class SortResults(list):
         self.on_top_marked, self.on_top_errors, self.on_top_looks = 0, 0, 0   # the neighbour-on-top preference: phones marked, errors, covered skips examined
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
+        self.prescan_unwired = False             # SortSettings.prescan was True but no perception set-up wired it
         self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
 
 
@@ -999,8 +1005,11 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
 
     stopped = False
     while len(results) < s.max_picks:
-        if s.prescan is not None:
+        if callable(s.prescan):
             s.prescan()
+        elif s.prescan and not results.prescan_unwired:
+            results.prescan_unwired = True
+            log("RESULT   warning: SortSettings.prescan is on but nothing wired it (DetectorLoop.use_prescan); no pre-scan")
         for look in range(max(1, s.final_looks)):
             offered = perception.pick_order()
             order = [d for d in offered

@@ -51,6 +51,7 @@ class RankedPerception:
     def __init__(self, inner, points_fn: Callable[[], Optional[np.ndarray]], sigma_m: float = 0.0):
         self.inner, self.points_fn, self.sigma_m = inner, points_fn, sigma_m
         self.rounds, self.cloud_flags, self.cloud_blind = 0, 0, 0
+        self.last_top: Optional[float] = None    # the highest phone top the overhead saw last round (the pre-scan's height)
 
     def __getattr__(self, name):
         return getattr(self.inner, name)
@@ -60,6 +61,8 @@ class RankedPerception:
 
     def pick_order(self):
         found = self.inner.find_phones()
+        if found:
+            self.last_top = max(d.z_top for d in found)
         free = [d for d in found if not d.covered]
         if not free and found:
             return sorted(found, key=lambda d: (-round(d.z_top, 3), d.tilt_deg))
@@ -111,3 +114,96 @@ def visible_flags(centres: np.ndarray, world_to_pixel: Callable, depth: np.ndarr
 def visible_fraction(centres: np.ndarray, world_to_pixel: Callable, depth: np.ndarray, tol_m: float = 0.015) -> float:
     """The share of `centres` one camera sees (see visible_flags); nan for no centres."""
     return float(visible_flags(centres, world_to_pixel, depth, tol_m).mean()) if len(centres) else float("nan")
+
+
+# --- The wrist pre-scan (SortSettings.prescan) ------------------------------------------------------------------------
+# results/area-3-view-fusion.md: three straight-down D405 snapshots 0.35 m over the mound top resolve every phone-on-phone
+# step (0.4 mm cell error) where fused D435 views cannot. Before each round of picks the arm carries the wrist camera over
+# the pile in those poses through the loop's own joint-space transits, the clouds are fused, and RankedPerception asks
+# the fused cloud which overhead candidates have something lying on them.
+PRESCAN_RANGE_M = 0.35                                   # the camera this far over the mound top
+PRESCAN_OFFSETS = ((0.0, -0.07), (-0.07, 0.05), (0.07, 0.05))   # m from the pile centre: the study's three poses
+PRESCAN_TOP_DEFAULT_M = 0.10                             # the mound top assumed before the overhead has said anything
+PRESCAN_RADIUS_M = 0.30                                  # points kept within this of the pile centre
+PRESCAN_Z_MAX_M = 0.25                                   # and below this height (no arm, no tool in the cloud)
+
+
+def prescan_poses(centre, tool_length_m: float, top_z_m: float = PRESCAN_TOP_DEFAULT_M, n: int = 3,
+                  range_m: float = PRESCAN_RANGE_M, min_tcp_z_m: float = 0.15, offsets=PRESCAN_OFFSETS) -> List[tuple]:
+    """TCP poses (x, y, z) in mm, tool down, for an n-pose pre-scan (n = 1, 2 or 3) with the wrist camera `range_m`
+    over the mound top. The camera sits on the flange, so it is tool_length above the TCP; the TCP never goes below
+    `min_tcp_z_m` (the loop's hover). n = 2 takes the two north poses (either side of the centre line)."""
+    if n not in (1, 2, 3):
+        raise ValueError(f"prescan poses: n = {n}, expected 1, 2 or 3")
+    use = {1: [(0.0, 0.0)], 2: list(offsets[1:3]), 3: list(offsets)}[n]
+    z = max(min_tcp_z_m, top_z_m + range_m - tool_length_m)
+    return [((centre[0] + dx) * 1000.0, (centre[1] + dy) * 1000.0, z * 1000.0) for dx, dy in use]
+
+
+def cloud_from_depth(depth: np.ndarray, model, centre, stride: int = 3, radius_m: float = PRESCAN_RADIUS_M,
+                     z_max_m: float = PRESCAN_Z_MAX_M) -> np.ndarray:
+    """World points of a depth image (every `stride`-th pixel) round the pile: model.pixels_to_world(u, v, depth)."""
+    d = np.asarray(depth, dtype=float)[::stride, ::stride]
+    vv, uu = np.mgrid[0:depth.shape[0]:stride, 0:depth.shape[1]:stride]
+    ok = np.isfinite(d) & (d > 0.05) & (d < 1.5)
+    if not ok.any():
+        return np.zeros((0, 3))
+    w = np.asarray(model.pixels_to_world(uu[ok], vv[ok], d[ok]), dtype=float)
+    keep = (np.hypot(w[:, 0] - centre[0], w[:, 1] - centre[1]) < radius_m) & (w[:, 2] > 0.003) & (w[:, 2] < z_max_m)
+    return w[keep]
+
+
+class WristPrescan:
+    """Callable: one pre-scan round. `arm` moves (move_joint_space_to_pose_mm, the loop's transit), `capture()` returns
+    the wrist frame (a dict with distance_to_image_plane, noise already applied) and `model` the wrist camera model at
+    the pose the arm is at. After the poses the arm goes to `park_mm` if given (out of the overhead's view). `top_fn()`
+    returns the mound top the overhead last saw (None: the default). Keeps the fused cloud (`points()`) and the cost:
+    rounds, poses flown and failed, sim and wall seconds."""
+
+    def __init__(self, arm, capture: Callable[[], dict], model, centre, tool_length_m: float, n_poses: int = 3,
+                 speed_deg_s: Optional[float] = None, acc_deg_s2: Optional[float] = None, park_mm=None,
+                 top_fn: Optional[Callable[[], Optional[float]]] = None, sim_time: Optional[Callable[[], float]] = None, log=None):
+        self.arm, self.capture, self.model, self.centre = arm, capture, model, tuple(centre)
+        self.tool_length_m, self.n_poses = tool_length_m, n_poses
+        self.speed, self.acc, self.park_mm, self.top_fn = speed_deg_s, acc_deg_s2, park_mm, top_fn
+        self.sim_time = sim_time or (lambda: float(getattr(arm, "sim_time", 0.0)))
+        self.log = log or (lambda m: None)
+        self.pts: Optional[np.ndarray] = None
+        self.rounds = self.poses_ok = self.poses_failed = 0
+        self.sim_s = self.wall_s = 0.0
+        self.per_round: List[dict] = []
+
+    def points(self) -> Optional[np.ndarray]:
+        return self.pts
+
+    def __call__(self):
+        import time
+        t_sim, t_wall = self.sim_time(), time.time()
+        top = self.top_fn() if self.top_fn is not None else None
+        poses = prescan_poses(self.centre, self.tool_length_m, PRESCAN_TOP_DEFAULT_M if top is None else max(top, 0.0), self.n_poses)
+        clouds, ok = [], 0
+        for x, y, z in poses:
+            code = self.arm.move_joint_space_to_pose_mm(x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+            if code != 0:
+                self.poses_failed += 1
+                self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm failed (code {code})")
+                continue
+            data = self.capture()
+            clouds.append(cloud_from_depth(np.asarray(data["distance_to_image_plane"], dtype=float), self.model, self.centre))
+            ok += 1
+        self.poses_ok += ok
+        if self.park_mm is not None:
+            self.arm.move_joint_space_to_pose_mm(*self.park_mm, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+        self.pts = np.vstack(clouds) if clouds else None
+        ds, dw = self.sim_time() - t_sim, time.time() - t_wall
+        self.rounds += 1
+        self.sim_s += ds
+        self.wall_s += dw
+        self.per_round.append({"poses": ok, "points": 0 if self.pts is None else len(self.pts), "sim_s": ds, "wall_s": dw})
+        self.log(f"RESULT   prescan round {self.rounds}: {ok} of {len(poses)} poses at TCP z {poses[0][2]:.0f} mm, "
+                 f"{0 if self.pts is None else len(self.pts)} points, {ds:.1f} s sim, {dw:.1f} s wall")
+
+    def summary(self) -> str:
+        n = max(1, self.rounds)
+        return (f"prescan: {self.rounds} rounds, {self.poses_ok} poses flown ({self.poses_failed} failed), "
+                f"{self.sim_s / n:.1f} s sim and {self.wall_s / n:.1f} s wall per round")
