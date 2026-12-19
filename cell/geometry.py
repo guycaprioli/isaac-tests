@@ -70,7 +70,7 @@ D435_DEPTH_VFOV_DEG = 58.0
 # OAK-D Pro / OAK 4 D Pro (Luxonis): OV9282 global-shutter stereo pair, 75 mm baseline, dot projector;
 # depth 77 x 52.7 deg (owner's choice of model 2026-12-19; spec listing from the Luxonis page as given at
 # https://www.cnx-software.com/2025/12/15/luxonis-oak4-standalone-ai-vision-camera-features-qualcomm-qcs8550-soc-with-up-to-52-tops-performance/).
-# The 16:9 Isaac prim renders 77 x 47.9 deg (vfov_deg(77)), not 52.7.
+# The 16:9 Isaac prim renders 77 x 48.2 deg (vfov_deg(77)), not 52.7.
 OAKDPRO_DEPTH_HFOV_DEG = 77.0
 OAKDPRO_DEPTH_VFOV_DEG = 52.7
 CAMERA_RES = (1280, 720)

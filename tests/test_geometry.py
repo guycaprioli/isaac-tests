@@ -366,7 +366,7 @@ def test_d435_depth_fov_constants_and_explicit_vfov_footprint():
     assert G.D435_HFOV_DEG == 69.4                       # colour / depth aligned to colour: unchanged
     assert G.D435_DEPTH_HFOV_DEG == 87.0 and G.D435_DEPTH_VFOV_DEG == 58.0
     assert G.OAKDPRO_DEPTH_HFOV_DEG == 77.0 and G.OAKDPRO_DEPTH_VFOV_DEG == 52.7
-    assert abs(G.vfov_deg(G.OAKDPRO_DEPTH_HFOV_DEG) - 47.9) < 0.05
+    assert abs(G.vfov_deg(G.OAKDPRO_DEPTH_HFOV_DEG) - 48.2) < 0.05
     assert abs(G.vfov_deg(G.D435_DEPTH_HFOV_DEG) - 56.2) < 0.05   # what the 16:9 Isaac prim renders
     w, h = G.footprint(G.D435_DEPTH_HFOV_DEG, 1.64)
     w2, h2 = G.footprint(G.D435_DEPTH_HFOV_DEG, 1.64, vfov_deg=G.D435_DEPTH_VFOV_DEG)
