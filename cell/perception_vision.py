@@ -372,6 +372,8 @@ class WristDepthRefiner:
         self.last_cover = (0, 0, 0, 0)      # (above, inside, above near the centre, near the centre)
         self.last_split: dict = {}          # what the split saw on the last refine (see _split_faces)
         self.splits, self.split_looks, self.split_ms = 0, 0, 0.0
+        self.last_hover: dict = {}          # the face at the last hover look: height, yaw, extents, the split's neighbours (held_unit)
+        self.last_unit = None               # the last held_unit measurement (cell.unit_check.HeldUnit)
 
     def capture(self):
         data = dict(self.source() if self.source is not None else self.rig.capture(self.step, [self.cam_name])[self.cam_name])
@@ -488,6 +490,7 @@ class WristDepthRefiner:
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
         det.confidence = min(1.0, len(face) / 2000.0)
         det.wrist_seen = True
+        det.wrist_camera_xy = (float(self.model.position()[0]), float(self.model.position()[1]))   # which side of the cup the camera is on
         det.face_from_seed = bool(from_seed)
         self.last_reason = ""
         if applied:
@@ -500,6 +503,13 @@ class WristDepthRefiner:
                 det.x, det.y = det.x + shift[0], det.y + shift[1]
                 det.z_top = float(c[2] - (n[0] * (det.x - c[0]) + n[1] * (det.y - c[1])) / max(n[2], 1e-6) - table_z)
                 det.wrist_pick_shift_mm = 1000.0 * math.hypot(*shift)
+        # The unit's thickness (cell.unit_check, scenario stuck_pair): the step from the face down to
+        # what it lies on, just outside its edges. The loop compares it after the lift, when it knows
+        # what came up; a face more than 30 mm above everything round it reads None.
+        from cell.unit_check import edge_step_thickness
+        det.wrist_unit_thickness = edge_step_thickness(allp, frame)
+        self.last_hover = {"z_top": det.z_top + table_z, "neighbour_pts": [np.asarray(p) for p in info.get("neighbour_pts", [])] if applied else [],
+                           "yaw_deg": det.yaw_deg, "length": 2 * frame["half_a"], "width": 2 * frame["half_c"]}
         if self.check_covered:
             # Something on the face: points inside the footprint (the face's own extents along its
             # axes, so a neighbour beside the phone does not count) that stand above the face plane
@@ -673,6 +683,69 @@ class WristDepthRefiner:
         z_top = float(np.median(face[:, 2]))
         return Detection(path="held", model=None, x=tx, y=ty, z_top=z_top - table_z, z_centre=z_top - table_z - thickness / 2,
                          yaw_deg=0.0, face_up=None, thickness=thickness, confidence=min(1.0, len(face) / 500.0))
+
+    def held_unit(self, tcp_mm, data=None, table_z: float = 0.0, min_lift_m: float = 0.03):
+        """What the wrist sees of the unit on the cup after the lift (cell.unit_check.HeldUnit): the
+        extents of the face hanging under the cup along the yaw the hover measured (every point within
+        2 mm of the face height and 0.25 m of the TCP; `clipped` when the face touches the image
+        border, the extents then a lower bound), the thickness the hover measured
+        (Detection.wrist_unit_thickness, filled in by the loop), and whether the coplanar neighbour
+        the split found at the hover came up too: its points, raised by the lift, are looked up in
+        this frame; at least a third of those in view at the lifted height means it hangs on the cup,
+        at least a third in view farther away means it stayed (None when too few are in view, or
+        the lift is under `min_lift_m`). None when nothing hangs under the cup."""
+        from cell.unit_check import HeldUnit
+        data = self.capture() if data is None else data
+        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        H, W = depth.shape[:2]
+        tx, ty, tz = (float(v) / 1000.0 for v in tcp_mm[:3])
+        step = 2
+        vv, uu = np.mgrid[0:H:step, 0:W:step]
+        dd = depth[::step, ::step]
+        ok = np.isfinite(dd) & (dd > 0.03) & (dd < 1.0)
+        pts = self.model.pixels_to_world(uu[ok], vv[ok], dd[ok])
+        pu, pv = uu[ok], vv[ok]
+        r = np.hypot(pts[:, 0] - tx, pts[:, 1] - ty)
+        near = (r < 0.06) & (pts[:, 2] < tz - 0.0005) & (pts[:, 2] > tz - 0.030)
+        if near.sum() < 30:
+            self.last_unit = None
+            return None
+        top = float(np.percentile(pts[near, 2], 90))
+        face = (np.abs(pts[:, 2] - top) < 0.002) & (r < 0.25)
+        if face.sum() < 30:
+            self.last_unit = None
+            return None
+        hv = self.last_hover or {}
+        yaw = math.radians(float(hv.get("yaw_deg", 0.0)))
+        ca, sa = math.cos(yaw), math.sin(yaw)
+        F = pts[face]
+        along = (F[:, 0] - tx) * ca + (F[:, 1] - ty) * sa
+        across = -(F[:, 0] - tx) * sa + (F[:, 1] - ty) * ca
+        length = float(np.percentile(along, 99.5) - np.percentile(along, 0.5))
+        width = float(np.percentile(across, 99.5) - np.percentile(across, 0.5))
+        b = 2 * step
+        clipped = bool(np.any((pu[face] < b) | (pu[face] >= W - b) | (pv[face] < b) | (pv[face] >= H - b)))
+        co = None
+        lift = top - (hv.get("z_top", top) + table_z)
+        if hv.get("neighbour_pts") and lift > min_lift_m:
+            npts = np.vstack(hv["neighbour_pts"])[::4]
+            up, stay = 0, 0
+            for x, y, z in npts:
+                pr = self.model.world_to_pixel((x, y, z + lift))
+                if pr is None:
+                    continue
+                u, v = int(round(pr[0])), int(round(pr[1]))
+                if not (0 <= u < W and 0 <= v < H) or not np.isfinite(depth[v, u]) or depth[v, u] <= 0.03:
+                    continue
+                if abs(depth[v, u] - pr[2]) < 0.004:
+                    up += 1
+                elif depth[v, u] > pr[2] + 0.02:
+                    stay += 1
+            seen = up + stay
+            if seen >= 15:
+                co = up >= seen / 3
+        self.last_unit = HeldUnit(length_m=length, width_m=width, clipped=clipped, co_lifted=co)
+        return self.last_unit
 
 
 def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, view_name: str,

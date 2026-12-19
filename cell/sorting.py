@@ -11,6 +11,7 @@ from typing import Dict, List, Optional
 from cell import cleanup as CL
 from cell import geometry as G
 from cell import tools as T
+from cell import unit_check as UC
 from cell.arm import VACUUM_ON_HOLDING
 
 
@@ -36,6 +37,8 @@ class PickResult:
     cleanup: bool = False              # a pick of the clean-up pass (a stray), not of the pile
     x_mm: float = 0.0                  # where the pick was aimed (the phone's centre), for the drop and operator lists
     y_mm: float = 0.0
+    unit_trip: bool = False            # the one-phone test after the lift failed and the unit was set back down in the pile (x_mm, y_mm: where)
+    unit_reason: str = ""              # why the unit is not one phone (cell.unit_check.unit_trip), also on the second trip that routes it to unknown
 
 
 @dataclass
@@ -153,6 +156,13 @@ class SortSettings:
     stray_reach_m: float = 0.76        # a stray farther from the base than this is left to the operator
     on_cleanup_start: Optional[object] = None   # a callable run when the clean-up begins (scripts: drop rate for the clean-up carries)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
+    # The one-phone test after the lift (scenario stuck_pair, cell.unit_check): phones taped together come up as one unit
+    # and the top phone's brand would send both to its pad. After the lift the unit's face extents and whether the
+    # coplanar neighbour the wrist split found came up too (WristDepthRefiner.held_unit), and its thickness from the
+    # hover (the step down from the face to what it lay on), are checked against the catalogue's largest phone. A unit
+    # that fails is set back down at a free spot in the pile (cell.unit_check.free_spot) and tried again later; its
+    # second failure sends it to the unknown pad, never a brand pad. Needs a live hook whose detection carries held_unit.
+    unit_check: bool = True
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -286,6 +296,7 @@ class SortResults(list):
         self.cleanup_log: dict = {}              # poses, frames, detections, time
         self.pad_full: List[dict] = []           # phones left in the pile because their pad hit max_stack
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
+        self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
 
 
 def still_holding(arm) -> bool:
@@ -433,7 +444,8 @@ def setdown_diagnostics(arm, target, q_hover=None, live=None, det=None) -> str:
 
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
-                   stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None) -> PickResult:
+                   stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None,
+                   unit_trips: int = 0, pile_xy=None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, [station detour,] carry, set down,
     release, retreat.
 
@@ -458,7 +470,8 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     error standing and the vacuum untouched."""
     t0 = now_s(arm)
     try:
-        return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view)
+        return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
+                               unit_trips, pile_xy)
     except ControllerError as exc:
         note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
                 f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
@@ -468,7 +481,8 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
                        stopped=True, error_code=exc.error_code)
 
 
-def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view) -> PickResult:
+def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
+                    unit_trips=0, pile_xy=None) -> PickResult:
     def _cap(z):
         """A brand pad at its stack cap takes no more: a phone the wrist or the station re-routes there goes to the unknown
         pad instead (pads_full: the pre-pick cap sees the unknown zone, the station then re-routed phones to apple up to 16)."""
@@ -595,6 +609,19 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             px, py, ptop = det.pick_point()
             if log is not None:
                 log(f"RESULT   wrist refine: centre ({px:.3f}, {py:.3f}), top {ptop * 1000:.1f} mm, tilt {det.tilt_deg:.1f} deg, yaw {det.yaw_deg:.0f}")
+            # A coplanar neighbour on the far side of the cup from the wrist camera would be out of its view after the
+            # lift, so the one-phone test could not see it come up: turn the tool half round (the cup does not care).
+            if s.unit_check and not jaws and getattr(det, "wrist_split_applied", False):
+                c_t, tcp_t = arm.get_position()
+                if c_t == 0 and UC.turn_for_neighbour((tcp_t[0] / 1000, tcp_t[1] / 1000), getattr(det, "wrist_camera_xy", None),
+                                                      (px, py), getattr(det, "wrist_neighbour", None)):
+                    turned = wrap_deg(pick_yaw + 180.0)
+                    c_turn = mv(px * 1000, py * 1000, s.hover_mm, turned, False)
+                    if c_turn == 0:
+                        pick_yaw = turned
+                        yaw_shift = pick_yaw - det.yaw_deg
+                        if log is not None:
+                            log(f"RESULT   unit check: tool turned to yaw {pick_yaw:.0f} so the wrist camera is over the neighbour after the lift")
             if zones is not None:                 # the wrist view may have changed the brand answer
                 new_zone = _cap(zone_of(det))
                 if new_zone in zones and new_zone != zone_name:
@@ -645,8 +672,10 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     hang_m = 0.0          # how far the phone's top hangs below the cup tip once lifted
     sag_m = 0.0           # how far a tilted phone's lowest corner hangs below its centre plane
     carry_live = None     # measured TCP height above the held phone's lowest point
+    held_meas = None      # what the wrist measured of the unit on the cup (cell.unit_check.HeldUnit)
     if live is not None and grip == 0:
         d1 = live(picked.path)
+        held_meas = getattr(d1, "held_unit", None) if d1 is not None else None
         c1, tcp1 = arm.get_position()
         if d1 is not None and c1 == 0:
             # A phone gripped as it lay tilted in the pile keeps that tilt on the cup (the seal is
@@ -682,7 +711,40 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     # the hang), jaws hold the sides (the part of the thickness below the pads).
     carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
     detour_s, station_used = 0.0, False
-    if s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
+    unit_reason = ""
+    if s.unit_check and held_meas is not None:
+        if held_meas.thickness_m is None and picked is not None:
+            held_meas.thickness_m = getattr(picked, "wrist_unit_thickness", None)
+        unit_reason = UC.unit_trip(held_meas) or ""
+        if log is not None:
+            hm = held_meas
+            log(f"RESULT   unit check: face {('?' if hm.length_m is None else f'{hm.length_m * 1000:.0f}')} x {('?' if hm.width_m is None else f'{hm.width_m * 1000:.0f}')} mm"
+                f"{' (clipped)' if hm.clipped else ''}, thickness {('?' if hm.thickness_m is None else f'{hm.thickness_m * 1000:.1f}')} mm, "
+                f"neighbour came up {'?' if hm.co_lifted is None else ('yes' if hm.co_lifted else 'no')}: "
+                + (f"NOT ONE PHONE ({unit_reason}), trip {unit_trips + 1}" if unit_reason else "one phone"))
+    if unit_reason:
+        extra_m = max(0.0, (held_meas.thickness_m or 0.0) - det.thickness)   # a stack's bottom hangs this much lower than one phone's
+        if unit_trips + 1 < UC.TRIPS_TO_UNKNOWN or not zones or G.UNKNOWN_ZONE not in zones:
+            # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it to unknown.
+            fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))
+            codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, transit=True))
+            codes.append(mv(fx * 1000, fy * 1000, (s.place_clearance_m + carry_m + extra_m) * 1000, pick_yaw, False))
+            codes.append(release(det.width))
+            if hasattr(arm, "run"):
+                arm.run(0.3)
+            codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True))
+            if log is not None:
+                log(f"RESULT   unit check: set back down in the pile at ({fx:.3f}, {fy:.3f}); a second trip sends it to the unknown pad")
+            r = _result(det, False, now_s(arm) - t0, f"not one phone ({unit_reason}): set back down at ({fx:.3f}, {fy:.3f})", codes, zone_name)
+            r.unit_trip, r.unit_reason, r.x_mm, r.y_mm = True, unit_reason, fx * 1000, fy * 1000
+            return r
+        zone_name, zone = G.UNKNOWN_ZONE, zones[G.UNKNOWN_ZONE]       # never a brand pad
+        zx, zy, zyaw = zone
+        stack_height_m = (stacks or {}).get(zone_name, 0) * det.thickness
+        carry_m += extra_m
+        if log is not None:
+            log(f"RESULT   unit check: trip {unit_trips + 1} of the same unit: to the unknown pad for the operator")
+    if not unit_reason and s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
         t_st = now_s(arm)
         hx, hy, hz = s.station_hover or G.station_hover()
         codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True))
@@ -745,7 +807,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
     ok = all(c == 0 for c in codes[:-1])
     note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
-    return _result(det, ok, now_s(arm) - t0, note, codes, zone_name, detour_s, station_used)
+    if unit_reason:
+        note = (note + "; " if note else "") + f"not one phone ({unit_reason}), second trip: unknown pad"
+    r = _result(det, ok, now_s(arm) - t0, note, codes, zone_name, detour_s, station_used)
+    r.unit_reason = unit_reason
+    return r
 
 
 
@@ -779,6 +845,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     stacks = stacks if stacks is not None else {k: 0 for k in zones}
     results = SortResults()
     ledger = PhoneLedger(s.match_mm)
+    trips = UC.TripLedger()                       # units that failed the one-phone test, by where they were set back down
     n_ok = 0
 
     def in_a_zone(d):
@@ -807,8 +874,13 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         seen_at = copy.copy(det)                  # where the overhead saw it: the wrist may move the detection, the next frame's will not
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
-                             refine=refine, zone_of=zone_of, station_view=station_view)
+                             refine=refine, zone_of=zone_of, station_view=station_view,
+                             unit_trips=trips.trips(det.x, det.y), pile_xy=[(d.x, d.y) for d in current.values()])
         res.cleanup = cleanup
+        if res.unit_trip or res.unit_reason:
+            n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))
+            results.unit_trips.append({"pick": len(results) + 1, "from": (det.x, det.y), "to": (res.x_mm / 1000, res.y_mm / 1000),
+                                       "trip": n_trip, "reason": res.unit_reason, "routed": res.zone if not res.unit_trip else ""})
         if not res.x_mm and not res.y_mm:
             res.x_mm, res.y_mm = det.x * 1000, det.y * 1000
         placed_model = res.zone or model          # the zone the phone went to (its brand, when sorting by brand)
@@ -825,6 +897,11 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                                   "from_mm": (res.x_mm, res.y_mm), "pick": len(results)})
             log(f"RESULT   dropped in transit after {res.drop_segment}: {res.model}, clean-up at the end")
             log(f"RESULT pick {len(results)}: {res.path} ({res.model}) -> {placed_model}: DROPPED in transit after {res.drop_segment}, {res.cycle_s:.1f} s")
+            return res, False
+        if res.unit_trip:
+            # Not a failed try of a phone: the unit was set back down elsewhere and is tried again from there.
+            results.append(res)
+            log(f"RESULT pick {len(results)}: {res.path} ({res.model}) -> set back in the pile: NOT ONE PHONE, {res.cycle_s:.1f} s, {res.note}")
             return res, False
         if res.skipped:
             # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
@@ -878,7 +955,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         for look in range(max(1, s.final_looks)):
             offered = perception.pick_order()
             order = [d for d in offered
-                     if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)]   # sorted phones stay sorted
+                     if ledger.misses(d) < s.max_misses and not ledger.held(d, n_ok) and not in_a_zone(d)   # sorted phones stay sorted
+                     and not (G.UNKNOWN_ZONE not in zones and trips.trips(d.x, d.y) >= UC.TRIPS_TO_UNKNOWN)]  # a rejected unit with no unknown pad: the operator's
             if order or offered:
                 break
             if look + 1 < s.final_looks:
@@ -918,6 +996,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
     elif results.drops and not s.cleanup:
         log(f"RESULT clean-up is off: {len(results.drops)} dropped phone(s) left on the table for the operator")
+    if G.UNKNOWN_ZONE not in zones:
+        for r in trips.rows:
+            if r["trips"] >= UC.TRIPS_TO_UNKNOWN:
+                results.operator_items.append(f"({r['x'] * 1000:.0f}, {r['y'] * 1000:.0f}) mm not one phone (failed the one-phone test {r['trips']} times)")
     for pf in results.pad_full:
         results.operator_items.append(f"({pf['x'] * 1000:.0f}, {pf['y'] * 1000:.0f}) mm pad {pf['zone']} full ({pf['stack']} phones, limit {s.max_stack})")
     _accounting(results, s, log)
