@@ -133,6 +133,7 @@ class CeilingCheck:
         label = self.label_fn()
         if z > self.by_label.get(label, -math.inf):
             self.by_label[label] = z
+            self.log(f"RESULT ceiling high: {label} {part} {z:.3f} m, transit {self.checked}")   # a new maximum for this phase: survives a crashed run
         if z > self.highest[0]:
             self.highest = (z, part, label, None if p is None else tuple(round(float(v), 3) for v in p))
         if z > self.ceiling:
