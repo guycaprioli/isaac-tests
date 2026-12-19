@@ -32,6 +32,7 @@ for name in $LIST; do
       scripts/with-gpu-lock.sh "scenario-$name-$seed" timeout -k 60 "$TIMEOUT" $PY scenario-v1.py 2>&1 | tee "$log" | grep -E "RESULT scenario|Traceback|Error"
     status=${PIPESTATUS[0]}
     $PY scripts/scenario-row.py "$name" "$seed" "$log" "$status" || echo "could not write the row for $name $seed"
+    sleep 5                              # the lock is free for a moment: other holders get a turn
   done
 done
 echo "== done $(date -Is)"
