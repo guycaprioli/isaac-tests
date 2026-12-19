@@ -412,9 +412,177 @@ def submit_feedback(form):
     return entry
 
 
+# --- review hub: a cache that never blocks, and gh as a reader ---------------------------------
+# Panels that read GitHub or a remote machine go through Cached: get() returns the last value at
+# once and, when it is older than ttl, refreshes it in a background thread. A page therefore
+# renders with stale or empty data and an age or error note, never waiting on gh or ssh.
+
+class Cached:
+    def __init__(self, name, fn, ttl=60.0):
+        self.name, self.fn, self.ttl = name, fn, ttl
+        self.value, self.error, self.at, self.busy = None, None, 0.0, False
+        self._lock = threading.Lock()
+        self._done = threading.Event()
+
+    def get(self, force=False):
+        """(value, age_s or None, error or None); starts a refresh when stale."""
+        with self._lock:
+            start = (force or time.time() - self.at > self.ttl) and not self.busy
+            if start:
+                self.busy = True
+                self._done.clear()
+        if start:
+            threading.Thread(target=self._refresh, daemon=True, name=f"cached-{self.name}").start()
+        return self.value, (time.time() - self.at if self.at else None), self.error
+
+    def wait(self, timeout=5.0):
+        """Block until the running refresh ends (tests, and the page after a write)."""
+        self._done.wait(timeout)
+        return self.get()
+
+    def _refresh(self):
+        try:
+            v, err = self.fn(), None
+        except Exception as ex:
+            v, err = None, f"{type(ex).__name__}: {str(ex)[:300]}"
+        with self._lock:
+            if err is None:
+                self.value = v
+            self.error = err
+            self.at = time.time()
+            self.busy = False
+            self._done.set()
+
+
+def gh_json(args, timeout=40):
+    """gh ... --json as parsed JSON; raises on a non-zero exit (the caller is a Cached fn)."""
+    env = dict(os.environ, GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1", NO_COLOR="1")
+    r = subprocess.run([GH] + list(args) + ["-R", GH_REPO], capture_output=True, text=True, timeout=timeout, env=env)
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or r.stdout).strip()[:300] or f"gh exit {r.returncode}")
+    return json.loads(r.stdout or "null")
+
+
+def gh_run(args, body=None, timeout=60):
+    """gh with a write (comment, edit); (ok, stdout or stderr)."""
+    env = dict(os.environ, GH_NO_UPDATE_NOTIFIER="1", GH_PROMPT_DISABLED="1", NO_COLOR="1")
+    try:
+        r = subprocess.run([GH] + list(args) + ["-R", GH_REPO], input=body, capture_output=True, text=True, timeout=timeout, env=env)
+    except Exception as ex:
+        return False, f"gh: {ex}"
+    return r.returncode == 0, (r.stdout if r.returncode == 0 else (r.stderr or r.stdout)).strip()[:400]
+
+
+def age_text(s):
+    if s is None:
+        return "never"
+    s = int(s)
+    return f"{s} s" if s < 90 else (f"{s // 60} min" if s < 5400 else f"{s / 3600:.1f} h")
+
+
+# --- panel 1: close the loop (issue #58): issues filed from each recording and pick -------------
+
+HUB_LABELS = ("owner-feedback", "run-audit")
+ISSUE_FIELDS = "number,title,state,labels,body,url,updatedAt,createdAt,comments"
+
+
+def slim_issue(it):
+    """The fields the pages use, from one gh issue JSON object; picks named in title or body."""
+    title, body = it.get("title") or "", it.get("body") or ""
+    comments = it.get("comments") or []
+    last = comments[-1] if comments else None
+    reply = None
+    if last:
+        reply = {"author": ((last.get("author") or {}).get("login")) or "?", "body": (last.get("body") or "")[:300],
+                 "url": last.get("url") or it.get("url"), "at": (last.get("createdAt") or "")[:16].replace("T", " ")}
+    picks = sorted({int(m) for m in re.findall(r"\bpick\s+(\d{1,4})\b", title + "\n" + body, re.I)})
+    return {"number": it.get("number"), "title": title, "state": (it.get("state") or "").upper(), "url": it.get("url") or "",
+            "labels": [l.get("name") for l in (it.get("labels") or []) if isinstance(l, dict)],
+            "updated": (it.get("updatedAt") or "")[:16].replace("T", " "), "body": body[:4000], "picks": picks,
+            "n_comments": len(comments), "reply": reply}
+
+
+def fetch_hub_issues():
+    """Open and closed issues with any HUB_LABELS label, newest first, one gh call per label."""
+    seen = {}
+    for lab in HUB_LABELS:
+        for it in gh_json(["issue", "list", "--state", "all", "--label", lab, "--limit", "200", "--json", ISSUE_FIELDS]) or []:
+            seen[it["number"]] = slim_issue(it)
+    return sorted(seen.values(), key=lambda i: i["number"], reverse=True)
+
+
+HUB_ISSUES = Cached("hub-issues", fetch_hub_issues, ttl=60.0)
+
+
+def _name_in(name, text):
+    return re.search(r"(?<![A-Za-z0-9_-])" + re.escape(name) + r"(?![A-Za-z0-9_])", text) is not None
+
+
+def issues_for(issues, rec_name, scenario=""):
+    """The issues filed from one recording: `feedback: <name>` in the title, the name in
+    backticks in the body, or the name or its scenario as a word anywhere (bare words only for
+    names with a digit or underscore, so `full` does not match the English word)."""
+    names = {rec_name}
+    if scenario:
+        names.add(scenario)
+    if rec_name.startswith("scn-"):
+        names.add(rec_name[4:])
+    out = []
+    for it in issues:
+        text = it["title"] + "\n" + it["body"]
+        hit = it["title"].startswith(f"feedback: {rec_name} ") or it["title"].startswith(f"feedback: {rec_name}:") or f"`{rec_name}`" in it["body"]
+        if not hit:
+            hit = any(_name_in(n, text) for n in names if re.search(r"[0-9_]", n))
+        if hit:
+            out.append(it)
+    return out
+
+
+def issue_card_html(it, show_picks=False):
+    st = it["state"]
+    cls = "ok" if st == "OPEN" else "muted"
+    labels = " ".join(f"<span class='lab'>{e(l)}</span>" for l in it["labels"])
+    reply = it.get("reply")
+    reply_html = (f"<div class='small' style='margin-top:4px'><span class='muted'>{e(reply['author'])} {e(reply['at'])}:</span> {e(reply['body'])}"
+                  f"{'…' if len(reply['body']) >= 300 else ''} <a href='{e(reply['url'])}'>reply</a></div>") if reply else "<div class='small muted' style='margin-top:4px'>no reply yet</div>"
+    picks = (f" <span class='small muted'>picks {', '.join(map(str, it['picks']))}</span>" if show_picks and it["picks"] else "")
+    return (f"<div class='card issue'><div><a href='{e(it['url'])}'><b>#{e(it['number'])}</b></a> <span class='{cls} small'>{e(st.lower())}</span> {labels}{picks} "
+            f"<span class='small muted'>{e(it['updated'])}</span></div><div>{e(it['title'])}</div>{reply_html}</div>")
+
+
+def hub_note(age, err, what="gh"):
+    """One line under a panel: how old the data is and whether gh failed."""
+    bits = [f"{what} data {age_text(age)} old" if age is not None else f"{what} data loading"]
+    if err:
+        bits.append(f"<span class='err'>last refresh failed: {e(err)}</span>")
+    return "<div class='small muted'>" + "; ".join(bits) + "</div>"
+
+
+def rec_issues_section(r):
+    """(html, rows) for a recording page: the issues filed from it and the per-pick rows for the JS."""
+    issues, age, err = HUB_ISSUES.get()
+    mine = issues_for(issues or [], r["name"], r.get("scenario") or "")
+    rows = [{"number": i["number"], "state": i["state"].lower(), "url": i["url"], "title": i["title"], "picks": i["picks"],
+             "labels": i["labels"], "reply": (i["reply"] or {}).get("body", ""), "reply_by": (i["reply"] or {}).get("author", "")} for i in mine]
+    cards = "".join(issue_card_html(i, show_picks=True) for i in mine) or "<div class='muted small'>none yet</div>"
+    html_ = f"<h2>Issues from this recording <span class='small muted'>({len(mine)}; owner-feedback and run-audit)</span></h2><div class='cards'>{cards}</div>{hub_note(age, err)}"
+    return html_, rows
+
+
+def open_feedback_panel():
+    """Index panel: open issues with owner-feedback or run-audit, newest first, with the triage reply."""
+    issues, age, err = HUB_ISSUES.get()
+    open_ = [i for i in (issues or []) if i["state"] == "OPEN"]
+    cards = "".join(issue_card_html(i) for i in open_[:30]) or "<div class='muted small'>nothing open</div>"
+    return f"<h2>My open feedback <span class='small muted'>({len(open_)} open of {len(issues or [])})</span></h2><div class='cards'>{cards}</div>{hub_note(age, err)}"
+
+
 # --- HTML ---------------------------------------------------------------------------------------
 
 CSS = """
+.lab{display:inline-block;background:#30363d;border-radius:10px;padding:0 7px;font-size:.75rem;margin-right:3px}
+.card.issue{padding:8px 10px}
+.picks button .n{display:inline-block;min-width:1em;background:#1f6feb;color:#fff;border-radius:8px;font-size:.7rem;padding:0 4px;margin-left:4px}
 body{font-family:system-ui,sans-serif;background:#0d1117;color:#e6edf3;margin:0;padding:0 12px 40px}
 a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}
 h1{font-size:1.4rem;margin:14px 0 6px}h2{font-size:1.1rem;margin:22px 0 8px;color:#8b949e}
@@ -483,10 +651,22 @@ def index_html():
         tables.append(f"<h3 class='small muted'>{e(section)}</h3><div style='overflow:auto'><table><tr>" + "".join(f"<th>{e(h)}</th>" for h in header) + "</tr>" + "".join(trs) + "</table></div>")
     body = f"""<h1>Isaac cell: sorting recordings</h1>
 <div class="muted small">{len(recs)} recordings in demo/, {len(runs)} scenario runs in logs/. Click a recording to play it and leave feedback; each observation becomes a GitHub issue labelled owner-feedback.</div>
+{index_panels_html()}
 <h2>Recordings</h2><div class="cards">{''.join(cards) or '<div class="muted">none: demo-record-v1.py writes demo/phone-sort-*.json</div>'}</div>
 <h2>Scenario runs (logs/scenario-*.log)</h2><div style="overflow:auto"><table><tr><th>log</th><th>when</th><th>RESULT scenario</th></tr>{run_rows}</table></div>
 <h2>results/area-11-edge-cases.md</h2>{''.join(tables) or '<div class="muted">no scenario tables found</div>'}"""
     return page("Isaac cell: sorting recordings", body)
+
+
+def index_panels_html():
+    """The hub panels above the recordings list; each fails alone."""
+    out = []
+    for name, fn in (("open feedback", open_feedback_panel),):
+        try:
+            out.append(fn())
+        except Exception as ex:
+            out.append(f"<h2>{e(name)}</h2><div class='err small'>panel failed: {e(repr(ex))}</div>")
+    return "".join(out)
 
 
 def feedback_form(recording_name, pick_options=True, with_time=True):
@@ -512,6 +692,7 @@ def rec_html(r):
         picks.append({"n": n, "t": round(t, 2), "label": f"pick {n}", "time": fmt_time(t), "verdict": v, "cls": cls})
     data = {"picks": picks, "blocks": {str(k): v for k, v in blocks["picks"].items()}, "head": blocks["head"], "tail": blocks["tail"],
             "mp4": rel(r["mp4"]), "highlight": rel(r["highlight"])}
+    issues_html, data["issues"] = rec_issues_section(r)
     prev = [f for f in feedback_entries() if f.get("recording") == r["name"]]
     prev_html = "".join(
         f"<li class='small'><span class='muted'>{e(f.get('time', '')[:16])}</span> <b>{e(f.get('severity'))}</b>{e(f' pick {f["pick"]}' if f.get('pick') is not None else '')}{e(f' at {fmt_time(f["t"])}' if f.get('t') is not None else '')}: {e(f.get('text'))} "
@@ -526,15 +707,21 @@ def rec_html(r):
 <div class="row small muted"><span id="clock">00:00</span> <span id="which">full clip</span></div>
 <div class="picks" id="picks"></div>
 <pre id="block">{e(chr(10).join(blocks['head'][-3:]) if blocks['head'] else ('no RESULT lines: ' + ('log missing' if not r['log'] else 'empty log')))}</pre>
+<div id="pick_issues" class="small"></div>
 {feedback_form(r['name'])}
+{issues_html}
 <h2>Earlier feedback on this recording</h2><ul>{prev_html or '<li class="muted small">none yet</li>'}</ul>
 <script id="data" type="application/json">{json.dumps(data).replace('</', '<\\/')}</script>
 <script>
 const D=JSON.parse(document.getElementById('data').textContent);
 const v=document.getElementById('v'),P=document.getElementById('picks'),B=document.getElementById('block'),S=document.getElementById('fb_pick'),W=document.getElementById('fb_where');
 let sel=null;
-function show(n){{sel=n;B.textContent=(D.blocks[String(n)]||['no RESULT block for pick '+n]).join('\\n');S.value=String(n);W.textContent='on pick '+n;for(const b of P.children)b.classList.toggle('sel',Number(b.dataset.n)===n);}}
+function esc(s){{return String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));}}
+function pickIssues(n){{const I=document.getElementById('pick_issues');const hits=(D.issues||[]).filter(i=>i.picks.includes(n));
+I.innerHTML=hits.length?('<b>Issues on pick '+n+':</b> '+hits.map(i=>'<a href="'+esc(i.url)+'">#'+i.number+'</a> <span class="muted">'+esc(i.state)+'</span> '+esc(i.title)+(i.reply?' <span class="muted">— '+esc(i.reply_by)+': '+esc(i.reply.slice(0,160))+'</span>':'')).join('<br>')):'<span class="muted">no issue on pick '+n+' yet</span>';}}
+function show(n){{sel=n;B.textContent=(D.blocks[String(n)]||['no RESULT block for pick '+n]).join('\\n');S.value=String(n);W.textContent='on pick '+n;for(const b of P.children)b.classList.toggle('sel',Number(b.dataset.n)===n);pickIssues(n);}}
 for(const p of D.picks){{const b=document.createElement('button');b.type='button';b.dataset.n=p.n;b.className=p.cls;b.title=p.verdict;b.textContent=p.label+' '+p.time;
+const ni=(D.issues||[]).filter(i=>i.picks.includes(p.n)).length;if(ni){{const s=document.createElement('span');s.className='n';s.textContent=ni;s.title=ni+' issue(s) on this pick';b.appendChild(s);}}
 b.onclick=()=>{{if(v.src.indexOf(D.highlight)>=0&&D.highlight!==D.mp4)setSrc(D.mp4);v.currentTime=p.t;v.pause();show(p.n);}};P.appendChild(b);
 const o=document.createElement('option');o.value=p.n;o.textContent='pick '+p.n+(p.verdict?' ('+p.verdict+')':'');S.appendChild(o);}}
 S.onchange=()=>{{const n=Number(S.value);if(S.value){{show(n);const p=D.picks.find(x=>x.n===n);if(p)v.currentTime=p.t;}}else{{sel=null;W.textContent='on the whole recording';for(const b of P.children)b.classList.remove('sel');}}}};
@@ -756,6 +943,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 
+def warm_caches():
+    """Start the first background refresh of every hub cache so the first page has data."""
+    for c in HUB_CACHES:
+        c.get()
+
+
+HUB_CACHES = [HUB_ISSUES]
+
+
 def main(argv=None):
     global BASE_URL
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -769,6 +965,7 @@ def main(argv=None):
     os.chdir(REPO)
     srv = ThreadingHTTPServer((ip, a.port), Handler)
     srv.daemon_threads = True
+    warm_caches()
     print(f"RESULT review page: {BASE_URL}/ (Tailscale only); serving {', '.join(SERVED)} from {REPO}; feedback -> {os.path.relpath(FEEDBACK, REPO)} and {GH_REPO} issues; {len(recordings())} recordings", flush=True)
     try:
         srv.serve_forever()
