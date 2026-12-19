@@ -464,3 +464,5 @@ RESULT pick 1: cam1:box9 (?) -> unknown: OK, 13.6 s, station detour 3.5 s, , sta
 RESULT pick 2: cam1:box13 (?) -> unknown: OK, 14.0 s, station detour 3.5 s, , stack 2
 RESULT pick 3: cam1:box7 (?) -> apple: OK, 9.3 s, , stack 1
 RESULT pick 4: cam1:box22 (None) -> unknown: SKIPPED at the hover, 5.3 s, covered (wrist view at the hover)
+RESULT pick 5: cam1:box16 (?) -> google: OK, 14.0 s, station detour 3.5 s, , stack 1
+RESULT pick 6: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)

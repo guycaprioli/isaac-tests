@@ -28,7 +28,7 @@ claim needs three repeats; the ones below that are single runs are marked.
 
 - The pad cap: 12 topples stacks in the 60-phone run, 8 does not but sends 23 of 60 to the operator. Options: cap 8 plus a second unknown bin, flatter pads (two stacks per brand), or a wider pad. A full pad now sends its phones to the unknown pad, and only a full unknown pad leaves phones in the pile.
 - The glare lamp (5000, 6 degrees off vertical) and the lean angle of on_edge are guesses; glare put 4 of 10 on unknown and 0 on a wrong pad, so the lamp may be too weak to break anything (`glare_hard` is the 20000 version, not yet run).
-- Whether the clean-up pass may run whenever fewer phones were placed than expected (now on: `cleanup_on_shortfall`). It rescued 7 phones in pads_full and 16 in dumped_spill but also re-picked placed phones on tall stacks in sixty.
+- Whether the clean-up pass may run whenever fewer phones were placed than expected (now on: `cleanup_on_shortfall`). It rescued 7 phones in pads_full and listed 10 for the operator in dumped_spill; in sixty it ran on a table with toppled stacks (cause of the strays there not settled: they may predate the pass).
 
 ## Change log
 
@@ -46,6 +46,10 @@ from this branch at seed 100.
 | 6 | wrist cover test used a fixed 3 mm height; at 4x depth noise (sigma 1.7 mm at 0.25 m) the face itself scattered past it, every phone read as covered | cover height at least 3 x 1.12 sigma of the configured noise at the face's range; unchanged at 1x and 2x | 88c22b8 | noise_x4 | 0/10, 26 of 26 hovers covered, 10 left | 10/10, 0 skipped, 0 operator; noise_x2, dim, backs_up stay 10/10 |
 | 7 | the stack cap was checked on the zone before the pick (unknown); the station then re-routed phones to apple up to 16 against the cap of 12 | a re-route to a full pad goes to the unknown pad | 8c7dcda | pads_full | cap exceeded (apple 16) in the rerun that had #5 only | see pads_full row in the table below |
 | 8 | the clean-up pass ran only after a drop; 16 phones that spilled off the patch at the start were never offered and nobody looked | also runs when fewer phones were placed than expected | fd6cfef | dumped_spill | 24/25 picked, 15 left off the patch, 1 off the table, no pass | see the dumped_spill row below |
+| 9 | stack cap not applied at the first look (only on re-routes) and a full brand pad left its phones in the pile | a full brand pad sends the next phones to the unknown pad, in the loop and the clean-up; only a full unknown pad leaves phones for the operator | f5107ae | pads_full | 1/24, 24 for the operator | 23/23, 11 on unknown, 0 wrong pad, 12 operator items (the 12-high apple stack: no topple at 24 phones) |
+| 10 | wrist split raised on no candidate (argmin of an empty sequence) | no-op | d65b522 | stuck_stack | crash in the clean-up hover | no crash |
+| 11 | overhead pick order was height alone; in a mound a phone with others over it read highest | `under_score`: relative topness between touching boxes (overlap fraction, weighted by who is higher beyond 4 mm, half when within 4 mm), flagged phones go behind free-looking ones; after a covered skip the neighbours lying on it are taken first (`prefer_on_top`) | f8936ad | heap_covered, high40, tight_stack | see "Pick order" | **not shown to help yet**: single runs vary too much (7 vs 32 covered skips from the same code); 3 repeats each of TOPNESS=0 and 1 are queued |
+| 12 | scoring: no number for the pick order | `picks under another phone` (truth: the chosen phone is covered while an uncovered one lies in the pile), in the RESULT line and `cover` in the JSON | f8936ad | all | none | in every row from 05:08 on |
 
 pads_full with #3 and #5 only (before #7): 20/20 picked, 12 covered skips of 32 hovers, 3 unknown, 1 drop, 1 stray, 8 for the operator, apple pad at 16 phones.
 
