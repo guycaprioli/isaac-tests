@@ -230,3 +230,25 @@ exists. Not done: nothing in Area 9 needed sudo was run (by design); `check-isaa
 governor measurement because the governor was not changed. Next step starts at
 `check-isaac-v1.py`: a runner for lite6_smoke, two_cams-v4 and sort-v4 headless that diffs
 RESULT lines against a recorded baseline, to be run before trying 6.3.0.0 in a fresh venv.
+
+## GPU load during the overnight campaign (2026-12-19, 10:10 to 10:40)
+
+nvidia-smi sampled every 15 s while the scenario queue and the view-fusion seeds ran
+(scratchpad gpu-sample.log; the per-job rows below are the samples whose lock owner
+file named that job).
+
+```
+job                                   samples  memory max   utilisation mean / max
+scenario-heap_covered (20 phones)         23     5.8 GB        72 % / 99 %
+scenario-heap_prescan (20 phones)         51     6.7 GB        79 % / 99 %
+scenario-heap_covered@view_three          37     3.9 GB        72 % / 99 %
+view-fusion-v1 seeds 13 to 16           2 each   1.9 GB        37 to 69 % (one scene, a minute each)
+```
+
+Reading: a sorting scenario takes 4 to 7 GB of the 16 GB and keeps the card about three
+quarters busy, so two concurrent jobs would fit in memory but would mostly share the same
+compute: perhaps 1.2 to 1.3 times the throughput of one at a time, each job slower. The
+lock stays single-slot. The card is the bottleneck of the campaign; the RTX 5090 in
+inventory is justified on these numbers whenever its dock can be brought up safely
+(~/egpu-rebuild/README.md, Gen2 first, its own USB4 domain), and with 32 GB it would run
+three such jobs at once.
