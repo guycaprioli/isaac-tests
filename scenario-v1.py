@@ -614,7 +614,7 @@ for spec in layout.clutter:
         tr = UsdGeom.Xformable(p).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
         cl_finals[spec.kind] = {"state": S.classify_final(tr[0], tr[1], tr[2], (spec.x, spec.y), zones), "xyz": (round(tr[0], 3), round(tr[1], 3), round(tr[2], 3))}
 clutter_gripped = sum(1 for o in held_ever if o.startswith(S.CLUTTER_PREFIX))
-summ = S.summarize_outcome(rows, finals, zones, held_ever=held_ever, clutter_finals=cl_finals, clutter_gripped=clutter_gripped)
+summ = S.summarize_outcome(rows, finals, zones, held_ever=held_ever, clutter_finals=cl_finals, clutter_gripped=clutter_gripped, welded=S.welded_names(layout))
 pad_stacks = {}
 for path, f in finals.items():
     if f["state"].startswith("pad:"):
@@ -632,7 +632,7 @@ if results is not None:
         if t is None and aimed is not None:
             cand, dist = loop.nearest_truth(*aimed)
             t = truth_before.get(cand.path) if cand is not None and dist < 0.05 else None
-        verdict = "skipped" if r.skipped else "unknown" if r.zone == G.UNKNOWN_ZONE else "?" if t is None else (
+        verdict = "skipped" if r.skipped else "rejected" if r.zone == G.REJECT_ZONE else "unknown" if r.zone == G.UNKNOWN_ZONE else "?" if t is None else (
             "right" if r.zone == (t.brand if t.brand in zones else "other") else "wrong")
         records.append({"pick": i + 1, "held": held, "truth_model": t.model if t else None, "truth_brand": t.brand if t else None,
                         "face": None if t is None else ("up" if t.face_up else "down"), "views": r.brand_views, "confidence": r.brand_confidence,

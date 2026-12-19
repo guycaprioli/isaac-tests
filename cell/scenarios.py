@@ -50,6 +50,7 @@ LEFT_RADIUS_M = G.PILE_SIZE          # a phone still within this of the pile cen
 HELD_Z_M = 0.10                      # a phone off a pad and this high is still in the cup
 FELL_Z_M = -0.03                     # below the table top: it fell off the table
 PAD_RADIUS_M = G.DROP_ZONE_SIZE[0] / 2
+REJECT_RADIUS_M = 0.15            # an object whose centre is this near the reject area's centre is in it (the set-down grid reaches 0.09 m out)
 LAMP_PATH = "/World/scenario_lamp"
 CLUTTER_PREFIX = "/World/clutter"    # not under /World/phones: ground-truth perception and the scorer only know phones
 
@@ -96,6 +97,15 @@ class Layout:
     @property
     def n_phones(self) -> int:
         return self.pile[1] if self.pile else len(self.phones)
+
+
+def welded_names(layout: "Layout") -> List[str]:
+    """Prim names of the phones that are part of a stuck pair or stack (a welded phone and the one it is welded to)."""
+    names = set()
+    for i, sp in enumerate(layout.phones):
+        if sp.weld_to is not None:
+            names.update((sp.name, layout.phones[sp.weld_to].name))
+    return sorted(names)
 
 
 def model_of(name):
@@ -701,7 +711,7 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
     _s("off_camera", "two phones outside cam1's footprint (south of y = -0.18) but inside reach, clear of the pads; only cam1 is simulated, cam2 would see them in the real cell",
        "never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported", layout=off_camera, default_n=8),
     _s("clutter", "non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin",
-       "detector rejects most; any gripped object that is not a phone is released and reported (loop change pending)", layout=clutter),
+       "detector rejects most; a gripped object that is not a phone is carried to the reject area when the hold is sound (else released and listed for the operator)", layout=clutter),
     _s("dark_backs", "every back plain dark with no logo",
        "unknown bin for all of them, never a wrong brand", layout=dark_backs, default_n=8),
     _s("glare", "the even light replaced by one strong directional lamp: screens reflect it",
@@ -717,7 +727,7 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
     _s("controller_error", "a controller error injected after the third grip with auto_recover off",
        "the loop stops at once, reports the code, leaves the error standing, no further moves", default_n=6, error_after_grips=3, settings={"auto_recover": False}),
     _s("stuck_pair", "two welded pairs of phones: one rigid footprint 0.15 m wide",
-       "oversize check flags the pair; picks one phone off it or leaves it, reported", layout=stuck_pair, default_n=8),
+       "oversize check flags the pair after the lift; the unit goes to the reject area", layout=stuck_pair, default_n=8),
     _s("heap_covered", "20 phones in a mound (pile kind high): most are covered at the hover",
        "free phones are picked first; once all free ones are held or out of tries the loop tries the highest covered one; reports how many hovers were skipped as covered (the demo saw 26 of 46)",
        layout=heap_covered, default_n=20, settle_s=6.0),
@@ -743,7 +753,7 @@ EXTRA = [
        "the wrist turns the short way; no pick fails for yaw", layout=extreme_yaw, default_n=9),
     _s("thin", "every second phone is 3.5 mm thick", "thin phones are detected and gripped as the others, cup seals on a thin body", layout=thin, default_n=10),
     _s("stuck_stack", "two phones welded one on top of the other: one unit twice a phone's thickness",
-       "the thickness check refuses the unit after the lift; it goes back once, then to the unknown pad and the operator list", layout=stuck_stack, default_n=8),
+       "the thickness check refuses the unit after the lift; it goes to the reject area (a marginal refusal is set back once first)", layout=stuck_stack, default_n=8),
     _s("sixty_cap8", "the sixty-phone run with the pad cap at 8 instead of 12 (stacks of 12 toppled in sixty: the motorola pad held 6 of the 12 the loop counted)",
        "no stack topples; phones past the cap go to the unknown pad and the operator", default_n=60, settle_s=6.0, settings={"max_stack": 8}),
     _s("high40", "40 phones in a mound (the owner's piled-high recording): the pick order matters",
@@ -824,7 +834,7 @@ def parse_pick_line(line: str) -> Optional[PickRow]:
 
 def pad_of(x: float, y: float, zones: dict) -> Optional[str]:
     for name, (px, py, _) in zones.items():
-        if math.hypot(x - px, y - py) < PAD_RADIUS_M:
+        if math.hypot(x - px, y - py) < (REJECT_RADIUS_M if name == G.REJECT_ZONE else PAD_RADIUS_M):
             return name
     return None
 
@@ -847,21 +857,28 @@ def classify_final(x: float, y: float, z: float, start_xy: Tuple[float, float], 
 
 
 def summarize_outcome(rows: Sequence[PickRow], finals: Dict[str, dict], zones: dict, held_ever: Sequence[str] = (),
-                      clutter_finals: Optional[Dict[str, dict]] = None, clutter_gripped: int = 0) -> dict:
+                      clutter_finals: Optional[Dict[str, dict]] = None, clutter_gripped: int = 0, welded: Sequence[str] = ()) -> dict:
     """The run's counts. `finals`: path -> {"state": classify_final(...), "brand": truth brand, "model": ...}.
     wrong_pad and unknown are by truth. drops: phones that were gripped and ended stray, fell or held in the cup;
     strays: every phone that ended stray or fell. operator_items: what a person has to deal with at the end: phones on
-    the unknown pad, strays, phones still held, phones left unpicked, and non-phone objects on a pad or loose."""
+    the unknown pad, strays, phones still held, phones left unpicked, and non-phone objects on a pad or loose.
+    The reject area (2026-12-19) is a place where things are handled: `rejected` counts the non-phone objects and the welded
+    phones (`welded`: prim names of phones that are part of a stuck pair or stack) lying in it; a lone phone there is an
+    operator item (`phone_in_reject`), as is a non-phone object on a brand pad."""
     attempted = [r for r in rows if r.status in ("ok", "failed", "stopped")]
     ok = [r for r in rows if r.status == "ok"]
     skipped = [r for r in rows if r.status == "skipped"]
     wrong, unknown, placed = [], [], 0
+    welded_names, rejected_units, lone_in_reject = set(welded), [], []
     for path, f in finals.items():
         st = f["state"]
         if not st.startswith("pad:"):
             continue
-        placed += 1
         pad = st[4:]
+        if pad == G.REJECT_ZONE:
+            (rejected_units if path.rsplit("/", 1)[-1] in welded_names else lone_in_reject).append(path)
+            continue
+        placed += 1
         if pad == G.UNKNOWN_ZONE:
             unknown.append(f.get("model", path))
         elif pad != (f["brand"] if f.get("brand") in zones else "other"):
@@ -872,14 +889,17 @@ def summarize_outcome(rows: Sequence[PickRow], finals: Dict[str, dict], zones: d
     drops = [p for p in strays + held if p in set(held_ever)]
     left = [p for p, f in finals.items() if f["state"] == "left"]
     cl = clutter_finals or {}
-    clutter_loose = [p for p, f in cl.items() if f["state"] in ("stray", "fell", "held") or f["state"].startswith("pad:")]
+    clutter_loose = [p for p, f in cl.items() if f["state"] in ("stray", "fell", "held") or (f["state"].startswith("pad:") and f["state"] != f"pad:{G.REJECT_ZONE}")]
+    clutter_rejected = [p for p, f in cl.items() if f["state"] == f"pad:{G.REJECT_ZONE}"]
     cycle = [r.cycle_s for r in ok]
     return {
         "picks_ok": len(ok), "picks_attempted": len(attempted), "skipped": len(skipped), "unknown": len(unknown), "unknown_models": unknown,
         "wrong_pad": len(wrong), "wrong_pad_detail": wrong, "placed": placed, "left": len(left), "left_paths": left,
         "drops": len(drops), "strays": len(strays), "held": len(held), "fell": sum(1 for p in strays if finals[p]["state"] == "fell"),
         "states": dict(states), "clutter_moved": len(clutter_loose), "clutter_gripped": clutter_gripped,
-        "operator_items": len(unknown) + len(strays) + len(held) + len(left) + len(clutter_loose),
+        "rejected": len(clutter_rejected) + len(rejected_units), "rejected_objects": len(clutter_rejected), "rejected_unit_phones": len(rejected_units),
+        "phone_in_reject": len(lone_in_reject),
+        "operator_items": len(unknown) + len(strays) + len(held) + len(left) + len(clutter_loose) + len(lone_in_reject),
         "cycle_s": float(np.mean(cycle)) if cycle else None,
     }
 
@@ -892,6 +912,7 @@ def loop_report(results) -> dict:
             "operator_items": list(getattr(results, "operator_items", []) or []),
             "cleanup_log": dict(getattr(results, "cleanup_log", {}) or {}), "accounting": dict(getattr(results, "accounting", {}) or {}),
             "pad_full": len(getattr(results, "pad_full", []) or []),
+            "rejected": [dict(e) for e in (getattr(results, "rejected", []) or [])],
             "on_top": {"looks": int(getattr(results, "on_top_looks", 0) or 0), "marked": int(getattr(results, "on_top_marked", 0) or 0),
                        "errors": int(getattr(results, "on_top_errors", 0) or 0)}}
 
@@ -947,6 +968,8 @@ def failure_causes(rows: Sequence[PickRow], summary: dict, extra: Sequence[str] 
         parts.append(f"still held {summary['held']}")
     if summary.get("left"):
         parts.append(f"left {summary['left']}")
+    if summary.get("phone_in_reject"):
+        parts.append(f"lone phone in reject {summary['phone_in_reject']}")
     if summary.get("clutter_moved"):
         parts.append(f"non-phone objects moved {summary['clutter_moved']}")
     parts += list(extra)
@@ -955,7 +978,7 @@ def failure_causes(rows: Sequence[PickRow], summary: dict, extra: Sequence[str] 
 
 def result_line(name: str, seed: int, s: dict, wall_min: float, causes: str) -> str:
     cyc = "-" if s.get("cycle_s") is None else f"{s['cycle_s']:.1f}"
-    return (f"RESULT scenario: {name} seed {seed}: picks_ok {s['picks_ok']}/{s['picks_attempted']}, skipped {s['skipped']}, unknown {s['unknown']}, "
+    return (f"RESULT scenario: {name} seed {seed}: picks_ok {s['picks_ok']}/{s['picks_attempted']}, skipped {s['skipped']}, unknown {s['unknown']}, rejected {s.get('rejected', 0)}, "
             f"wrong_pad {s['wrong_pad']}, drops {s['drops']}, strays {s['strays']}, operator_items {s['operator_items']}, cycle_s {cyc}, "
             f"wall_min {wall_min:.1f}, failures: {causes}")
 
@@ -964,7 +987,7 @@ def row_text(d: dict, log_name: str) -> str:
     """One markdown table row of results/area-11-edge-cases.md from a results/scenarios/<name>-<seed>.json dict."""
     s = d.get("summary") or {}
     if d.get("skipped_reason"):
-        return (f"| {d['scenario']} | {d['seed']} | {d.get('n_phones', '-')} | - | - | - | - | - | - | - | - | - | skipped: {d['skipped_reason']} | {log_name} |")
+        return (f"| {d['scenario']} | {d['seed']} | {d.get('n_phones', '-')} | - | - | - | - | - | - | - | - | - | - | skipped: {d['skipped_reason']} | {log_name} |")
     cyc = "-" if s.get("cycle_s") is None else f"{s['cycle_s']:.1f}"
-    return (f"| {d['scenario']} | {d['seed']} | {d['n_phones']} | {s['picks_ok']}/{s['picks_attempted']} | {s['skipped']} | {s['unknown']} | {s['wrong_pad']} | "
+    return (f"| {d['scenario']} | {d['seed']} | {d['n_phones']} | {s['picks_ok']}/{s['picks_attempted']} | {s['skipped']} | {s['unknown']} | {s.get('rejected', 0)} | {s['wrong_pad']} | "
             f"{s['drops']} | {s['strays']} | {s['operator_items']} | {cyc} | {d['wall_min']:.1f} | {d['failure_causes']} | {log_name} |")

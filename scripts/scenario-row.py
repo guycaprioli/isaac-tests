@@ -28,7 +28,7 @@ else:
         lines = [l.strip() for l in open(log, errors="replace") if re.search(r"Traceback|Error|RESULT", l)]
         last = lines[-1][:140] if lines else "empty log"
     cause = {"124": "killed by timeout 1500 s", "137": "killed (timeout -k)"}.get(status, f"exit {status}")
-    row = f"| {name} | {seed} | - | - | - | - | - | - | - | - | - | - | NO RESULT ({cause}): {last.replace('|', '/')} | {log_name} |"
+    row = f"| {name} | {seed} | - | - | - | - | - | - | - | - | - | - | - | NO RESULT ({cause}): {last.replace('|', '/')} | {log_name} |"
 with open(doc, "a") as fh:
     fh.write(row + "\n")
 print(row)
