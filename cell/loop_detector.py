@@ -65,8 +65,10 @@ class DetectorLoop:
         """Wire SortSettings.prescan: the wrist pre-scan (cell.topness.WristPrescan, carried by the arm through the
         loop's joint-space transits at the settings' transit speeds, then to park_mm) replaces settings.prescan, and the
         returned perception (a cell.topness.RankedPerception round self.perception) ranks with its fused D405 cloud.
-        Pass the returned perception to sort_pile. With settings.prescan off it returns self.perception unchanged."""
-        if not settings.prescan:
+        Pass the returned perception to sort_pile. With the pre-scan off (cell.sorting.prescan_mode: prescan_mode "off", or
+        None with prescan False) it returns self.perception unchanged; "every_round" and "triggered" both wire it."""
+        from cell.sorting import prescan_mode
+        if prescan_mode(settings) == "off":
             return self.perception
         from cell import topness as TP
         from cell.depth_noise import sigma as depth_sigma

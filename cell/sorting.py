@@ -163,6 +163,25 @@ class SortSettings:
     # set-up (DetectorLoop.use_prescan replaces it with the WristPrescan, a callable). Any callable is run as is.
     prescan: object = False
     prescan_poses: int = 3
+    # When the pre-scan flies (cell.prescan_plan, results/area-3-prescan-adaptive.md): "off", "every_round" (before every
+    # round, as above) or "triggered" (scan once, pick from the plan the ranking gave while a cheap check on each round's
+    # overhead frame says it still holds, rescan on a trigger: the target's patch or box changed, the pile top moved, a
+    # large area changed, a pick failed or lifted nothing, the unit check refused a unit, a drop, the plan ran out, or
+    # prescan_cap picks on one scan; a change confined to one place gets one local pose over it first). None follows the
+    # old boolean: prescan True is "every_round", False "off". "triggered" needs the scan wired (DetectorLoop.use_prescan
+    # does it for any mode but "off").
+    prescan_mode: Optional[str] = None
+    prescan_cap: int = 0               # most picks on one scan in "triggered" (0: no cap)
+    # The cheap check's thresholds, from the D435 noise at 1.64 m (cell/prescan_plan.py has the numbers behind them):
+    plan_height_tol_mm: float = 8.0    # the target footprint's mean height may differ from its plan-time mean by this
+    plan_match_mm: float = 25.0        # the planned target is the current detection within this of its plan-time centre
+    plan_yaw_deg: float = 20.0         # and within this yaw (mod 180)
+    plan_cell_mm: float = 40.0         # cells of the change map
+    plan_cell_change_mm: float = 15.0  # a cell changed when its mean moved more than this
+    plan_area_m2: float = 0.008        # this much changed area (five 40 mm cells, three quarters of a phone footprint) is a large change
+    plan_top_tol_mm: float = 10.0      # the highest cell outside the picked phones may move this much
+    plan_mask_margin_m: float = 0.04   # a picked phone's footprint grown by this is left out of the area and top checks
+    plan_local_radius_m: float = 0.10  # a change within this of one place gets a local rescan (one pose) first
     prefer_on_top: bool = True         # after a covered skip, the neighbour lying on that phone is taken first
     attempt_hook: Optional[object] = None   # a callable(det) run before each pick attempt (scripts: score the choice against the truth)
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
@@ -225,6 +244,19 @@ class SortSettings:
         kw = dict(transit_deg_s=150.0, transit_deg_s2=1100.0, fast=(250.0, 2500.0), slow=(150.0, 1500.0))
         kw.update(overrides)
         return cls(**kw)
+
+
+PRESCAN_MODES = ("off", "every_round", "triggered")
+
+
+def prescan_mode(s: "SortSettings") -> str:
+    """The pre-scan mode a SortSettings asks for: prescan_mode when set, else the old boolean (True: every_round)."""
+    m = getattr(s, "prescan_mode", None)
+    if m:
+        if m not in PRESCAN_MODES:
+            raise ValueError(f"SortSettings.prescan_mode {m!r}: expected one of {PRESCAN_MODES}")
+        return m
+    return "every_round" if s.prescan else "off"
 
 
 CODES_SOFT = (100, 41)                 # wait timeout and suction timeout are not controller errors
@@ -347,8 +379,9 @@ class SortResults(list):
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
         self.prescan_unwired = False             # SortSettings.prescan was True but no perception set-up wired it
-        self.unit_routed: List[dict] = []
-        self.stack_top_m: Dict[str, float] = {}     # per pad: the stack top the next placement plans with (see SortSettings.stack_top_fn)        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
+        self.prescan_planner = None              # the cell.prescan_plan.TriggeredPrescan in prescan_mode "triggered" (scans, triggers, stale plans)
+        self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
+        self.stack_top_m: Dict[str, float] = {}     # per pad: the stack top the next placement plans with (see SortSettings.stack_top_fn)
 
 
 def still_holding(arm) -> bool:
@@ -1178,13 +1211,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 f"{m.get('kind')} {m.get('code')} {m.get('sim_s', 0):.1f}s {m.get('ang_err_deg', 0):.1f}" for m in recent))
         return res, False
 
-    stopped = False
-    while len(results) < s.max_picks:
-        if callable(s.prescan):
-            s.prescan()
-        elif s.prescan and not results.prescan_unwired:
-            results.prescan_unwired = True
-            log("RESULT   warning: SortSettings.prescan is on but nothing wired it (DetectorLoop.use_prescan); no pre-scan")
+    def make_order():
+        """This round's candidates: (what perception offers, the loop's order after its own filters and fallbacks)."""
         for look in range(max(1, s.final_looks)):
             offered = perception.pick_order()
             order = [d for d in offered
@@ -1204,6 +1232,38 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             if seen:
                 log(f"RESULT   free phones all held: trying the highest of {len(seen)} covered ones")
                 order = seen
+        return offered, order
+
+    mode = prescan_mode(s)
+    planner = None
+    if mode == "triggered":
+        if callable(s.prescan):
+            from cell import prescan_plan as PP
+            planner = PP.TriggeredPrescan(s.prescan, s, getattr(s.prescan, "centre", G.PILE_CENTRE), log=log,
+                                          flagged=getattr(perception, "was_flagged", None))
+        else:
+            results.prescan_unwired = True
+            log("RESULT   warning: SortSettings.prescan_mode is triggered but nothing wired the scan (DetectorLoop.use_prescan); no pre-scan")
+    results.prescan_planner = planner
+    stopped = False
+    while len(results) < s.max_picks:
+        if mode == "every_round":
+            if callable(s.prescan):
+                s.prescan()
+            elif not results.prescan_unwired:
+                results.prescan_unwired = True
+                log("RESULT   warning: SortSettings.prescan is on but nothing wired it (DetectorLoop.use_prescan); no pre-scan")
+        elif planner is not None:
+            planner.start_round()
+        offered, order = make_order()
+        if planner is not None and order:
+            pick = planner.choose(order, offered, getattr(perception, "last_capture", None))
+            if pick is None:                      # the cheap check set a trigger: scan now, plan afresh on the new order
+                planner.start_round()
+                offered, order = make_order()
+                pick = planner.choose(order, offered, getattr(perception, "last_capture", None)) if order else None
+            if pick is not None:
+                order = [pick] + [d for d in order if d is not pick]
         if not order:
             log(f"RESULT stop: perception offers {len(offered)} phones, {sum(1 for d in offered if ledger.misses(d) >= s.max_misses)} out of tries, "
                 f"{sum(1 for d in offered if ledger.held(d, n_ok))} held as covered, {sum(1 for d in offered if in_a_zone(d))} in a zone")
@@ -1220,7 +1280,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             log(f"RESULT skip {det.path}: pad {model} is full ({stacks.get(model, 0)} phones, limit {s.max_stack}); left for the operator")
             ledger.miss(det, s.max_misses)
             continue
+        seen = copy.copy(det)
         res, stop = attempt(det, model, len(order))
+        if planner is not None:
+            planner.after_pick(seen, res)
         if stop:
             stopped = True
             break

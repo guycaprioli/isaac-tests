@@ -86,6 +86,11 @@ class RankedPerception:
         self.inner, self.points_fn, self.sigma_m = inner, points_fn, sigma_m
         self.rounds, self.cloud_flags, self.cloud_blind = 0, 0, 0
         self.last_top: Optional[float] = None    # the highest phone top the overhead saw last round (the pre-scan's height)
+        self.last_flagged: set = set()           # ids of the last pick_order's candidates the cloud or the overhead flagged
+
+    def was_flagged(self, det) -> bool:
+        """Whether the last pick_order flagged det (something lies on it): the triggered pre-scan's plan leaves those out."""
+        return id(det) in self.last_flagged
 
     def __getattr__(self, name):
         return getattr(self.inner, name)
@@ -95,6 +100,7 @@ class RankedPerception:
 
     def pick_order(self):
         found = self.inner.find_phones()
+        self.last_flagged = set()
         if found:
             self.last_top = max(d.z_top for d in found)
         free = [d for d in found if not d.covered]
@@ -110,6 +116,7 @@ class RankedPerception:
             flagged = under_score(d, found) >= UNDER_FLAG or (c is not None and c >= CLOUD_FLAG)
             self.cloud_flags += int(c is not None and c >= CLOUD_FLAG)
             flag[id(d)] = flagged
+        self.last_flagged = {k for k, v in flag.items() if v}
         return sorted(free, key=lambda d: (d.tilt_deg > Perception.FLAT_ENOUGH_DEG, flag[id(d)], -round(d.z_top, 3), d.tilt_deg))
 
 
@@ -160,6 +167,7 @@ PRESCAN_OFFSETS = ((0.0, -0.07), (-0.07, 0.05), (0.07, 0.05))   # m from the pil
 PRESCAN_TOP_DEFAULT_M = 0.10                             # the mound top assumed before the overhead has said anything
 PRESCAN_RADIUS_M = 0.30                                  # points kept within this of the pile centre
 PRESCAN_Z_MAX_M = 0.25                                   # and below this height (no arm, no tool in the cloud)
+LOCAL_MERGE_RADIUS_M = 0.12                              # a local rescan's points replace the cloud's within this of its centre
 
 
 def prescan_poses(centre, tool_length_m: float, top_z_m: float = PRESCAN_TOP_DEFAULT_M, n: int = 3,
@@ -203,18 +211,32 @@ class WristPrescan:
         self.sim_time = sim_time or (lambda: float(getattr(arm, "sim_time", 0.0)))
         self.log = log or (lambda m: None)
         self.pts: Optional[np.ndarray] = None
-        self.rounds = self.poses_ok = self.poses_failed = 0
+        self.rounds = self.poses_ok = self.poses_failed = self.local_rounds = 0
         self.sim_s = self.wall_s = 0.0
         self.per_round: List[dict] = []
 
     def points(self) -> Optional[np.ndarray]:
         return self.pts
 
-    def __call__(self):
+    def __call__(self, reason: str = "every_round"):
+        """The full scan: n_poses poses over the pile centre; the fused cloud replaces the last one."""
+        top = self._top()
+        self._scan(prescan_poses(self.centre, self.tool_length_m, top, self.n_poses), None, reason)
+
+    def local(self, x: float, y: float, radius_m: float = LOCAL_MERGE_RADIUS_M, reason: str = "local"):
+        """A local rescan (SortSettings.prescan_mode "triggered"): one straight-down pose centred on (x, y) m, at the
+        same height over the mound top; the points within radius_m of (x, y) replace the last cloud's there, the rest
+        of the last cloud is kept. With no earlier cloud the new pose's points are the cloud."""
+        top = self._top()
+        self._scan(prescan_poses((x, y), self.tool_length_m, top, 1), (x, y, radius_m), reason)
+
+    def _top(self) -> float:
+        top = self.top_fn() if self.top_fn is not None else None
+        return PRESCAN_TOP_DEFAULT_M if top is None else max(top, 0.0)
+
+    def _scan(self, poses, local, reason):
         import time
         t_sim, t_wall = self.sim_time(), time.time()
-        top = self.top_fn() if self.top_fn is not None else None
-        poses = prescan_poses(self.centre, self.tool_length_m, PRESCAN_TOP_DEFAULT_M if top is None else max(top, 0.0), self.n_poses)
         clouds, ok = [], 0
         for x, y, z in poses:
             code = self.arm.move_joint_space_to_pose_mm(x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
@@ -228,16 +250,30 @@ class WristPrescan:
         self.poses_ok += ok
         if self.park_mm is not None:
             self.arm.move_joint_space_to_pose_mm(*self.park_mm, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
-        self.pts = np.vstack(clouds) if clouds else None
+        new = np.vstack(clouds) if clouds else None
+        if local is None:
+            self.pts = new
+        elif new is not None:
+            lx, ly, r = local
+            near_new = np.hypot(new[:, 0] - lx, new[:, 1] - ly) < r
+            if self.pts is None:
+                self.pts = new
+            else:
+                keep_old = np.hypot(self.pts[:, 0] - lx, self.pts[:, 1] - ly) >= r
+                self.pts = np.vstack([self.pts[keep_old], new[near_new]])
         ds, dw = self.sim_time() - t_sim, time.time() - t_wall
         self.rounds += 1
+        self.local_rounds += int(local is not None)
         self.sim_s += ds
         self.wall_s += dw
-        self.per_round.append({"poses": ok, "points": 0 if self.pts is None else len(self.pts), "sim_s": ds, "wall_s": dw})
-        self.log(f"RESULT   prescan round {self.rounds}: {ok} of {len(poses)} poses at TCP z {poses[0][2]:.0f} mm, "
+        kind = "full" if local is None else "local"
+        self.per_round.append({"poses": ok, "points": 0 if self.pts is None else len(self.pts), "sim_s": ds, "wall_s": dw,
+                               "kind": kind, "reason": reason})
+        where = "" if local is None else f" centred ({local[0]:.3f}, {local[1]:.3f})"
+        self.log(f"RESULT   prescan round {self.rounds}: {kind}{where}, reason {reason}, {ok} of {len(poses)} poses at TCP z {poses[0][2]:.0f} mm, "
                  f"{0 if self.pts is None else len(self.pts)} points, {ds:.1f} s sim, {dw:.1f} s wall")
 
     def summary(self) -> str:
         n = max(1, self.rounds)
-        return (f"prescan: {self.rounds} rounds, {self.poses_ok} poses flown ({self.poses_failed} failed), "
+        return (f"prescan: {self.rounds} rounds ({self.local_rounds} local), {self.poses_ok} poses flown ({self.poses_failed} failed), "
                 f"{self.sim_s / n:.1f} s sim and {self.wall_s / n:.1f} s wall per round")
