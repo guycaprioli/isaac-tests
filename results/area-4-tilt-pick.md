@@ -188,7 +188,7 @@ vertical, hover (150 mm, vertical) -> approach (30 mm back along the axis) -> co
   should fall to the flat-pick rate, i.e. about 18 - 0.137 x 48 = 11 of the 43 failed or
   dropped picks in the logs avoided (a quarter). With the stiff-cup seal in the sim, the
   vertical-only loop would instead lose every pick over about 9 deg at the grip (the 5-10 deg
-  bin's upper half and everything above: 48 + about 30 of 230 carried picks), so the tilted
+  bin's upper part and everything above: the 48 carried picks at 10 deg and over plus some of the 61 at 5-10, of 230), so the tilted
   approach is what keeps those picks at all. Not measured yet: the loop change and the high30
   / high40 runs come after the force branch merges.
 
