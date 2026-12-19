@@ -601,9 +601,9 @@ if loop.prescan is not None:
                        "extra_sim_s": loop.prescan.sim_s, "extra_wall_s": loop.prescan.wall_s, "rounds": loop.prescan.rounds})
     print(f"RESULT {loop.prescan.summary()}", flush=True)
     from cell import prescan_plan as PP
-    _pile = [r for r in (results or []) if not r.cleanup]
-    _ok = sum(1 for r in _pile if r.ok)
-    _planner = getattr(results, "prescan_planner", None) if results is not None else None
+    _pile = [r for r in rows if r.status in ("ok", "failed", "skipped", "stopped")]      # the PickRows: also when the run was cut short
+    _ok = sum(1 for r in _pile if r.status == "ok")
+    _planner = getattr(loop.prescan, "planner", None)
     if _planner is not None:
         view_stats["prescan_plan"] = _planner.stats(_ok)
         view_stats["prescan_scans"] = _planner.scan_log

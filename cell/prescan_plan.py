@@ -9,7 +9,8 @@ whether the plan still holds. Only a trigger sends the arm back up:
     target_changed   the planned target's patch no longer has its expected height, or its box moved or turned
     top_moved        the pile's highest point (outside the phones picked since the scan) moved by more than a phone
     area_changed     the overhead depth changed over a large area (outside the phones picked since the scan)
-    pick_failed      a pick from the plan failed, lifted nothing, or was skipped at the hover (nothing seen, covered)
+    pick_failed      a pick from the plan failed, lifted nothing, or found nothing at the hover (a skip as covered at the
+                     hover is not a trigger: the pile did not change; the loop holds that phone and the plan goes on)
     unit_refused     the after-lift one-phone test refused a pair or stack (the unit went back into the pile)
     dropped          the phone was lost in transit (this branch's hold-lost signal: PickResult.dropped)
     plan_exhausted   no entry of the plan is left that the overhead still shows
@@ -149,12 +150,15 @@ class TriggeredPrescan:
     order), and after the attempt after_pick(seen_at, result)."""
 
     def __init__(self, scanner, settings, centre, log: Callable[[str], None] = print,
-                 flagged: Optional[Callable[[object], bool]] = None, sigma_m: float = 0.0):
+                 flagged: Optional[Callable[[object], bool]] = None, sigma_m: float = 0.0,
+                 preferred: Optional[Callable[[object], bool]] = None):
         self.scanner, self.s, self.centre, self.log = scanner, settings, (float(centre[0]), float(centre[1])), log
         self.flagged = flagged or (lambda d: False)
         self.sigma_m = sigma_m                   # the wrist cloud's height noise (RankedPerception.sigma_m)
         self.removed: List[PlanEntry] = []       # footprints of the phones that left the pile since the scan
         self.uncovered = 0                       # flagged entries freed by a pick (their cover left the pile)
+        self.preferred = preferred or (lambda d: False)   # the loop's ledger: a neighbour found lying on a covered phone goes first
+        self.covered_skips = {"fresh": 0, "older": 0}     # skips at the hover as covered, on a fresh plan or a plan a pick or more old
         self.pending: Optional[Tuple[str, Optional[Tuple[float, float]]]] = ("initial", None)
         self.plan: Optional[List[PlanEntry]] = None
         self.ref: Optional[HeightFrame] = None
@@ -336,7 +340,15 @@ class TriggeredPrescan:
             return None
         tol = self._p("plan_height_tol_mm", 8.0) / 1000.0
         armed = self.picks_since_scan > 0            # no trigger before the plan's first pick: never two scans without a pick between
-        for e in self.plan:
+        pref = [d for d in order if self.preferred(d)]
+        first = []
+        for d in pref:                               # a phone the wrist found lying on a covered one: its plan entry first
+            for e in self.plan:
+                if not e.consumed and math.hypot(d.x - e.x, d.y - e.y) * 1000 <= self._p("plan_match_mm", 25.0):
+                    e.flagged = False
+                    first.append(e)
+                    break
+        for e in first + [e for e in self.plan if e not in first]:
             if e.consumed:
                 continue
             if e.flagged and not self._freed(e):
@@ -392,6 +404,11 @@ class TriggeredPrescan:
             self._trigger("unit_refused", None, getattr(res, "unit_reason", ""))
         elif getattr(res, "dropped", False):
             self._trigger("dropped", None, getattr(res, "drop_segment", ""))
+        elif not placed and res.skipped and "covered" in note:
+            # The wrist saw something on it at the hover: a fact about that phone, not a change of the pile. The loop
+            # holds it until the pile changes; the plan goes on with its next entry (no rescan).
+            self.covered_skips["fresh" if fresh else "older"] += 1
+            self.log(f"RESULT   prescan plan: covered at the hover ({'first pick of the plan' if fresh else 'plan %d pick(s) old' % (self.picks_since_scan - 1)}); next entry, no rescan")
         elif not placed:
             if fresh:
                 self.fresh_failures += 1
@@ -409,7 +426,7 @@ class TriggeredPrescan:
                 "prescan_arm_s_per_good_pick": arm_s / ok_picks if ok_picks else None,
                 "triggers": {k: v for k, v in self.triggers.items() if v}, "local_by_reason": dict(self.local_by_reason),
                 "stale_events": self.stale_events, "fresh_failures": self.fresh_failures, "plan_failures": self.plan_failures,
-                "freed_by_pick": self.uncovered}
+                "freed_by_pick": self.uncovered, "covered_skips": dict(self.covered_skips)}
 
     def summary(self, ok_picks: int) -> str:
         st = self.stats(ok_picks)
@@ -419,7 +436,7 @@ class TriggeredPrescan:
                 f"{pps} picks per scan, pre-scan arm {st['prescan_arm_s']:.0f} s = {per} s per good pick ({ok_picks} good); "
                 f"triggers {st['triggers']}; local by reason {st['local_by_reason']}; stale-plan events {st['stale_events']}; "
                 f"failed picks on a fresh plan {st['fresh_failures']}, on an older plan {st['plan_failures']}; "
-                f"flagged entries freed by a pick {st['freed_by_pick']}")
+                f"flagged entries freed by a pick {st['freed_by_pick']}; covered skips at the hover {st['covered_skips']}")
 
 
 def every_round_summary(scanner, picks: int, ok_picks: int) -> str:

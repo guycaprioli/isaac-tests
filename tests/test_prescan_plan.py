@@ -346,10 +346,24 @@ def test_pick_failed_is_a_local_rescan_at_the_pick():
     assert tp.fresh_failures == 1 and tp.plan_failures == 0
 
 
-def test_skip_at_the_hover_counts_as_a_failed_pick():
+def test_nothing_at_the_hover_is_a_failed_pick_but_covered_is_not_a_trigger():
     tp, _ = planner()
-    _after_first(tp, ok_result(ok=False, skipped=True, note="covered at the wrist"))
+    _after_first(tp, ok_result(ok=False, skipped=True, note="nothing seen at the hover (2 looks)"))
     assert tp.pending[0] == "pick_failed"
+    tp2, lines = planner()
+    dets = _after_first(tp2, ok_result(ok=False, skipped=True, note="covered (wrist view at the hover)"))
+    assert tp2.pending is None and tp2.covered_skips == {"fresh": 1, "older": 0} and "no rescan" in lines[-1]
+    nxt = tp2.choose(dets[1:], dets[1:], capture(PILE, 31))            # the pile did not change: the plan goes on
+    assert nxt.path == "d" and tp2.pending is None
+
+
+def test_a_preferred_neighbour_is_taken_before_the_plan_order():
+    s = SortSettings(prescan_mode="triggered")
+    dets = [det_of(BY[n]) for n in ("top", "d", "c")]
+    tp = PP.TriggeredPrescan(Scanner(), s, CENTRE, log=lambda m: None, preferred=lambda d: d.path == "c")
+    first = fresh_plan(tp, dets, capture(PILE, 32))
+    tp.after_pick(first, ok_result(ok=False, skipped=True, note="covered (wrist view at the hover)"))
+    assert tp.choose(dets[1:], dets[1:], capture(PILE, 33)).path == "c"
 
 
 def test_unit_refused_and_dropped_are_full_rescans():
@@ -399,7 +413,7 @@ def test_stale_plan_event_when_a_later_plan_pick_fails_and_the_fresh_plan_ranks_
     tp.after_pick(first, ok_result())
     after = [p for p in PILE if p["name"] != "top"]
     nxt = tp.choose(dets[1:], dets[1:], capture(after, 29))
-    tp.after_pick(nxt, ok_result(ok=False, skipped=True, note="covered at the wrist"))     # d, planned a scan ago, fails
+    tp.after_pick(nxt, ok_result(ok=False, note="no grip"))             # d, planned a scan ago, fails
     assert tp.plan_failures == 1 and tp.pending[0] == "pick_failed"
     tp.start_round()
     assert tp.choose([dets[2], dets[1]], [dets[2], dets[1]], capture(after, 30)).path == "c"   # the fresh scan ranks c first
