@@ -104,24 +104,41 @@ def merge_detections(dets: Sequence, radius_mm: float = MERGE_MM) -> List:
     return kept
 
 
+def on_pad_of(d, zones, margin: float = 0.03) -> Optional[str]:
+    """The pad whose rectangle (grown by `margin`) holds detection d, else None."""
+    hx, hy = G.DROP_ZONE_SIZE[0] / 2 + margin, G.DROP_ZONE_SIZE[1] / 2 + margin
+    for name, (zx, zy, zyaw) in zones.items():
+        c, sn = math.cos(math.radians(zyaw)), math.sin(math.radians(zyaw))
+        dx, dy = d.x - zx, d.y - zy
+        if abs(c * dx + sn * dy) <= hx and abs(-sn * dx + c * dy) <= hy:
+            return name
+    return None
+
+
 def is_placement(d, setdowns: Sequence[dict], radius_mm: float = PLACED_MM,
-                 stack_top_m: Optional[Callable[[dict], float]] = None, thickness_m: float = 0.008) -> bool:
+                 stack_top_m: Optional[Callable[[dict], float]] = None, thickness_m: float = 0.008, zones: Optional[dict] = None) -> bool:
     """Whether detection d is a phone the loop put down on purpose: within radius_mm of a recorded
-    set-down. A wrist detection (trusted for height) on a pad stands no higher than the stack
-    the loop knows of plus HEIGHT_TOL_FRAC of a thickness, else it is a phone that fell onto the
-    stack; an overhead detection (noisy height) counts by position only."""
-    for sd in setdowns:
-        if math.hypot(d.x - sd["x"], d.y - sd["y"]) * 1000 <= radius_mm:
-            if stack_top_m is None or getattr(d, "_scan", "") != "wrist":
-                return True
-            if d.z_top <= stack_top_m(sd) + HEIGHT_TOL_FRAC * thickness_m:
-                return True
+    set-down, or (with `zones`) anywhere on the pad rectangle of a zone that has a recorded set-down: a
+    phone set down 58 mm off the pad's centre, or one that slid on the stack, is still the loop's. A wrist
+    detection (trusted for height) on a pad stands no higher than the stack the loop knows of plus
+    HEIGHT_TOL_FRAC of a thickness, else it is a phone that fell onto the stack; an overhead detection
+    (noisy height) counts by position only."""
+    cands = [sd for sd in setdowns if math.hypot(d.x - sd["x"], d.y - sd["y"]) * 1000 <= radius_mm]
+    if zones:
+        pad = on_pad_of(d, zones)
+        if pad is not None:
+            cands += [sd for sd in setdowns if sd.get("zone") == pad and sd not in cands]
+    for sd in cands:
+        if stack_top_m is None or getattr(d, "_scan", "") != "wrist":
+            return True
+        if d.z_top <= stack_top_m(sd) + HEIGHT_TOL_FRAC * thickness_m:
+            return True
     return False
 
 
 def strays_of(dets: Sequence, setdowns: Sequence[dict], stack_top_m: Optional[Callable[[dict], float]] = None,
-              radius_mm: float = PLACED_MM) -> List:
-    return [d for d in dets if not is_placement(d, setdowns, radius_mm, stack_top_m, getattr(d, "thickness", 0.008))]
+              radius_mm: float = PLACED_MM, zones: Optional[dict] = None) -> List:
+    return [d for d in dets if not is_placement(d, setdowns, radius_mm, stack_top_m, getattr(d, "thickness", 0.008), zones)]
 
 
 MIN_PHONE_TOP_M = 0.004          # a wrist detection lower than this is a pad plate or the table, not a phone

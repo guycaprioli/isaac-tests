@@ -926,3 +926,148 @@ def test_wrist_split_recentre_is_followed_and_logged():
     assert any("wrist split" in m and "neighbour" in m and "(0.500, -0.040)" in m for m in lines)
     assert any("split re-centred the pick 37 mm" in m for m in lines)
     assert not any("phone moved" in m for m in lines)
+
+
+class OffsetPerception(ScriptedPerception):
+    """A placed phone reads 60 mm off its zone centre, as a box clipped by the image edge does."""
+    def find_phones(self):
+        out = super().find_phones()
+        for d in out:
+            if d.path in self.placed:
+                d.x += 0.060
+        return out
+
+
+def _one_phone_run(zone_xy, margin):
+    arm = ready_fake()
+    zones = {"bravo": (zone_xy[0], zone_xy[1], 0.0)}
+    det = Detection("/World/phones/p0", "bravo", 0.0, 0.45, 0.008, 0.004, 30.0, True)
+    per = OffsetPerception([det], zones, arm)
+    s = SortSettings(max_picks=1, verify_view_margin_m=margin)
+    return sort_pile(arm, per, zones, s, log=lambda m: None)
+
+
+def test_placement_read_back_is_skipped_for_a_pad_outside_the_pile_cameras_view():
+    """demo-record-heap20.log: phones sitting on the apple pad (y = -0.222, beyond cam1's edge at -0.18) were marked
+    'landed 61 mm off' because cam1 saw a clipped box. A pad not wholly in view is no longer read back."""
+    res = _one_phone_run((0.5, -0.6), 0.14)
+    assert res[0].ok, res[0].note
+    old = _one_phone_run((0.5, -0.6), None)                       # the old rule reads every pad back
+    assert not old[0].ok and "landed 60 mm" in old[0].note
+
+
+def test_placement_read_back_still_runs_for_a_pad_in_the_cameras_view():
+    res = _one_phone_run((0.0, 0.55), 0.14)
+    assert not res[0].ok and "landed 60 mm off" in res[0].note
+
+
+def test_in_camera_view_geometry():
+    assert G.in_camera_view(0.0, 0.457, "cam1") and not G.in_camera_view(0.0, -0.3, "cam1")
+    apple = G.pad_layout()["apple"]
+    assert not G.in_camera_view(apple[0], apple[1], "cam1", 0.14)
+    assert G.in_camera_view(0.0, 0.0, "cam1") and not G.in_camera_view(0.0, 0.0, "cam1", 0.25)
+
+
+def test_hold_follows_the_overhead_position_not_the_wrist_shifted_one():
+    """tight_stack, seed 100: the wrist moved the covered phone's centre 40 mm, the hold was recorded there, the next overhead
+    frame offered the phone at its old position, the ledger saw a new phone and the loop spent all 30 tries on hovers."""
+    import copy
+    arm = ready_fake()
+    zones = G.drop_zones()
+    p1 = Detection("/World/phones/p1", "alpha", 0.60, 0.00, 0.008, 0.004, 0.0, True)
+    p0 = Detection("/World/phones/p0", "golf", 0.50, 0.00, 0.016, 0.012, 0.0, True)
+    class FreshFrames(ScriptedPerception):                # a live overhead builds new records every frame
+        def find_phones(self):
+            return [copy.copy(d) for d in super().find_phones()]
+
+    per = FreshFrames([p1, p0], zones, arm)
+    looks = []
+
+    def refine(d):
+        looks.append(d.path)
+        d.wrist_seen = True
+        if d.path == "/World/phones/p0":
+            d.covered = True
+            d.x += 0.04                                   # the wrist's centre, 40 mm from the overhead's
+            d.wrist_shift_mm = 40.0
+        return d
+
+    results = sort_pile(arm, per, zones, SortSettings(match_mm=25.0, moved_mm=100.0), log=lambda m: None, refine=refine)
+    assert looks.count("/World/phones/p0") <= 2, looks      # once, and once more after the pile changed
+    assert [r.path for r in results if r.ok] == ["/World/phones/p1"]
+
+
+def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
+    """pads_full: the cap is checked on the zone before the pick (unknown), the station then re-routed to apple up to 16 phones."""
+    arm = ready_fake()
+    zones = G.pad_layout()
+    zone_of = partial(brand_zone_of, threshold=T)
+    det = _scored("/World/phones/p0", "iphone_6", SCREEN)
+    stacks = {k: 0 for k in zones}
+    stacks["apple"] = 12
+    logs = []
+    res = pick_and_place(arm, det, zones[zone_of(det)], 0.0, SortSettings(station=True, station_threshold=T, max_stack=12),
+                         zones=zones, stacks=stacks, zone_of=zone_of, station_view=FakeStation(BACK), log=logs.append)
+    assert res.ok and res.zone == G.UNKNOWN_ZONE
+    assert any("pad apple is full" in m for m in logs)
+    stacks["apple"] = 11
+    res2 = pick_and_place(arm, _scored("/World/phones/p1", "iphone_6", SCREEN), zones[G.UNKNOWN_ZONE], 0.0,
+                          SortSettings(station=True, station_threshold=T, max_stack=12),
+                          zones=zones, stacks=stacks, zone_of=zone_of, station_view=FakeStation(BACK))
+    assert res2.ok and res2.zone == "apple"
+
+
+def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop():
+    """pads_full: 24 apple phones, cap 12: the first twelve on apple, then the unknown pad up to its own cap, then the operator."""
+    arm = ready_fake()
+    zones = G.pad_layout()
+    dets = [Detection(f"/World/phones/p{i}", "iphone_6", 0.05 * (i % 4), 0.4, 0.008, 0.004, 0.0, True, brand="apple", brand_confidence=0.99)
+            for i in range(5)]
+    per = ScriptedPerception(dets, zones, arm, zone_of=partial(brand_zone_of, threshold=T))
+    res = sort_pile(arm, per, zones, SortSettings(max_stack=2), log=lambda m: None, zone_of=partial(brand_zone_of, threshold=T))
+    placed = [r.zone for r in res if r.ok]
+    assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth is left for the operator
+    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "apple"
+
+
+def _d(path, x, y, z, yaw=0.0):
+    return Detection(path, "alpha", x, y, z, z - 0.004, yaw, True, length=0.15, width=0.075, thickness=0.008)
+
+
+class ListPerception(Perception):
+    def __init__(self, dets):
+        self.dets = dets
+
+    def find_phones(self):
+        return self.dets
+
+
+def test_pick_order_puts_a_phone_with_another_over_it_behind_free_looking_ones():
+    """owner, high40 recording: a phone under others was chosen while free ones lay on top; rank by the touching neighbour."""
+    top, under, lone = _d("top", 0.00, 0.40, 0.032), _d("under", 0.04, 0.40, 0.020), _d("lone", 0.40, 0.40, 0.008)
+    assert [d.path for d in ListPerception([under, lone, top]).pick_order()] == ["top", "lone", "under"]      # by height alone: top, under, lone
+    a, b = _d("a", 0.00, 0.40, 0.020), _d("b", 0.04, 0.40, 0.022)            # within the overhead's 4 mm: neither is known to be on top
+    assert ListPerception([a, b, lone]).pick_order()[0].path == "lone"
+    assert [d.path for d in ListPerception([_d("p", 0.0, 0.4, 0.030), _d("q", 0.30, 0.4, 0.010)]).pick_order()] == ["p", "q"]   # apart: by height
+
+
+def test_covered_skip_prefers_the_neighbour_on_top_next():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    import copy
+    p0 = _d("/World/phones/p0", 0.50, 0.00, 0.020)
+    p1 = _d("/World/phones/p1", 0.55, 0.00, 0.026)    # on top of p0
+    p2 = _d("/World/phones/p2", 0.50, 0.30, 0.030)    # lone, higher than both: offered first normally
+    p2.model = p1.model = p0.model = "alpha"
+    per = ScriptedPerception([p2, p1, p0], zones, arm)
+    tried = []
+
+    def refine(d):
+        d = copy.copy(d)
+        tried.append(d.path)
+        d.wrist_seen = True
+        d.covered = d.path == "/World/phones/p0" and tried.count("/World/phones/p0") == 1
+        return d
+
+    res = sort_pile(arm, per, zones, SortSettings(), log=lambda m: None, refine=refine)
+    assert tried[0] in ("/World/phones/p2", "/World/phones/p1")

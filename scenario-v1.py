@@ -1,0 +1,539 @@
+"""PLAN-v2 area 11: one edge-case scenario through the same pipeline as the headline benchmark.
+
+SCENARIO=<name> picks it (cell/scenarios.py SCENARIOS lists all 21: screens_up backs_up on_edge tight_stack
+reach_edge off_camera clutter dark_backs glare dim noise_x2 noise_x4 calib_off drop_30 suction_leak
+controller_error stuck_pair heap_covered dumped_spill pads_full sixty). Every scenario runs sort-bench-v1's PERCEPTION=detector
+ZONES=brand configuration (pads from cell.geometry.pad_layout, pile under cam1): catalogue phones, the YOLO detector on the overhead with D435 depth noise,
+the wrist refiner at D405 noise, the brand classifier (CLASSIFIER, default runs/classify-v2), the
+under-view station, brand pads plus the unknown bin. No ground truth reaches the loop; truth is read
+from the stage only to score the end state. What a scenario changes is data in cell/scenarios.py: the
+pile or the scene (lamp, dome, extra objects), the depth-noise factor, an error in the overhead pose
+the perception uses, a SortSettings override, a drop rate or seal-failure rate on the arm, a
+controller error injected after a number of grips.
+
+Knobs: SCENARIO, SEED (the pile's seed, default 100), N_PHONES (default per scenario), HEADLESS=1,
+STATION=1, CLASSIFIER, THRESHOLD, DETECTOR, CONF, DROP_RATE and SEAL_FAIL_RATE (override the
+scenario's), WALL_BUDGET_S (default 1380: stop the loop between picks, score what is there and write the
+row, so a shell `timeout 1500` never loses a run). Output: the usual RESULT lines, one
+`RESULT scenario: ...` summary line, results/scenarios/<name>-<seed>.json and the overhead frame before
+and after as results/scenarios/<name>-<seed>-{before,after}-cam1.png.
+
+Relative paths (runs/, assets/) resolve in this folder first and then in the main checkout
+(ISAAC_TESTS_MAIN, default /home/guy/code/isaac-tests), since runs/ is not in git and a worktree has none.
+"""
+import os
+import sys
+from isaacsim import SimulationApp
+
+HEADLESS = os.environ.get("HEADLESS") == "1"
+SCENARIO = os.environ.get("SCENARIO", "")
+SEED = int(os.environ.get("SEED", "100"))
+STATION = os.environ.get("STATION", "1") == "1"
+STATION_RULE = os.environ.get("STATION_RULE", "fused")
+OUT = os.path.dirname(os.path.abspath(__file__))
+MAIN = os.environ.get("ISAAC_TESTS_MAIN", "/home/guy/code/isaac-tests")
+sys.path.insert(0, OUT)
+RES_DIR = os.path.join(OUT, "results", "scenarios")
+os.makedirs(RES_DIR, exist_ok=True)
+
+
+def find(rel):
+    """A repo-relative path here, else in the main checkout (runs/ is untracked)."""
+    if os.path.isabs(rel):
+        return rel
+    for root in (OUT, MAIN):
+        if os.path.exists(os.path.join(root, rel)):
+            return os.path.join(root, rel)
+    return os.path.join(OUT, rel)
+
+
+CLASSIFIER = find(os.environ.get("CLASSIFIER", "runs/classify-v2"))
+DETECTOR = find(os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt"))
+
+app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
+from cell import scenarios as S                      # after SimulationApp: cell.scenarios imports pxr, and a pxr loaded before Kit starts clashes with Kit's own (symbol lookup errors, exit 127)
+
+if SCENARIO not in S.SCENARIOS:
+    print(f"RESULT error: SCENARIO={SCENARIO!r}; choose one of {', '.join(S.ORDER)}", flush=True)
+    sys.exit(2)
+scn = S.SCENARIOS[SCENARIO]
+N_PHONES = int(os.environ.get("N_PHONES", str(scn.default_n)))
+WALL_BUDGET_S = float(os.environ.get("WALL_BUDGET_S", "1380"))
+DROP_RATE = float(os.environ.get("DROP_RATE", str(scn.drop_rate)))
+SEAL_FAIL_RATE = float(os.environ.get("SEAL_FAIL_RATE", str(scn.seal_fail_rate)))
+
+import json, math, re, signal, subprocess, time
+from collections import Counter
+from functools import partial
+import numpy as np
+import omni.timeline, omni.usd
+from pxr import Usd, UsdGeom, Gf
+import isaacsim.core.experimental.utils.stage as stage_utils
+from isaacsim.core.experimental.prims import Articulation
+from isaacsim.storage.native import get_assets_root_path
+from cell import geometry as G
+from cell import build as B
+from cell import phones as P
+from cell.arm_sim import SimArm
+from cell.brand import BrandClassifier
+from cell.loop_detector import DetectorLoop
+from cell.perception import GroundTruthPerception
+from cell.perception_vision import CameraModel, StationView
+from cell.sorting import SortSettings, brand_zone_of, sort_pile, summarize
+
+
+class WallBudget(BaseException):
+    """Raised between picks (or by SIGTERM from `timeout`) to end the run and still score it."""
+
+
+def _on_term(sig, frm):
+    raise WallBudget(f"signal {sig}")
+
+
+t_wall = time.time()
+git_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, capture_output=True, text=True).stdout.strip()
+TAG = os.environ.get("TAG", "")                   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
+base = f"{SCENARIO}{TAG}-{SEED}"
+row = {"scenario": SCENARIO + TAG, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
+
+
+def write_row(extra):
+    row.update(extra)
+    with open(os.path.join(RES_DIR, f"{base}.json"), "w") as fh:
+        json.dump(row, fh, indent=1, default=str)
+
+
+# --- A scenario that needs something this checkout's loop does not have yet ---
+stage = omni.usd.get_context().get_stage()
+UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+B.ensure_physics_scene(stage)
+root = get_assets_root_path()
+stage_utils.add_reference_to_stage(usd_path=root + "/Isaac/Robots/Ufactory/uf850/uf850.usd", path="/World/uf850")
+arm = Articulation("/World/uf850")
+link6 = stage.GetPrimAtPath("/World/uf850/link6")
+sim = SimArm(app, stage, arm, link6, tool_length=0.20)
+if "drops" in scn.needs or DROP_RATE > 0:
+    if not hasattr(sim, "set_drops"):                 # an older checkout without the drop-recovery merge
+        msg = "SimArm has no set_drops (the drop-recovery branch is not merged here)"
+        print(f"RESULT scenario: {SCENARIO} seed {SEED}: SKIPPED, {msg}", flush=True)
+        write_row({"skipped_reason": msg, "wall_min": (time.time() - t_wall) / 60})
+        app.close()
+        sys.exit(0)
+    sim.set_drops(DROP_RATE, SEED)
+    print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
+if SEAL_FAIL_RATE > 0:
+    sim.set_seal_failures(SEAL_FAIL_RATE, SEED)
+    print(f"RESULT seal failure injection: rate {SEAL_FAIL_RATE}", flush=True)
+omni.timeline.get_timeline_interface().play()
+app.update(); app.update()
+arm.set_dof_max_efforts(np.full((1, arm.num_dofs), 1000.0))
+for _ in range(60):
+    app.update()
+B.build_cell(stage, even_light=scn.even_light, dome_intensity=scn.dome_intensity)
+if scn.lamp:
+    S.add_lamp(stage, **scn.lamp)
+zones = G.pad_layout()
+for name, (zx, zy, zyaw) in zones.items():
+    B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
+st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
+cams[B.STATION_CAMERA_NAME] = st["camera"]
+VIEW = os.environ.get("VIEW", "down")             # down | oblique | corners | wrist_prescan: the source of the topness ranking
+OBLIQUE_POS = {"obl_ne": (1.03, 1.03, 1.2), "obl_nw": (-1.03, 1.03, 1.2),     # the pick side's two uprights (the columns stand at 1.117 m: 85 mm in from them so the lens is not inside the pipe), 1.2 m up
+               "obl_n": (0.0, 1.117, 1.4),                                         # the north top rail, middle, 1.4 m
+               "obl_s": (0.0, 0.05, 1.3)}                                          # between the pile and the arm base, 1.3 m, aimed north-down
+OBL_ORDER = ["obl_ne", "obl_nw", "obl_n", "obl_s"]
+obl_names = {"oblique": OBL_ORDER[:1], "corners": OBL_ORDER[:2], "three": OBL_ORDER[:3], "four": OBL_ORDER[:4]}.get(VIEW, [])
+from cell import topness as TP
+for _n in obl_names:
+    B.camera(stage, f"/World/{_n}", G.D435_HFOV_DEG, Gf.Matrix4d(*TP.lookat_matrix(OBLIQUE_POS[_n], (G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.02)).flatten().tolist()))
+    cams[_n] = f"/World/{_n}"
+    print(f"RESULT view camera {_n} at {OBLIQUE_POS[_n]}: elevation {TP.elevation_deg(OBLIQUE_POS[_n], (G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.02)):.0f} deg", flush=True)
+rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane"))
+sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
+print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
+sim.tune_drives()
+
+clf = BrandClassifier.from_dir(CLASSIFIER)
+clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
+THRESHOLD = clf.threshold
+truth = GroundTruthPerception(stage)                # scoring only: the loop is given the detector's perception
+restore_noise = S.scale_noise_profiles(scn.noise_factor) if scn.noise_factor != 1.0 else (lambda: None)
+loop = DetectorLoop(stage, rig, sim._step, sim, truth, classifier=clf, weights=DETECTOR,
+                    conf=float(os.environ.get("CONF", "0.25")), device=os.environ.get("DETECTOR_DEVICE", "cpu"), noise=True, seed=SEED,
+                    log=lambda m: None)
+perception, hooks = loop.perception, loop.hooks()
+view_stats = {"view": VIEW, "rounds": 0, "extra_sim_s": 0.0, "extra_wall_s": 0.0, "gpu_mb_max": 0}
+
+
+def gpu_mb():
+    """GPU memory this process holds (nvidia-smi compute apps, by pid), MiB; the whole card's use when the pid is not listed."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+        for line in out.strip().splitlines():
+            pid, mb = [t.strip() for t in line.split(",")]
+            if int(pid) == os.getpid():
+                return int(mb)
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+        return int(out.strip().splitlines()[0])
+    except Exception:
+        return 0
+
+
+view_stats["gpu_mb_start"] = gpu_mb()
+if obl_names:
+    from cell.perception_vision import CameraModel
+    from cell.depth_noise import realsense_like, sigma as depth_sigma
+    obl_models = {n: CameraModel(stage, cams[n], G.D435_HFOV_DEG) for n in obl_names}
+    obl_rng = np.random.default_rng(SEED + 7)
+
+    def oblique_points():
+        t0, tw = time.time(), None
+        pts = []
+        for n in obl_names:
+            data = rig.capture(sim._step, [n])[n]
+            depth = realsense_like(np.asarray(data["distance_to_image_plane"], dtype=float), "D435", obl_rng)
+            vv, uu = np.mgrid[0:depth.shape[0]:2, 0:depth.shape[1]:2]
+            d = depth[::2, ::2]
+            ok = np.isfinite(d) & (d > 0.3)
+            w = obl_models[n].pixels_to_world(uu[ok], vv[ok], d[ok])
+            near = (np.hypot(w[:, 0] - G.PILE_CENTRE[0], w[:, 1] - G.PILE_CENTRE[1]) < 0.30) & (w[:, 2] > 0.003) & (w[:, 2] < 0.15)
+            pts.append(w[near])
+        view_stats["rounds"] += 1
+        view_stats["extra_wall_s"] += time.time() - t0
+        view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], gpu_mb())
+        return np.vstack(pts) if pts else None
+
+    sig = 0.67 * float(depth_sigma(1.7, "D435")) * 1.12                # the heights' scatter at about 1.7 m, along a 42 degree ray
+    perception = TP.RankedPerception(perception, oblique_points, sigma_m=sig)
+elif VIEW == "wrist_prescan":
+    from cell.depth_noise import sigma as depth_sigma
+    store = {"pts": None}
+
+    def wrist_points():
+        return store["pts"]
+
+    perception = TP.RankedPerception(perception, wrist_points, sigma_m=1.12 * float(depth_sigma(0.35, "D405")))
+station_view = StationView(stage, rig, sim._step, clf).view
+if scn.keep == "wide":
+    loop.in_pile = S.wide_keep
+    loop.perception.keep = S.wide_keep
+calib_note = ""
+if scn.calib:
+    true_m = loop.frames.model.matrix()
+    az = float(np.random.default_rng([SEED, 5]).uniform(0, 360))
+    bad = S.perturb_matrix(true_m, scn.calib["trans_mm"], scn.calib["rot_deg"], az)
+    dt, da = S.pose_error(true_m, bad)
+    loop.frames.model = CameraModel.from_matrix(bad, G.D435_HFOV_DEG)       # the perception's model; the render is untouched
+    calib_note = f"; overhead pose used by perception off by {dt:.1f} mm and {da:.2f} deg (azimuth {az:.0f} deg)"
+    print(f"RESULT calibration error: {dt:.1f} mm, {da:.2f} deg at azimuth {az:.0f}", flush=True)
+
+zone_of = partial(brand_zone_of, lookup=None, threshold=THRESHOLD)
+settings = SortSettings(max_picks=2 * N_PHONES + 6,
+                        fast=(float(os.environ.get("FAST_MM_S", "250")), float(os.environ.get("FAST_MM_S2", "2500"))),
+                        slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
+                        transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
+                        station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
+for k, v in scn.settings.items():
+    if not hasattr(settings, k):
+        raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
+    setattr(settings, k, v)
+choices = []                                      # one entry per pick attempt in the pile: was the phone chosen under another while a free one lay in the pile (truth)
+
+
+def score_choice(det):
+    try:
+        now = [t for t in truth.find_phones() if math.hypot(t.x - G.PILE_CENTRE[0], t.y - G.PILE_CENTRE[1]) < S.LEFT_RADIUS_M + 0.1 and t.z_centre < 0.2
+               and S.pad_of(t.x, t.y, zones) is None]
+        near = sorted(now, key=lambda t: math.hypot(t.x - det.x, t.y - det.y))
+        if not near or math.hypot(near[0].x - det.x, near[0].y - det.y) > 0.06:
+            return
+        chosen = near[0]
+        free = [t for t in now if not t.covered and t is not chosen]
+        choices.append({"under": bool(chosen.covered), "free_available": len(free), "path": chosen.path})
+    except Exception as e:                        # scoring only: never let it stop the loop
+        print(f"RESULT   choice scoring failed ({e})", flush=True)
+
+
+settings.attempt_hook = score_choice
+if os.environ.get("TOPNESS", "1") == "0":              # the old pick order (height alone) for a before/after run
+    from cell.perception import Perception as _Perception
+    _Perception.RANK_BY_TOPNESS = False
+    settings.prefer_on_top = False
+settings.expected_phones = N_PHONES               # the clean-up pass counts "not seen" as the shortfall against this
+hooks.update(loop.scan_hooks())                   # the clean-up pass's wrist scan and overhead frame
+if DROP_RATE > 0:                                 # the clean-up's own carries can drop too, at the same rate (CLEANUP_DROP_RATE)
+    settings.on_cleanup_start = lambda: setattr(sim, "drop_rate", float(os.environ.get("CLEANUP_DROP_RATE", DROP_RATE)))
+
+# the controller error: injected after the Kth sealed grip, left standing
+if scn.error_after_grips:
+    orig_grip, grips = sim.set_vacuum_gripper, [0]
+
+    def grip_then_fail(on, *a, **k):
+        code = orig_grip(on, *a, **k)
+        if on and code == 0:
+            grips[0] += 1
+            if grips[0] == scn.error_after_grips:
+                sim.inject_error(scn.error_code)
+                print(f"RESULT injected: controller error {scn.error_code} after grip {grips[0]}", flush=True)
+        return code
+    sim.set_vacuum_gripper = grip_then_fail
+
+
+class Recorder:
+    """What the loop's hooks saw per pick (the prim the cup held, the detection aimed at), for the truth of each pick."""
+
+    def __init__(self, identify, refine):
+        self._identify, self._refine = identify, refine
+        self.held, self.aimed, self.per_pick = None, None, []
+
+    def identify(self, held, current, intended):
+        if held is not None and str(held).startswith("/World/"):
+            self.held = held
+        return self._identify(held, current, intended)
+
+    def refine(self, det):
+        if self.aimed is None:
+            self.aimed = (det.x, det.y)
+        return self._refine(det)
+
+    def on_log(self, m):
+        if m.startswith("RESULT pick "):
+            self.per_pick.append((self.held, self.aimed))
+            self.held, self.aimed = None, None
+
+
+recorder = Recorder(hooks["identify"], hooks["refine"])
+hooks["identify"], hooks["refine"] = recorder.identify, recorder.refine
+
+print(f"RESULT scenario setup: {SCENARIO} seed {SEED}, {N_PHONES} phones; {scn.summary}; expect: {scn.expect}", flush=True)
+print(f"RESULT layout: zones brand {list(zones)}; phones catalogue; threshold {THRESHOLD:.3f}; perception detector: {loop.describe()}"
+      f"{calib_note}; noise factor {scn.noise_factor:g}; lamp {scn.lamp or 'none'}; dome {scn.dome_intensity:g}; classifier {CLASSIFIER}; "
+      f"station {'on, rule ' + STATION_RULE if STATION else 'off'}; git {git_sha}", flush=True)
+
+# --- the pile ---
+model_list = S.models_for(scn)
+layout = scn.layout(N_PHONES, SEED, model_list)
+prims = S.spawn_layout(stage, layout, asset_root=os.path.join(OUT, "assets", "scenario-dark"), seed=SEED, models=model_list)
+sim.run(scn.settle_s)
+t0 = sim.sim_time
+truth_before = {d.path: d for d in truth.find_phones()}
+print(f"RESULT start: {len(truth_before)} phones, {len(layout.clutter)} non-phone objects; {layout.notes}; by brand "
+      f"{dict(Counter(d.brand or '?' for d in truth_before.values()))}; {sum(1 for d in truth_before.values() if d.face_up)} face up, "
+      f"{sum(1 for d in truth_before.values() if d.tilt_deg > 45)} tilted over 45 deg", flush=True)
+rig.save(sim._step, RES_DIR, f"{base}-before", names=[G.PILE_CAMERA])
+first = perception.find_phones()
+_, first_line = loop.first_frame_report(first, N_PHONES)
+print(first_line or "RESULT first frame: no detections", flush=True)
+
+pick_lines, all_lines = [], []
+phases = {}
+n_grip0 = len(sim.grip_events)
+
+
+def log(m):
+    recorder.on_log(m)
+    all_lines.append(m)
+    if m.startswith("RESULT pick "):
+        pick_lines.append(m)
+    if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning")):
+        print(m, flush=True)
+    if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
+        raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
+
+
+signal.signal(signal.SIGTERM, _on_term)
+
+
+def wrist_prescan():
+    """Two or three wrist poses over the pile at 0.35 m, the dense cloud of the pile's topness, then the arm parks."""
+    t_sim, t_wall = now_s(sim), time.time()
+    from cell.sorting import tool_of
+    tool_len = tool_of(sim).tool_length
+    z_mm = max(100.0, (0.35 - tool_len) * 1000.0)
+    pts = []
+    for dx in (-0.10, 0.0, 0.10):
+        c = sim.move_joint_space_to_pose_mm((G.PILE_CENTRE[0] + dx) * 1000, G.PILE_CENTRE[1] * 1000, z_mm, yaw_deg=0.0,
+                                            speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+        if c != 0:
+            continue
+        data = loop.depth_refiner.capture()
+        depth = np.asarray(data["distance_to_image_plane"], dtype=float)
+        vv, uu = np.mgrid[0:depth.shape[0]:3, 0:depth.shape[1]:3]
+        d = depth[::3, ::3]
+        ok = np.isfinite(d) & (d > 0.1) & (d < 1.0)
+        w = loop.depth_refiner.model.pixels_to_world(uu[ok], vv[ok], d[ok])
+        near = (np.hypot(w[:, 0] - G.PILE_CENTRE[0], w[:, 1] - G.PILE_CENTRE[1]) < 0.30) & (w[:, 2] > 0.003) & (w[:, 2] < 0.15)
+        pts.append(w[near])
+    if settings.park_mm is not None:
+        sim.move_joint_space_to_pose_mm(*settings.park_mm, yaw_deg=0.0, speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+    store["pts"] = np.vstack(pts) if pts else None
+    view_stats["rounds"] += 1
+    view_stats["extra_sim_s"] += now_s(sim) - t_sim
+    view_stats["extra_wall_s"] += time.time() - t_wall
+    view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], gpu_mb())
+
+
+if VIEW == "wrist_prescan":
+    settings.prescan = wrist_prescan
+
+
+def top_face_visibility():
+    """Share of the pile's phones whose top-face centre each camera sees (exact depth), the arm parked and then over the pile;
+    and the share seen by at least one of the first k oblique cameras, k = 1 .. all (the marginal gain of each added camera)."""
+    out = {}
+    now = [t for t in truth.find_phones() if math.hypot(t.x - G.PILE_CENTRE[0], t.y - G.PILE_CENTRE[1]) < 0.3 and t.z_centre < 0.2]
+    centres = np.array([[t.x, t.y, t.z_top] for t in now])
+    models = {G.PILE_CAMERA: CameraModel(stage, cams[G.PILE_CAMERA], G.D435_HFOV_DEG)}
+    models.update(obl_models)
+    for state in ("parked", "over_pile"):
+        if state == "over_pile":
+            sim.move_joint_space_to_pose_mm(G.PILE_CENTRE[0] * 1000, G.PILE_CENTRE[1] * 1000, settings.hover_mm, yaw_deg=0.0,
+                                            speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+        flags = {}
+        for n in [G.PILE_CAMERA] + obl_names:
+            depth = np.asarray(rig.capture(sim._step, [n])[n]["distance_to_image_plane"], dtype=float)
+            flags[n] = TP.visible_flags(centres, models[n].world_to_pixel, depth)
+        union, cumulative = np.zeros(len(centres), dtype=bool), []
+        for n in obl_names:
+            union = union | flags[n]
+            cumulative.append(round(float(union.mean()), 3) if len(centres) else None)
+        out[state] = {"n_phones": len(now), "per_camera": {n: round(float(f.mean()), 3) for n, f in flags.items()},
+                      "oblique_union_cumulative": cumulative, "oblique_order": list(obl_names),
+                      "oblique_plus_down": round(float((union | flags[G.PILE_CAMERA]).mean()), 3) if len(centres) else None}
+    if settings.park_mm is not None:
+        sim.move_joint_space_to_pose_mm(*settings.park_mm, yaw_deg=0.0, speed_deg_s=settings.transit_deg_s, mvacc_deg_s2=settings.transit_deg_s2)
+    return out
+
+
+if obl_names:
+    try:
+        view_stats["visibility"] = top_face_visibility()
+        print(f"RESULT view visibility: {view_stats['visibility']}", flush=True)
+    except Exception as e:
+        print(f"RESULT view visibility failed: {type(e).__name__}: {e}", flush=True)
+results, cut_short, exc = None, "", None
+try:
+    results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
+except WallBudget as e:
+    cut_short = str(e)
+    print(f"RESULT cut short: {cut_short}; scoring what is on the table", flush=True)
+except Exception as e:                                # a crash in the loop is itself a finding: score the stage, keep the traceback
+    import traceback
+    exc = f"{type(e).__name__}: {e}"
+    print("RESULT exception in sort_pile: " + exc, flush=True)
+    traceback.print_exc()
+signal.signal(signal.SIGTERM, signal.SIG_DFL)
+sim_s = sim.sim_time - t0
+stopped = bool(results) and any(r.stopped for r in results)
+if not stopped and not cut_short and exc is None:
+    rig.save(sim._step, RES_DIR, f"{base}-after", names=[G.PILE_CAMERA])
+
+# --- scoring against the stage (truth is read here, never by the loop) ---
+rows = S.rows_from_results(results) if results is not None else [r for r in (S.parse_pick_line(l) for l in pick_lines) if r]
+after = {d.path: d for d in truth.find_phones()}
+finals = {}
+for path, t in truth_before.items():
+    a = after.get(path)
+    x, y, z = (a.x, a.y, a.z_centre) if a is not None else (t.x, t.y, -9.0)
+    finals[path] = {"state": S.classify_final(x, y, z, (t.x, t.y), zones), "brand": t.brand, "model": t.model, "face_up": t.face_up,
+                    "xyz": (round(x, 3), round(y, 3), round(z, 3))}
+grips = [e for e in sim.grip_events[n_grip0:] if e.get("kind") == "grip"]
+held_ever = {str(e["object"]) for e in grips if e.get("object")}
+cl_finals = {}
+for spec in layout.clutter:
+    p = stage.GetPrimAtPath(f"{S.CLUTTER_PREFIX}/{spec.name}")
+    if p and p.IsValid():
+        tr = UsdGeom.Xformable(p).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+        cl_finals[spec.kind] = {"state": S.classify_final(tr[0], tr[1], tr[2], (spec.x, spec.y), zones), "xyz": (round(tr[0], 3), round(tr[1], 3), round(tr[2], 3))}
+clutter_gripped = sum(1 for o in held_ever if o.startswith(S.CLUTTER_PREFIX))
+summ = S.summarize_outcome(rows, finals, zones, held_ever=held_ever, clutter_finals=cl_finals, clutter_gripped=clutter_gripped)
+pad_stacks = {}
+for path, f in finals.items():
+    if f["state"].startswith("pad:"):
+        s = pad_stacks.setdefault(f["state"][4:], {"n": 0, "max_z_m": -1.0})
+        s["n"] += 1
+        s["max_z_m"] = max(s["max_z_m"], f["xyz"][2])
+leaks = sum(1 for e in grips if e.get("leak"))
+
+# per pick records with the truth of the phone the cup held
+records = []
+if results is not None:
+    for i, r in enumerate(results):
+        held, aimed = recorder.per_pick[i] if i < len(recorder.per_pick) else (None, None)
+        t = truth_before.get(held) if held else None
+        if t is None and aimed is not None:
+            cand, dist = loop.nearest_truth(*aimed)
+            t = truth_before.get(cand.path) if cand is not None and dist < 0.05 else None
+        verdict = "skipped" if r.skipped else "unknown" if r.zone == G.UNKNOWN_ZONE else "?" if t is None else (
+            "right" if r.zone == (t.brand if t.brand in zones else "other") else "wrong")
+        records.append({"pick": i + 1, "held": held, "truth_model": t.model if t else None, "truth_brand": t.brand if t else None,
+                        "face": None if t is None else ("up" if t.face_up else "down"), "views": r.brand_views, "confidence": r.brand_confidence,
+                        "brand": r.brand, "detour": r.station_used, "pad": r.zone, "verdict": verdict, "ok": r.ok, "skipped": r.skipped,
+                        "cycle_s": r.cycle_s, "fault": S.fault_of(r), "note": r.note})
+        print(f"RESULT record: pick {i + 1}: {records[-1]['truth_model'] or '?'} {records[-1]['truth_brand'] or '?'} face {records[-1]['face'] or '?'}; "
+              f"views {r.brand_views or '-'} -> {r.brand or '?'}; detour {'yes' if r.station_used else 'no'}; pad {r.zone}: {verdict}; "
+              f"{'OK' if r.ok else 'FAILED ' + S.fault_of(r)} {r.cycle_s:.1f} s", flush=True)
+
+extra = []
+if cut_short:
+    extra.append(f"CUT SHORT ({cut_short})")
+if exc:
+    extra.append(f"EXCEPTION ({exc})")
+if stopped:
+    extra.append(f"loop stopped on controller error {next(r.error_code for r in results if r.stopped)}")
+if clutter_gripped:
+    extra.append(f"gripped {clutter_gripped} non-phone object(s)")
+if leaks:
+    extra.append(f"seal leaks injected {leaks}")
+drop_events = getattr(sim, "drop_events", None) or []
+if drop_events:
+    extra.append(f"drops injected {len(drop_events)}")
+lr = S.loop_report(results) if results is not None else {}
+if lr.get("operator_items"):
+    extra.append(f"loop reports {len(lr['operator_items'])} operator item(s)")
+if lr.get("strays_found") or lr.get("cleanup_ran"):
+    extra.append(f"clean-up found {lr['strays_found']} strays, re-sorted {lr['strays_sorted']}")
+cov = S.cover_stats(rows, all_lines)
+view_stats["gpu_mb_end"] = gpu_mb()
+view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
+if VIEW != "down":
+    view_stats["cloud_flags"] = getattr(perception, "cloud_flags", None)
+    view_stats["cloud_blind"] = getattr(perception, "cloud_blind", None)
+print(f"RESULT view: {view_stats}", flush=True)
+cov["choices_scored"] = len(choices)
+cov["under_another"] = sum(1 for c in choices if c["under"] and c["free_available"] > 0)     # chosen under another phone while an uncovered one was in the pile (truth)
+cov["under_another_any"] = sum(1 for c in choices if c["under"])
+if cov["under_another"]:
+    extra.append(f"picks under another phone {cov['under_another']} of {cov['choices_scored']} while a free one was there")
+if cov["covered_skips"] or cov["fallback_rounds"]:
+    extra.append(f"covered skips {cov['covered_skips']} of {cov['hovers']} hovers, fallback rounds {cov['fallback_rounds']}")
+causes = S.failure_causes(rows, summ, extra)
+wall_min = (time.time() - t_wall) / 60
+
+print(f"RESULT summary: {summarize(results) if results else 'no picks returned (' + (cut_short or exc or 'none') + ')'}; {sim_s:.0f} s simulated", flush=True)
+print(f"RESULT pads: by truth {summ['placed']} placed on a pad, {summ['unknown']} on unknown {summ['unknown_models']}, {summ['wrong_pad']} on a wrong pad "
+      f"{summ['wrong_pad_detail']}; pad stacks {pad_stacks}", flush=True)
+where = S.where_summary(finals)
+print(f"RESULT where phones ended: {len(finals)} phones: pad {where['pad']}, in the pile patch {where['pile']} ({where['pile_under_another']} under another phone), "
+      f"loose in cam1's view {len(where['loose_in_cam1_view'])}, loose outside cam1's view {len(where['loose_outside_cam1'])}, off the table {len(where['off_table'])}, "
+      f"still in the cup {len(where['held'])}; loose in view {[(p.rsplit('/', 1)[-1], round(x, 2), round(y, 2)) for p, x, y, z in where['loose_in_cam1_view']]}; "
+      f"outside {[(p.rsplit('/', 1)[-1], round(x, 2), round(y, 2)) for p, x, y, z in where['loose_outside_cam1']]}; off table {[p.rsplit('/', 1)[-1] for p, *_ in where['off_table']]}", flush=True)
+print(f"RESULT final states: {summ['states']}; left {[p.rsplit('/', 1)[-1] for p in summ['left_paths']]}; clutter {cl_finals}", flush=True)
+print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get('code') == 0)}, timed out {sum(1 for e in grips if e.get('code') not in (0, None))}, "
+      f"leaks {leaks}, on a non-phone {sum(1 for e in grips if e.get('on_other'))}", flush=True)
+print(f"RESULT loop report: {lr}; cover {cov}", flush=True)
+print(f"RESULT perception: {loop.stats()}", flush=True)
+print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
+write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
+           "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
+           "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
+           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+restore_noise()
+loop.close()
+print("RESULT done.", flush=True)
+app.close()

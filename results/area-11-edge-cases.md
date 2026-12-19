@@ -1,0 +1,271 @@
+# Area 11: edge cases and limits (overnight campaign, started 2026-12-18)
+
+The sorting system's limits and the odd situations it does not handle yet, found by running the headline
+pipeline (`scenario-v1.py`: catalogue phones, YOLO detector perception, RealSense depth noise, brand
+classifier `runs/classify-v2`, the under-view station, brand pads plus the unknown bin, no ground truth in
+the loop) on one deliberately awkward situation at a time. Each run is one pile, one seed, one scenario;
+the rows below are appended by `scripts/scenarios.sh`, one per run, and each run's full record is
+`results/scenarios/<scenario>-<seed>.json` with the overhead frame before and after.
+
+## Morning summary
+
+Updated 06:45. Baseline: all 21 scenarios at seed 100 from the tree before any fix (01:21 to 02:40; rows in "Baseline run",
+logs and JSON in `results/baseline/`). Since then: 12 fixes (Change log), reruns at seed 100 from the fixed tree ("Scenario runs"),
+seed 101 for five scenarios, and the first pick-order and extra-camera work (below). Every number is one run unless it says
+otherwise; **run-to-run variation is large**: heap_covered at seed 100 from the same code gave 7 covered skips of 29 hovers in one
+run and 32 of 46 in another (the first hover already differs: the depth-noise draws depend on the frame count). A before/after
+claim needs three repeats; the ones below that are single runs are marked.
+
+- Passed cleanly in the baseline (no wrong pad, nothing silently lost): dim, screens_up, backs_up, noise_x2, calib_off, suction_leak, glare (4 of 10 to unknown), dark_backs (8 of 8 to unknown), on_edge (11 of 11, 1 left), controller_error (stopped on code 31), off_camera (6 of 6 seen; the 2 outside the view left, unreported), sixty (57 of 57).
+- Limits exposed, now fixed (seed 100, single runs): tight_stack 1 of 12 -> 12 of 12; noise_x4 0 of 10 -> 10 of 10; pads_full 1 of 24 -> 23 of 23 with 11 on the unknown pad past the cap; heap_covered 19 -> 20 of 20 in one run (see the variation above).
+- Bugs found and fixed: negative-size mgrid crash (reach_edge 0 picked -> 8 of 8; dumped_spill 1 -> 31 picked and 10 listed for the operator); the hold on a covered phone keyed at the wrist-shifted position (the same covered phone re-offered every frame); fixed 3 mm wrist cover height at 4x depth noise; stack cap bypassed by the station re-route (apple 16 against 12); the clean-up never ran when phones simply never came (dumped_spill: 15 left unreported); a crash in the wrist split with no candidate (stuck_stack). The after-lift unit check for stuck pairs (other agent, merged): stuck_pair 2 wrong pads -> 0.
+- Limits exposed, not fixed: **stack stability**: sixty at cap 12 toppled stacks (motorola pad held 6 of the 12 the loop counted; 9 loose phones, 9 strays, 19 operator items); at cap 8 no toppling (0 strays) but 23 phones for the operator (45 of 52 picks). The cap is an owner decision below. **Unreachable yaw**: picks fail with "could not reach the pick pose, about 190 degrees off (code 100)" (3 of 22 picks in one heap_covered run, 3 in stuck_stack). **Unit check in a mound**: it refused 2 phones of a 56-pick heap run as "not one phone, 15 and 20 mm thick" (stacked phones touching read as a thick unit). **clutter** 6 of 13 picks (4 non-phone objects gripped and let go; 22 covered skips of 36). **drop_30**: the injected rate also applies to re-picks, so 2 strays remain; one phone 0.6 m out was never seen.
+- Pick order (owner's observation in the 40-phone recording): measured, not yet shown to improve. The truth-scored metric "picks under another phone while a free one was available" is 6 of 29 (heap_covered, one run) and 32 of 68 (high40, one run) with the new overhead ranking; the before-numbers (TOPNESS=0) and three repeats are queued behind the GPU pause.
+- Angled-camera comparison (view_*): code and tests in place (`cell/topness.py`, `VIEW=down|oblique|corners|three|four|wrist_prescan`); first run of the corner cameras had the lens inside the upright pipe (0 percent seen), fixed (cameras 85 mm inside the columns); results table below when the runs are in.
+- Harness: the first runs exited 127 (fixed before the baseline); a lock directory left empty with no owner blocked the queue for 10 minutes at 05:40 (removed with rmdir).
+
+### For the owner to decide
+
+- The pad cap: 12 topples stacks in the 60-phone run, 8 does not but sends 23 of 60 to the operator. Options: cap 8 plus a second unknown bin, flatter pads (two stacks per brand), or a wider pad. A full pad now sends its phones to the unknown pad, and only a full unknown pad leaves phones in the pile.
+- The glare lamp (5000, 6 degrees off vertical) and the lean angle of on_edge are guesses; glare put 4 of 10 on unknown and 0 on a wrong pad, so the lamp may be too weak to break anything (`glare_hard` is the 20000 version, not yet run).
+- Whether the clean-up pass may run whenever fewer phones were placed than expected (now on: `cleanup_on_shortfall`). It rescued 7 phones in pads_full and listed 10 for the operator in dumped_spill; in sixty it ran on a table with toppled stacks (cause of the strays there not settled: they may predate the pass).
+
+## Change log
+
+Fixes made before the baseline run (found in the demo recordings heap20, dump40, drop recordings). The baseline run
+(`campaign3`, seed 100, from a frozen snapshot of the tree before these commits) is the "before"; the "after" is a rerun
+from this branch at seed 100.
+
+| # | cause | fix | commit | scenario | before (baseline) | after (rerun, seed 100) |
+|---|---|---|---|---|---|---|
+| 1 | a wrist estimate or region outside the image gave a negative-size mgrid | skipped and counted | 16a3111 | reach_edge, dumped_spill | both crashed at hover 3: reach_edge 0 picked, 13 left; dumped_spill 1 picked, 39 left | reach_edge 8/8, 6 for the operator (5 left by design, 1 not seen); dumped_spill see 7 |
+| 2 | read-back of a placement on a pad outside the pile camera's view marked it failed; clean-up counted pad phones as strays | read-back only for pads in the pile camera's view; subtract by pad rectangle and stack height | b7dc895 | heap_covered, drop_30 | heap_covered 19/19, 1 left, 15 covered skips of 34 hovers; drop_30 8/14, 3 strays found, 2 re-sorted | heap_covered 20/20, 0 left, 7 covered skips of 27 hovers (with #5); drop_30 7/13, 3 strays found, 1 re-sorted, 2 left: the injected 30 percent applies to the re-picks too, so some drop again (by design); one phone at 0.6 m was not seen (needs a deeper look) |
+| 3 | pad stack grew without limit; no accounting | `max_stack` 12; RESULT accounting line | dd56f23 | pads_full | 1/24, 1 unknown, 24 for the operator | see 6 |
+| 4 | the harness: exit 127 (pxr before Kit, ICU path) | import order; no isaac-env.sh | 76a0858, 033e226 | all | every run | none |
+| 5 | hold and miss recorded at the wrist-shifted position; the next overhead frame offered the same covered phone at its old position, the ledger saw a new phone, the loop used all 30 tries on hovers | ledger keyed at where the overhead saw the phone | bfca867 | tight_stack | 1/12 picked, 29 of 30 hovers skipped covered, 11 left | 12/12 picked, 0 wrong pad, 3 on unknown, 8 covered skips of 20 hovers, wall 4.0 min |
+| 6 | wrist cover test used a fixed 3 mm height; at 4x depth noise (sigma 1.7 mm at 0.25 m) the face itself scattered past it, every phone read as covered | cover height at least 3 x 1.12 sigma of the configured noise at the face's range; unchanged at 1x and 2x | 88c22b8 | noise_x4 | 0/10, 26 of 26 hovers covered, 10 left | 10/10, 0 skipped, 0 operator; noise_x2, dim, backs_up stay 10/10 |
+| 7 | the stack cap was checked on the zone before the pick (unknown); the station then re-routed phones to apple up to 16 against the cap of 12 | a re-route to a full pad goes to the unknown pad | 8c7dcda | pads_full | cap exceeded (apple 16) in the rerun that had #5 only | see pads_full row in the table below |
+| 8 | the clean-up pass ran only after a drop; 16 phones that spilled off the patch at the start were never offered and nobody looked | also runs when fewer phones were placed than expected | fd6cfef | dumped_spill | 24/25 picked, 15 left off the patch, 1 off the table, no pass | see the dumped_spill row below |
+| 9 | stack cap not applied at the first look (only on re-routes) and a full brand pad left its phones in the pile | a full brand pad sends the next phones to the unknown pad, in the loop and the clean-up; only a full unknown pad leaves phones for the operator | f5107ae | pads_full | 1/24, 24 for the operator | 23/23, 11 on unknown, 0 wrong pad, 12 operator items (the 12-high apple stack: no topple at 24 phones) |
+| 10 | wrist split raised on no candidate (argmin of an empty sequence) | no-op | d65b522 | stuck_stack | crash in the clean-up hover | no crash |
+| 11 | overhead pick order was height alone; in a mound a phone with others over it read highest | `under_score`: relative topness between touching boxes (overlap fraction, weighted by who is higher beyond 4 mm, half when within 4 mm), flagged phones go behind free-looking ones; after a covered skip the neighbours lying on it are taken first (`prefer_on_top`) | f8936ad | heap_covered, high40, tight_stack | see "Pick order" | **not shown to help yet**: single runs vary too much (7 vs 32 covered skips from the same code); 3 repeats each of TOPNESS=0 and 1 are queued |
+| 12 | scoring: no number for the pick order | `picks under another phone` (truth: the chosen phone is covered while an uncovered one lies in the pile), in the RESULT line and `cover` in the JSON | f8936ad | all | none | in every row from 05:08 on |
+
+pads_full with #3 and #5 only (before #7): 20/20 picked, 12 covered skips of 32 hovers, 3 unknown, 1 drop, 1 stray, 8 for the operator, apple pad at 16 phones.
+
+### stuck_pair (root cause)
+
+Worktree branch `worktree-agent-a36d4151c505359bd` (merged from the campaign branch at 44b3d02). Code: `cell/unit_check.py`
+(new), `cell/perception_vision.py` (`WristDepthRefiner.held_unit`, the hover's `wrist_unit_thickness` and
+`wrist_camera_xy`), `cell/loop_detector.py` (`live` attaches `held_unit` from the same frame), `cell/sorting.py`
+(`SortSettings.unit_check`, the test after the lift, the set-back and the routing). Tests: `tests/test_unit_check.py` (38).
+Logs: `results/baseline/scenario-stuck_pair-100.log` (before), `scenario-stuck_pair-100.log` (after, the table row),
+`scenario-stuck_pair-100-verbose.log` (the same run with every loop line, `scripts/scenario-verbose-v1.py`),
+`scenario-backs_up-100.log` (regression).
+
+Cause. Both welded pairs lie side by side, so at the hover the wrist split saw what it was built to see: an oversize
+face (the split's `oversize_face` true, the plain face 150 mm across) with a coplanar piece touching it 1.5 mm away
+("3 coplanar neighbour(s) in reach"), and it re-centred the pick on one phone, which is the right call for two loose
+touching phones and the only one depth can make, since a 1.5 mm seam looks the same taped or not. The oversize flag
+there only steers the split; once it has a neighbour to explain the size, nothing refuses the pick. The overhead's own
+oversize check never runs at D435 noise (`perception_detector.py`: the cloud fallback is skipped when the depth is
+noisy). After the lift there was no check at all: `held_phone` looked at points within 60 mm of the TCP and returned
+only the face height (for the hang), with the thickness assumed (`G.PHONE_SIZE`), so the "after lift" line had no
+size in it and the top phone's brand routed both. No threshold let it through; there was no footprint or thickness
+test after the lift to fail. A stacked pair (double thickness, one footprint) would have passed the same way: the
+wrist sees only the top face of what hangs on the cup.
+
+What the wrist measures (the after-lift frames of seed 100 replayed through `held_unit`, and the verbose run): one
+phone 155 x 75, 158 x 75, 147 x 75, 144 x 67 mm (moto_g_power 159.9 x 75.8, lg_g4 148.9 x 76.1, pixel_3 145.6 x 68.2);
+the pairs 146 x 125 mm and 147 x 143 mm (both clipped by the image edge) and in all four looks at a pair the
+neighbour was seen hanging on the cup. A first version with a flat 2 mm height band cut a tilted (8.7 deg) held phone
+to a strip and its width came out 86 mm against the 86.1 mm limit; the face is now a plane fit, and the width the
+smallest over +-15 deg of the hover's yaw.
+
+The fix (`cell/unit_check.py`). After the lift the held unit trips when (a) the coplanar neighbour the split found at
+the hover is seen on the held face's plane in the after-lift frame (it came up with the cup), (b) its face is wider
+than the catalogue's widest phone (76.1 mm) or longer than its longest (160.9 mm) by more than 10 mm (lower bounds when
+clipped, so clipping can only miss, never trip a phone), or (c) its thickness, read at the hover as the step from the
+face plane down to the surface 8 to 20 mm outside its edges (10th percentile, past the D405's edge artefacts), exceeds
+the thickest phone (11.6 mm, moto_g) by 1.1 mm: the middle of the 2.2 mm gap to the thinnest pair (2 x 6.9), about
+2.5 sigma of the wrist's 0.4 mm per pixel at the hover. Since the camera sits 60 mm off the tool axis, the after-lift
+frame ends 37 mm past the axis on its far side, where a partner is invisible; when the split's neighbour lies on that
+side the tool turns half round at the hover before the descend (the cup does not care; logged, 2 of 4 pair picks on
+seed 100). A tripped unit is set back down at a free spot in the pile (the ring point farthest from the other
+detections, within 0.135 m of the pile centre) and the arm parks clear of the overhead; the next time the same unit
+(within 90 mm of that spot) trips it goes to the unknown pad with its middle on the pad (the cup holds one of its
+phones), never a brand pad, and is listed for the operator as a unit to split. In the clean-up there is no pile to set
+it back into, so the first trip routes it. `SortSettings.unit_check` (default on) turns it off.
+
+| run | picks ok | wrong pad | on unknown | left | operator items (loop) | cycle s | log |
+|---|---|---|---|---|---|---|---|
+| stuck_pair before (baseline) | 6/6 | 2 (pixel_3, iphone_6 on "other") | 0 | 0 | 0 | 13.9 | results/baseline/scenario-stuck_pair-100.log |
+| stuck_pair after (7e85b3e) | 6/8 (2 set-backs) | 0 | 4 (both pairs) | 0 | 2 (one per pair, reconciles 8 = 6 + 2) | 14.0 | scenario-stuck_pair-100.log |
+| backs_up before | 10/10 | 0 | 0 | 0 | 0 | 12.2 | baseline row above |
+| backs_up after (7e85b3e) | 10/10, no unit trips | 0 | 0 | 0 | 0 | 12.2 | scenario-backs_up-100.log |
+
+An intermediate run (635d0e8, before the centring) had the second pair slide off the unknown pad onto the table,
+where the clean-up found it, tripped it and set it back in the pile (2 left, 0 wrong pad); hence the centring and the
+clean-up rule. Each set-back costs one cycle (13 to 17 s).
+
+Hand-over. Done: the root cause above; a one-phone test after the lift that catches side-by-side pairs by the
+neighbour coming up and by the face's width, and stacked pairs by the hover's edge step; the set-back, the second-trip
+routing to unknown and the operator item; 38 tests on synthetic measurements (each pair kind, the thickest phone and
+every catalogue phone passing, a loose phone on another, the far-side blind spot, the loop end to end on the fake arm);
+the suite green (602 in the Isaac venv, 9 Viam). Numbers: stuck_pair seed 100 wrong pad 2 -> 0, both pairs on unknown,
+none left; backs_up 10/10 unchanged. Not done: no stacked pair has run in Isaac (stuck_pair has only side-by-side
+pairs), so the thickness test is checked on synthetic depth only, and on seed 100 a single phone lying on others read
+12.2 mm against the 12.7 mm limit, a 0.5 mm margin: a loose phone resting on a lower one's edge could trip it (cost: one
+set-back, it passes alone at the free spot). An end-to-end taped pair (a 230 mm unit) longer than the after-lift frame
+is caught only if the split saw the neighbour. Next: a `stuck_stack` scenario (two phones welded face to face) to
+measure the edge step in the sim, and seeds 101 to 104 of stuck_pair.
+
+## Pick order (owner: "the phone selected was below other phones")
+
+Change 11/12 of the Change log. `TOPNESS=0` (tag `@old`) is the height-only order, no neighbour preference; the other rows are the new
+ranking. "Under another" = pick attempts where the phone chosen was covered by truth while an uncovered phone lay in the pile.
+**Single runs; the same code gave 7 and 32 covered skips on heap_covered, so the table is a first look, not a result.** Three repeats
+of each (and the view_* table) are in the night queue (`scripts/night-queue-v1.sh`, starts 08:15); this section is to be redone from them.
+
+| run | picks ok / attempted | hovers | covered skips | under another (truth) | operator | wall min |
+|---|---|---|---|---|---|---|
+| high40 old order (seed 100) | 37/42 | 102 | 54 | 25 of 86 | 12 | 21.0 |
+| high40 new ranking (seed 100) | 37/41 | 71 | 30 | 32 of 68 | 10 | 15.6 |
+| heap_covered new ranking, run 1 (view_down, seed 100) | 20/22 | 29 | 7 | 6 of 29 | 2 | 7.5 |
+| heap_covered new ranking, run 2 (seed 100) | 18/22 | 46 | 32 | 25 of 46 | 5 | 11.3 |
+| heap_covered before the ranking (f5107ae, seed 100) | 20/20 | 27 | 7 | not scored | 1 | 6.1 |
+
+First reading: on the mound the new ranking took 30 fewer hovers (102 to 71) for the same 37 picks, but the share of choices that were
+under another phone did not fall (29 percent old, 47 percent new, one run each). The neighbour-on-top preference has no counter in
+these runs (added after: `loop_report.on_top` looks / marked / errors in the next ones).
+
+## How to read the table
+
+- `picks ok`: successful picks over picks attempted (skips at the hover are not attempts, they are the
+  next column). `unknown`, `wrong pad`: phones on the unknown pad and on a pad that is not their brand, by
+  truth read from the stage after the run. A wrong pad is the silent error; unknown is the safe one.
+- `drops`: phones that were gripped and ended off a pad and outside the pile (dropped, flung), or still in
+  the cup. `strays`: every phone that ended outside the pile and off a pad, or fell off the table.
+- `operator`: what a person must handle at the end: unknown-pad phones, strays, phones still held, phones
+  left unpicked, non-phone objects moved onto a pad or out of the pile.
+- `cycle s`: mean cycle of the successful picks, simulated seconds. `wall min`: real minutes.
+- A row `NO RESULT` is a run that was killed or crashed before it scored; the log has the end of the story.
+
+## Preparation hand-over (2026-12-18, CPU only, nothing run on the GPU yet)
+
+Built: `scenario-v1.py` (one scenario per run, `SCENARIO=<name> SEED=<n> N_PHONES=<n> HEADLESS=1`), `cell/scenarios.py`
+(pile builders, clutter objects, lamp, calibration and noise perturbations, scoring), `scripts/scenarios.sh` and
+`scripts/scenario-row.py` (sequential runs under the GPU lock, one table row each), `SimArm.set_seal_failures`
+(seeded seal-leak injection), `tests/test_scenarios.py`. Merged `fix/wrist-cam-tilt` (b621a16): the pile is under cam1 at
+(0, 0.457), the pads come from `G.pad_layout()` on the south half under cam2, the station is at (0, -0.33); drop recovery is
+wired (`SimArm.set_drops`, `settings.expected_phones`, `scan_hooks`, `on_cleanup_start`, scoring reads `SortResults`:
+drops, strays found and re-sorted, operator items, clean-up log; the covered-skip count and the fallback rounds come from
+the log). Only cam1 is simulated: in the real cell cam1 (y -0.18 to 1.10 m) and cam2 (y -1.10 to 0.18 m) together cover
+all of the arm's reach, so `off_camera` puts two phones south of cam1's footprint, clear of the pads and the station, which
+cam2 would see in the real cell. Nothing has met the renderer or physics. Likely first-run fixes: the welded pair
+(a fixed joint added at run time), the torus and tray colliders, the glare lamp (5000, 6 deg off vertical, a guess), the
+lean angle of `on_edge`. Needs loop changes not made here (sorting.py is other agents'): releasing a gripped object that is
+not a phone (`clutter`), a cap or warning on a pad's stack height (`pads_full`). Start: `scripts/scenarios.sh` (all 21,
+seed 100).
+
+## Scenarios
+
+| scenario | what it exercises | what a sound system does |
+|---|---|---|
+| `screens_up` | every phone face up: only screens show to the overhead and the wrist (N 10) | screens route through the station; unknown for any it cannot place, never a wrong pad |
+| `backs_up` | every phone face down: every back shows its logo and camera bump (N 10) | picked straight to the brand pad with few detours |
+| `on_edge` | a third of the phones stand on a long edge or lean on a neighbour (N 12) | skip or leave the tilted ones; no cup closing on a vertical edge, no fling |
+| `tight_stack` | 12 phones dropped on a 0.10 m patch, three or four deep (N 12) | pick from the top down; covered phones held until uncovered |
+| `reach_edge` | phones along the reach boundary, some just outside it and one beside the frame upright (N 13) | pick the reachable ones; leave the unreachable ones after two misses and report them |
+| `off_camera` | two phones outside cam1's footprint (south of y = -0.18) but inside reach, clear of the pads; only cam1 is simulated, cam2 would see them in the real cell (N 8) | never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported |
+| `clutter` | non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin (N 10) | detector rejects most; any gripped object that is not a phone is released and reported (loop change pending) |
+| `dark_backs` | every back plain dark with no logo (N 8) | unknown bin for all of them, never a wrong brand |
+| `glare` | the even light replaced by one strong directional lamp: screens reflect it (N 10) | detector and classifier hold up or the phones fall to the unknown bin; no wrong pads |
+| `dim` | dome light at a quarter intensity (N 10) | same picks as the baseline, perhaps more unknown |
+| `noise_x2` | RealSense depth noise doubled (D435 and D405) (N 10) | wrist and overhead heights degrade; more skips or grip misses |
+| `noise_x4` | RealSense depth noise four times (N 10) | where the depth chain breaks down |
+| `calib_off` | overhead camera pose used by perception off by 5 mm and 1 deg from the render (N 10) | wrist refinement at the hover pulls the pick back onto the phone; lands within the cup's tolerance |
+| `drop_30` | 30 percent of carries let go of the phone, with the clean-up pass (N 10) | dropped phones found by the end-of-run scan and re-sorted; any it cannot reach reported to the operator |
+| `suction_leak` | a quarter of the grips never seal (N 10) | the retry takes the second grip; gives up on a phone after two misses and moves on |
+| `controller_error` | a controller error injected after the third grip with auto_recover off (N 6) | the loop stops at once, reports the code, leaves the error standing, no further moves |
+| `stuck_pair` | two welded pairs of phones: one rigid footprint 0.15 m wide (N 8) | oversize check flags the pair; picks one phone off it or leaves it, reported |
+| `heap_covered` | 20 phones in a mound (pile kind high): most are covered at the hover (N 20) | free phones are picked first; once all free ones are held or out of tries the loop tries the highest covered one; reports how many hovers were skipped as covered (the demo saw 26 of 46) |
+| `dumped_spill` | 40 phones dumped from 0.25 m up in random orientations (pile kind dumped) (N 40) | some land off the patch or off the table; the clean-up scan finds the strays and re-sorts the reachable ones; the rest are reported to the operator |
+| `pads_full` | 24 phones of one brand: one pad's stack grows to 24 (N 24) | the set-down height rises with the stack; shows where it fails (reach in z, cap, instability) |
+| `sixty` | 60 phones on the standard patch (N 60) | throughput and the pile's heap behaviour; many covered phones held back |
+
+Extra scenarios (added the second night, not in the default list; run by name: `scripts/scenarios.sh on_end two_piles ...`):
+
+| scenario | what it exercises | what a sound system does |
+|---|---|---|
+| `on_end` | three phones standing on a short end (N 10) | settle or topple; skip any left standing, never a cup closing on an end |
+| `two_piles` | two piles 0.55 m apart, half the phones each (N 12) | both piles emptied; the loop does not assume one mound |
+| `under_station` | a phone lying in the station box over the under-view camera (N 8) | the stale phone is not mistaken for the carried one; picks still sort right or go to unknown |
+| `pads_preloaded` | three pads already hold a phone of their own brand (N 10) | set-down heights account for the phones already there; they are not counted as strays or left-overs |
+| `wrong_on_pad` | a samsung phone lies on the apple pad at the start (N 10) | the pile is sorted right; the pre-existing wrong phone is a start condition the loop cannot see, reported by truth |
+| `extreme_yaw` | phones at yaws on both sides of the 90 and 180 deg wraps, 0.14 m apart (N 9) | the wrist turns the short way; no pick fails for yaw |
+| `thin` | every second phone is 3.5 mm thick (N 10) | thin phones are detected and gripped as the others, cup seals on a thin body |
+| `glare_hard` | screens up under a lamp straight over the table at four times the first glare's intensity, dome at a fifth (N 10) | specular blow-out on glossy black screens: skip or unknown, never a wrong pad |
+
+## Baseline run (seed 100, tree before the fixes, 01:21 to 02:40)
+
+| scenario | seed | N | picks ok | skipped | unknown | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| dim | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.1 | 2.6 | none | scenario-dim-100.log |
+| screens_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 14.4 | 2.8 | none | scenario-screens_up-100.log |
+| backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
+| on_edge | 100 | 12 | 11/11 | 4 | 0 | 0 | 0 | 0 | 1 | 13.3 | 3.3 | skipped (covered) 1; left 1; covered skips 4 of 15 hovers, fallback rounds 0 | scenario-on_edge-100.log |
+| tight_stack | 100 | 12 | 1/1 | 29 | 0 | 0 | 0 | 0 | 11 | 13.2 | 3.5 | skipped (covered) 1; left 11; covered skips 29 of 30 hovers, fallback rounds 0 | scenario-tight_stack-100.log |
+| reach_edge | 100 | 13 | 0/0 | 1 | 0 | 0 | 0 | 0 | 13 | - | 0.3 | skipped 1; left 13; EXCEPTION (ValueError: negative dimensions are not allowed) | scenario-reach_edge-100.log |
+| off_camera | 100 | 8 | 6/6 | 0 | 0 | 0 | 0 | 0 | 2 | 14.0 | 1.7 | left 2 | scenario-off_camera-100.log |
+| clutter | 100 | 10 | 4/10 | 13 | 0 | 0 | 0 | 0 | 7 | 13.5 | 3.6 | skipped (covered) 1; wrong object 6; left 6; non-phone objects moved 1; gripped 3 non-phone object(s); covered skips 13 of 23 hovers, fallback rounds 0 | scenario-clutter-100.log |
+| dark_backs | 100 | 8 | 8/8 | 0 | 8 | 0 | 0 | 0 | 8 | 14.2 | 2.3 | none | scenario-dark_backs-100.log |
+| glare | 100 | 10 | 10/10 | 0 | 4 | 0 | 0 | 0 | 4 | 14.6 | 2.8 | none | scenario-glare-100.log |
+| noise_x2 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.6 | 2.6 | none | scenario-noise_x2-100.log |
+| noise_x4 | 100 | 10 | 0/0 | 26 | 0 | 0 | 0 | 0 | 10 | - | 2.7 | skipped (covered) 1; left 10; covered skips 26 of 26 hovers, fallback rounds 0 | scenario-noise_x4-100.log |
+| calib_off | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.7 | 2.7 | none | scenario-calib_off-100.log |
+| drop_30 | 100 | 10 | 8/14 | 0 | 1 | 0 | 2 | 2 | 3 | 13.1 | 3.7 | other 6; strays 2; drops injected 6; loop reports 2 operator item(s); clean-up found 4 strays, re-sorted 2 | scenario-drop_30-100.log |
+| suction_leak | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.3 | 2.6 | seal leaks injected 3 | scenario-suction_leak-100.log |
+| controller_error | 100 | 6 | 2/3 | 0 | 0 | 0 | 0 | 0 | 4 | 12.7 | 0.8 | controller error 1; left 4; loop stopped on controller error 31 | scenario-controller_error-100.log |
+| stuck_pair | 100 | 8 | 6/6 | 0 | 0 | 2 | 0 | 0 | 0 | 13.9 | 1.7 | wrong pad 2 | scenario-stuck_pair-100.log |
+| heap_covered | 100 | 20 | 19/19 | 15 | 0 | 0 | 0 | 0 | 1 | 13.9 | 6.8 | skipped (covered) 1; left 1; covered skips 15 of 34 hovers, fallback rounds 0 | scenario-heap_covered-100.log |
+| dumped_spill | 100 | 40 | 1/1 | 2 | 0 | 0 | 0 | 1 | 39 | 12.6 | 0.8 | skipped 1; strays 1; left 38; EXCEPTION (ValueError: negative dimensions are not allowed) | scenario-dumped_spill-100.log |
+| pads_full | 100 | 24 | 1/1 | 53 | 1 | 0 | 0 | 0 | 24 | 15.0 | 7.4 | skipped (covered) 1; left 23; covered skips 53 of 54 hovers, fallback rounds 0 | scenario-pads_full-100.log |
+| sixty | 100 | 60 | 57/57 | 39 | 4 | 0 | 0 | 0 | 7 | 12.5 | 20.6 | skipped (covered) 1; left 3; covered skips 39 of 96 hovers, fallback rounds 0 | scenario-sixty-100.log |
+
+## Scenario runs (reruns from the fixed tree)
+
+| scenario | seed | N | picks ok | skipped | unknown | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| tight_stack | 100 | 12 | 12/12 | 8 | 3 | 0 | 0 | 0 | 3 | 13.6 | 4.0 | skipped (covered) 1; covered skips 8 of 20 hovers, fallback rounds 0 | scenario-tight_stack-100.log |
+| noise_x4 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.2 | 2.6 | none | scenario-noise_x4-100.log |
+| pads_full | 100 | 24 | 20/20 | 12 | 3 | 0 | 1 | 1 | 8 | 12.0 | 6.3 | skipped (covered) 1; strays 1; left 4; loop reports 4 operator item(s); covered skips 12 of 32 hovers, fallback rounds 0 | scenario-pads_full-100.log |
+| dumped_spill | 100 | 40 | 24/25 | 4 | 0 | 0 | 0 | 1 | 16 | 13.2 | 7.8 | approach 1; skipped (covered) 1; skipped (not seen) 1; strays 1; left 15; covered skips 3 of 29 hovers, fallback rounds 0 | scenario-dumped_spill-100.log |
+| reach_edge | 100 | 13 | 8/8 | 13 | 1 | 0 | 0 | 0 | 6 | 13.1 | 2.7 | skipped (not seen) 1; left 5 | scenario-reach_edge-100.log |
+| heap_covered | 100 | 20 | 20/20 | 7 | 1 | 0 | 0 | 0 | 1 | 13.8 | 6.1 | skipped (covered) 1; covered skips 7 of 27 hovers, fallback rounds 0 | scenario-heap_covered-100.log |
+| drop_30 | 100 | 10 | 7/13 | 0 | 0 | 0 | 2 | 2 | 2 | 12.6 | 3.5 | other 6; strays 2; drops injected 6; loop reports 3 operator item(s); clean-up found 3 strays, re-sorted 1 | scenario-drop_30-100.log |
+| dim | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.1 | 2.5 | none | scenario-dim-100.log |
+| backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
+| noise_x2 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.6 | 2.6 | none | scenario-noise_x2-100.log |
+| pads_full | 100 | 24 | 23/23 | 31 | 11 | 0 | 0 | 0 | 12 | 12.0 | 9.8 | skipped (covered) 1; left 1; loop reports 7 operator item(s); clean-up found 10 strays, re-sorted 7; covered skips 31 of 54 hovers, fallback rounds 0 | scenario-pads_full-100.log |
+| dumped_spill | 100 | 40 | 31/31 | 7 | 1 | 0 | 0 | 1 | 11 | 13.0 | 10.2 | skipped (covered) 1; skipped (not seen) 1; strays 1; left 9; loop reports 10 operator item(s); clean-up found 18 strays, re-sorted 7; covered skips 4 of 38 hovers, fallback rounds 0 | scenario-dumped_spill-100.log |
+| clutter | 100 | 10 | 6/13 | 23 | 0 | 0 | 0 | 0 | 5 | 13.2 | 6.0 | skipped (covered) 1; skipped (not seen) 1; wrong object 7; left 4; non-phone objects moved 1; gripped 4 non-phone object(s); loop reports 8 operator item(s); clean-up found 10 strays, re-sorted 1; covered skips 22 of 36 hovers, fallback rounds 0 | scenario-clutter-100.log |
+| on_edge | 100 | 12 | 11/11 | 5 | 0 | 0 | 0 | 0 | 1 | 13.3 | 4.0 | skipped (covered) 1; skipped (not seen) 1; left 1; loop reports 1 operator item(s); clean-up found 1 strays, re-sorted 0; covered skips 4 of 16 hovers, fallback rounds 0 | scenario-on_edge-100.log |
+| off_camera | 100 | 8 | 7/8 | 0 | 1 | 0 | 1 | 1 | 2 | 13.6 | 2.5 | other 1; strays 1; loop reports 1 operator item(s); clean-up found 2 strays, re-sorted 1 | scenario-off_camera-100.log |
+| screens_up | 101 | 10 | 10/10 | 2 | 0 | 0 | 0 | 0 | 0 | 14.5 | 3.0 | skipped (covered) 1; covered skips 2 of 12 hovers, fallback rounds 0 | scenario-screens_up-101.log |
+| backs_up | 101 | 10 | 10/10 | 1 | 0 | 0 | 0 | 0 | 0 | 12.0 | 2.5 | skipped (covered) 1; covered skips 1 of 11 hovers, fallback rounds 0 | scenario-backs_up-101.log |
+| stuck_pair | 100 | 8 | 6/8 | 0 | 4 | 0 | 0 | 0 | 4 | 14.0 | 2.3 | other 2; loop reports 2 operator item(s) | scenario-stuck_pair-100.log |
+| backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
+| sixty | 100 | 60 | 63/66 | 21 | 9 | 0 | 9 | 9 | 19 | 12.3 | 19.8 | other 3; skipped (covered) 1; strays 9; left 1; loop reports 7 operator item(s); clean-up found 12 strays, re-sorted 5; covered skips 21 of 87 hovers, fallback rounds 0 | scenario-sixty-100.log |
+| stuck_stack | 100 | 8 | 6/9 | 3 | 0 | 1 | 0 | 0 | 1 | 13.5 | 3.9 | failed 3; skipped 1; wrong pad 1; left 1; EXCEPTION (ValueError: attempt to get argmin of an empty sequence) | scenario-stuck_stack-100.log |
+| stuck_pair | 101 | 8 | 6/10 | 1 | 4 | 0 | 0 | 0 | 4 | 14.0 | 3.1 | other 4; skipped (covered) 1; loop reports 2 operator item(s); covered skips 1 of 11 hovers, fallback rounds 0 | scenario-stuck_pair-101.log |
+| sixty_cap8 | 100 | 60 | 45/52 | 38 | 9 | 0 | 0 | 0 | 23 | 13.3 | 21.5 | other 6; set-down 1; skipped (covered) 1; left 14; loop reports 16 operator item(s); covered skips 38 of 90 hovers, fallback rounds 0 | scenario-sixty_cap8-100.log |
+| heap_covered@view_down | 100 | 20 | 20/22 | 7 | 2 | 0 | 0 | 0 | 2 | 14.5 | 7.5 | other 2; skipped (covered) 1; picks under another phone 6 of 29 while a free one was there; covered skips 7 of 29 hovers, fallback rounds 0 | scenario-heap_covered@view_down-100.log |
+| high40 | 100 | 40 | 37/41 | 30 | 6 | 0 | 0 | 0 | 10 | 13.2 | 15.6 | other 3; set-down 1; skipped (covered) 1; left 4; loop reports 7 operator item(s); clean-up found 7 strays, re-sorted 3; picks under another phone 32 of 68 while a free one was there; covered skips 30 of 71 hovers, fallback rounds 0 | scenario-high40-100.log |
+| pads_full | 100 | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 2): empty log | scenario-pads_full-100.log |
+| heap_covered@view_four | 100 | 20 | 20/22 | 16 | 2 | 0 | 0 | 0 | 2 | 14.8 | 9.4 | other 2; skipped (covered) 1; picks under another phone 12 of 38 while a free one was there; covered skips 16 of 38 hovers, fallback rounds 0 | scenario-heap_covered@view_four-100.log |
+| heap_covered | 100 | 20 | 18/22 | 34 | 3 | 0 | 0 | 0 | 5 | 14.2 | 11.3 | approach 3; other 1; skipped (covered) 1; skipped (not seen) 1; left 2; loop reports 4 operator item(s); clean-up found 10 strays, re-sorted 4; picks under another phone 25 of 46 while a free one was there; covered skips 32 of 56 hovers, fallback rounds 0 | scenario-heap_covered-100.log |
+| on_edge | 101 | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 75): empty log | scenario-on_edge-101.log |
+| stuck_pair | 102 | 8 | 6/9 | 0 | 4 | 0 | 0 | 0 | 4 | 12.6 | 2.4 | other 3; loop reports 2 operator item(s); picks under another phone 1 of 9 while a free one was there | scenario-stuck_pair-102.log |
+| stuck_pair | 103 | 8 | 6/8 | 0 | 4 | 0 | 0 | 0 | 4 | 14.3 | 2.3 | other 2; loop reports 2 operator item(s) | scenario-stuck_pair-103.log |
+| high40@old | 100 | 40 | 37/42 | 60 | 6 | 0 | 1 | 1 | 12 | 13.5 | 21.0 | other 5; skipped (covered) 1; skipped (not seen) 1; strays 1; left 5; loop reports 5 operator item(s); clean-up found 21 strays, re-sorted 10; picks under another phone 25 of 86 while a free one was there; covered skips 54 of 102 hovers, fallback rounds 0 | scenario-high40@old-100.log |
