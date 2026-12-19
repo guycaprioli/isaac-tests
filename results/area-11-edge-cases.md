@@ -236,3 +236,15 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | high40 | 100 | 40 | 37/41 | 30 | 6 | 0 | 0 | 0 | 10 | 13.2 | 15.6 | other 3; set-down 1; skipped (covered) 1; left 4; loop reports 7 operator item(s); clean-up found 7 strays, re-sorted 3; picks under another phone 32 of 68 while a free one was there; covered skips 30 of 71 hovers, fallback rounds 0 | scenario-high40-100.log |
 | pads_full | 100 | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 2): empty log | scenario-pads_full-100.log |
 | heap_covered@view_four | 100 | 20 | 20/22 | 16 | 2 | 0 | 0 | 0 | 2 | 14.8 | 9.4 | other 2; skipped (covered) 1; picks under another phone 12 of 38 while a free one was there; covered skips 16 of 38 hovers, fallback rounds 0 | scenario-heap_covered@view_four-100.log |
+
+## Recorded trials (2026-12-19)
+
+Five scenarios recorded with demo-record-v1.py SCENARIO=<name> (detector perception, seed 100), on the campaign's fixed code; clips in demo/ and on the console.
+
+| scenario | seed | picks ok | wrong pad | unknown | operator | cycle s | video | size | clip |
+|---|---|---|---|---|---|---|---|---|---|
+| tight_stack | 100 | 12/13 | 0 | 1 | 1 | 14.0 | 221 s | 34.7 MB | demo/phone-sort-scn-tight_stack.mp4 |
+| clutter | 100 | 7/11 | 0 | 3 | 7 | 15.7 | 273 s | 42.8 MB | demo/phone-sort-scn-clutter.mp4 |
+| stuck_pair | 100 | 6/10 | 0 | 4 | 4 | 13.6 | 133 s | 18.4 MB | demo/phone-sort-scn-stuck_pair.mp4 |
+| on_edge | 100 | 11/12 | 0 | 0 | 1 | 14.1 | 178 s | 26.8 MB | demo/phone-sort-scn-on_edge.mp4 |
+| drop_30 | 100 | 7/13 | 0 | 1 | 3 | 15.1 | 176 s | 25.5 MB | demo/phone-sort-scn-drop_30.mp4 |
