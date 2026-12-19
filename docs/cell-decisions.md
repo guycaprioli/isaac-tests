@@ -330,6 +330,6 @@ unchanged. The reject area moved to the west end of the outer arc. Evidence:
 layout-v1.png and `RESULT pads` lines of layout-v1.py; results/area-11-edge-cases.md
 "Reject area". Reversal: `pad_layout()` in cell/geometry.py is the only source;
 `legacy_pad_layout()` keeps one pad per brand under the plain names. Cost of
-three pads: the carries to an outer pad are 0.24 m longer than to the old 0.65 m
-arc's pad at the inner arc's near end; the off-camera scenario's two spots moved
-to the middle (0.21, -0.21) because the inner pads cover the old ones.
+three pads: the off-camera scenario's two spots moved to the middle (0.21, -0.21)
+because the inner pads cover the old ones; the reject area is 55 mm, not 60 mm, from
+its neighbour pad.
