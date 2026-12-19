@@ -143,13 +143,15 @@ def test_cached_never_blocks_and_keeps_old_value_on_error(rs):
 
     def fn():
         calls.append(1)
+        time.sleep(0.3)                                # a slow gh
         if len(calls) == 2:
             raise RuntimeError("gh offline")
         return {"n": len(calls)}
 
     c = rs.Cached("t", fn, ttl=1e9)
+    t0 = time.monotonic()
     v, age, err = c.get()
-    assert v is None and age is None                  # first call returns at once, refresh in the background
+    assert time.monotonic() - t0 < 0.1 and v is None and age is None   # returns at once, refresh in the background
     v, age, err = c.wait(5)
     assert v == {"n": 1} and err is None and age is not None
     c.get(force=True)
