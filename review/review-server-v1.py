@@ -29,6 +29,7 @@ import glob
 import html
 import json
 import os
+import secrets
 import re
 import shutil
 import subprocess
@@ -45,6 +46,7 @@ GH_REPO = "guycaprioli/isaac-tests"
 GH = os.path.expanduser("~/.local/bin/gh") if os.path.exists(os.path.expanduser("~/.local/bin/gh")) else (shutil.which("gh") or "gh")
 FFMPEG = shutil.which("ffmpeg") or "/usr/bin/ffmpeg"
 FEEDBACK = os.path.join(HERE, "feedback.jsonl")
+SENT = {}   # token -> feedback entry, for the Post/Redirect/Get result page (last 50)
 GRABS = os.path.join(REPO, "figures", "review")
 SERVED = ("demo", "figures", "logs")           # read-only, nothing else
 SEVERITIES = ("note", "problem", "idea")
@@ -439,7 +441,7 @@ label.sev{margin-right:14px}input[type=submit]{background:#238636;color:#fff;bor
 def page(title, body, head=""):
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{CSS}</style>{head}</head><body>
-<div class="row small muted" style="margin-top:8px"><a href="/">recordings</a> · <a href="/feedback">feedback log</a> · served on the tailnet only, no login</div>
+<div class="row" style="margin:8px 0 10px;gap:14px;font-size:1rem"><a href="/" style="font-weight:600">&#8592; All recordings</a> <a href="/feedback" class="small muted">feedback log</a> <span class="small muted">tailnet only, no login</span></div>
 {body}</body></html>"""
 
 
@@ -592,7 +594,7 @@ def submitted_html(entry):
 <div>{('GitHub issue <a href="' + e(issue) + '"><b>#' + e(num) + '</b></a> (' + e(issue) + '), labels ' + e(', '.join(entry.get('labels', [])))) if issue else '<span class="err">gh issue create failed; the line is in review/feedback.jsonl</span>'}</div>
 {('<div><img src="/files/' + e(urllib.parse.quote(entry['grab'])) + '" style="max-width:100%;margin-top:8px;border-radius:6px" alt="frame grab"><div class="small muted">' + e(entry['grab']) + '</div></div>') if entry.get('grab') else ''}
 {('<div class="err small">' + e('; '.join(entry['errors'])) + '</div>') if entry.get('errors') else ''}
-<div style="margin-top:10px"><a href="{e(back)}">back to the recording</a> · <a href="/feedback">feedback log</a></div></div>"""
+<div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap"><a href="{e(back)}" style="font-weight:600">&#8592; back to this recording</a> <a href="/" style="font-weight:600">&#8592; all recordings</a> <a href="/feedback" class="small muted">feedback log</a></div></div>"""
     return page("Feedback sent" if issue else "Feedback recorded", body)
 
 
@@ -696,6 +698,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_html(index_html())
             if path == "/feedback":
                 return self._send_html(feedback_html())
+            if path == "/feedback/sent":
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                entry = SENT.get((q.get("k") or [""])[0])
+                if entry is None:
+                    prev = feedback_entries()
+                    entry = prev[-1] if prev else None
+                return self._send_html(submitted_html(entry)) if entry else self._not_found("no recent feedback")
             if path.startswith("/rec/"):
                 r = recording(urllib.parse.unquote(path[len("/rec/"):]))
                 return self._send_html(rec_html(r)) if r else self._not_found("no such recording")
@@ -733,7 +742,18 @@ class Handler(BaseHTTPRequestHandler):
             self.log_message("feedback error: %r", ex)
             entry = {"error": f"server error: {ex!r}"}
         self.log_message("feedback %s pick %s -> %s %s", form.get("recording"), form.get("pick"), entry.get("issue"), entry.get("error") or "")
-        self._send_html(submitted_html(entry), 200 if not entry.get("error") else 400)
+        if entry.get("error"):
+            return self._send_html(submitted_html(entry), 400)
+        # Post/Redirect/Get: show the result on a GET page so the browser's back gesture goes
+        # recording -> list, never "resubmit the form?" and never out of the site.
+        token = secrets.token_urlsafe(8)
+        SENT[token] = entry
+        while len(SENT) > 50:
+            SENT.pop(next(iter(SENT)))
+        self.send_response(303)
+        self.send_header("Location", f"/feedback/sent?k={token}")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
 
 def main(argv=None):
