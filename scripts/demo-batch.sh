@@ -20,7 +20,7 @@ echo "$RUNS" | while read -r tag n pile seed extra; do
   echo "$(date +%H:%M) start $tag" >> demo/batch.log
   # shellcheck disable=SC2086
   env HEADLESS=1 TAG="$tag" N_PHONES="$n" PILE="$pile" SEED="$seed" $extra \
-    scripts/with-gpu-lock.sh "demo-batch-$tag" timeout -k 60 4800 ~/env_isaacsim/bin/python demo-record-v1.py > "demo-record-$tag.log" 2>&1
+    scripts/with-gpu-lock.sh "demo-batch-$tag" timeout -k 60 4800 ~/env_isaacsim/bin/python demo-record-v1.py > "demo-record-$tag.log" 2>&1 < /dev/null
   rc=$?
   echo "$(date +%H:%M) end $tag rc=$rc" >> demo/batch.log
   python3 - "$tag" "$n" "$pile" "$seed" "$extra" "$rc" "$out" <<'PY'

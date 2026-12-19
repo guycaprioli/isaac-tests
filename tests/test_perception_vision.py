@@ -625,3 +625,24 @@ def test_wrist_seam_check_flags_a_cup_over_a_seam_and_moves_along_the_long_axis(
     strip = _face_frame(np.column_stack([rng.uniform(0.05, 0.075, 2000), rng.uniform(-0.0375, 0.0375, 2000), np.full(2000, 0.008)]))
     straddle, clearance, shift = ref._seam_check([np.column_stack([rng.uniform(0.076, 0.1, 500), rng.uniform(-0.03, 0.03, 500), np.full(500, 0.008)])], strip)
     assert straddle is True and shift == (0.0, 0.0)
+
+
+@pytest.mark.parametrize("x,y", [(1.5, 0.0), (-1.5, 0.0), (0.0, 1.5), (0.0, -1.5), (1.5, 1.5)])
+def test_wrist_estimate_outside_the_image_is_skipped_and_counted(x, y):
+    """A phone spilled off the pile patch projects outside the wrist image: np.mgrid used to get
+    a negative size (ValueError: negative dimensions are not allowed) in the dump40 recording."""
+    model, depth = wrist_scene([(0.0, 0.0, 0.008, 0.0, 0.15, 0.075)])
+    ref = refiner_over(model, depth)
+    det = ref.refine(_estimate(x, y))
+    assert det.wrist_seen is False and "outside" in ref.last_reason
+    assert ref.out_of_frame == 1
+    ref.refine(_estimate(x, y))
+    assert ref.out_of_frame == 2
+
+
+def test_region_points_off_the_frame_is_empty():
+    from cell.perception_cloud import region_points
+    model, depth = wrist_scene([(0.0, 0.0, 0.008, 0.0, 0.15, 0.075)])
+    H, W = depth.shape
+    pts, valid, _ = region_points(depth, model, (W + 50, W + 100, -80, -20))
+    assert valid.sum() == 0
