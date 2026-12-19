@@ -47,6 +47,7 @@ named after its branch (`area-N-topic`, see PLAN-v2.md "Area 10" and
   Docker controller simulator (the control-stack material that is not Viam).
 - `results/area-1-brands.md`: the 20-model brand catalogue (catalogue-v1), then the brand zones, classifier and fusion as they land.
 - `results/area-10-hygiene.md`: script inventory and attic, the results split, 70 new tests, the parallel-work protocol and check script.
+- `results/area-10-review-page.md`: the Tailscale-only review page (`review/`, port 8787: recordings, pick blocks, feedback to GitHub issues labelled owner-feedback) and the console's recordings list.
 - `results/area-2-data.md`: depth noise in the writer (RealSense-like D435 and D405 profiles), later the data-at-scale and sim-to-real work.
 - `results/area-5-viam.md`: the RealSense module built from source and load-tested, the sim camera as its drop-in with the depth framing verified against viam-server. Steps 6 and 7 (2026-12-18): live obstacles for the planner from cam1's point cloud (`cell/obstacles.py`, 47 to 50 ms a refresh; an undeclared box cleared; planned sorting 8 of 8 at 40 deg/s, 4 of 9 at 60 where C60 trips), the station camera as a Viam component, and the finding that `ViamArm` had no motion client before `fc2b7fc`.
 - `results/area-8-tools.md`: MuJoCo second opinion on the pile physics and the suction cup against the Isaac figures; later the three-effector measurement.
