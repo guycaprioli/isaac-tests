@@ -44,6 +44,7 @@ the "Decisions needed" list at the end, not into guesses.
 | Cell layout | Pick area under cam1, drop area under cam2, the two footprints overlapping a little in the middle of the table (owner, 2026-12-18). Pile 0.36 m directly under cam1 at (0, 0.457); six brand pads on the south half at 0.65 m, 200 to 340 degrees (`pad_layout()`), under cam2; station at (0, -0.33). Supersedes the sim's earlier pile at (0.52, 0.15) and western arc. layout-v1.png, results/area-7-layout.md. |
 | Transits | Joint-space moves with no via point or planner shaping (owner, 2026-12-19): the swing between pile and pads is accepted; the Viam planned path stays an option, not the default. |
 | Control path | The vendor SDK drives the arm for the first real runs, Viam keeps cameras, vision and data (owner, 2026-12-19, per docs/sdk-vs-viam.md); production path decided after two arm-day measurements. |
+| Side cameras | Decide after more scenes (owner, 2026-12-19): the one-scene view-fusion study (results/area-3-view-fusion.md) says two oblique D435s on the pick-side uprights buy coverage while the arm is over the pile but do not settle topness; seeds 12 to 16 run first. The wrist pre-scan goes into the loop regardless (SortSettings.prescan). |
 | Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
 
 ## The cell, as the sim will build it
