@@ -105,12 +105,16 @@ may work at once; these rules keep them from colliding.
   with `mkdir ~/.cell-locks/controller`, and the RealSense camera (anything
   that opens it: capture-v1.py, a Viam camera test) with
   `mkdir ~/.cell-locks/camera`. Write a file `owner` inside with
-  your name and the time. If mkdir fails someone holds it: wait, polling
-  every 30 s for up to 2 h. Release with `rm -r` the moment the run ends,
+  `<owner> <time> pid <pid>`. Queue fairly: first create a ticket
+  `~/.cell-locks/<name>.queue/<epoch-ns>-<pid>-<owner>` and try the mkdir only
+  when yours is the oldest live ticket (poll 2 s with jitter, `LOCK_POLL_S`; up
+  to 2 h, `--wait-max`); a waiter removes a lock with no owner file for 60 s or
+  whose owner pid is dead. Release with `rm -r` the moment the run ends,
   also on failure (use a trap), and never hold a lock while editing or
   thinking. Reading the controller (IK oracle, angle polls) needs no lock.
-  `scripts/with-gpu-lock.sh` and `scripts/with-camera-lock.sh` wrap a command
-  in a lock; `cell/locks.py` does the same from Python (`capture-v1.py` uses it).
+  `scripts/with-gpu-lock.sh`, `with-camera-lock.sh` and `with-controller-lock.sh`
+  do all of this for a shell command, `cell/locks.py` for Python (`capture-v1.py`
+  uses it); do not hand-roll the mkdir loop.
 - At most three to four sessions at once: one GPU-heavy, one on the arm or
   Viam, one or two on code and planning. Keep each GPU run under an hour.
 - `scripts/check.sh` before a merge: both test suites green; with `--smoke`

@@ -74,3 +74,17 @@ need the `uf_software` container (see `arm-docker-v1.py`); the Viam scripts need
 | `scenario-v1.py` | One edge-case scenario (`SCENARIO=<name>`, 21 in `cell/scenarios.py`) through the headline pipeline (detector perception, RealSense noise, classify-v2, station, brand pads); RESULT line, `results/scenarios/<name>-<seed>.json`, before and after frames. `scripts/scenarios.sh` runs a list under the GPU lock and fills `results/area-11-edge-cases.md`. | current: area 11, the edge-case campaign; written on the CPU, first GPU run pending. |
 
 Counts: 25 current, 14 superseded (in `attic/`), 8 one-off.
+
+## Locks (shell side)
+
+The shared-resource locks of CLAUDE.md are fair FIFO queues with stale-lock removal. The logic is in
+`lock-lib.sh` (source it, `lock_acquire <name> <owner> [wait_max_s]`); `with-lock.sh <name>
+[--wait-max S] <owner> <cmd...>` and the wrappers `with-gpu-lock.sh`, `with-camera-lock.sh` and
+`with-controller-lock.sh` run one command under it. A waiter takes a ticket in
+`~/.cell-locks/<name>.queue/`, polls every `LOCK_POLL_S` (default 2 s, jittered) and tries the mkdir
+only when its ticket is the oldest live one; the owner file reads `<owner> <time> pid <pid>`; a lock
+with no owner file for 60 s or with a dead owner pid is removed by the head waiter (logged). Default
+wait is 2 h (exit 75 on timeout). `CELL_LOCKS_DIR` moves the root (tests use it; the Python twin is
+`cell/locks.py`). `test-locks.sh` runs three waiters with poll 4 s, 0.1 s and 0.5 s and checks they
+run in ticket order, plus stale-lock and dead-ticket cases, in a temp root (about 15 s, no live lock
+touched).

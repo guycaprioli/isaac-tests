@@ -27,7 +27,8 @@ print(', '.join(parts))" 2>/dev/null)"
   echo "   libxml2 compat $( [ -f ~/opt/libxml2-compat/lib/libxml2.so.2 ] && echo "present (source scripts/isaac-env.sh to use)" || echo "absent (scripts/libxml2-compat-setup.sh)")"
   echo "== locks (~/.cell-locks)"
   for l in gpu controller camera; do
-    if [ -d ~/.cell-locks/$l ]; then echo "   $l: HELD by $(cat ~/.cell-locks/$l/owner 2>/dev/null || echo '(no owner file)')"; else echo "   $l: free"; fi
+    root=${CELL_LOCKS_DIR:-$HOME/.cell-locks}; nq=$(ls $root/$l.queue 2>/dev/null | wc -l)
+    if [ -d $root/$l ]; then echo "   $l: HELD by $(cat $root/$l/owner 2>/dev/null || echo '(no owner file)') ($nq queued)"; else echo "   $l: free ($nq queued)"; fi
   done
   echo "== GPU"
   nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu,pcie.link.gen.current,pcie.link.width.current,pstate --format=csv,noheader 2>/dev/null \
@@ -50,9 +51,8 @@ SMOKE=("HEADLESS=1 N_PHONES=4 python vision-v1.py" "HEADLESS=1 N_PHONES=4 MAX_PI
 echo "== smoke scripts (need the GPU lock; run with --smoke)"
 for s in "${SMOKE[@]}"; do echo "   $s"; done
 if [ "${1:-}" = "--smoke" ]; then
-  until mkdir ~/.cell-locks/gpu 2>/dev/null; do echo "waiting for the GPU lock ($(cat ~/.cell-locks/gpu/owner 2>/dev/null))"; sleep 30; done
-  echo "check.sh $(date -Is)" > ~/.cell-locks/gpu/owner
-  trap 'rm -rf ~/.cell-locks/gpu' EXIT
+  . "$(dirname "$(readlink -f "$0")")/lock-lib.sh"
+  lock_acquire gpu check.sh || exit 75
   source ~/env_isaacsim/bin/activate
   for s in "${SMOKE[@]}"; do
     echo "== $s"

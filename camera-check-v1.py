@@ -15,12 +15,11 @@ LOCK = os.path.expanduser("~/.cell-locks/camera")
 
 
 def take_lock():
-    for _ in range(240):
-        try:
-            os.mkdir(LOCK); open(os.path.join(LOCK, "owner"), "w").write(f"camera-check-v1 {time.strftime('%FT%T')}\n"); return
-        except FileExistsError:
-            time.sleep(30)
-    raise SystemExit("camera lock held for two hours; giving up")
+    from cell import locks
+    try:
+        locks.acquire("camera", "camera-check-v1")
+    except locks.LockBusy as e:
+        raise SystemExit(f"camera lock: {e}; giving up")
 
 
 def plane_from_depth(z_m, fx, fy, cx, cy):
