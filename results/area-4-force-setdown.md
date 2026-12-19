@@ -97,3 +97,45 @@ one line in the script that builds the settings: `settings.stack_top_fn = estima
 * The sensor's height is unknown and not in the tool; its 600 g is not in the tool mass.
 * Stop latency: one physics step (1/60 s: 0.42 mm at 25 mm/s). The real controller's latency on a
   `set_state(4)` is unmeasured and is what sets the press depth on the real arm.
+
+## Numbers so far
+
+Sensor check, `force-sensor-v1.py` (log `force-sensor-v1-confirm1.log`, trip on one sample; the position hold
+after a stop is in, `force-sensor-v1-nohold.log` is the run before it):
+
+| check | result |
+|---|---|
+| zeroed reading at rest, 1 s | 0.00 N max |
+| static load: phone alpha 172 g (1.69 N) gripped and lifted | change -1.60 N, 0.09 N off m g (within the 0.4 N resolution) |
+| bare cup onto a static block (top 50.0 mm), 25 mm/s | stop 49.72 mm (-0.28 mm), peak 5.6 N; held 0.5 s after: 4.8 N, TCP unmoved (without the hold: 12.8 N, 0.8 mm sag) |
+| held phone onto the block | phone bottom at contact 50.02 mm (+0.02 mm), peak 4.8 N, phone still held |
+| free descent to 40 mm | reached 39.83 mm, no trip, peak 0.4 N |
+
+First guarded scenario run, tight_stack seed 100 (`results/area-4-force-setdown/scenario-tight_stack@ft_guard-100-v0.log`,
+before the fixes in commit "trip needs 2 consecutive samples"): 12/13 picks OK; 12 set-downs, 1 backstop trip;
+the 11 untripped set-downs released 9.2 to 9.9 mm above the true top (no press); picks: 6 of 13 tripped,
+contact a median 3.5 mm above the estimated top (the depth estimate low), peak 7.4 N max with the 2 mm press.
+Two defects found in that run: (1) one set-down tripped 15.6 mm early over an empty pad with a 561 N reading,
+cause not found (a one-sample spike is suspected; trips now need two consecutive samples and the records carry
+the trace); (2) the truth frames used a transform twice, so pick truth and the post-drop offset/tilt were wrong
+in v0 (fixed: untransformed bound).
+
+## Not done (at hand-over)
+
+* The comparison runs (`scripts/force-setdown-runs-v1.sh`: sensor re-check, then tight_stack and high40 seed
+  100, guarded then old, FT=1 CUP_CONTACT=1) were started and were waiting in the GPU queue. Logs:
+  `scenario-<name>@ft_{guard,old}-100.log`; tables with `python force-setdown-report-v1.py
+  guard=scenario-high40@ft_guard-100.log old=scenario-high40@ft_old-100.log`.
+* `guarded_setdown` and `guarded_pick` default to False until those runs show they work.
+* No noise model; real controller stop latency unknown; sensor height unknown; jaws path untested in the sim.
+
+## Hand-over
+
+Done: the F/T sensor is in the arm interface (SDK names plus the brief's aliases), a pass-through on RealArm, a
+stub on FakeArm and a model on SimArm (incoming joint force of link6, quantised, 200 Hz hold, zeroing), checked
+in Isaac (static load 0.09 N off m g, guarded stops within 0.3 mm of a block top). The sim has an asynchronous
+line and a closed-loop hold after a stop. The guarded backstop runs on the set-down (release 10 mm above the
+planned top, early-contact stop) and the pick (stop and grip, 2 mm compliant press for the cup), and the unit
+check's set-back-down; per-pad stack records, `stack_top_fn` for the pad camera. Fake-arm tests (9) and an
+Isaac-gated test (2) pass. Not done: the old-vs-guarded numbers on high40 and tight_stack (runs queued, see
+above); then set the defaults from those numbers and fill this file's tables.
