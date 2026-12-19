@@ -6,7 +6,7 @@
 # Usage: cloud/<lane>/run-queue.sh <host> <scenario ...>                 scripts/scenarios.sh on the droplet
 #        cloud/<lane>/run-queue.sh <host> --cmd <command ...>            any command, under with-gpu-lock.sh
 # Env passed through when set: SEEDS TIMEOUT TAG PRESCAN N_PHONES DROP_RATE SEAL_FAIL_RATE CLASSIFIER
-#        DETECTOR DETECTOR_DEVICE CONF THRESHOLD VIEW TOPNESS STATION WALL_BUDGET_S
+#        DETECTOR DETECTOR_DEVICE CONF THRESHOLD VIEW TOPNESS STATION WALL_BUDGET_S FT GUARDED CUP_CONTACT CLEANUP_DROP_RATE
 set -euo pipefail
 LANE_DIR="${LANE_DIR:?run this through a lane wrapper (cloud/<lane>/$(basename "$0"))}"
 . "$LANE_DIR/common.sh"
@@ -18,7 +18,7 @@ stamp="$(date +%Y%m%d-%H%M%S)"; sess="lane-$stamp"; log="logs/cloud-queue-$stamp
 tag="${TAG:-}"; [ -z "$tag" ] && [ "${PRESCAN:-}" = "1" ] && tag="@prescan"
 envs="HEADLESS=1 ISAAC_TESTS_MAIN=$(quote "$REMOTE_REPO") TAG=$(quote "$tag$HOST_TAG")"
 envs+=" PATH=/home/$LANE_USER/env_isaacsim/bin:\$PATH"   # a bare `python` in --cmd is the Isaac venv one, as after activate
-for v in SEEDS TIMEOUT PRESCAN N_PHONES DROP_RATE SEAL_FAIL_RATE CLASSIFIER DETECTOR DETECTOR_DEVICE CONF THRESHOLD VIEW TOPNESS STATION WALL_BUDGET_S; do
+for v in SEEDS TIMEOUT PRESCAN N_PHONES DROP_RATE SEAL_FAIL_RATE CLASSIFIER DETECTOR DETECTOR_DEVICE CONF THRESHOLD VIEW TOPNESS STATION WALL_BUDGET_S FT GUARDED CUP_CONTACT CLEANUP_DROP_RATE; do
   [ -n "${!v:-}" ] && envs+=" $v=$(quote "${!v}")"
 done
 if [ "$1" = "--cmd" ]; then
