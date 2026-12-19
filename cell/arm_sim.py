@@ -421,7 +421,8 @@ class SimArm(FakeArm):
         return super().set_state(state)
 
     # ----- six-axis F/T sensor model (UFACTORY sensor, docs/force-sensor-2026-12-19.md) ---------
-    # The reading is Isaac's measured incoming-joint force of the flange link (joint 6's reaction:
+    # The reading is Isaac's incoming-joint force of the flange link (get_link_incoming_joint_force on the
+    # experimental Articulation the scripts use; get_measured_joint_forces, row joint_index + 1, on the deprecated one) (joint 6's reaction:
     # everything that loads the flange, i.e. the link's own weight, the tool, a held phone through
     # the surface-gripper joint, contacts on the cup), rotated from the joint's child frame into the
     # tool frame (the flange frame here: C is identity), zeroed by set_ft_sensor_zero, quantised to
@@ -458,8 +459,13 @@ class SimArm(FakeArm):
         """[Fx, Fy, Fz, Tx, Ty, Tz] in the tool frame, unzeroed and unquantised."""
         if self._ft_row is None:
             return None
-        F = self.arm.get_measured_joint_forces()
-        F = (F.numpy() if hasattr(F, "numpy") else np.asarray(F))[0][self._ft_row].astype(float)
+        if hasattr(self.arm, "get_link_incoming_joint_force"):     # isaacsim.core.experimental.prims.Articulation (the scripts')
+            f3, t3 = self.arm.get_link_incoming_joint_force(link_indices=[self._ft_row])
+            F = np.concatenate([np.asarray(f3.numpy() if hasattr(f3, "numpy") else f3)[0][0],
+                                np.asarray(t3.numpy() if hasattr(t3, "numpy") else t3)[0][0]]).astype(float)
+        else:                                                         # isaacsim.core.prims.Articulation (deprecated)
+            F = self.arm.get_measured_joint_forces()
+            F = (F.numpy() if hasattr(F, "numpy") else np.asarray(F))[0][self._ft_row].astype(float)
         f = Gf.Vec3d(*F[:3]) * self._ft_Rj
         t = Gf.Vec3d(*F[3:6]) * self._ft_Rj
         return [f[0], f[1], f[2], t[0], t[1], t[2]]
