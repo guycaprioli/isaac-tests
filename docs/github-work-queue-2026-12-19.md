@@ -61,3 +61,8 @@ Every piece of work is an issue in guycaprioli/isaac-tests. This file lists the 
 | #44 | Owner: is the UFACTORY F/T sensor ordered? | area-4, needs-owner | Arm delivery | Blocked (bench or owner) | docs/plan-review-2026-12-19.md section 5 |
 | #45 | Owner: may the GPU lock become two-slot if a 2-job test gives >= 1.6x? | area-9, needs-owner | Close-out of in-flight branches | Blocked (bench or owner) | docs/plan-review-2026-12-19.md section 5 |
 | #46 | Owner: when do the tables and frame arrive? | area-7, needs-owner | Arm delivery | Blocked (bench or owner) | docs/plan-review-2026-12-19.md section 5 |
+
+## Project board
+
+https://github.com/users/guycaprioli/projects/1 (Status: Now / Next / Blocked (bench or owner) / Done; linked to the repository; all 46 issues added).
+
