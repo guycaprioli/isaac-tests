@@ -135,3 +135,16 @@ may work at once; these rules keep them from colliding.
   `scripts/check.sh` does. The GPU smoke scripts are not in CI. `gh` (GitHub CLI 2.108) is in `~/.local/bin`.
 - The Hyperstack lane VM has a read-only deploy key and `origin` set, so it can `git fetch`/`checkout` a branch;
   `sync.sh` (rsync) is still the way to carry uncommitted work and the untracked `runs/` models there.
+
+## Work queue (added 2026-12-19)
+
+Every piece of work starts from a GitHub issue (guycaprioli/isaac-tests; the
+list and conventions are in docs/github-work-queue-2026-12-19.md).
+- Branch `issue-<n>-<topic>`, or the existing `area-N-topic` with the issue named
+  in the PR. The PR closes the issue and carries a RESULT-style summary. CI must
+  be green.
+- Results files stay the evidence, PLAN.md the decisions, issues the state.
+- Outside agents (Codex reads AGENTS.md, Gemini CLI reads GEMINI.md, both
+  symlinks to this file) take only issues labelled `agent-ok` and never run
+  anything that needs the GPU, the cameras or the arm; those run only on agent1
+  under the lock scripts.
