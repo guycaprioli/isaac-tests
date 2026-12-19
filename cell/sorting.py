@@ -1065,7 +1065,12 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         if callable(s.prescan):
             from cell import prescan_plan as PP
             planner = PP.TriggeredPrescan(s.prescan, s, getattr(s.prescan, "centre", G.PILE_CENTRE), log=log,
-                                          flagged=getattr(perception, "was_flagged", None), sigma_m=float(getattr(perception, "sigma_m", 0.0) or 0.0))
+                                          flagged=getattr(perception, "was_flagged", None), sigma_m=float(getattr(perception, "sigma_m", 0.0) or 0.0),
+                                          preferred=lambda d: ledger.preferred(d, n_ok))
+            try:
+                s.prescan.planner = planner       # reachable when sort_pile ends in an exception (scenario-v1's wall budget)
+            except AttributeError:
+                pass
         else:
             results.prescan_unwired = True
             log("RESULT   warning: SortSettings.prescan_mode is triggered but nothing wired the scan (DetectorLoop.use_prescan); no pre-scan")
