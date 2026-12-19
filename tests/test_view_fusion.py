@@ -62,3 +62,18 @@ def test_segment_and_topness_on_exact_pair():
     assert set(by_truth) >= {0, 1}
     assert by_truth[1]["free"] and not by_truth[0]["free"]
     assert VF.rank(patches)[0]["truth"] == 1
+
+
+def test_v2_overlap_spread_and_camera_cells_on_a_flat_table():
+    from cell import view_fusion_v2 as V2
+    g = VF.Grid(xlim=(-0.2, 0.2), ylim=(-0.2, 0.2))
+    a = (np.array([0, 1, 2]), np.array([0.000, 0.001, 0.002]))
+    b = (np.array([1, 2, 3]), np.array([0.004, 0.002, 0.009]))
+    spread, ids, cnt = V2.overlap_spread([a, b], g.nx * g.ny)
+    assert ids.tolist() == [1, 2] and np.allclose(spread, [0.003, 0.0])
+    assert cnt[:4].tolist() == [1, 2, 2, 1]
+    # a straight-down camera 1 m over a flat table at z = 0: every cell it sees reads 0
+    M = np.eye(4); M[3, :3] = (0.0, 0.0, 1.0)
+    depth = np.full((720, 1280), 1.0)
+    cid, z = V2.camera_cells(depth, M, 87.0, g, 0.45)
+    assert cid.size == g.nx * g.ny and np.allclose(z, 0.0, atol=1e-9)

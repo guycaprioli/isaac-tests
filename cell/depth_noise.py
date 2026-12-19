@@ -13,7 +13,7 @@ its near end. The model here, applied to a depth image in metres:
     imagers disagree) and a sprinkling of random invalid pixels.
 
 Defaults: D435 a=0.5 mm, b=0.004 /m -> 11 mm at 1.64 m; D405 a=0.3 mm, b=0.002 /m
--> 0.4 mm at 0.25 m. Invalid pixels are 0, as the camera reports them. Pick the
+-> 0.4 mm at 0.25 m; OAKDPRO (OAK-D Pro, 75 mm baseline) b=0.0027 /m -> 7.7 mm at 1.64 m. Invalid pixels are 0, as the camera reports them. Pick the
 profile per camera: the overhead cameras are D435s, the wrist a D405.
 """
 from __future__ import annotations
@@ -22,6 +22,10 @@ import numpy as np
 
 PROFILES = {
     "D435": {"a": 0.0005, "b": 0.004, "step": 1 / 256.0, "edge_mm": 20.0, "edge_hole_p": 0.5, "random_hole_p": 0.01},
+    # OAK-D Pro: active stereo (dot projector) like the D435, 75 mm baseline against the D435's 50 mm, so the
+    # range-squared term scales by 50/75 (b = 0.0027 /m); offset, disparity step and holes as the D435.
+    # The OAK-D LR (passive, no projector) would be worse on dark glass and is not modelled.
+    "OAKDPRO": {"a": 0.0005, "b": 0.004 * 50 / 75, "step": 1 / 256.0, "edge_mm": 20.0, "edge_hole_p": 0.5, "random_hole_p": 0.01},
     "D405": {"a": 0.0003, "b": 0.002, "step": 1 / 1024.0, "edge_mm": 8.0, "edge_hole_p": 0.5, "random_hole_p": 0.005},
     "none": None,
 }

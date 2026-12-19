@@ -60,6 +60,19 @@ OVERHEAD_CAMERAS = {             # name: (x, y, z)
 # degrees; the vertical follows from the 16:9 sensor.
 D435_HFOV_DEG = 69.4
 D405_HFOV_DEG = 87.0
+# D435 native depth stream (not aligned to colour): 87 x 58 deg (Intel datasheet). D435_HFOV_DEG above
+# stays 69.4 deg: it is the colour FOV and the FOV of depth aligned to colour, which is what the RGB
+# detector pipeline uses. A depth-only fusion can use the wider native depth stream. The Isaac camera
+# prim (cell.build.camera) takes an HFOV and a 16:9 sensor, so an 87 deg prim renders 87 x 56.2 deg
+# (vfov_deg(87)), not 87 x 58: the 1280x720 render keeps square pixels.
+D435_DEPTH_HFOV_DEG = 87.0
+D435_DEPTH_VFOV_DEG = 58.0
+# OAK-D Pro / OAK 4 D Pro (Luxonis): OV9282 global-shutter stereo pair, 75 mm baseline, dot projector;
+# depth 77 x 52.7 deg (owner's choice of model 2026-12-19; spec listing from the Luxonis page as given at
+# https://www.cnx-software.com/2025/12/15/luxonis-oak4-standalone-ai-vision-camera-features-qualcomm-qcs8550-soc-with-up-to-52-tops-performance/).
+# The 16:9 Isaac prim renders 77 x 48.2 deg (vfov_deg(77)), not 52.7.
+OAKDPRO_DEPTH_HFOV_DEG = 77.0
+OAKDPRO_DEPTH_VFOV_DEG = 52.7
 CAMERA_RES = (1280, 720)
 WRIST_CAMERA_OFFSET = (0.06, 0.0, 0.0)   # from the flange, in the levelled camera's frame
 
@@ -81,10 +94,14 @@ def vfov_deg(hfov_deg, aspect=16 / 9):
     return math.degrees(2 * math.atan(math.tan(math.radians(hfov_deg) / 2) / aspect))
 
 
-def footprint(hfov_deg, height, aspect=16 / 9):
-    """Width and height on a plane `height` below a camera looking straight down."""
+def footprint(hfov_deg, height, aspect=16 / 9, vfov_deg=None):
+    """Width and height on a plane `height` below a camera looking straight down. The vertical extent
+    follows from the aspect unless an explicit vertical FOV is given (e.g. D435_DEPTH_VFOV_DEG for the
+    real D435 depth stream; the 16:9 Isaac render of an 87 deg prim is 56.2 deg, the aspect default)."""
     w = 2 * height * math.tan(math.radians(hfov_deg) / 2)
-    return w, w / aspect
+    if vfov_deg is None:
+        return w, w / aspect
+    return w, 2 * height * math.tan(math.radians(vfov_deg) / 2)
 
 
 # --- Lights -------------------------------------------------------------------
