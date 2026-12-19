@@ -692,18 +692,19 @@ class DetectorPerception(Perception):
         box = rec["box"]
         label = None if box.label in ("phone", "", None) else box.label
         tilt = float(face.tilt_deg)
+        tilt_dir = _tilt_dir(face)
         if rec["noisy"] and self.noisy_policy == "locate":
             # At this noise the overhead's tilt (6 deg mean error) and covered verdict (0.65 right)
             # are not worth acting on: the wrist decides both at the hover. The footprint from a
             # box-interior mask is the box, not the phone: report the standard phone size.
-            tilt, covered = 0.0, False
+            tilt, covered, tilt_dir = 0.0, False, None
             if rec.get("fill") == -1.0:
                 face.length, face.width = G.PHONE_SIZE[0], G.PHONE_SIZE[1]
         det = Detection(
             path=f"{key or 'frame'}:box{rec['index']}{suffix}", model=label, x=float(face.centre[0]), y=float(face.centre[1]),
             z_top=float(face.z_top), z_centre=float(face.z_top - G.PHONE_SIZE[2] / 2), yaw_deg=float(face.yaw_deg),
             face_up=None, length=float(face.length), width=float(face.width), thickness=G.PHONE_SIZE[2],
-            tilt_deg=tilt, covered=bool(covered), confidence=float(box.conf),
+            tilt_deg=tilt, tilt_dir_deg=tilt_dir, covered=bool(covered), confidence=float(box.conf),
             z_max=float(np.percentile(face_pts[:, 2], 99) - self.table_z))
         return det
 
@@ -837,3 +838,12 @@ def touching_truth_pairs(truth: List[dict], image: dict, cat_name: Dict[int, str
 def yaw_error_deg(a: float, b: float) -> float:
     """Smallest angle between two long-axis directions (180-degree symmetry)."""
     return abs((a - b + 90.0) % 180.0 - 90.0)
+
+
+def _tilt_dir(face):
+    """The direction the face's outward normal leans (deg about z), None when the face has no normal (issue #21)."""
+    n = getattr(face, "normal", None)
+    if n is None:
+        return None
+    from cell.tilt_pick import tilt_of_normal
+    return float(tilt_of_normal(n)[1])

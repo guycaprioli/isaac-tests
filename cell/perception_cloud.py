@@ -738,7 +738,7 @@ def candidate_detection(cand: Candidate, pts: np.ndarray, table_z: float, key: s
         path=f"{key}:{index}", model=None, x=float(face.centre[0]), y=float(face.centre[1]),
         z_top=float(face.z_top), z_centre=float(face.z_top - G.PHONE_SIZE[2] / 2), yaw_deg=float(face.yaw_deg),
         face_up=None, length=float(face.length), width=float(face.width), thickness=G.PHONE_SIZE[2],
-        tilt_deg=float(face.tilt_deg), covered=bool(cand.area < 0.75 * PHONE_MIN_AREA), confidence=float(confidence),
+        tilt_deg=float(face.tilt_deg), tilt_dir_deg=_tilt_dir(face), covered=bool(cand.area < 0.75 * PHONE_MIN_AREA), confidence=float(confidence),
         z_max=float(np.percentile(face_pts[:, 2], 99) - table_z))
 
 
@@ -762,3 +762,12 @@ def face_is_oversize(length: float, width: float, settings: Optional[CloudSettin
     long, short = max(length, width), min(length, width)
     return (long * short > s.max_area_scale * PHONE_MAX_AREA or long > s.dim_scale * PHONE_MAX_LENGTH
             or short > s.dim_scale * PHONE_MAX_WIDTH)
+
+
+def _tilt_dir(face):
+    """The direction the face's outward normal leans (deg about z), None without a normal (issue #21)."""
+    n = getattr(face, "normal", None)
+    if n is None:
+        return None
+    from cell.tilt_pick import tilt_of_normal
+    return float(tilt_of_normal(n)[1])

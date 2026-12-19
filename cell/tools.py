@@ -71,6 +71,12 @@ class ToolSpec:
     body_size: Tuple[float, ...] = ()     # pad body (x, y, z), m, hanging from the flange; () = a stalk
     body_collides: bool = False
     seal_check: bool = False              # a cup holds only if its whole disc lies on the phone's face
+    # The stiff cup's tilt limit (issue #21, cell.tilt_pick, results/area-4-tilt-pick.md step 2): the angle between
+    # the cup axis and the face normal up to which the cup seals as on a level face (A) and from which it does not
+    # seal at all (B), cos^2 between. None: no tilt limit (the old sim). ESTIMATES (lip travel 2.5 / 5.5 mm on a
+    # 30 mm cup) until the bench measures the real cup; replace both here (or dataclasses.replace on the spec).
+    seal_full_deg: Optional[float] = None
+    seal_none_deg: Optional[float] = None
     # --- jaws (kind "jaws")
     stroke_mm: float = 0.0                # largest opening between the pads
     min_opening_mm: float = 0.0           # smallest opening the mechanism reaches
@@ -138,11 +144,15 @@ _VAC_SOURCES = ("docs.accessories.ufactory.cc/xArm_Vacuum_Gripper/4.Technical_Sp
                 "xArm Vacuum Gripper User Manual V1.6.1, sections 2.1.1 and 4")
 _VAC_ESTIMATES = ("cup layout: centre plus corners on a 44 x 44 mm square", "cup height 20 mm (TCP 95 mm under the flange)",
                   "pad body as a 92 x 92 x 75 mm box")
+# The stiff-cup tilt limit (cell.tilt_pick): A 4.8 deg full seal, B 10.4 deg none; estimates until the bench.
+from cell.tilt_pick import SEAL_FULL_DEG, SEAL_NONE_DEG, seal_fraction as _seal_fraction   # noqa: E402
+_SEAL_ESTIMATE = ("tilt seal: full to 4.8 deg, none from 10.4 deg (lip travel 2.5 / 5.5 mm on a 30 mm cup), to be measured",)
 VAC_CORNER = 0.022     # corner cup centres at (+-22, +-22) mm: a 31 mm diagonal just clears a DP-30 centre cup
 
 CUP30 = ToolSpec(
     name="cup30", kind="cup", tool_length=0.20, mass_kg=0.25, cups=((0.0, 0.0),), cup_radius=0.015,
     coaxial_n=40.0, shear_n=20.0, cup_height=0.012, body_size=(), body_collides=False, seal_check=False,
+    seal_full_deg=SEAL_FULL_DEG, seal_none_deg=SEAL_NONE_DEG,
     sources=("SimArm defaults; results/area-8-tools.md: 40 N and 20 N equal a 30 mm cup at 57 kPa",),
     estimates=("the stalk, cup and vacuum generator are a design, not a product",))
 
@@ -151,13 +161,15 @@ VACUUM5 = ToolSpec(
     cups=((0.0, 0.0), (VAC_CORNER, VAC_CORNER), (-VAC_CORNER, VAC_CORNER), (-VAC_CORNER, -VAC_CORNER), (VAC_CORNER, -VAC_CORNER)),
     cup_radius=0.015, vacuum_kpa=55.0, lip_friction=0.5, cup_height=0.020,
     body_size=(0.092, 0.092, 0.075), body_collides=True, seal_check=True,
-    sources=_VAC_SOURCES, estimates=_VAC_ESTIMATES)
+    seal_full_deg=SEAL_FULL_DEG, seal_none_deg=SEAL_NONE_DEG,
+    sources=_VAC_SOURCES, estimates=_VAC_ESTIMATES + _SEAL_ESTIMATE)
 
 VACUUM5_DP15 = ToolSpec(
     name="vacuum5_dp15", kind="cup", tool_length=0.095, mass_kg=0.61, cups=VACUUM5.cups,
     cup_radius=0.0075, vacuum_kpa=55.0, lip_friction=0.5, cup_height=0.020,
     body_size=(0.092, 0.092, 0.075), body_collides=True, seal_check=True,
-    sources=_VAC_SOURCES, estimates=_VAC_ESTIMATES + ("DP-15 cups fitted on the same ports",))
+    seal_full_deg=SEAL_FULL_DEG, seal_none_deg=SEAL_NONE_DEG,
+    sources=_VAC_SOURCES, estimates=_VAC_ESTIMATES + ("DP-15 cups fitted on the same ports",) + _SEAL_ESTIMATE)
 
 FINGERS = ToolSpec(
     name="fingers", kind="jaws", tool_length=0.172, mass_kg=0.82,
@@ -196,7 +208,20 @@ def cup_spec(tool_length: float = 0.20, cup_radius: float = 0.015, coaxial: floa
     return ToolSpec(name="cup30" if abs(cup_radius - 0.015) < 1e-9 else f"cup{round(cup_radius * 2000)}", kind="cup",
                     tool_length=float(tool_length), mass_kg=CUP30.mass_kg, cups=((0.0, 0.0),), cup_radius=float(cup_radius),
                     coaxial_n=float(coaxial), shear_n=float(shear), max_grip_distance=float(max_grip_distance),
-                    cup_height=0.012, sources=CUP30.sources, estimates=CUP30.estimates)
+                    cup_height=0.012, seal_full_deg=CUP30.seal_full_deg, seal_none_deg=CUP30.seal_none_deg,
+                    sources=CUP30.sources, estimates=CUP30.estimates)
+
+
+def has_tilt_limit(spec: ToolSpec) -> bool:
+    """Whether the spec's cups have a tilt-limited seal (both angles set, a cup tool)."""
+    return spec.kind == "cup" and spec.seal_full_deg is not None and spec.seal_none_deg is not None
+
+
+def seal_fraction(spec: ToolSpec, residual_deg: float) -> float:
+    """The share of the level-face pull-off left with the cup axis `residual_deg` off the face normal (1 with no limit)."""
+    if not has_tilt_limit(spec):
+        return 1.0
+    return _seal_fraction(residual_deg, spec.seal_full_deg, spec.seal_none_deg)
 
 
 # ----- pad geometry -----------------------------------------------------------------

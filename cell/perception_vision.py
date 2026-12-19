@@ -32,6 +32,7 @@ except ImportError:                      # saved-frame work in a venv without US
 
 from cell import geometry as G
 from cell.perception import Detection, Perception
+from cell.tilt_pick import tilt_of_normal as _tilt_of_normal
 
 
 class CameraModel:
@@ -234,6 +235,7 @@ class SegmentationPerception(Perception):
                 path=label, model=model, x=float(c_xy[0]), y=float(c_xy[1]), z_top=float(top),
                 z_centre=float(top - G.PHONE_SIZE[2] / 2), yaw_deg=float(yaw), face_up=None,
                 length=length, width=width, thickness=G.PHONE_SIZE[2], tilt_deg=float(tilt),
+                tilt_dir_deg=(None if getattr(face, "normal", None) is None else float(_tilt_of_normal(face.normal)[1])),
                 covered=bool(covered), confidence=1.0))
         if self.brand_classifier is not None and dets:
             brand_from_crops(self.brand_classifier, np.asarray(data["rgb"]), dets, boxes, self.cam_name)
@@ -488,6 +490,8 @@ class WristDepthRefiner:
             det.x, det.y = cx, cy
         det.z_top = float(z_at_centre - table_z)
         det.tilt_deg = float(math.degrees(math.acos(max(-1.0, min(1.0, n[2])))))
+        from cell.tilt_pick import tilt_of_normal
+        det.tilt_dir_deg = float(tilt_of_normal(n)[1])          # the lean of the plane fit's normal (issue #21)
         det.confidence = min(1.0, len(face) / 2000.0)
         det.wrist_seen = True
         det.wrist_camera_xy = (float(self.model.position()[0]), float(self.model.position()[1]))   # which side of the cup the camera is on

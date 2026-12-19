@@ -52,6 +52,9 @@ class Detection:
     wrist_neighbour: Optional[tuple] = None # (x, y) of the nearest coplanar neighbour's visible centre when the split applied
     wrist_seam_straddle: bool = False       # the cup at the pick point would have straddled a seam with a neighbour
     wrist_pick_shift_mm: float = 0.0        # how far the pick point was moved into the kept piece off that seam
+    tilt_dir_deg: Optional[float] = None    # the direction (deg about z from +x) the top face's outward normal leans toward (its low side);
+                                            # None: unknown (the loop then descends vertically). From the wrist plane fit at the hover, the
+                                            # overhead's face fit as the fallback (issue #21; cell.tilt_pick.tilt_of_normal)
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""
@@ -121,7 +124,18 @@ class Perception:
         raise NotImplementedError
 
     RANK_BY_TOPNESS = True    # False: the old order (height alone), for before/after runs (env TOPNESS=0 in scenario-v1.py)
-    FLAT_ENOUGH_DEG = 10.0    # a cup seals on a face this far from level when approached vertically
+    # The tilt part of the rank. With the tilted approach (issue #21, SortSettings.tilt_approach, the default) a phone goes
+    # behind the others only when the loop would defer it: tilted more than DEFER_TILT_DEG (the tool cap plus the stiff
+    # cup's working residual, 20 + 8.5). sort_pile sets DEFER_TILT_DEG from its settings, None with the approach off: then
+    # the old rule, FLAT_ENOUGH_DEG (10). The real cup seals vertically only to about 4.8 deg (results/area-4-tilt-pick.md
+    # step 2), so the old 10 was never this cup's limit; it is kept as the switched-off behaviour.
+    FLAT_ENOUGH_DEG = 10.0
+    DEFER_TILT_DEG: Optional[float] = 28.5
+
+    @classmethod
+    def tilt_ranked_last(cls, d) -> bool:
+        lim = cls.DEFER_TILT_DEG if cls.DEFER_TILT_DEG is not None else cls.FLAT_ENOUGH_DEG
+        return d.tilt_deg > lim
 
     def pick_order(self) -> List[Detection]:
         """Phones in the order to pick them: uncovered ones only; the ones a vertical
@@ -136,7 +150,7 @@ class Perception:
         # Relative topness before any hover: a phone with another's footprint over it (the overhead's own heights, only
         # compared between touching neighbours) goes behind the phones that look free, however high its own top reads.
         under = {id(d): (under_score(d, found) if self.RANK_BY_TOPNESS else 0.0) for d in free}
-        return sorted(free, key=lambda d: (d.tilt_deg > self.FLAT_ENOUGH_DEG, under[id(d)] >= UNDER_FLAG, -round(d.z_top, 3), d.tilt_deg))
+        return sorted(free, key=lambda d: (Perception.tilt_ranked_last(d), under[id(d)] >= UNDER_FLAG, -round(d.z_top, 3), d.tilt_deg))
 
 
 _WARNED_BRAND_LOOKUP = False
@@ -193,6 +207,8 @@ class GroundTruthPerception(Perception):
             rng = cache.ComputeWorldBound(prim).ComputeAlignedRange()
             face_up_attr = prim.GetAttribute("phone:faceUp")
             tilt = math.degrees(math.acos(max(-1.0, min(1.0, abs(zaxis[2])))))
+            up = 1.0 if zaxis[2] >= 0 else -1.0          # the top face's outward normal
+            tilt_dir = math.degrees(math.atan2(up * zaxis[1], up * zaxis[0])) if tilt > 1e-6 else 0.0
             model = prim.GetAttribute("phone:model").Get()
             brand_attr = prim.GetAttribute("phone:brand")
             brand = brand_attr.Get() if brand_attr else None      # an asset may carry its brand outright
@@ -202,7 +218,7 @@ class GroundTruthPerception(Perception):
                 z_max=rng.GetMax()[2] - self.table_z,
                 yaw_deg=math.degrees(math.atan2(xaxis[1], xaxis[0])) % 180.0,
                 face_up=(zaxis[2] > 0) if face_up_attr is None else bool(zaxis[2] > 0),
-                length=L, width=W, thickness=T, tilt_deg=tilt,
+                length=L, width=W, thickness=T, tilt_deg=tilt, tilt_dir_deg=tilt_dir,
             ))
         # covered: another phone's footprint overlaps mine and its centre is higher
         for d in dets:

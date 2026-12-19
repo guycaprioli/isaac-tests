@@ -363,6 +363,37 @@ class Arm(ABC):
         approaches. Backends without their own IK fall back to the straight-line move."""
         return self.move_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
 
+    def move_to_pose_rpy_mm(self, x: float, y: float, z: float, roll: float, pitch: float, yaw: float,
+                            speed: Optional[float] = None, mvacc: Optional[float] = None, wait: bool = True,
+                            timeout: Optional[float] = None, **kwargs) -> int:
+        """A straight TCP line to a full pose (mm, SDK roll/pitch/yaw in degrees): ``set_position`` with every
+        field given. The tilted pick (issue #21) comes in and goes back along the tool axis with it."""
+        for v in (x, y, z, roll, pitch, yaw):
+            if not is_finite_number(v):
+                return CODE_PARAM_ERROR
+        return self.set_position(x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, speed=speed, mvacc=mvacc,
+                                 wait=wait, timeout=timeout, **kwargs)
+
+    def move_joint_space_to_pose_rpy_mm(self, x: float, y: float, z: float, roll: float, pitch: float, yaw: float,
+                                        speed_deg_s: Optional[float] = None, mvacc_deg_s2: Optional[float] = None,
+                                        wait: bool = True, timeout: Optional[float] = None) -> int:
+        """A joint-space move to a full pose: the backend's inverse kinematics (``inverse_kinematics``), the branch
+        nearest the present joints (``nearest_branch``), then ``set_servo_angle``. The tilted pick reorients at the
+        hover with it, so the wrist turn near its singularity is a joint move, not a line. A backend with no IK falls
+        back to the straight line (``move_to_pose_rpy_mm``)."""
+        for v in (x, y, z, roll, pitch, yaw):
+            if not is_finite_number(v):
+                return CODE_PARAM_ERROR
+        code, q = self.inverse_kinematics(x, y, z, roll, pitch, yaw)
+        if code == CODE_NOT_READY and q is None:
+            return self.move_to_pose_rpy_mm(x, y, z, roll, pitch, yaw, wait=wait, timeout=timeout)
+        if code != CODE_OK or q is None:
+            return code if code != CODE_OK else CODE_PARAM_ERROR
+        c, cur = self.get_servo_angle()
+        target = nearest_branch(q[:6], cur[:6] if c == CODE_OK and cur else None)
+        return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 60.0, mvacc=mvacc_deg_s2 or 600.0,
+                                    wait=wait, timeout=timeout)
+
     def inverse_kinematics(self, x: float, y: float, z: float, roll: float, pitch: float, yaw: float):
         """``(code, [j1..j6])`` in degrees for a TCP pose in mm and degrees, from the controller
         (SDK ``get_inverse_kinematics``) when the backend has one; ``(CODE_NOT_READY, None)`` when

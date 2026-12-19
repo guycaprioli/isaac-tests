@@ -177,3 +177,11 @@ class RealArm(Arm):
         target = nearest_branch(angles[:6], cur[:6] if c == 0 else None)
         return self.set_servo_angle(angle=list(target), speed=speed_deg_s or 90.0, mvacc=mvacc_deg_s2 or 900.0,
                                     wait=wait, timeout=timeout)
+
+    def inverse_kinematics(self, x, y, z, roll, pitch, yaw):
+        """The controller's own IK (SDK get_inverse_kinematics, read only); none on a dry run."""
+        from cell.arm import CODE_NOT_READY, CODE_OK
+        if self.dry_run or self._api is None:
+            return CODE_NOT_READY, None
+        code, angles = self._api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
+        return code, (list(angles[:6]) if code == CODE_OK else None)

@@ -137,6 +137,12 @@ if "drops" in scn.needs or DROP_RATE > 0:
         sys.exit(0)
     sim.set_drops(DROP_RATE, SEED)
     print(f"RESULT drop injection: rate {DROP_RATE}", flush=True)
+TILT_PICK = os.environ.get("TILT_PICK", "1") == "1"     # issue #21: align the tool to the face (SortSettings.tilt_approach, on by default); 0: the vertical loop
+STIFF_SEAL = os.environ.get("STIFF_SEAL", "1") == "1"   # issue #21: the stiff cup's tilt-limited seal in the sim (SimArm.tilt_seal, on by default); 0: seals at any tilt
+VERBOSE = os.environ.get("VERBOSE", "0") == "1"         # print every loop line (the try, wrist refine, tilted pick and after-lift lines tilt-stats bins)
+sim.set_tilt_seal(STIFF_SEAL, SEED)
+print(f"RESULT tilt: approach {'on' if TILT_PICK else 'off'}, stiff seal {'on' if STIFF_SEAL else 'off'} "
+      f"(full {sim.tool.seal_full_deg} / none {sim.tool.seal_none_deg} deg)", flush=True)
 if SEAL_FAIL_RATE > 0:
     sim.set_seal_failures(SEAL_FAIL_RATE, SEED)
     print(f"RESULT seal failure injection: rate {SEAL_FAIL_RATE}", flush=True)
@@ -273,6 +279,7 @@ def score_choice(det):
 
 
 settings.attempt_hook = score_choice
+settings.tilt_approach = TILT_PICK
 if GUARDED:
     settings.guarded_setdown = settings.guarded_pick = True
 
@@ -495,7 +502,8 @@ def log(m):
             memwatch.sample(f"pick {len(pick_lines)}")
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
-                     "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded")):
+                     "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded",
+                     "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone")) or VERBOSE:
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
@@ -663,7 +671,11 @@ if results is not None:
         records.append({"pick": i + 1, "held": held, "truth_model": t.model if t else None, "truth_brand": t.brand if t else None,
                         "face": None if t is None else ("up" if t.face_up else "down"), "views": r.brand_views, "confidence": r.brand_confidence,
                         "brand": r.brand, "detour": r.station_used, "pad": r.zone, "verdict": verdict, "ok": r.ok, "skipped": r.skipped,
-                        "cycle_s": r.cycle_s, "fault": S.fault_of(r), "note": r.note})
+                        "cycle_s": r.cycle_s, "fault": S.fault_of(r), "note": r.note, "codes": list(r.codes),
+                        "pick_tilt_deg": round(getattr(r, "pick_tilt_deg", 0.0), 2), "tilted": getattr(r, "tilted", False),
+                        "tool_tilt_deg": round(getattr(r, "tool_tilt_deg", 0.0), 2), "residual_deg": round(getattr(r, "residual_deg", 0.0), 2),
+                        "deferred_tilt": getattr(r, "deferred_tilt", False), "nudged": getattr(r, "nudged", False), "gripped": getattr(r, "gripped", False),
+                        "dropped": r.dropped})
         print(f"RESULT record: pick {i + 1}: {records[-1]['truth_model'] or '?'} {records[-1]['truth_brand'] or '?'} face {records[-1]['face'] or '?'}; "
               f"views {r.brand_views or '-'} -> {r.brand or '?'}; detour {'yes' if r.station_used else 'no'}; pad {r.zone}: {verdict}; "
               f"{'OK' if r.ok else 'FAILED ' + S.fault_of(r)} {r.cycle_s:.1f} s", flush=True)
@@ -776,7 +788,9 @@ if auditor is not None:                               # issue #52: the audit blo
 write_row({"memory": memwatch.samples if memwatch is not None else None, "summary": summ, "audit": audit_col, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
-           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats(),
+           "tilt_pick": TILT_PICK, "stiff_seal": STIFF_SEAL, "tilt_unsealed": getattr(sim, "tilt_unsealed", 0),
+           "setdown_faults": sum(1 for l in all_lines if l.startswith("RESULT   set-down fault"))})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)
