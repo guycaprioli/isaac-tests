@@ -33,7 +33,7 @@ docker run --rm --name rs-build \
   `tools.system.package_manager:mode=install` (apt in the container fetched libudev-dev,
   libusb) and `--build=missing`, then `conan install --deployer-package` drops `module.tar.gz`
   into `/src`. Wall clock 2 min 34 s (12:51:31 to 12:54:05, 32 cores), exit 0. Log:
-  `realsense-build.log` (lines cut at 300 characters).
+  `logs/realsense-build.log` (lines cut at 300 characters).
 - Dependencies resolved (binary packages from the viam remote except the module itself):
   viam-cpp-sdk 0.45.0, librealsense 2.57.7 (Viam's fork of the conancenter recipe),
   libjpeg-turbo 2.1.5, libcurl 8.21.0, libzip 1.11.1, boost 1.90.0, grpc 1.83.1, protobuf 5.27.0,
@@ -64,7 +64,7 @@ Config `viam/realsense-load-test-8081.json` (the realsense module and the three 
 `cell-local-real.json`, bind address 127.0.0.1:8081, no arm and no YOLO so nothing touched the
 controller or the GPU); run while holding `~/.cell-locks/controller` for 42 s (13:11:04 to
 13:11:46), the 8080 server left running on `cell-local-vision.json` throughout. Log:
-`realsense-load-8081.log`. The lines that matter:
+`logs/realsense-load-8081.log`. The lines that matter:
 ```
 WARN  rdk.modmanager.first_run  failed to parse meta.json, skipping first run  {"error":"local non-tarball: did not search for meta.json", ...}
 INFO  rdk.modmanager.realsense  Starting module in working directory  {"module":"realsense","dir":"/home/guy/viam/modules/realsense"}
@@ -127,7 +127,7 @@ unchanged; the services point at `cam1` and `wrist`.
   (FIELDS, SIZE, TYPE) instead of assuming three floats, so both layouts parse;
   `viam-cam-v1.py` takes `VIAM_ADDR` (default 127.0.0.1:8080). No other behaviour changed.
 
-### Verification against Viam-side consumers (`viam-cam-v2.py`, log `viam-cam-v2.log`)
+### Verification against Viam-side consumers (`viam-cam-v2.py`, log `logs/viam-cam-v2.log`)
 Config `viam/sim-dropin-test-8081.json`: the worktree's sim module serving the existing exchange
 frames (`max_age_s` 1e9, since the Isaac publisher was not running and the GPU was not claimed),
 plus `cam1-depth` (same folder, `sensors` ["depth"]) and three `rdk:builtin:transform` cameras:
@@ -158,7 +158,7 @@ Run under the controller lock on port 8081, four short rounds of 23 to 25 s each
 - Our own point cloud: `FIELDS x y z rgb`, `TYPE F F F U`, 230,400 points (every second pixel),
   3.7 MB in 34 ms; z within 1 mm of the depth pixel for 100.0% of points, rgb within 8 of the
   JPEG colour for 99.1% (median difference 1, the JPEG loss).
-- `viam-cam-v1.py` unchanged in behaviour on 8081 (`viam-cam-v1-8081.log`): cam1 1280 x 720,
+- `viam-cam-v1.py` unchanged in behaviour on 8081 (`logs/viam-cam-v1-8081.log`): cam1 1280 x 720,
   colour 12 ms, colour plus depth 21 ms, 230,400-point cloud in 33 ms, table at z +0.6 mm (97% of
   points, sd 0.5); wrist table at +1.0 mm (sd 0.1), 84,539 phone points; the same numbers as in
   results/viam.md with PNG colour, so the JPEG re-encode costs nothing measurable at this size.
@@ -337,11 +337,11 @@ before and between the runs, so each run waited its turn.
   The owner's D405 (serial 261122272404) is either the station camera or the wrist camera: its
   serial goes into whichever stanza it is mounted as and the other D405 stanza stays blank (or is
   swapped for a USB camera module if a webcam is used there); `viam/README.md` says the same.
-- `viam/run.sh cell-local-vision` with the new stanza (`run-vision-station.log`): the exchange folder
+- `viam/run.sh cell-local-vision` with the new stanza (`logs/run-vision-station.log`): the exchange folder
   was created, 7/7 resources ready in 6.0 s (`station` among them), 6.8 s in all. A camera whose
   folder has no frames builds and answers stale-frame errors until the publisher runs, as cam1 and
   wrist do.
-- `CAMS=cam1,wrist,station ~/env_viam/bin/python viam-cam-v1.py` (`viam-cam-v1-station.log`):
+- `CAMS=cam1,wrist,station ~/env_viam/bin/python viam-cam-v1.py` (`logs/viam-cam-v1-station.log`):
   ```
   station  1280x720 f 674.4 px (87 deg, the D405 field); colour JPEG 6 ms; colour+depth 13 ms, depth 125..1702 mm;
            point cloud 84,354 pts (1.3 MB) in 18 ms; frame age 0.24 s; colour median 7 ms over 10 (133 per s)
@@ -412,7 +412,7 @@ pipes, so the planner now knows them). The station is a real obstacle the drawin
 declare, so finding it is right; a merge of overlapping boxes would tidy the three clusters into
 one and is not done.
 
-### Baseline pass (`mirror-v2-live-baseline.log`, 18:41 to 18:44)
+### Baseline pass (`logs/mirror-v2-live-baseline.log`, 18:41 to 18:44)
 `HEADLESS=1 N_PHONES=8 LIVE_OBSTACLES=1 mirror-v2.py` with the publisher sharing the GPU, before
 either fix: the one refresh failed (`('camera', 'cam1')`), transits were the module's servo moves,
 and the result was 2 of 8, mean cycle 14.1 s, six failures with code 100 (wait timeout at 15 s)
@@ -432,7 +432,7 @@ passes 1 to 5, results/area-4-motion.md's mirror runs) moved through the module'
 and the "straight lines through the motion service" in pass 4 did not come from the planner.
 `viam-motion-v1/v2.py` and `viam-speed-v1.py` import `MotionClient` themselves and are unaffected.
 
-### The box test (`viam-motion-v3.log`, 19:21, publisher `BOX=0.325,0.50,0.20,0.20,0.18 STATION=1`)
+### The box test (`logs/viam-motion-v3.log`, 19:21, publisher `BOX=0.325,0.50,0.20,0.20,0.18 STATION=1`)
 viam-server restarted on `cell-local-vision.json` by `viam/run.sh` (7/7 ready at 7.0 s, 15.3 s with
 the stop of the previous server); fresh frames from all three cameras 10 s after the publisher
 launch (the scene was warm from the previous run's shader cache).
@@ -454,7 +454,7 @@ ViamArm.set_position(linear=False)    one refresh before the transit on its own,
 That is step 6's "done" line: an undeclared box in the sim is picked up by the cloud and the planner
 routes the cup over it, at 47 ms per transit against the 0.3 s asked.
 
-### The sorting loop with live obstacles and planned transits (`mirror-v2-live.log`, 19:22 to 19:25)
+### The sorting loop with live obstacles and planned transits (`logs/mirror-v2-live.log`, 19:22 to 19:25)
 `HEADLESS=1 N_PHONES=8 LIVE_OBSTACLES=1 TAG=v2-live mirror-v2.py`, 60 deg/s transits, the publisher on
 the same GPU (sim at 0.87 real time), the box and the station in the publisher's scene. The first
 run in which the mirror's transits really go through the planner.
@@ -490,7 +490,7 @@ Two causes, neither the live boxes (the refreshes all succeeded and cost 50 ms):
    a conservative error). Either leaves a 5 mm gap at the flange; whether that clears `link_2` at the
    folded poses needs a run.
 
-### The same loop at 40 deg/s (`mirror-v2-live40.log`, 19:27 to 19:29)
+### The same loop at 40 deg/s (`logs/mirror-v2-live40.log`, 19:27 to 19:29)
 `HEADLESS=1 N_PHONES=8 LIVE_OBSTACLES=1 TRANSIT_DEG_S=40 TAG=v2-live40 mirror-v2.py`, the one extra run
 agreed on: planned transits at the joint speed Area 4 found never trips C60, the same publisher scene
 (box and station), the publisher on the same GPU (sim at 0.57 real time during the checks).

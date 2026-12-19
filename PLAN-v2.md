@@ -67,7 +67,7 @@ after.
 ### Evening addendum (20:15), the stopping point for the owner's review
 
 Merged since the status below was written (487 tests, `scripts/check.sh --smoke`
-run with a log, `check-smoke.log`): the audit (`results/audit-2026-12-18.md`,
+run with a log, `logs/check-smoke.log`): the audit (`results/audit-2026-12-18.md`,
 71 claims, 9 wrong ones corrected in place, 11 of 13 silent fallbacks made
 loud); the Viam SDK client-registration fix, after which the first genuinely
 planned sorting loop ran: 8 of 8 at 40 deg/s with live obstacles, 4 of 9 at

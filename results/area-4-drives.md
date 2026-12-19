@@ -15,7 +15,7 @@ call finds `self.arm` and tunes. Before 2c5253d (2026-12-18, audit item G) the f
 swallowed by `except Exception: pass`, which is why nobody saw it; the warning only made it visible.
 
 Proof, not inference: new line `RESULT drives:` in sort-bench-v1.py prints the live gains after the
-explicit connect. Tuned run (`sort-bench-drives-tuned.log`): stiffness [8792, 11621, 13658, 28893,
+explicit connect. Tuned run (`logs/sort-bench-drives-tuned.log`): stiffness [8792, 11621, 13658, 28893,
 2000, 2000] N.m/rad, damping [176, 232, 273, 578, 40, 40], max effort 1000 on all six.
 
 ## Commit range
@@ -55,7 +55,7 @@ with a no-op; the printed gains confirm: stiffness joints 5, 6 = 189, 75; dampin
 | failures | none | "could not reach the pick pose" 38 to 74 mm (code 100), two 28 to 31 s timeouts |
 | seals | 8 sealed, 0 empty | 4 sealed, 2 empty releases |
 
-Logs: `sort-bench-drives-tuned.log`, `sort-bench-drives-untuned.log` (grep RESULT). One layout,
+Logs: `logs/sort-bench-drives-tuned.log`, `logs/sort-bench-drives-untuned.log` (grep RESULT). One layout,
 one seed: the untuned collapse is large enough that it does not need more seeds, the offsets are
 not comparable (n = 2).
 

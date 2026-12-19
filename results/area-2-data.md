@@ -234,9 +234,9 @@ pointed across the room all day, so no phone was photographed: the capture
 tool, the texture pipeline and the labelling path were built and tested on a
 smoke frame and on synthetic input, and docs/photo-protocol.md says what the
 owner should put under the camera. Scripts: `capture-v1.py` (`~/env_viam`),
-`phones-v3.py` (`~/env_gputest`), `label-v1.py`; logs `capture-v1-probe.log`,
-`capture-v1-smoke.log`, `label-v1-smoke.log`, `phones-v3-selftest.log`,
-`phones-v3-selftest.json`, `dataset-real-selftest.log`.
+`phones-v3.py` (`~/env_gputest`), `label-v1.py`; logs `logs/capture-v1-probe.log`,
+`logs/capture-v1-smoke.log`, `logs/label-v1-smoke.log`, `logs/phones-v3-selftest.log`,
+`logs/phones-v3-selftest.json`, `logs/dataset-real-selftest.log`.
 
 ### Step 1: capture-v1.py and the camera lock
 
@@ -257,10 +257,10 @@ owner should put under the camera. Scripts: `capture-v1.py` (`~/env_viam`),
   2 h, removed on exit however the call ends; 4 tests), or by
   `scripts/with-camera-lock.sh <owner> <command>`; CLAUDE.md and
   `scripts/check.sh --env` list it.
-- First run (`capture-v1-smoke.log`): 1280x720 at 6 fps for both streams,
+- First run (`logs/capture-v1-smoke.log`): 1280x720 at 6 fps for both streams,
   4.7 fps achieved over the settle, 77.0 percent depth coverage, centre pixel
   2.16 m, no phone. `label-v1.py` on that folder as a lot
-  (`label-v1-smoke.log`): 15 proposals on the room (sim-trained detector,
+  (`logs/label-v1-smoke.log`): 15 proposals on the room (sim-trained detector,
   no negatives of furniture), 13 box masks and 2 colour masks, image flagged
   for review with four reasons, sheet and LabelMe file written, 678 ms per
   image on the GPU. The lot layout and the labelling tool take a real frame
@@ -327,7 +327,7 @@ low correlation (0.63) is the oneplus_7t screen, which is nearly flat; its
 MAE is 2.35. Before the erosion the sizes read 1.3 to 2.5 mm long (the
 blurred edge pixels counted as phone); before the box became a hint the
 pixel_3 back at the tilt-0 pose came out 15 mm short with the wrong top
-(`phones-v3-selftest.log` keeps only the final run; the earlier numbers are
+(`logs/phones-v3-selftest.log` keeps only the final run; the earlier numbers are
 in this paragraph).
 
 ### Step 3: real data (none today), the render and the classifier check
@@ -341,16 +341,16 @@ real-texture folders; `ensure_asset(real_texture=True)` built the five
 `phone.usda` files with `phone:realFaces` = screen, back, sides; and
 `HEADLESS=1 LAYOUTS=3 SEED=3 PHONE_SET=real ASSET_DIR=assets/phones-selftest
 DATASET_DIR=dataset-real-selftest python dataset-v1.py` under the GPU lock
-(`dataset-real-selftest.log`) piled them: 3 layouts, 6 images, 42
+(`logs/dataset-real-selftest.log`) piled them: 3 layouts, 6 images, 42
 instances, 2.2 to 2.5 s a layout, the same rate as the drawn set. The
-contact sheet `phones-v3-real-selftest-sheet.png` (`phones-v3.py --sheet`)
+contact sheet `figures/phones-v3-real-selftest-sheet.png` (`phones-v3.py --sheet`)
 shows each texture file beside its rendered crops from the overhead and hand
 cameras: the recovered faces render the right way up with the top end at the
 cameras' end, no mirroring, no seam.
 
 classify-v2 on the rendered crops (`phones-v3.py --score dataset-real-selftest`,
-`phones-v3-score-selftest.log`; the same scorer on dataset-val20's drawn
-textures is the baseline, `phones-v3-score-val20.log`):
+`logs/phones-v3-score-selftest.log`; the same scorer on dataset-val20's drawn
+textures is the baseline, `logs/phones-v3-score-val20.log`):
 
 | uncovered crops | recovered textures (selftest render) | drawn textures (val20) |
 |---|---|---|

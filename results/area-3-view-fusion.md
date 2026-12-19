@@ -3,10 +3,10 @@
 Branch: worktree of `fix/wrist-cam-tilt` with the overnight campaign branch merged (2026-12-19).
 Code: `view-fusion-v1.py` (capture in Isaac, analysis without it), `cell/view_fusion.py` (truth,
 fusion, segmentation, topness, scores, figures), `tests/test_view_fusion.py` (5 tests).
-Figures: `view-fusion-v1.png` (the answer on one page), `view-fusion-v1-cameras.png` (each camera's
-RGB with the truth outlines). Logs: `view-fusion-v1-capture.log` (Isaac), `view-fusion-v1.log`
-(analysis, every number below), `view-fusion-v1-nooccl.log` (occlusion term off),
-`view-fusion-v1-capture-park-sw.log` and `view-fusion-v1-park-sw.log` (a first capture with the arm
+Figures: `figures/view-fusion-v1.png` (the answer on one page), `figures/view-fusion-v1-cameras.png` (each camera's
+RGB with the truth outlines). Logs: `logs/view-fusion-v1-capture.log` (Isaac), `logs/view-fusion-v1.log`
+(analysis, every number below), `logs/view-fusion-v1-nooccl.log` (occlusion term off),
+`logs/view-fusion-v1-capture-park-sw.log` and `logs/view-fusion-v1-park-sw.log` (a first capture with the arm
 parked south-west). Raw renders: `runs/view-fusion-v1/seed11.npz` (untracked, 23 MB).
 
 Run:
@@ -100,7 +100,7 @@ Height map against the truth surface on phone cells (noise draw 0): median absol
 2.4, 2.0, 1.9, 0.7 mm, so the planarity threshold the noise allows is 14.9, 8.5, 7.0, 6.5 and 2.5 mm,
 against a phone 7 to 10 mm thick.
 
-Occlusion edges switched off (`OCCL_WEIGHT=0`, `view-fusion-v1-nooccl.log`): 'free' but covered goes
+Occlusion edges switched off (`OCCL_WEIGHT=0`, `logs/view-fusion-v1-nooccl.log`): 'free' but covered goes
 1.5/0.6/0.5/1.2/0.0 -> 1.5/0.6/0.8/1.3/0.0, P@5 0.88 -> 0.82 for (c), the rest within 0.02. With the arm
 parked south-west (south view 33 percent blocked) set (d) gave P@5 0.76 and recall 0.46.
 
@@ -138,7 +138,7 @@ Same capture and analysis at seeds 12 to 16 (`SEED=N` capture under the GPU lock
 per-scene scores `results/view-fusion/seedN.json`; per-scene figures under `runs/view-fusion-v1/`). The scenes:
 mound tops 104, 95, 107, 113, 139, 113 mm; 11, 18, 8, 7, 9, 9 phones free of 40. `SUMMARY=1 python
 view-fusion-v1.py` (`view-fusion-v1-seeds.log`) gives each metric as the mean over the six scenes of each
-scene's 10-draw mean, plus or minus the scene-to-scene sd, with the range; figure `view-fusion-v1-seeds.png`.
+scene's 10-draw mean, plus or minus the scene-to-scene sd, with the range; figure `figures/view-fusion-v1-seeds.png`.
 
 Arm parked:
 
@@ -242,7 +242,7 @@ overhead offers.
 
 The off run of high40 could not be repeated on this checkout: both reruns ran out of GPU memory (Vulkan
 ERROR_OUT_OF_DEVICE_MEMORY) after 12.8 min, at rounds 65 and 70, with only 18 and 19 phones placed and 46 and
-50 skips (`scenario-high40-oom-100.log`, `scenario-high40-oom2-100.log`, `results/scenarios/high40-oom2-100.json`).
+50 skips (`logs/scenario-high40-oom-100.log`, `logs/scenario-high40-oom2-100.log`, `results/scenarios/high40-oom2-100.json`).
 GPU memory grew 2.4 -> 12.1 GB over the first 12 min of the second rerun (about 1 GB a min); the pre-scan runs
 grew more slowly (2.4 -> 9.3 GB over 21 min on high40) and finished. The campaign's 15.6 min high40 run was
 probably close to the same limit. This is a leak in long scenario runs that needs its own look (not the
@@ -263,8 +263,8 @@ arm carrying them.
 ## Hand-over
 
 Done: `view-fusion-v1.py` scores five camera sets against the physics truth on six 40-phone `high`
-mounds (seeds 11 to 16; tables above, figures `view-fusion-v1.png` and `view-fusion-v1-cameras.png` for seed
-11, `view-fusion-v1-seeds.png` for all six). Across scenes: three oblique D435s (NE, NW, north rail) lift the
+mounds (seeds 11 to 16; tables above, figures `figures/view-fusion-v1.png` and `figures/view-fusion-v1-cameras.png` for seed
+11, `figures/view-fusion-v1-seeds.png` for all six). Across scenes: three oblique D435s (NE, NW, north rail) lift the
 first pick from free 0.60 +- 0.28 to 0.92 +- 0.07 and P@5 from 0.58 to 0.77 with the arm parked and keep
 99.6 percent coverage with the arm over the pile (down only 75); two are not reliably better than down only;
 the south pipe adds nothing. No D435 set gets "judged free but covered" to zero; the wrist pre-scan reaches P@5

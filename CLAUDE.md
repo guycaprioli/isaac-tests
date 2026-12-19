@@ -28,7 +28,17 @@ This file is a handoff from a planning chat that could not reach this machine.
   pillow (the last two so `cell.catalogue` imports); made with
   `~/.local/bin/uv venv ~/env_mujoco --python 3.12 && ~/.local/bin/uv pip install --python ~/env_mujoco/bin/python mujoco numpy pytest usd-core pillow`.
   Runs `mujoco-pile-v1.py` and `tests/test_mujoco_pile.py`.
-- Run pattern: `python name.py 2>&1 | tee name.log | grep -E "RESULT|Error|Traceback"`
+- Run pattern: `python name.py 2>&1 | tee logs/name.log | grep -E "RESULT|Error|Traceback"`
+- Where output lives: run logs and run JSON in `logs/`, screenshots and figures in
+  `figures/` (names unchanged; `results/*.md` cite them as `logs/name.log` or bare).
+  Several experiment scripts still write to the current directory or the script
+  folder: run `scripts/tidy-root.sh` before a commit and after a merge, it moves
+  strays into `logs/` and `figures/` (idempotent; `-n` lists). Inputs that scripts
+  read back from the root stay there (`calib-v1-board.png`, `calib-v1-poses.json`,
+  `tool-v2-*.json`). A second pass will move the experiment scripts themselves into
+  `experiments/` after the force-sensor branch (`area-4-force-setdown`) merges
+  (see the area-10 issue "move root experiment scripts into experiments/"). README.md
+  has the layout.
 - Scripts print `RESULT ...` lines. Scripts with a window wait until the window
   is closed. `two_cams-v2.py` onward accept `HEADLESS=1` to run with no window and
   exit; `two_cams-v4.py` also takes `PHONE=phone2` to pick the target phone.

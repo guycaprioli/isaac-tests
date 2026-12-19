@@ -1,6 +1,6 @@
 # Top-level scripts
 
-One row per `*.py` script in the repository root (and, for the superseded
+Logs named in the rows are in `logs/`, figures in `figures/`. One row per `*.py` script in the repository root (and, for the superseded
 ones, in `attic/`). "What it showed" carries the headline number from
 RESULTS.md where there is one; the full story is in RESULTS.md under the
 section named after the script. Status:
@@ -12,7 +12,7 @@ section named after the script. Status:
 - `one-off`: a probe or study kept for the record at the top level, because
   nothing later re-does the same measurement.
 
-Run pattern for all of them: `python name.py 2>&1 | tee name.log | grep -E "RESULT|Error|Traceback"`,
+Run pattern for all of them: `python name.py 2>&1 | tee logs/name.log | grep -E "RESULT|Error|Traceback"`,
 in `~/env_isaacsim` unless the row says otherwise. `HEADLESS=1` runs without a
 window where supported. Scripts that need the UFACTORY controller simulator
 need the `uf_software` container (see `arm-docker-v1.py`); the Viam scripts need

@@ -1,8 +1,8 @@
 # Area 3: pad stack height from the drop camera (2026-12-19)
 
 Branch `area-3-pad-height`. Module `cell/pad_height.py` (pure numpy), tests `tests/test_pad_height.py` (17),
-capture and analysis `pad-height-v1.py`, logs `pad-height-v1-capture.log` (seeds 1 to 6),
-`pad-height-v1-capture2.log` (seeds 7 to 30), `pad-height-v1-analyse.log` (all numbers below). Clouds:
+capture and analysis `pad-height-v1.py`, logs `logs/pad-height-v1-capture.log` (seeds 1 to 6),
+`logs/pad-height-v1-capture2.log` (seeds 7 to 30), `logs/pad-height-v1-analyse.log` (all numbers below). Clouds:
 `runs/pad-height-v1/seed<N>.npz` (exact depth, camera matrices, RGB, truth poses, the drop plan) and
 `runs/pad-height-v1/analysis.json` (every per-pad measurement). `REPORT=1 python pad-height-v1.py` prints the
 tables again; `ANALYSE=1 python pad-height-v1.py` reruns the noise draws and the estimator.

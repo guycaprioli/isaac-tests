@@ -47,8 +47,8 @@ installed, no sudo). So the load test became a live test, under the controller l
 8081 with one camera (`viam/realsense-live-test-8081.json` is the 640x480 config; the 1280x720
 variant differs only in the size), viam-server started by hand with `setsid` and stopped
 afterwards (the 8080 server on `cell-local-vision.json` left alone). Logs
-`realsense-live-640-8081.log`, `realsense-live-1280-8081.log`, run transcript
-`realsense-live-run.log`; frames and intrinsics under `results/area-6-hardware/`.
+`logs/realsense-live-640-8081.log`, `logs/realsense-live-1280-8081.log`, run transcript
+`logs/realsense-live-run.log`; frames and intrinsics under `results/area-6-hardware/`.
 
 - Without udev rules the module opened the device: `number of devices found: 1`,
   `grabbing device: 244222072115`, `Found camera model: D435`, `device started`. The reason is
@@ -77,7 +77,7 @@ afterwards (the 8080 server on `cell-local-vision.json` left alone). Logs
   So the design mode needs the USB 3 link the day's cabling provides; 640x480 is the
   fallback when a camera lands on a USB 2 port or cable.
 - The intrinsics file `results/area-6-hardware/cam1-intrinsics.json` is the 640x480 set; the
-  1280x720 numbers above are in `realsense-live-run.log`. Both have zero distortion
+  1280x720 numbers above are in `logs/realsense-live-run.log`. Both have zero distortion
   coefficients, as the plan assumed.
 - `viam-realsense-v1.py` (new, `~/env_viam`): the probe that produced these lines; it is the
   first-frames step of camera day (docs updated) and writes `calib/<serial>-intrinsics.json`
@@ -87,7 +87,7 @@ The camera was left free (server stopped, lock released) at 17:22:22; the whole 
 held the controller lock for 15 s.
 
 Second live test, 18:03, after the owner moved both D435s to the boom stand on USB 3 cables
-(`realsense-live-two-8081.log`, probe lines in `realsense-live-two-8081.log.probe`, frames and
+(`logs/realsense-live-two-8081.log`, probe lines in `logs/realsense-live-two-8081.log.probe`, frames and
 intrinsics under `results/area-6-hardware/usb3/`; controller and camera locks held for 3 s,
 server stopped): `cell-local-cameras-real.json`'s `cam1` and `cam2` stanzas with their serials
 (244222072115 and 243322071016, both firmware 5.13.0.55, both `USB Type Descriptor: 3.2`) at the
@@ -117,8 +117,8 @@ were free again at 18:08:04 (pyrealsense2 then listed all three devices). Lesson
 `python real-v1.py` is the dry run (RealArm over its FakeArm shadow, SDK not imported);
 `LIVE=1` adds the live pass; `NO_MOVE=1` keeps it to reads; `SIMULATOR=1` adds the simulator's
 SDK flags. Ctrl-C calls `emergency_stop()`. Run three ways, each under the controller lock
-for the moving passes: `real-v1-dry.log` (dry run), `real-v1-defaults.log` (`LIVE=1`, SDK
-defaults), `real-v1.log` (`LIVE=1 SIMULATOR=1`, the move). Every live read is printed next to
+for the moving passes: `logs/real-v1-dry.log` (dry run), `logs/real-v1-defaults.log` (`LIVE=1`, SDK
+defaults), `logs/real-v1.log` (`LIVE=1 SIMULATOR=1`, the move). Every live read is printed next to
 the simulator's answer from arm-docker-v1 (results/control-stack.md) with `match` or `DIFFERS`.
 
 - Dry run: connects at once, state 2, no error, joints zero, the shadow's pose [201.5, 0,
@@ -158,7 +158,7 @@ the simulator's answer from arm-docker-v1 (results/control-stack.md) with `match
   arm was at (500, 0, 250) where the other session had left it. Code 0 both ways; the wait
   returned after 0.75 s (nominal 0.5 s plus ramps) with the joint 0.000 degrees off and the
   TCP moved 43.5 mm sideways and back to 0.2 mm; the settle poll found nothing left to
-  settle (0.05 s). One run earlier (`real-v1-defaults.log`'s sibling pass, same command) the
+  settle (0.05 s). One run earlier (`logs/real-v1-defaults.log`'s sibling pass, same command) the
   simulator's wait returned after 0.50 s with the joint 3.18 degrees short and the back move
   then took 0.40 s: `wait=True` is not a guarantee on the simulator, which is why the script
   now polls the joint until it stops and reports the extra time. Watch for the same on the
@@ -179,7 +179,7 @@ through pyrealsense2 in `~/env_viam` (one Enter per placement, the camera lock h
 streaming; the solve runs in `~/env_isaacsim` as a subprocess since `~/env_viam` has no OpenCV;
 tested on the D435 on hand, `calib-live-*` folders are gitignored), and `SIM=1` (Isaac renders
 the nine placements under cam1 and cam2 from `cell.geometry`, then the same solve against the
-stage truth). `BOARD=a3` (10 x 7 of 40 mm) or `a4` (7 x 5 of 40 mm, `calib-a4-board.png`, 24
+stage truth). `BOARD=a3` (10 x 7 of 40 mm) or `a4` (7 x 5 of 40 mm, `figures/calib-a4-board.png`, 24
 corners), `SCALE=n` for a poster print of the same layout. Unit tests: `solve_table_camera` on
 rendered placements under a camera 1 mm and 0.3 degrees off design (refined within 2 mm and 0.2
 degrees, rms under 0.5 px), the bad-input cases, and the small-marker detector pass below (suite
@@ -204,7 +204,7 @@ Two bugs found on the way, both in code older than this work:
 
 The finding that matters for the day: at 1.64 m and 1280x720 a 30 mm marker is 17 px across,
 2.4 px per bit, and OpenCV's default ChArUco detector reads 10 to 15 of 35 markers and 0 to 11
-of 54 corners on the crisp renders (`calib-table-v1.log` of the third pass; the plan's "22 px
+of 54 corners on the crisp renders (`logs/calib-table-v1.log` of the third pass; the plan's "22 px
 squares, detected at 0.10 to 0.17 px" came from the warped-page helper, which is sharper than a
 rendered or a real image). `detect_board` therefore gained a second pass: when the first finds
 fewer than half the board's corners it runs again on the image enlarged twice (cubic) with
@@ -215,9 +215,9 @@ runs in the original camera matrix. On the same renders that gave 45 to 54 of 54
 whole board in view (A4: 22 to 24 of 24) and 12 to 25 for a board cut by the image edge.
 
 Sim numbers (`SIM=1 HEADLESS=1`, renders in `calib-table-v1-sim/` and `-sim-a4/`, solve logs
-`calib-table-v1-solve.log` is the first pass; the figures below are from re-solving the third
+`logs/calib-table-v1-solve.log` is the first pass; the figures below are from re-solving the third
 pass's renders with the final detector, which is what the script now does in one go; example
-frames `calib-table-v1-a3-cam1.png`, `-a4-cam1.png`). Cameras at the design poses, truth from
+frames `figures/calib-table-v1-a3-cam1.png`, `-a4-cam1.png`). Cameras at the design poses, truth from
 the stage, board 3 mm up on its plate, placements S0 (0, 0), A1 to A4 (+-0.5, 0.15 / 0.75) for
 cam1 and B1 to B4 mirrored for cam2, yaw 0 or 180; MIN_CORNERS 12, so each camera also used the
 other side's two near placements cut by its image edge (7 placements per camera, 6 for cam2 on A4).
@@ -242,8 +242,8 @@ other side's two near placements cut by its image edge (7 placements per camera,
 - Against the plan's targets: the refined pose meets 2 mm and 0.2 degrees on every run; the
   plain per-placement average does not at this marker size (3 to 7 mm), so the script saves the
   refined pose and the doc now says so.
-- Poster board, `SCALE=2` (80 mm squares, 60 mm markers, 34 px at 1.64 m; `calib-table-v1-x2.log`,
-  renders in `calib-table-v1-sim-x2/`, frame `calib-table-v1-a3x2-cam1.png`; render and solve in
+- Poster board, `SCALE=2` (80 mm squares, 60 mm markers, 34 px at 1.64 m; `logs/calib-table-v1-x2.log`,
+  renders in `calib-table-v1-sim-x2/`, frame `figures/calib-table-v1-a3x2-cam1.png`; render and solve in
   one run, 5 min with the GPU): every whole board in view read 54 of 54 corners at 0.13 to
   0.15 px; the 0.8 x 0.56 m board at (0, 0) straddles both footprints and is cut to 36 corners
   in each camera, and the near placements of the other side to 18. cam1 refined 1.32 mm,

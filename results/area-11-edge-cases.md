@@ -59,9 +59,9 @@ Worktree branch `worktree-agent-a36d4151c505359bd` (merged from the campaign bra
 (new), `cell/perception_vision.py` (`WristDepthRefiner.held_unit`, the hover's `wrist_unit_thickness` and
 `wrist_camera_xy`), `cell/loop_detector.py` (`live` attaches `held_unit` from the same frame), `cell/sorting.py`
 (`SortSettings.unit_check`, the test after the lift, the set-back and the routing). Tests: `tests/test_unit_check.py` (38).
-Logs: `results/baseline/scenario-stuck_pair-100.log` (before), `scenario-stuck_pair-100.log` (after, the table row),
-`scenario-stuck_pair-100-verbose.log` (the same run with every loop line, `scripts/scenario-verbose-v1.py`),
-`scenario-backs_up-100.log` (regression).
+Logs: `results/baseline/scenario-stuck_pair-100.log` (before), `logs/scenario-stuck_pair-100.log` (after, the table row),
+`logs/scenario-stuck_pair-100-verbose.log` (the same run with every loop line, `scripts/scenario-verbose-v1.py`),
+`logs/scenario-backs_up-100.log` (regression).
 
 Cause. Both welded pairs lie side by side, so at the hover the wrist split saw what it was built to see: an oversize
 face (the split's `oversize_face` true, the plain face 150 mm across) with a coplanar piece touching it 1.5 mm away

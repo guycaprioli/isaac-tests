@@ -31,7 +31,7 @@ edge is 0.277 m from the base (keep-out 0.20 m), so no outward shift was needed;
 - Six pads fully inside cam2's footprint: True; none inside cam1's; all y < 0.
 - Station fully inside cam2's footprint, 138 mm from the nearest pad, farthest corner 0.448 m from the base.
 - Nearest pad corner to a frame column: 0.864 m.
-- Figure: `layout-v1.png` (tables, columns, footprints, pile, pads, station, base, 0.85 m reach and 0.80 m tool-down circles).
+- Figure: `figures/layout-v1.png` (tables, columns, footprints, pile, pads, station, base, 0.85 m reach and 0.80 m tool-down circles).
 
 ## Tests
 
@@ -43,9 +43,9 @@ fix/wrist-cam-tilt e18837f.
 
 ## Sim (GPU lock; scripts `demo-record-v1.py`, `sort-bench-v1.py`)
 
-- `demo/layout-preview.png` (log `demo-record-v1-layout-preview.log`): arm, pile under its camera, pads, station and the three
+- `demo/layout-preview.png` (log `logs/demo-record-v1-layout-preview.log`): arm, pile under its camera, pads, station and the three
   insets all in frame and clear of each other; the overhead inset (now "overhead camera 1, pick area") shows the pile centred.
-- Benchmark `ZONES=brand PHONE_SET=catalogue LAYOUTS=1 N_PHONES=8 SEED0=300` (`sort-bench-layout.log`), ground-truth perception,
+- Benchmark `ZONES=brand PHONE_SET=catalogue LAYOUTS=1 N_PHONES=8 SEED0=300` (`logs/sort-bench-layout.log`), ground-truth perception,
   station off: new layout 8 of 8 picks placed, mean cycle 11.9 s (min 10.3, max 13.2), 302 phones/hour, 0 left in the pile,
   95 s simulated; same on the first run before the merge and on the merged code. Old layout (reported): 8 of 8 at about
   11.7 to 12.1 s. Wrong pads: the ground-truth bench picks the pad from the true brand, so none by construction (the `RESULT pads`

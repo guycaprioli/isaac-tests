@@ -238,7 +238,7 @@ plane from depth is the independent check.
    by 5 mm, which check 5b would not catch). `SIM=1 HEADLESS=1` renders the
    placements in Isaac Sim and solves them the same way against the stage
    truth. `BOARD=a3` (this section's 10 x 7, `calib-v1-board.png`) or
-   `BOARD=a4` (7 x 5 of 40 mm on A4, `calib-a4-board.png`, 24 corners
+   `BOARD=a4` (7 x 5 of 40 mm on A4, `figures/calib-a4-board.png`, 24 corners
    instead of 54, for the rehearsal with the two D435s on the boom stand at
    1.2 to 1.6 m). The board pose in the table frame comes from
    `nominal_board_on_table(spec, centre_xy, yaw_deg)` (printed face up, the
@@ -301,7 +301,7 @@ Enter the measured table height, seam gap, column positions, ring heights,
 pipe y and camera positions in `cell/geometry.py` (one commit), run
 `tests/test_geometry.py`, then `HEADLESS=1 python cell-v3.py` under the GPU
 lock for the coverage images and `cell-v2`'s px/mm print, and compare
-`cell-v3-cam1.png` with the real cam1 frame of the empty table: the seam, the
+`figures/cell-v3-cam1.png` with the real cam1 frame of the empty table: the seam, the
 column feet and the pipe shadows should sit at the same pixels within 10 px.
 
 ## 9. The presorted-lot photos (the real-data protocol)

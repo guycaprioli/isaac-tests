@@ -18,7 +18,7 @@ leave it, space pauses, n is the next clip, q quits.
   video seconds) and the frame counter; buttons for pause, next, previous, restart,
   fullscreen. The decoder is restarted on any error and the clip list is rescanned
   every 10 s, so a new recording in `demo/` appears without a restart.
-- Runs: the newest `*.log` in the repo root, its age, and its last ten `RESULT` lines;
+- Runs: the newest `*.log` in `logs/` (or the repo root), its age, and its last ten `RESULT` lines;
   green and "run in progress" in the header when the log changed in the last two minutes.
 - Locks: `~/.cell-locks/{gpu,controller,camera}`, the owner written in each and how long
   it has been held; "free" in green.

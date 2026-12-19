@@ -73,7 +73,7 @@ output: the importer puts joints under a `Physics` variant set with no default s
 with `Usd.TraverseInstanceProxies()` or they are invisible).
 
 Files: `scripts/libxml2-compat-setup.sh`, `scripts/isaac-env.sh`, `importer-v1.py`,
-`importer-v1.log` (compat), `importer-v1-stock.log`, `assets/importer-v1/` (cube.obj,
+`logs/importer-v1.log` (compat), `logs/importer-v1-stock.log`, `assets/importer-v1/` (cube.obj,
 cube.usd, tool.urdf, the imported `tool_usd/`).
 
 ## Step 2: the PCIe Gen2 link, measured and explained (nothing changed)

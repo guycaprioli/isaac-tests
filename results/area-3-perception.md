@@ -9,8 +9,8 @@ Scripts: `detect-boxes-v1.py` (gputest venv: detector boxes to JSON), `detector-
 (gputest venv, GPU lock: the one-class detector retrained), `perception-detector-v1.py`
 (either venv: the geometry on saved frames against truth). Tests:
 `tests/test_perception_detector.py` (23) and one in `tests/test_perception_vision.py`;
-suite 271 green in the Isaac venv. Logs next to the scripts: `detect-boxes-v1.log`,
-`detector-v2.log`, `perception-detector-v1.log` (dataset-val20, phone-detector-v2 boxes,
+suite 271 green in the Isaac venv. Logs next to the scripts: `logs/detect-boxes-v1.log`,
+`logs/detector-v2.log`, `logs/perception-detector-v1.log` (dataset-val20, phone-detector-v2 boxes,
 defaults), `-cf02` (cover fraction 2 percent), `-val` (dataset-val), `-det1` and
 `-val-det1` (the eight-class detector-v1 boxes), `-boxmask` (box interior only, noisy depth).
 
@@ -128,8 +128,8 @@ seen/moved flags, the covered check at the hover, held_phone), `cell/sorting.py`
 handlers, PhoneLedger, identify and live hooks, skipped picks), `cell/perception.py` (Detection
 wrist_seen, wrist_shift_mm). Scripts: `sort-v5.py`, `sort-bench-v1.py` with `PERCEPTION=detector`.
 Tests: 333 in the Isaac venv (25 new: `tests/test_sorting.py`, `tests/test_perception_detector.py`,
-`tests/test_perception_vision.py`). Logs: `sort-v5-exact.log`, `sort-v5-noise.log`,
-`sort-bench-detector-noise.log`; images `sort-v5-before-cam1.png`, `sort-v5-after-cam1.png`.
+`tests/test_perception_vision.py`). Logs: `logs/sort-v5-exact.log`, `logs/sort-v5-noise.log`,
+`logs/sort-bench-detector-noise.log`; images `figures/sort-v5-before-cam1.png`, `figures/sort-v5-after-cam1.png`.
 
 ## What was built
 
@@ -177,12 +177,12 @@ simulated seconds per successful pick; "without" leaves out the station detour.
 
 | run (log) | picks | skipped at the hover | pads right / unknown / wrong | left | cycle mean | without detour | with detour (n) | wall |
 |---|---|---|---|---|---|---|---|---|
-| sort-v4 (masks + truth labels, for reference, `sort-v4.log`) | 10 of 10 | - | - | 0 | 12.3 s | 12.3 s | - | 2.4 min |
-| sort-brand-v2 fused (masks, classifier, station, `sort-brand-v2-fused.log`) | 8 of 9 | - | 9 / 0 / 0 | 1 | 13.6 s | 12.1 s | 15.2 s (4) | 2.5 min |
+| sort-v4 (masks + truth labels, for reference, `logs/sort-v4.log`) | 10 of 10 | - | - | 0 | 12.3 s | 12.3 s | - | 2.4 min |
+| sort-brand-v2 fused (masks, classifier, station, `logs/sort-brand-v2-fused.log`) | 8 of 9 | - | 9 / 0 / 0 | 1 | 13.6 s | 12.1 s | 15.2 s (4) | 2.5 min |
 | sort-v5, exact depth, run 3 of the day (10/10; its log was overwritten by the runs below) | 10 of 10 | 2 (covered) | 10 / 0 / 0 | 0 | 13.6 s | 12.4 s | 14.7 s (5) | 2.7 min |
-| sort-v5, exact depth, final code (`sort-v5-exact.log`) | 9 of 10 | 1 (covered) | 9 / 0 / 1 | 0 | 13.1 s | 12.1 s | 15.0 s (4) | 2.7 min |
-| sort-v5, `DEPTH_NOISE=realsense` (`sort-v5-noise.log`) | 10 of 10 | 0 | 10 / 0 / 1 | 0 | 14.0 s | 12.9 s | 15.8 s (4) | 2.6 min |
-| sort-bench-v1 `PERCEPTION=detector STATION=1 DEPTH_NOISE=realsense`, 3 layouts x 8 (`sort-bench-detector-noise.log`) | 23 of 24 | 0 | 24 / 3 / 0 | 0 | 13.6 s | 12.9 s (13) | 14.4 s (10) | 6.6 min |
+| sort-v5, exact depth, final code (`logs/sort-v5-exact.log`) | 9 of 10 | 1 (covered) | 9 / 0 / 1 | 0 | 13.1 s | 12.1 s | 15.0 s (4) | 2.7 min |
+| sort-v5, `DEPTH_NOISE=realsense` (`logs/sort-v5-noise.log`) | 10 of 10 | 0 | 10 / 0 / 1 | 0 | 14.0 s | 12.9 s | 15.8 s (4) | 2.6 min |
+| sort-bench-v1 `PERCEPTION=detector STATION=1 DEPTH_NOISE=realsense`, 3 layouts x 8 (`logs/sort-bench-detector-noise.log`) | 23 of 24 | 0 | 24 / 3 / 0 | 0 | 13.6 s | 12.9 s (13) | 14.4 s (10) | 6.6 min |
 
 - Targets: 10 of 10 on the sort-v4 layout: met with noise (10 of 10, no skips) and in one exact run;
   the final exact run is 9 of 10 because of one set-down fault (below), not perception. 28 of 30 on
@@ -277,8 +277,8 @@ touching cases and on whole frames; either venv, no GPU lock), `perception-detec
 side at two yaws and end to end, an L of two colours, a small and a large phone, a stacked pair,
 a tilted phone leaning on a flat one, a region, the oversize trigger, the fallback inside
 DetectorPerception with and without a second box, D435 noise); suite 373 green in the Isaac venv.
-Logs: `perception-cloud-v1.log` (dataset-val20), `perception-cloud-v1-val.log` (dataset-val),
-`perception-detector-v1-cloud1.log` / `-cloud0.log` and `-val-cloud1.log` / `-val-cloud0.log`
+Logs: `logs/perception-cloud-v1.log` (dataset-val20), `logs/perception-cloud-v1-val.log` (dataset-val),
+`logs/perception-detector-v1-cloud1.log` / `-cloud0.log` and `-val-cloud1.log` / `-val-cloud0.log`
 (the detector path with the fallback on and off, cam1, exact and D435 depth).
 
 ## What was built
@@ -423,8 +423,8 @@ touching coplanar phones, from the truth; GPU lock). Tests: 6 in `tests/test_per
 strip the tool hides merged back but not two phones with a gap, the per-look switch, the seam check
 and its move), 2 in `tests/test_sorting.py` (the setting reaches a hook that takes it, old hooks
 unchanged; a re-centred pick is followed and logged); suite 449 green in the Isaac venv. Logs:
-`wrist-split-v1.log` (D405 noise on the dithered saved depth, and exact), `wrist-split-v1-nodither.log`
-(the saved depth's 1 mm steps left in), `pile-scan-v1.log` (seeds 0 to 19), and the sort-v5 logs
+`logs/wrist-split-v1.log` (D405 noise on the dithered saved depth, and exact), `logs/wrist-split-v1-nodither.log`
+(the saved depth's 1 mm steps left in), `logs/pile-scan-v1.log` (seeds 0 to 19), and the sort-v5 logs
 named below.
 
 ## What was built
@@ -499,7 +499,7 @@ visible face's own extents midpoint, the floor for a phone whose face is partly 
 
 | run | aimed trials right | pairs right on every trial | kept on the aimed phone | kept centre vs truth, mean (max), within 3 mm | vs the visible midpoint, within 3 mm | yaw deg | seam aims right | ms per look |
 |---|---|---|---|---|---|---|---|---|
-| D405 noise, dithered (`wrist-split-v1.log`) | 15 / 16 | 8 / 9 | 16 / 16 | 4.1 (16.7), 9 / 16 | 2.5 (15.6), 13 / 16 | 5.2 | 15 / 16 | 126 (max 499) |
+| D405 noise, dithered (`logs/wrist-split-v1.log`) | 15 / 16 | 8 / 9 | 16 / 16 | 4.1 (16.7), 9 / 16 | 2.5 (15.6), 13 / 16 | 5.2 | 15 / 16 | 126 (max 499) |
 | exact, dithered | 14 / 16 | 7 / 9 | 15 / 16 | 7.9 (78.5), 10 / 16 | 6.3, 13 / 16 | 5.3 | 14 / 16 | 96 |
 | D405 noise, 1 mm steps left in (`-nodither.log`) | 14 / 16 | 7 / 9 | 15 / 16 | 8.0 (78.4), 10 / 16 | 6.4, 13 / 16 | 5.2 | 14 / 16 | 115 |
 | the plain refiner on the same aims (step 3 code) | - | - | - | 14.8 (27.2), 3 / 16 | - | - | - | - |
@@ -533,7 +533,7 @@ visible face's own extents midpoint, the floor for a phone whose face is partly 
 
 ## Numbers (sort-v5 at RealSense noise, headless under the GPU lock)
 
-Seeds for a pile with touching coplanar phones came from `pile-scan-v1.py` (`pile-scan-v1.log`:
+Seeds for a pile with touching coplanar phones came from `pile-scan-v1.py` (`logs/pile-scan-v1.log`:
 sort-v5's own pile for seeds 0 to 19, settled 4 s, pairs of uncovered phones within 3 mm in height
 whose footprints come within 6 mm): seed 9 has three pairs among seven uncovered phones, two of
 them identical moto_g5_plus lying flat on the table 2 mm apart (the no-cue case), seed 16 two pairs
@@ -543,11 +543,11 @@ detector on the CPU; "without" leaves out the station detour.
 
 | run (log) | picks | skipped at the hover (covered) | wrist events: split applied / moved / wrong phone | pads right / unknown / wrong | cycle mean, without detour | wall |
 |---|---|---|---|---|---|---|
-| seed 9, split on (`sort-v5-noise-seed9.log`) | 10 of 10 | 3 (17.7 s) | 8 of 13 looks / 0 / 0 | 10 / 0 / 0 | 13.0 s, 12.1 s | 2.8 min |
-| seed 9, `WRIST_SPLIT=0` (`sort-v5-noise-seed9-nosplit.log`) | 10 of 10 | 5 (30.0 s) | 0 / 6 / 2 | 9 / 1 / 0 | 13.8 s, 13.0 s | 3.2 min |
-| seed 5, the sort-v4 layout, split on (`sort-v5-noise-split.log`) | 10 of 10 | 0 | 3 of 10 / 0 / 0 | 9 / 0 / 1 (the iphone_x to "other", the step 3 classifier case) | 13.4 s, 12.4 s | 2.5 min |
-| seed 5, step 3 code for reference (`sort-v5-noise.log`) | 10 of 10 | 0 | - / 1 / 0 | 10 / 0 / 1 | 14.0 s, 12.9 s | 2.6 min |
-| seed 16, split on (`sort-v5-noise-seed16.log`) | 10 of 10 | 2 (15.0 s) | 4 of 13 / 2 / 0 | 8 / 2 / 0 | 13.7 s, 11.6 s | 2.9 min |
+| seed 9, split on (`logs/sort-v5-noise-seed9.log`) | 10 of 10 | 3 (17.7 s) | 8 of 13 looks / 0 / 0 | 10 / 0 / 0 | 13.0 s, 12.1 s | 2.8 min |
+| seed 9, `WRIST_SPLIT=0` (`logs/sort-v5-noise-seed9-nosplit.log`) | 10 of 10 | 5 (30.0 s) | 0 / 6 / 2 | 9 / 1 / 0 | 13.8 s, 13.0 s | 3.2 min |
+| seed 5, the sort-v4 layout, split on (`logs/sort-v5-noise-split.log`) | 10 of 10 | 0 | 3 of 10 / 0 / 0 | 9 / 0 / 1 (the iphone_x to "other", the step 3 classifier case) | 13.4 s, 12.4 s | 2.5 min |
+| seed 5, step 3 code for reference (`logs/sort-v5-noise.log`) | 10 of 10 | 0 | - / 1 / 0 | 10 / 0 / 1 | 14.0 s, 12.9 s | 2.6 min |
+| seed 16, split on (`logs/sort-v5-noise-seed16.log`) | 10 of 10 | 2 (15.0 s) | 4 of 13 / 2 / 0 | 8 / 2 / 0 | 13.7 s, 11.6 s | 2.9 min |
 
 - The touching layout (seed 9): with the split every pick landed on its own phone (0 moved events,
   0 wrong-phone grips, every phone on the right pad). The two identical moto_g5_plus on the table

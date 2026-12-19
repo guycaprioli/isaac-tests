@@ -48,7 +48,7 @@ work starts from a clean `scripts/check.sh` on `fix/wrist-cam-tilt`.
 
 ## Demo recording and console (2026-12-18)
 
-`demo-record-v1.py` (log `demo-record-v1.log`, run from the main checkout under the GPU
+`demo-record-v1.py` (log `logs/demo-record-v1.log`, run from the main checkout under the GPU
 lock at 20:02) recorded the sort-brand-v2 loop on a 10-phone catalogue pile with the
 station on and `runs/classify-v2` at threshold 0.95, from a 1920 x 1080 showcase camera
 at eye (1.0, -1.2, 1.3) m, target (0, 0, 0.1), HFOV 70, with the overhead and wrist views
@@ -88,13 +88,13 @@ table after the frame. Lamps in the slr style sit in the lens cavity (two 0.02 x
 intensity); station frame brightness, box vs slr, iPhone X at the hover: whole frame -44 % (dark round
 surround instead of the room beyond the rim), phone centre +1.4 % (back) and -8.4 % (screen).
 
-Run with the slr station and three insets (`demo-record-v1.log`): 2516 frames, 0 duplicates, 1 empty read,
+Run with the slr station and three insets (`logs/demo-record-v1.log`): 2516 frames, 0 duplicates, 1 empty read,
 125.9 simulated s in 7.4 min wall (real-time factor 0.28); video 104.8 s, 15.6 MB; poster from frame 201.
 Sort: 8 of 9 picks succeeded, 9 placed, 0 unknown, 0 on the wrong pad, cycle 12.3 s, 294 phones/hour. The
 station reads came back: 3 detours (3.5, 3.5, 6.8 s), brands read at the station motorola 1.00,
 apple 1.00 and motorola 1.00, all correct.
 
-### The 20-phone heap and the station dwell (2026-12-18, `demo-record-v1.log`, `PILE=each N_PHONES=20 MAX_PICKS=60 SEED=7`)
+### The 20-phone heap and the station dwell (2026-12-18, `logs/demo-record-v1.log`, `PILE=each N_PHONES=20 MAX_PICKS=60 SEED=7`)
 
 Station timing: `indicated_view` now holds the arm still 0.6 simulated s over the camera (caption "holding
 still for the underside picture"), fires the flash (indicator on, the table glow stays off), takes the station

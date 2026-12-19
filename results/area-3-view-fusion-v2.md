@@ -6,9 +6,9 @@ Code: `view-fusion-v2.py` (capture), `cell/view_fusion_v2.py` (sets, coverage, q
 topness itself is `cell/view_fusion.py` unchanged), `cell/geometry.py` (`D435_DEPTH_HFOV_DEG`, `D435_DEPTH_VFOV_DEG`,
 `OAKDPRO_DEPTH_HFOV_DEG`, `OAKDPRO_DEPTH_VFOV_DEG`, `footprint(..., vfov_deg=)`), `cell/depth_noise.py` (profile
 `OAKDPRO`). Tests: `tests/test_geometry.py`, `tests/test_depth_noise.py`, `tests/test_view_fusion.py` (one new test each).
-Logs: `view-fusion-v2-capture.log` (Isaac), `view-fusion-v2-seed11.log` .. `-seed16.log` (per scene, every number),
-`view-fusion-v2-seeds.log` (the six-scene tables below). Per-scene scores `results/view-fusion-v2/seedN.json`.
-Figure `view-fusion-v2.png`. Raw renders `runs/view-fusion-v2/seedN.npz` (untracked, 32 to 36 MB each).
+Logs: `logs/view-fusion-v2-capture.log` (Isaac), `logs/view-fusion-v2-seed11.log` .. `-seed16.log` (per scene, every number),
+`logs/view-fusion-v2-seeds.log` (the six-scene tables below). Per-scene scores `results/view-fusion-v2/seedN.json`.
+Figure `figures/view-fusion-v2.png`. Raw renders `runs/view-fusion-v2/seedN.npz` (untracked, 32 to 36 MB each).
 
 Run:
 
@@ -19,7 +19,7 @@ Run:
 (`with-gpu-lock.sh` takes `--wait-max` before the owner name.) The lock wait was 16 min (queued 13:57, held from
 14:13:47); the hold was 3.7 min from Isaac start to the last save, all six scenes in one Isaac session, 0.6 to 0.7 min
 a scene. Render products are made per group of at most 12 and destroyed after the group's frames; GPU memory peaked at
-6181 MB with 12 render products alive (`view-fusion-v2-capture.log`, `group B` lines), so the 24 cameras never had
+6181 MB with 12 render products alive (`logs/view-fusion-v2-capture.log`, `group B` lines), so the 24 cameras never had
 to be dropped.
 
 ## The scenes, and that they are v1's
@@ -93,7 +93,7 @@ deg at one height is smaller than the table shows, and may be none. Compare heig
 
 ## Numbers
 
-Arm parked (`view-fusion-v2-seeds.log`):
+Arm parked (`logs/view-fusion-v2-seeds.log`):
 
 | set | first pick free | P@5 | P@10 | covered in top 10 | judged free but covered | recall | height error median / p90 (mm) |
 |---|---|---|---|---|---|---|---|
@@ -172,7 +172,7 @@ spread is the cameras' own noise: 9 mm median at 1.64 m (about the two-camera ra
 the correlated ripple) and 4 mm at 1.2 m, halving on 20 mm blocks. The sim's camera poses are exact; a real quad adds
 its extrinsic calibration error on top (not modelled), which a table-plane fit per camera would show and correct.
 
-![view-fusion-v2](../view-fusion-v2.png)
+![view-fusion-v2](../figures/view-fusion-v2.png)
 
 ## What each option adds, and what it does not
 

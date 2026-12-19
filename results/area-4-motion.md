@@ -43,8 +43,8 @@ back (12 legs, chords 0.86 to 1.22 m, joint 1 swinging 90 to 150 deg), at joint 
 service with nothing declared), `direct` (`move_to_joint_positions` with `{"direct": true}` to
 the joints the first pass found at each hover). Per leg: time, the controller error, and the
 peak flange speed from `get_end_position` sampled at 20 Hz over 100 ms windows (a lower bound on
-the instantaneous peak). Pass 1 `viam-speed-v1.log` / `viam-speed-v1-pass1.json` (188 moves,
-9.3 min); pass 2 `viam-speed-v1-pass2.log` / `-pass2.json` at 70, 80, 90 with the recovery
+the instantaneous peak). Pass 1 `logs/viam-speed-v1.log` / `logs/viam-speed-v1-pass1.json` (188 moves,
+9.3 min); pass 2 `logs/viam-speed-v1-pass2.log` / `-pass2.json` at 70, 80, 90 with the recovery
 wait fixed (80 moves, 2.7 min).
 
 | mode | deg/s | legs | C60 trips (+failed before moving) | clean mean s | clean max s | clean peak mm/s |
@@ -105,9 +105,9 @@ and `TAG`. Same pile (SEED 5, 8 phones) as the Phase 2 passes.
 
 | run | transits | picks | cycle s (wall) | log |
 |---|---|---|---|---|
-| pass 4 (results/viam.md) | servo pose moves, cap 40 | 8 of 8 | 13.2 (10.3 to 14.8) | `mirror-v2-pass4.log` |
-| cap 60 | servo pose moves, cap 60 | 6 of 8 | 11.9 (9.6 to 13.8) over the 6 | `mirror-v2-cap60.log` |
-| direct 120 | oracle IK + direct mode-0 joint moves at 120 | 8 of 8 | 30.0 (24.0 to 32.4) | `mirror-v2-direct120.log` |
+| pass 4 (results/viam.md) | servo pose moves, cap 40 | 8 of 8 | 13.2 (10.3 to 14.8) | `logs/mirror-v2-pass4.log` |
+| cap 60 | servo pose moves, cap 60 | 6 of 8 | 11.9 (9.6 to 13.8) over the 6 | `logs/mirror-v2-cap60.log` |
+| direct 120 | oracle IK + direct mode-0 joint moves at 120 | 8 of 8 | 30.0 (24.0 to 32.4) | `logs/mirror-v2-direct120.log` |
 
 - Cap 60: 1.3 s a cycle less than cap 40, no C60. The two failed picks were the first two
   transits after the fresh start: each errored at once (code 1) and the loop's recovery and the
@@ -158,23 +158,23 @@ branch change in the controller's solutions.
 `setdown-v1.py` (GPU lock, oracle attached): for every pad and 8 yaws, a joint-space transit to
 the pile hover at a random yaw, a descend and lift there, a joint-space transit to the pad hover,
 the straight line down to 15 mm at the slow speed, the line back up at the fast speed, logging
-the oracle's knot chain, joint 5, the settle state and the code. Result (`setdown-v1-nofix.log`,
-`setdown-v1-nofix.json`, `FIX=0` so the yaw is used as given): 0 faults in 112 set-downs,
+the oracle's knot chain, joint 5, the settle state and the code. Result (`logs/setdown-v1-nofix.log`,
+`logs/setdown-v1-nofix.json`, `FIX=0` so the yaw is used as given): 0 faults in 112 set-downs,
 every set-down 1.83 s, every chain 7 knots with no fallback, |joint 5| at least 32.8 deg, no
 joint 4 or 6 step. The arm sat in the wrist family joint 4 = 180, joint 5 = +44 (the twin of the
 controller's own answer) from its first transit out of the zero pose, and `nearest_branch` kept
 it there throughout.
 
 So the fault needs something the pattern lacks. `HOLD=1` grips a flat phone first and carries it
-through 48 set-downs at the brand pads (`setdown-v1-hold.log`): again 0 faults, every set-down
+through 48 set-downs at the brand pads (`logs/setdown-v1-hold.log`): again 0 faults, every set-down
 1.83 s, the phone still held after each. A flat carried phone is not it either.
 
 ### The reproduction: sort-bench layout 0, and what the diagnostics say
 `sort-bench-v1.py ZONES=model LAYOUTS=4 N_PHONES=8 PLACE_YAW_CHOICE=0` (ground truth, the
-Phase 2 layout, `sort-bench-truth-area4.log`): 30 of 32, and layout 0's picks 1 and 2 fail
+Phase 2 layout, `logs/sort-bench-truth-area4.log`): 30 of 32, and layout 0's picks 1 and 2 fail
 exactly as the first-pass benchmark did in Phase 2: bravo code 100 at 43.9 mm, delta code 100.
-Bit for bit the same numbers on a rerun (`sort-bench-truth-l0-nochoice.log`) and with the yaw
-choice on (`sort-bench-truth-l0-choice.log`): deterministic, and not a yaw matter. The loop
+Bit for bit the same numbers on a rerun (`logs/sort-bench-truth-l0-nochoice.log`) and with the yaw
+choice on (`logs/sort-bench-truth-l0-choice.log`): deterministic, and not a yaw matter. The loop
 now logs a `RESULT   set-down fault:` line (`cell.sorting.setdown_diagnostics`) when a set-down
 ends with a code; the two lines:
 
@@ -214,8 +214,8 @@ retry lifts a phone that is already resting on its corner, or no phone at all.
    round. With an IK the choice keeps joint 5 at least `wrist_margin_deg` (10) from zero and then
    takes the smaller joint travel; without one, the yaw nearer the tool's current yaw. Joint 5 at
    these pads sits at 33 to 44 deg whatever the yaw, so the rule's effect here is the shorter
-   wrist turn: sort-v5 exact 13.4 s to 13.0 s a cycle (`sort-v5-exact-area4-nochoice.log`,
-   `sort-v5-exact-area4.log`, both 10 of 10), the station detour's second leg 6.9 to 3.9 s.
+   wrist turn: sort-v5 exact 13.4 s to 13.0 s a cycle (`logs/sort-v5-exact-area4-nochoice.log`,
+   `logs/sort-v5-exact-area4.log`, both 10 of 10), the station detour's second leg 6.9 to 3.9 s.
 4. `nearest_branch(..., allow_flip=False)` and `wrist_half_turn`: `_oracle_line` keeps the
    wrist family the arm is in for every knot of a straight line and falls back if a knot would
    turn joint 4 or 6 more than a quarter turn (`last_oracle["fallback"]` says so). Transits keep
@@ -227,17 +227,17 @@ retry lifts a phone that is already resting on its corner, or no phone at all.
   flat phone held, 1.83 s a set-down; with the yaw as given, since the choice does not change the
   outcome here. These runs are the proof that the set-down itself is sound.
 - `sort-bench-v1.py ZONES=model LAYOUTS=4 N_PHONES=8` (ground truth): 32 of 32, 11.7 s a cycle
-  (9.3 to 14.0), 309 phones/hour (`sort-bench-truth-fixed.log`), against 30 of 32 before the fix
-  on the same piles (`sort-bench-truth-area4.log`); layout 0's picks 1 and 2 now land (9.3 and
+  (9.3 to 14.0), 309 phones/hour (`logs/sort-bench-truth-fixed.log`), against 30 of 32 before the fix
+  on the same piles (`logs/sort-bench-truth-area4.log`); layout 0's picks 1 and 2 now land (9.3 and
   11.5 s, 4 and 5 mm off centre).
 - `sort-bench-v1.py ZONES=brand PHONE_SET=catalogue PERCEPTION=detector STATION=1
   DEPTH_NOISE=realsense LAYOUTS=3 N_PHONES=8`: before the fix (`sort-bench-area4.log`) 24 of 25
   attempts, 24 phones on their pads, 0 set-down faults, 13.2 s a cycle; with the tilt rule from
-  the live view only (`sort-bench-area4-fixed.log`) 23 of 25, one set-down fault left: layout 1's
+  the live view only (`logs/sort-bench-area4-fixed.log`) 23 of 25, one set-down fault left: layout 1's
   first pick at the other pad stopped 63 mm high and 50 mm out with the tool 11 deg off, the
   half-turn retry then placed it. The wrist camera's held-phone measurement carries no tilt, so
   the rule had nothing to add there; the tilt the phone was picked at (the wrist refiner's
-  measurement at the hover) now stands in. Rerun with that (`sort-bench-area4-fixed2.log`):
+  measurement at the hover) now stands in. Rerun with that (`logs/sort-bench-area4-fixed2.log`):
   24 of 25 attempts, all 24 phones on the right pads (3 in the unknown bin, 0 wrong), 0 set-down
   faults, 13.3 s a cycle (11.4 to 18.1), 12.5 s without the station detour and 14.5 s with it,
   271 phones/hour, 6.8 min wall. The one failure is a cup that closed on the table top at a
@@ -294,8 +294,8 @@ controller errors (the code is read before the loop clears it), set-down faults 
 diagnostics line), and the Isaac side: a phone no longer held after the lift, a phone set down
 off its pad, a phone left neither on a pad nor in the pile, a phone off the table or in the air.
 Joint acceleration is 10x the speed capped at the SDK's 1100 deg/s^2; Cartesian acceleration 10x
-the speed (at least 1000 mm/s^2). `speed-v1.log`, `speed-v1.json` (per pick cycle and controller
-times); 23.8 min in all. An earlier start (`speed-v1-aborted-park.log`) was stopped after one
+the speed (at least 1000 mm/s^2). `logs/speed-v1.log`, `logs/speed-v1.json` (per pick cycle and controller
+times); 23.8 min in all. An earlier start (`logs/speed-v1-aborted-park.log`) was stopped after one
 setting because the script's own park move between piles was a straight line from the far pads
 to (500, 0, 250), which the controller refuses with its self-collision error 22; the park is a
 joint-space move now, and the first setting's 15 of 16 in that log is that artefact.
@@ -340,7 +340,7 @@ Readings:
 
 ### On the controller (blend-probe-v1.py, SDK only, 3 repeats each)
 From the 150 mm hover at (500, 0) straight down to 12 mm, timed from the first send to the
-controller still within 1 mm of the target (`blend-probe-v1.log`):
+controller still within 1 mm of the target (`logs/blend-probe-v1.log`):
 
 | descend | s |
 |---|---|
@@ -376,9 +376,9 @@ elsewhere), one run each:
 
 | run | approach | lift | picks | cycle s (min to max) | descend s | lift s | set-down s | transits s | grips sealed | empty releases | log |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| base | one slow line | slow | 8 of 8 | 12.1 (10.6 to 14.9) | 1.86 | 1.84 | 1.74 | 2.59 + 2.92 | 8 of 8, 0 overhang | 0 | `sort-bench-step2-base.log` |
-| blended | fast to 20 mm above, slow below | slow | 8 of 8 | 11.2 (9.6 to 13.9) | 0.92 | 1.84 | 1.74 | 2.59 + 2.92 | 8 of 8, 0 overhang | 0 | `sort-bench-step2-blended.log` |
-| blended + lift | the same | fast | 8 of 8 | 10.1 (8.5 to 12.8) | 0.92 | 0.73 | 1.74 | 2.63 + 2.91 | 8 of 8, 0 overhang | 0 | `sort-bench-step2-blended-lift.log` |
+| base | one slow line | slow | 8 of 8 | 12.1 (10.6 to 14.9) | 1.86 | 1.84 | 1.74 | 2.59 + 2.92 | 8 of 8, 0 overhang | 0 | `logs/sort-bench-step2-base.log` |
+| blended | fast to 20 mm above, slow below | slow | 8 of 8 | 11.2 (9.6 to 13.9) | 0.92 | 1.84 | 1.74 | 2.59 + 2.92 | 8 of 8, 0 overhang | 0 | `logs/sort-bench-step2-blended.log` |
+| blended + lift | the same | fast | 8 of 8 | 10.1 (8.5 to 12.8) | 0.92 | 0.73 | 1.74 | 2.63 + 2.91 | 8 of 8, 0 overhang | 0 | `logs/sort-bench-step2-blended-lift.log` |
 
 - The blend saves 0.94 s a descend (1.86 to 0.92 s, what the profile predicts: 0.85 s of motion
   plus the settle) and 0.9 s a cycle; the fast lift another 1.1 s (1.84 to 0.73 s) and 1.1 s a
@@ -393,7 +393,7 @@ elsewhere), one run each:
   default is clearly better, and 8 picks of one ground-truth pile plus the controller probe show
   the time saved and no cost, but not the detector bench at RealSense noise, where the descend's
   fast segment ends 20 mm above a face height that came from a depth image. That bench (3
-  layouts x 8 phones, `BLENDED=1 LIFT_FAST=1`, the run of `sort-bench-area4-fixed2.log` with the
+  layouts x 8 phones, `BLENDED=1 LIFT_FAST=1`, the run of `logs/sort-bench-area4-fixed2.log` with the
   two switches) is the one measurement that should flip them; see the hand-over.
 
 ## Step 4: the decision memo
@@ -425,6 +425,6 @@ recording for the rest of the session; the weights live in the main checkout's `
 DETECTOR=/home/guy/code/isaac-tests/runs/phone-detector-v2/weights/best.pt` from a worktree); the
 same blend on the set-down (1.74 s a cycle, the carry height is tilt-aware now); the owner's
 choice on the memo. Where the next step starts: run that bench; if it keeps the 24 placements and
-0 set-down faults of `sort-bench-area4-fixed2.log`, flip the two defaults and rerun
+0 set-down faults of `logs/sort-bench-area4-fixed2.log`, flip the two defaults and rerun
 `sort-bench-truth-fixed` (32 of 32 at 11.7 s) for the new reference numbers; then area 6 step 5
 re-measures the swept speeds on the arm in reduced mode first.
