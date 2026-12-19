@@ -1,0 +1,771 @@
+{
+ "scenario": "heap_covered@mem-gc0",
+ "seed": 100,
+ "n_phones": 20,
+ "git": "b42174e",
+ "summary_text": "20 phones in a mound (pile kind high): most are covered at the hover",
+ "expect": "free phones are picked first; once all free ones are held or out of tries the loop tries the highest covered one; reports how many hovers were skipped as covered (the demo saw 26 of 46)",
+ "memory": [
+  {
+   "label": "start",
+   "n": 0,
+   "wall_s": 0.0,
+   "pid_mb": 2082,
+   "card_mb": 2398,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 142.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 8758.01171875,
+   "py_objects": 714197,
+   "captures": 2,
+   "cap_cam1": 2,
+   "cap_wrist": 0,
+   "cap_station": 0
+  },
+  {
+   "label": "pick 1",
+   "n": 1,
+   "wall_s": 16.1,
+   "pid_mb": 2231,
+   "card_mb": 2547,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 146.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 8913.39453125,
+   "py_objects": 715531,
+   "captures": 8,
+   "cap_cam1": 4,
+   "cap_wrist": 4,
+   "cap_station": 0
+  },
+  {
+   "label": "pick 2",
+   "n": 2,
+   "wall_s": 34.7,
+   "pid_mb": 2408,
+   "card_mb": 2724,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 8953.94140625,
+   "py_objects": 716070,
+   "captures": 14,
+   "cap_cam1": 6,
+   "cap_wrist": 7,
+   "cap_station": 1
+  },
+  {
+   "label": "pick 3",
+   "n": 3,
+   "wall_s": 42.8,
+   "pid_mb": 2634,
+   "card_mb": 2950,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 8988.99609375,
+   "py_objects": 715901,
+   "captures": 18,
+   "cap_cam1": 9,
+   "cap_wrist": 8,
+   "cap_station": 1
+  },
+  {
+   "label": "pick 4",
+   "n": 4,
+   "wall_s": 60.7,
+   "pid_mb": 2795,
+   "card_mb": 3111,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9010.9921875,
+   "py_objects": 716204,
+   "captures": 24,
+   "cap_cam1": 11,
+   "cap_wrist": 11,
+   "cap_station": 2
+  },
+  {
+   "label": "pick 5",
+   "n": 5,
+   "wall_s": 68.8,
+   "pid_mb": 3021,
+   "card_mb": 3337,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9016.2109375,
+   "py_objects": 716076,
+   "captures": 28,
+   "cap_cam1": 14,
+   "cap_wrist": 12,
+   "cap_station": 2
+  },
+  {
+   "label": "pick 6",
+   "n": 6,
+   "wall_s": 85.9,
+   "pid_mb": 3182,
+   "card_mb": 3498,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9030.984375,
+   "py_objects": 716338,
+   "captures": 34,
+   "cap_cam1": 16,
+   "cap_wrist": 15,
+   "cap_station": 3
+  },
+  {
+   "label": "pick 7",
+   "n": 7,
+   "wall_s": 94.4,
+   "pid_mb": 3408,
+   "card_mb": 3725,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9030.98046875,
+   "py_objects": 715958,
+   "captures": 38,
+   "cap_cam1": 19,
+   "cap_wrist": 16,
+   "cap_station": 3
+  },
+  {
+   "label": "pick 8",
+   "n": 8,
+   "wall_s": 111.4,
+   "pid_mb": 3505,
+   "card_mb": 3821,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9058.046875,
+   "py_objects": 716203,
+   "captures": 43,
+   "cap_cam1": 21,
+   "cap_wrist": 19,
+   "cap_station": 3
+  },
+  {
+   "label": "pick 9",
+   "n": 9,
+   "wall_s": 131.7,
+   "pid_mb": 3634,
+   "card_mb": 3950,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9067.71484375,
+   "py_objects": 716366,
+   "captures": 50,
+   "cap_cam1": 23,
+   "cap_wrist": 23,
+   "cap_station": 4
+  },
+  {
+   "label": "pick 10",
+   "n": 10,
+   "wall_s": 141.0,
+   "pid_mb": 3861,
+   "card_mb": 4177,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9029.9765625,
+   "py_objects": 716539,
+   "captures": 55,
+   "cap_cam1": 26,
+   "cap_wrist": 25,
+   "cap_station": 4
+  },
+  {
+   "label": "pick 11",
+   "n": 11,
+   "wall_s": 150.5,
+   "pid_mb": 4119,
+   "card_mb": 4435,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9079.15625,
+   "py_objects": 716091,
+   "captures": 60,
+   "cap_cam1": 29,
+   "cap_wrist": 27,
+   "cap_station": 4
+  },
+  {
+   "label": "pick 12",
+   "n": 12,
+   "wall_s": 165.0,
+   "pid_mb": 4216,
+   "card_mb": 4532,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9099.3828125,
+   "py_objects": 715896,
+   "captures": 65,
+   "cap_cam1": 31,
+   "cap_wrist": 30,
+   "cap_station": 4
+  },
+  {
+   "label": "pick 13",
+   "n": 13,
+   "wall_s": 173.9,
+   "pid_mb": 4442,
+   "card_mb": 4758,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9064.328125,
+   "py_objects": 716395,
+   "captures": 69,
+   "cap_cam1": 34,
+   "cap_wrist": 31,
+   "cap_station": 4
+  },
+  {
+   "label": "pick 14",
+   "n": 14,
+   "wall_s": 183.6,
+   "pid_mb": 4700,
+   "card_mb": 5016,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9119.83203125,
+   "py_objects": 716409,
+   "captures": 74,
+   "cap_cam1": 37,
+   "cap_wrist": 33,
+   "cap_station": 4
+  },
+  {
+   "label": "pick 15",
+   "n": 15,
+   "wall_s": 203.5,
+   "pid_mb": 4797,
+   "card_mb": 5113,
+   "torch_alloc_mb": 51.82373046875,
+   "torch_reserved_mb": 194.0,
+   "tensors_cuda": 122,
+   "tensors_cpu": 0,
+   "render_products": 4,
+   "prims": 567,
+   "rss_mb": 9147.15234375,
+   "py_objects": 716216,
+   "captures": 80,
+   "cap_cam1": 39,
+   "cap_wrist": 36,
+   "cap_station": 5
+  }
+ ],
+ "summary": {
+  "picks_ok": 6,
+  "picks_attempted": 6,
+  "skipped": 7,
+  "unknown": 2,
+  "unknown_models": [
+   "oneplus_7t",
+   "iphone_4"
+  ],
+  "wrong_pad": 0,
+  "wrong_pad_detail": [],
+  "placed": 6,
+  "left": 14,
+  "left_paths": [
+   "/World/phones/phone_00",
+   "/World/phones/phone_01",
+   "/World/phones/phone_02",
+   "/World/phones/phone_04",
+   "/World/phones/phone_05",
+   "/World/phones/phone_06",
+   "/World/phones/phone_08",
+   "/World/phones/phone_10",
+   "/World/phones/phone_11",
+   "/World/phones/phone_13",
+   "/World/phones/phone_14",
+   "/World/phones/phone_16",
+   "/World/phones/phone_17",
+   "/World/phones/phone_18"
+  ],
+  "drops": 0,
+  "strays": 0,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "left": 14,
+   "pad": 6
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 0,
+  "operator_items": 16,
+  "cycle_s": 14.116666666666665
+ },
+ "failure_causes": "skipped 1; left 14; CUT SHORT (wall budget 200 s used); picks under another phone 5 of 15 while a free one was there",
+ "wall_min": 3.636545383930206,
+ "sim_s": 156.93333333335516,
+ "cut_short": "wall budget 200 s used",
+ "exception": null,
+ "stopped": false,
+ "pad_stacks": {
+  "google": {
+   "n": 2,
+   "max_z_m": 0.012
+  },
+  "motorola": {
+   "n": 1,
+   "max_z_m": 0.006
+  },
+  "unknown": {
+   "n": 2,
+   "max_z_m": 0.013
+  },
+  "samsung": {
+   "n": 1,
+   "max_z_m": 0.004
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": true,
+   "xyz": [
+    0.065,
+    0.511,
+    0.004
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s20",
+   "face_up": true,
+   "xyz": [
+    -0.066,
+    0.48,
+    0.004
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_6",
+   "face_up": true,
+   "xyz": [
+    0.028,
+    0.37,
+    0.003
+   ]
+  },
+  "/World/phones/phone_03": {
+   "state": "pad:google",
+   "brand": "google",
+   "model": "pixel_4a",
+   "face_up": true,
+   "xyz": [
+    -0.165,
+    -0.671,
+    0.004
+   ]
+  },
+  "/World/phones/phone_04": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g5_plus",
+   "face_up": true,
+   "xyz": [
+    -0.005,
+    0.524,
+    0.017
+   ]
+  },
+  "/World/phones/phone_05": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": false,
+   "xyz": [
+    0.083,
+    0.47,
+    0.013
+   ]
+  },
+  "/World/phones/phone_06": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s5",
+   "face_up": false,
+   "xyz": [
+    -0.081,
+    0.475,
+    0.02
+   ]
+  },
+  "/World/phones/phone_07": {
+   "state": "pad:motorola",
+   "brand": "motorola",
+   "model": "moto_g",
+   "face_up": true,
+   "xyz": [
+    0.153,
+    -0.636,
+    0.006
+   ]
+  },
+  "/World/phones/phone_08": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": true,
+   "xyz": [
+    0.058,
+    0.437,
+    0.024
+   ]
+  },
+  "/World/phones/phone_09": {
+   "state": "pad:unknown",
+   "brand": "other",
+   "model": "oneplus_7t",
+   "face_up": false,
+   "xyz": [
+    0.614,
+    -0.233,
+    0.013
+   ]
+  },
+  "/World/phones/phone_10": {
+   "state": "left",
+   "brand": "other",
+   "model": "htc_one_m8",
+   "face_up": false,
+   "xyz": [
+    0.008,
+    0.377,
+    0.02
+   ]
+  },
+  "/World/phones/phone_11": {
+   "state": "left",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": true,
+   "xyz": [
+    -0.061,
+    0.578,
+    0.016
+   ]
+  },
+  "/World/phones/phone_12": {
+   "state": "pad:unknown",
+   "brand": "apple",
+   "model": "iphone_4",
+   "face_up": true,
+   "xyz": [
+    0.621,
+    -0.224,
+    0.005
+   ]
+  },
+  "/World/phones/phone_13": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": true,
+   "xyz": [
+    0.238,
+    0.697,
+    0.004
+   ]
+  },
+  "/World/phones/phone_14": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_11",
+   "face_up": false,
+   "xyz": [
+    0.159,
+    0.427,
+    0.021
+   ]
+  },
+  "/World/phones/phone_15": {
+   "state": "pad:google",
+   "brand": "google",
+   "model": "nexus_5",
+   "face_up": false,
+   "xyz": [
+    -0.158,
+    -0.635,
+    0.012
+   ]
+  },
+  "/World/phones/phone_16": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": false,
+   "xyz": [
+    0.152,
+    0.603,
+    0.004
+   ]
+  },
+  "/World/phones/phone_17": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": true,
+   "xyz": [
+    -0.114,
+    0.334,
+    0.004
+   ]
+  },
+  "/World/phones/phone_18": {
+   "state": "left",
+   "brand": "other",
+   "model": "lumia_920",
+   "face_up": false,
+   "xyz": [
+    -0.108,
+    0.594,
+    0.016
+   ]
+  },
+  "/World/phones/phone_19": {
+   "state": "pad:samsung",
+   "brand": "samsung",
+   "model": "galaxy_s2",
+   "face_up": true,
+   "xyz": [
+    -0.444,
+    -0.488,
+    0.004
+   ]
+  }
+ },
+ "clutter_finals": {},
+ "records": [],
+ "rows": [
+  {
+   "n": 2,
+   "path": "cam1:box10",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.8,
+   "fault": "",
+   "note": "RESULT pick 2: cam1:box10 (?) -> unknown: OK, 13.8 s, station detour 3.5 s, , stack 1"
+  },
+  {
+   "n": 3,
+   "path": "cam1:box7",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.6,
+   "fault": "skipped",
+   "note": "RESULT pick 3: cam1:box7 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 4,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 13.7,
+   "fault": "",
+   "note": "RESULT pick 4: cam1:box7 (?) -> unknown: OK, 13.7 s, station detour 3.4 s, , stack 2"
+  },
+  {
+   "n": 5,
+   "path": "cam1:box7",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.4,
+   "fault": "skipped",
+   "note": "RESULT pick 5: cam1:box7 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 6,
+   "path": "cam1:box8",
+   "model": "?",
+   "zone": "motorola",
+   "status": "ok",
+   "cycle_s": 14.0,
+   "fault": "",
+   "note": "RESULT pick 6: cam1:box8 (?) -> motorola: OK, 14.0 s, station detour 3.4 s, , stack 1"
+  },
+  {
+   "n": 7,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 7: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 9,
+   "path": "cam1:box13",
+   "model": "?",
+   "zone": "google",
+   "status": "ok",
+   "cycle_s": 15.0,
+   "fault": "",
+   "note": "RESULT pick 9: cam1:box13 (?) (aimed at cam1:box14) -> google: OK, 15.0 s, station detour 3.5 s, , stack 1"
+  },
+  {
+   "n": 10,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.3,
+   "fault": "skipped",
+   "note": "RESULT pick 10: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 11,
+   "path": "cam1:box10",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.6,
+   "fault": "skipped",
+   "note": "RESULT pick 11: cam1:box10 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 12,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "google",
+   "status": "ok",
+   "cycle_s": 11.8,
+   "fault": "",
+   "note": "RESULT pick 12: cam1:box3 (?) -> google: OK, 11.8 s, , stack 2"
+  },
+  {
+   "n": 13,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.3,
+   "fault": "skipped",
+   "note": "RESULT pick 13: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 14,
+   "path": "cam1:box8",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.6,
+   "fault": "skipped",
+   "note": "RESULT pick 14: cam1:box8 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 15,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "samsung",
+   "status": "ok",
+   "cycle_s": 16.4,
+   "fault": "",
+   "note": "RESULT pick 15: cam1:box6 (?) -> samsung: OK, 16.4 s, station detour 3.1 s, , stack 1"
+  }
+ ],
+ "layout_notes": "20 phones in a mound (pile kind high, patch 0.18 m)",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {},
+ "where": {
+  "pad": 6,
+  "pile": 14,
+  "pile_under_another": 8,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [],
+  "off_table": [],
+  "held": []
+ },
+ "cover": {
+  "covered_skips": 0,
+  "hovers": 13,
+  "fallback_rounds": 0,
+  "choices_scored": 15,
+  "under_another": 5,
+  "under_another_any": 5
+ },
+ "view": {
+  "view": "down",
+  "rounds": 0,
+  "extra_sim_s": 0.0,
+  "extra_wall_s": 0.0,
+  "gpu_mb_max": 4797,
+  "gpu_mb_start": 1498,
+  "gpu_mb_end": 4797
+ },
+ "drops_injected": 0,
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "38 overhead frames, 38 detector calls at 40 ms, 572 boxes on noisy depth, 41 detections dropped outside the pile; wrist captures 36, split looks 20 (15 applied, 221 ms each); events {'wrist_looks': 20, 'not_seen': 0, 'moved': 6, 'wrist_covered': 11, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 15, 'seam_straddle': 0}"
+}

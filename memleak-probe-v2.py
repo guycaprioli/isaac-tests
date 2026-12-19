@@ -63,6 +63,14 @@ for _ in range(60):
 B.build_cell(stage)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
 B.camera(stage, "/World/over", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+CAMS = os.environ.get("CAMS", "over").split(",")   # the cameras captured after each move, in turn
+N_PHONES = int(os.environ.get("PHONES", "0"))       # >0: the heap_covered pile of that many catalogue phones under cam1
+if N_PHONES:
+    from cell import scenarios as S
+    scn = S.SCENARIOS["heap_covered"]
+    models = S.models_for(scn)
+    phone_prims = S.spawn_layout(stage, scn.layout(N_PHONES, 100, models), asset_root=os.path.join(OUT, "assets", "scenario-dark"), seed=100, models=models)
+    sim.run(scn.settle_s)
 rig = B.CameraRig({"over": "/World/over", "wrist": sim.wrist_camera_path()}, annotators=("rgb", "distance_to_image_plane"))
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 sim.tune_drives()
@@ -79,16 +87,25 @@ def mem(label):
     return g["pid_mb"] or g["card_mb"] or 0
 
 
+MOVE_PHONES = os.environ.get("MOVE_PHONES") == "1"
+rng = np.random.default_rng(1)
 m0, s0, t0 = mem("move 0"), sim.sim_time, time.time()
 for i in range(1, MOVES + 1):
     x, y, z = poses[i % 2]
     sim.move_joint_space_to_pose_mm(x, y, z, yaw_deg=0.0, speed_deg_s=60.0, mvacc_deg_s2=600.0)
+    if MOVE_PHONES and N_PHONES:                  # one phone set down somewhere else on the table (as a pick would), by USD
+        p = phone_prims[i % len(phone_prims)]
+        op = [o for o in UsdGeom.Xformable(p).GetOrderedXformOps() if o.GetOpType() == UsdGeom.XformOp.TypeTranslate][0]
+        op.Set(Gf.Vec3d(float(rng.uniform(-0.4, 0.4)), float(rng.uniform(0.25, 0.65)), 0.05))
+        for _ in range(30):
+            sim._step()
     if MODE == "toggle":
-        np.asarray(rig.capture(sim._step, ["over"])["over"]["rgb"]).sum()
+        n = CAMS[i % len(CAMS)]
+        np.asarray(rig.capture(sim._step, [n])[n]["rgb"]).sum()
     if i % EVERY == 0:
         mem(f"move {i}")
 m1 = mem("end")
 ds = sim.sim_time - s0
-print(f"RESULT probe2 summary: {MODE} {MOVES} moves, {ds:.0f} s simulated, {time.time() - t0:.0f} s wall: {m1 - m0:+d} MiB, "
+print(f"RESULT probe2 summary: {MODE} cams {CAMS} phones {N_PHONES}{' moved' if MOVE_PHONES else ''} {MOVES} moves, {ds:.0f} s simulated, {time.time() - t0:.0f} s wall: {m1 - m0:+d} MiB, "
       f"{(m1 - m0) / MOVES:+.1f} MiB per move, {(m1 - m0) / max(ds, 1e-9):+.1f} MiB per simulated s", flush=True)
 app.close()
