@@ -453,3 +453,48 @@ RESULT   clean-up: pose 6 (-182, 155, 350): 1 detection(s)
 RESULT   clean-up: pose 7 (-182, -195, 350): 3 detection(s)
 RESULT   clean-up: pose 8 (-182, -546, 350): 5 detection(s)
 RESULT   clean-up: pose 9 (182, -546, 350): 4 detection(s)
+RESULT   clean-up: pose 10 (182, -195, 350): 2 detection(s)
+RESULT   clean-up: pose 11 (182, 155, 350): 0 detection(s)
+RESULT   clean-up: pose 12 (182, 506, 350): 0 detection(s)
+RESULT   clean-up: pose 13 (546, 506, 350): 0 detection(s)
+RESULT   clean-up: pose 14 (546, 155, 350): 0 detection(s)
+RESULT   clean-up: pose 15 (546, -195, 350): 3 detection(s)
+RESULT   clean-up: pose 16 (546, -546, 350): 3 detection(s)
+RESULT   clean-up: ignored 5 detection(s) that are not loose phones: {'in the station': 2, 'at the base': 3}
+RESULT clean-up: 31 wrist detections in 16 frames, 0 overhead, 6 after merging (6 seen by the wrist, 0 by the overhead only), 4 are placements, 2 strays
+RESULT   stray: wrist:box2 at (-0.315, -0.308) top 11 mm, seen by wrist, brand None
+RESULT   stray: wrist:box0 at (0.301, -0.286) top 8 mm, seen by wrist, brand samsung
+RESULT clean-up: re-picking ? / None at (-0.315, -0.308)
+RESULT clean-up try 7: wrist:box2 (None -> unknown) at (-0.315, -0.308) top 10.7 mm (max 12.9), yaw 38, tilt 0 deg, face ?, 2 candidates
+RESULT pick 7: wrist:box2 (?) -> unknown: OK, 11.2 s, station detour 1.3 s, , stack 1
+RESULT clean-up: re-picking ? / samsung at (0.301, -0.286)
+RESULT clean-up try 8: wrist:box0 (None -> samsung) at (0.301, -0.286) top 7.9 mm (max 10.2), yaw 151, tilt 0 deg, face ?, 2 candidates
+RESULT   dropped in transit after pad transit: ?, clean-up at the end
+RESULT pick 8: wrist:box0 (?) -> samsung: DROPPED in transit after pad transit, 8.0 s
+RESULT clean-up: 16 poses planned, 16 flown (0 refused), 16 frames, 31 wrist and 0 overhead detections, 2 strays, 1 re-sorted, 0 false detections; scan 26 s, clean-up 45 s
+RESULT operator: 1 phone(s) to collect by hand: (301, -286) mm not picked up: dropped in transit
+RESULT accounting: N 8 = placed 7 + operator 1 (not seen 0) + unaccounted 0; reconciles
+RESULT record: pick 1: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.0 s
+RESULT record: pick 2: moto_g_power motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 14.4 s
+RESULT record: pick 3: pixel google face up; views cam1+wrist+station -> google; detour yes; pad google: right; OK 14.3 s
+RESULT record: pick 4: moto_g_power motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 16.7 s
+RESULT record: pick 5: pixel_3 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 12.8 s
+RESULT record: pick 6: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 14.6 s
+RESULT record: pick 7: lumia_920 other face down; views wrist+station -> other; detour yes; pad unknown: unknown; OK 11.2 s
+RESULT record: pick 8: galaxy_s8 samsung face down; views - -> ?; detour no; pad samsung: right; FAILED other 8.0 s
+RESULT summary: 7 of 8 picks succeeded; mean cycle 13.6 s (min 11.0, max 16.7), 265 phones/hour; station detours 4, mean 2.8 s; dropped 1; 131 s simulated
+RESULT pads: by truth 7 placed on a pad, 1 on unknown ['lumia_920'], 0 on a wrong pad []; pad stacks {'motorola': {'n': 2, 'max_z_m': 0.014}, 'other': {'n': 1, 'max_z_m': 0.005}, 'google': {'n': 2, 'max_z_m': 0.012}, 'samsung': {'n': 1, 'max_z_m': 0.004}, 'unknown': {'n': 1, 'max_z_m': 0.005}}
+RESULT where phones ended: 8 phones: pad 7, in the pile patch 0 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 1, off the table 0, still in the cup 0; loose in view []; outside [('phone_06', 0.2, -0.47)]; off table []
+RESULT final states: {'pad': 7, 'stray': 1}; left []; clutter {}
+RESULT seals: grips 8, sealed 8, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 1, 'cleanup_ran': True, 'strays_found': 2, 'strays_sorted': 1, 'operator_items': ['(301, -286) mm not picked up: dropped in transit'], 'cleanup_log': {'poses': 16, 'flown': 16, 'refused': 0, 'frames': 16, 'wrist_detections': 31, 'overhead_detections': 0, 'merged': 6, 'strays': 2, 'sorted': 1, 'false_detections': 0, 'operator': 1, 'scan_s': 25.916666666665193, 'total_s': 45.366666666670255}, 'accounting': {'N': 8, 'placed': 7, 'operator': 1, 'unaccounted': 0, 'over': 0, 'operator_not_seen': 0}, 'pad_full': 0}; cover {'covered_skips': 0, 'hovers': 8, 'fallback_rounds': 0}
+RESULT perception: 18 overhead frames, 34 detector calls at 26 ms, 55 boxes on noisy depth, 7 detections dropped outside the pile; wrist captures 40, split looks 8 (3 applied, 51 ms each); events {'wrist_looks': 8, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 3, 'seam_straddle': 0, 'scan_frames': 16}
+RESULT scenario: off_camera seed 100: picks_ok 7/8, skipped 0, unknown 1, wrong_pad 0, drops 1, strays 1, operator_items 2, cycle_s 13.6, wall_min 2.5, failures: other 1; strays 1; loop reports 1 operator item(s); clean-up found 2 strays, re-sorted 1
+RESULT done.
+2026-12-19T03:52:55Z [6,048ms] [Warning] [cell.arm_sim] tune_drives skipped (AttributeError: 'SimArm' object has no attribute 'arm'); joint drives stay at the asset's defaults
+2026-12-19T03:52:55Z [6,095ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_5685470523957407733/link4
+
+2026-12-19T03:52:55Z [6,097ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T03:53:05Z [16,160ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T03:53:09Z [19,843ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 409 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=409
+[158.925s] Simulation App Shutting Down
