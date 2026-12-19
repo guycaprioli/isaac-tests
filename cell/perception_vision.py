@@ -367,6 +367,7 @@ class WristDepthRefiner:
         self.cup_radius_m, self.seam_shift_m = cup_radius_mm / 1000.0, seam_shift_mm / 1000.0
         self.split_settings = split_settings
         self.captures = 0
+        self.out_of_frame = 0               # looks skipped because the estimate projects outside the image
         self.last_reason = ""
         self.last_cover = (0, 0, 0, 0)      # (above, inside, above near the centre, near the centre)
         self.last_split: dict = {}          # what the split saw on the last refine (see _split_faces)
@@ -404,7 +405,18 @@ class WristDepthRefiner:
             return self._not_seen(det, "estimate behind the camera")
         pu, pv = int(round(proj[0])), int(round(proj[1]))
         r = self.patch // 2
-        v, u = np.mgrid[max(0, pv - r):min(H, pv + r), max(0, pu - r):min(W, pu + r)]
+        pv0, pv1, pu0, pu1 = max(0, pv - r), min(H, pv + r), max(0, pu - r), min(W, pu + r)
+        if pv1 <= pv0 or pu1 <= pu0:
+            # the estimate projects outside the wrist image (a phone spilled past the pile, off the
+            # table edge): nothing to read, and np.mgrid would get a negative size
+            self.out_of_frame += 1
+            if self.out_of_frame == 1:
+                logging.getLogger(__name__).warning("RESULT   wrist: estimate outside the image at pixel (%d, %d), skipped "
+                                                    "(counted in out_of_frame; further skips are not logged)", pu, pv)
+                print(f"RESULT   wrist: estimate outside the image at pixel ({pu}, {pv}), skipped "
+                      "(counted in out_of_frame; further skips are not logged)", flush=True)
+            return self._not_seen(det, f"estimate outside the wrist image (pixel {pu}, {pv})")
+        v, u = np.mgrid[pv0:pv1, pu0:pu1]
         d = depth[v, u]
         good = np.isfinite(d) & (d > 0.05) & (d < 1.0)
         if good.sum() < 50:
@@ -511,6 +523,8 @@ class WristDepthRefiner:
         r = int(self.split_reach_m * px_per_m)
         u0, u1 = max(0, int(pu) - r), min(W, int(pu) + r + 1)
         v0, v1 = max(0, int(pv) - r), min(H, int(pv) + r + 1)
+        if v1 <= v0 or u1 <= u0:
+            return {"applied": False, "reason": "aim outside the image", "ms": 0.0}
         st = self.split_step
         vv, uu = np.mgrid[v0:v1:st, u0:u1:st]
         d = depth[v0:v1:st, u0:u1:st]

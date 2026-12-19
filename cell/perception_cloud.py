@@ -250,6 +250,8 @@ def region_points(depth: np.ndarray, camera: CameraModel, region: Optional[Tuple
     """World points of a frame region: (pts (h, w, 3), valid (h, w), region)."""
     H, W = depth.shape[:2]
     u0, u1, v0, v1 = region if region is not None else (0, W, 0, H)
+    u0, u1, v0, v1 = max(0, min(u0, W)), max(0, min(u1, W)), max(0, min(v0, H)), max(0, min(v1, H))
+    u1, v1 = max(u0, u1), max(v0, v1)                  # a region off the frame is empty, not negative
     d = np.asarray(depth[v0:v1, u0:u1], dtype=float)
     valid = np.isfinite(d) & (d > 0.01)
     if pixel_mask is not None:
