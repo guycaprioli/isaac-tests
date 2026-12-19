@@ -122,7 +122,7 @@ in v0 (fixed: untransformed bound).
 
 ## tight_stack seed 100, old path vs guarded (both FT=1 CUP_CONTACT=1)
 
-Logs `scenario-tight_stack@ft_old-100.log`, `scenario-tight_stack@ft_guard-100.log`; tables from
+Logs (in `logs/`) `scenario-tight_stack@ft_old-100.log`, `scenario-tight_stack@ft_guard-100.log`; tables from
 `python force-setdown-report-v1.py old=... guard=...`. Depth = true top of the pad minus the held phone's lowest point
 at the stop, with the loop's own carry estimate (negative: above the stack). Peak = largest |dFz| over the set-down
 (sim instrument, every physics step, from the pad hover to the release; about 2 to 3 N of it is the arm's own
@@ -178,7 +178,7 @@ release reads 0.0 deg for every phone, which is also suspect (the same frame cod
 
 ## high40 seed 100, old path vs guarded (both FT=1 CUP_CONTACT=1)
 
-Logs `scenario-high40@ft_old-100.log` (complete: 32/33 picks OK, 15.2 min) and `scenario-high40@ft_guard-100.log`
+Logs (in `logs/`) `scenario-high40@ft_old-100.log` (complete: 32/33 picks OK, 15.2 min) and `scenario-high40@ft_guard-100.log`
 (cut short: Isaac aborted on GPU out-of-memory, "Failed to initialize Spatial Hash Grid Resources", after 77 pick
 attempts and 34 set-downs in 18 min; the guard records up to then are complete; the batch shared the card with other
 sessions' runs). Both runs have the held phone's true lowest point (`true_carry_mm`).
