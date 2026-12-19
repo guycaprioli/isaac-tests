@@ -1,0 +1,18 @@
+off seed OK pad unknown wrong correct rows lines omitted set_backs covered_saved covered_log lines/OK
+100 14 14 2 0 12 58 59 1 1 0 44 4.214285714285714
+101 17 17 3 0 14 47 50 3 3 0 30 2.9411764705882355
+102 19 19 1 0 18 37 39 2 2 0 18 2.0526315789473686
+mean 16.667 16.667 2 0 14.667 47.333 49.333 2 2 0 30.667 3.069
+total 50 50 6 0 44 142 148 6 6 0 92
+every seed OK pad unknown wrong correct rows lines omitted set_backs covered_saved covered_log lines/OK
+100 16 17 2 0 15 25 28 3 3 0 8 1.75
+101 10 10 0 0 10 27 29 2 2 0 17 2.9
+102 14 14 2 0 12 20 21 1 1 0 6 1.5
+mean 13.333 13.667 1.333 0 12.333 24 26 2 2 0 10.333 2.05
+total 40 41 4 0 37 72 78 6 6 0 31
+trig seed OK pad unknown wrong correct rows lines omitted set_backs covered_saved covered_log lines/OK
+100 15 16 3 0 13 40 43 3 3 0 23 2.8666666666666667
+101 16 16 2 0 14 33 37 4 4 0 17 2.3125
+102 17 17 0 0 17 33 37 4 4 0 16 2.176470588235294
+mean 16 16.333 1.667 0 14.667 35.333 39 3.667 3.667 0 18.667 2.452
+total 48 49 5 0 44 106 117 11 11 0 56
