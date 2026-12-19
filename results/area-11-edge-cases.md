@@ -43,6 +43,73 @@ from this branch at seed 100.
 
 pads_full with #3 and #5 only (before #7): 20/20 picked, 12 covered skips of 32 hovers, 3 unknown, 1 drop, 1 stray, 8 for the operator, apple pad at 16 phones.
 
+### stuck_pair (root cause)
+
+Worktree branch `worktree-agent-a36d4151c505359bd` (merged from the campaign branch at 44b3d02). Code: `cell/unit_check.py`
+(new), `cell/perception_vision.py` (`WristDepthRefiner.held_unit`, the hover's `wrist_unit_thickness` and
+`wrist_camera_xy`), `cell/loop_detector.py` (`live` attaches `held_unit` from the same frame), `cell/sorting.py`
+(`SortSettings.unit_check`, the test after the lift, the set-back and the routing). Tests: `tests/test_unit_check.py` (38).
+Logs: `results/baseline/scenario-stuck_pair-100.log` (before), `scenario-stuck_pair-100.log` (after, the table row),
+`scenario-stuck_pair-100-verbose.log` (the same run with every loop line, `scripts/scenario-verbose-v1.py`),
+`scenario-backs_up-100.log` (regression).
+
+Cause. Both welded pairs lie side by side, so at the hover the wrist split saw what it was built to see: an oversize
+face (the split's `oversize_face` true, the plain face 150 mm across) with a coplanar piece touching it 1.5 mm away
+("3 coplanar neighbour(s) in reach"), and it re-centred the pick on one phone, which is the right call for two loose
+touching phones and the only one depth can make, since a 1.5 mm seam looks the same taped or not. The oversize flag
+there only steers the split; once it has a neighbour to explain the size, nothing refuses the pick. The overhead's own
+oversize check never runs at D435 noise (`perception_detector.py`: the cloud fallback is skipped when the depth is
+noisy). After the lift there was no check at all: `held_phone` looked at points within 60 mm of the TCP and returned
+only the face height (for the hang), with the thickness assumed (`G.PHONE_SIZE`), so the "after lift" line had no
+size in it and the top phone's brand routed both. No threshold let it through; there was no footprint or thickness
+test after the lift to fail. A stacked pair (double thickness, one footprint) would have passed the same way: the
+wrist sees only the top face of what hangs on the cup.
+
+What the wrist measures (the after-lift frames of seed 100 replayed through `held_unit`, and the verbose run): one
+phone 155 x 75, 158 x 75, 147 x 75, 144 x 67 mm (moto_g_power 159.9 x 75.8, lg_g4 148.9 x 76.1, pixel_3 145.6 x 68.2);
+the pairs 146 x 125 mm and 147 x 143 mm (both clipped by the image edge) and in all four looks at a pair the
+neighbour was seen hanging on the cup. A first version with a flat 2 mm height band cut a tilted (8.7 deg) held phone
+to a strip and its width came out 86 mm against the 86.1 mm limit; the face is now a plane fit, and the width the
+smallest over +-15 deg of the hover's yaw.
+
+The fix (`cell/unit_check.py`). After the lift the held unit trips when (a) the coplanar neighbour the split found at
+the hover is seen on the held face's plane in the after-lift frame (it came up with the cup), (b) its face is wider
+than the catalogue's widest phone (76.1 mm) or longer than its longest (160.9 mm) by more than 10 mm (lower bounds when
+clipped, so clipping can only miss, never trip a phone), or (c) its thickness, read at the hover as the step from the
+face plane down to the surface 8 to 20 mm outside its edges (10th percentile, past the D405's edge artefacts), exceeds
+the thickest phone (11.6 mm, moto_g) by 1.1 mm: the middle of the 2.2 mm gap to the thinnest pair (2 x 6.9), about
+2.5 sigma of the wrist's 0.4 mm per pixel at the hover. Since the camera sits 60 mm off the tool axis, the after-lift
+frame ends 37 mm past the axis on its far side, where a partner is invisible; when the split's neighbour lies on that
+side the tool turns half round at the hover before the descend (the cup does not care; logged, 2 of 4 pair picks on
+seed 100). A tripped unit is set back down at a free spot in the pile (the ring point farthest from the other
+detections, within 0.135 m of the pile centre) and the arm parks clear of the overhead; the next time the same unit
+(within 90 mm of that spot) trips it goes to the unknown pad with its middle on the pad (the cup holds one of its
+phones), never a brand pad, and is listed for the operator as a unit to split. In the clean-up there is no pile to set
+it back into, so the first trip routes it. `SortSettings.unit_check` (default on) turns it off.
+
+| run | picks ok | wrong pad | on unknown | left | operator items (loop) | cycle s | log |
+|---|---|---|---|---|---|---|---|
+| stuck_pair before (baseline) | 6/6 | 2 (pixel_3, iphone_6 on "other") | 0 | 0 | 0 | 13.9 | results/baseline/scenario-stuck_pair-100.log |
+| stuck_pair after (7e85b3e) | 6/8 (2 set-backs) | 0 | 4 (both pairs) | 0 | 2 (one per pair, reconciles 8 = 6 + 2) | 14.0 | scenario-stuck_pair-100.log |
+| backs_up before | 10/10 | 0 | 0 | 0 | 0 | 12.2 | baseline row above |
+| backs_up after (7e85b3e) | 10/10, no unit trips | 0 | 0 | 0 | 0 | 12.2 | scenario-backs_up-100.log |
+
+An intermediate run (635d0e8, before the centring) had the second pair slide off the unknown pad onto the table,
+where the clean-up found it, tripped it and set it back in the pile (2 left, 0 wrong pad); hence the centring and the
+clean-up rule. Each set-back costs one cycle (13 to 17 s).
+
+Hand-over. Done: the root cause above; a one-phone test after the lift that catches side-by-side pairs by the
+neighbour coming up and by the face's width, and stacked pairs by the hover's edge step; the set-back, the second-trip
+routing to unknown and the operator item; 38 tests on synthetic measurements (each pair kind, the thickest phone and
+every catalogue phone passing, a loose phone on another, the far-side blind spot, the loop end to end on the fake arm);
+the suite green (602 in the Isaac venv, 9 Viam). Numbers: stuck_pair seed 100 wrong pad 2 -> 0, both pairs on unknown,
+none left; backs_up 10/10 unchanged. Not done: no stacked pair has run in Isaac (stuck_pair has only side-by-side
+pairs), so the thickness test is checked on synthetic depth only, and on seed 100 a single phone lying on others read
+12.2 mm against the 12.7 mm limit, a 0.5 mm margin: a loose phone resting on a lower one's edge could trip it (cost: one
+set-back, it passes alone at the free spot). An end-to-end taped pair (a 230 mm unit) longer than the after-lift frame
+is caught only if the split saw the neighbour. Next: a `stuck_stack` scenario (two phones welded face to face) to
+measure the edge step in the sim, and seeds 101 to 104 of stuck_pair.
+
 ## How to read the table
 
 - `picks ok`: successful picks over picks attempted (skips at the hover are not attempts, they are the
@@ -138,3 +205,5 @@ seed 100).
 | dim | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.1 | 2.5 | none | scenario-dim-100.log |
 | backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
 | noise_x2 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.6 | 2.6 | none | scenario-noise_x2-100.log |
+| stuck_pair | 100 | 8 | 6/8 | 0 | 4 | 0 | 0 | 0 | 4 | 14.0 | 2.3 | other 2; loop reports 2 operator item(s) | scenario-stuck_pair-100.log |
+| backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
