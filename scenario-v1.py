@@ -237,6 +237,8 @@ settings = SortSettings(max_picks=2 * N_PHONES + 6,
                         slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
                         transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
                         station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
+HOLD_WATCH = os.environ.get("HOLD_WATCH", "1") != "0"      # 0: the old behaviour (the hold is read after each segment, no locator, no early exit)
+settings.hold_watch = settings.locate_drops = settings.cleanup_early_exit = HOLD_WATCH
 for k, v in scn.settings.items():
     if not hasattr(settings, k):
         raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
@@ -498,6 +500,27 @@ if lr.get("operator_items"):
     extra.append(f"loop reports {len(lr['operator_items'])} operator item(s)")
 if lr.get("strays_found") or lr.get("cleanup_ran"):
     extra.append(f"clean-up found {lr['strays_found']} strays, re-sorted {lr['strays_sorted']}")
+drop_stats = {}
+if results is not None and (results.drops or drop_events):
+    ds = list(results.drops)
+    delays = []                                   # simulated seconds from the hold being lost to the loop knowing about it
+    for e, d in zip(sorted((e for e in drop_events if e.get("t_lost") is not None), key=lambda e: e["t_lost"]), sorted(ds, key=lambda d: d["t"])):
+        delays.append(round((d["t"] - e["t_lost"]) if d.get("detect") == "step" else (e["t_move_end"] - e["t_lost"]), 3))
+    dr_pred_err = []
+    for d in ds:
+        if d.get("seen_at") is None:
+            continue
+        near = [e for e in drop_events if e.get("rest")]
+        if near:
+            e = min(near, key=lambda e: math.hypot(e["rest"][0] / 1000 - d["seen_at"][0], e["rest"][1] / 1000 - d["seen_at"][1]))
+            dr_pred_err.append(round(1000 * math.hypot(e["rest"][0] / 1000 - d["seen_at"][0], e["rest"][1] / 1000 - d["seen_at"][1])))
+    drop_stats = {"hold_watch": HOLD_WATCH, "drops_injected": len(drop_events), "drops_seen_by_loop": len(ds),
+                  "detected_by_step": sum(1 for d in ds if d.get("detect") == "step"), "detected_by_segment": sum(1 for d in ds if d.get("detect") == "segment"),
+                  "detect_delay_s": delays, "mean_detect_delay_s": (round(sum(delays) / len(delays), 3) if delays else None),
+                  "seen_by_wrist_at_loss": sum(1 for d in ds if d.get("seen_at")), "seen_vs_rest_mm": dr_pred_err,
+                  "found_at_predicted_spot": getattr(results, "drops_found_predicted", 0), "found_by_full_scan": getattr(results, "drops_found_full", 0),
+                  "cleanup_s": (lr.get("cleanup_log") or {}).get("total_s"), "full_scan_skipped": (lr.get("cleanup_log") or {}).get("full_scan_skipped")}
+    print(f"RESULT drops: {drop_stats}", flush=True)
 cov = S.cover_stats(rows, all_lines)
 view_stats["gpu_mb_end"] = gpu_mb()
 view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
@@ -532,7 +555,7 @@ print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
 write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
-           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)

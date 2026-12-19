@@ -159,7 +159,7 @@ def test_tool_of_defaults_to_the_cup():
 def test_fingers_pick_on_fake_arm_opens_closes_and_reads_the_width():
     arm = ready_fake(T.FINGERS, stop_pulses=720)              # a 72 mm phone stops the close
     det = Detection("/World/phones/p0", "galaxy_s5", 0.5, -0.2, 0.0081, 0.00405, 30.0, True, length=0.142, width=0.0725, thickness=0.0081)
-    zone = G.pad_layout()["samsung"]
+    zone = G.legacy_pad_layout()["samsung"]
     res = pick_and_place(arm, det, zone, 0.0, SortSettings())
     assert res.ok, res.note
     n = names(arm)
@@ -180,7 +180,7 @@ def test_fingers_pick_on_fake_arm_opens_closes_and_reads_the_width():
 def test_fingers_close_on_nothing_is_a_failed_grip_with_a_retry():
     arm = ready_fake(T.FINGERS, stop_pulses=None)
     det = Detection("/World/phones/p0", "pixel", 0.5, 0.0, 0.0085, 0.00425, 0.0, True, width=0.0695, thickness=0.0085)
-    res = pick_and_place(arm, det, G.pad_layout()["google"], 0.0, SortSettings())
+    res = pick_and_place(arm, det, G.legacy_pad_layout()["google"], 0.0, SortSettings())
     assert not res.ok and "no grip" in res.note and str(CODE_NO_OBJECT) in res.note
     closes = [kw for name, kw in arm.calls if name == "set_gripper_position" and kw["pos"] == 0.0]
     assert len(closes) == 2                                    # one retry a little lower
@@ -190,7 +190,7 @@ def test_fingers_close_on_nothing_is_a_failed_grip_with_a_retry():
 def test_fingers_refuse_a_phone_wider_than_the_stroke():
     arm = ready_fake(T.FINGERS, stop_pulses=820)
     det = Detection("/World/phones/p0", "cased", 0.5, 0.0, 0.0098, 0.0049, 0.0, True, width=0.082, thickness=0.0098)
-    res = pick_and_place(arm, det, G.pad_layout()["other"], 0.0, SortSettings())
+    res = pick_and_place(arm, det, G.legacy_pad_layout()["other"], 0.0, SortSettings())
     assert not res.ok and "wider than" in res.note
     assert "set_gripper_position" not in names(arm)
 
@@ -198,7 +198,7 @@ def test_fingers_refuse_a_phone_wider_than_the_stroke():
 def test_bio_pick_uses_its_own_range_and_a_stack():
     arm = ready_fake(T.BIO, stop_pulses=586)
     det = Detection("/World/phones/p0", "iphone_4", 0.5, 0.0, 0.0093, 0.00465, 90.0, False, length=0.1152, width=0.0586, thickness=0.0093)
-    res = pick_and_place(arm, det, G.pad_layout()["apple"], 2 * 0.0093, SortSettings())
+    res = pick_and_place(arm, det, G.legacy_pad_layout()["apple"], 2 * 0.0093, SortSettings())
     assert res.ok, res.note
     grip_calls = [kw for name, kw in arm.calls if name == "set_gripper_position"]
     assert grip_calls[0]["pos"] == pytest.approx(646.0) and grip_calls[1]["pos"] == 40.0

@@ -117,7 +117,7 @@ def test_brand_zone_of_brand_without_a_zone_lands_in_other():
 
 
 def test_every_brand_zone_of_answer_has_a_pad():
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     for brand in ("apple", "samsung", "google", "motorola", "other", "nokia", None):
         assert brand_zone_of(_det("m", brand, 0.9)) in zones
         assert brand_zone_of(_det("m", brand, 0.1)) in zones
@@ -125,7 +125,7 @@ def test_every_brand_zone_of_answer_has_a_pad():
 
 def test_sort_pile_by_brand_stacks_per_brand_and_fills_the_unknown_bin():
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, lookup={"hotel": "motorola"}, threshold=0.8)
     dets = [Detection(f"/World/phones/p{i}", m, 0.02 * i, 0.40 + 0.05 * i, 0.008, 0.004, 10.0 * i, True,
                       brand=b, brand_confidence=c)
@@ -200,7 +200,7 @@ def test_wants_station_only_for_scored_unsure_detections():
 
 def test_station_detour_reroutes_an_unsure_phone_to_its_brand():
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, threshold=T)
     det = _scored("/World/phones/p0", "iphone_6", SCREEN)
     assert zone_of(det) == G.UNKNOWN_ZONE                      # before the station it would go to unknown
@@ -222,7 +222,7 @@ def test_station_detour_reroutes_an_unsure_phone_to_its_brand():
 
 def test_station_detour_that_stays_unsure_goes_to_unknown():
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, threshold=T)
     det = _scored("/World/phones/p0", "iphone_6", SCREEN)
     station = FakeStation([0.2, 0.2, 0.2, 0.2, 0.2])
@@ -233,7 +233,7 @@ def test_station_detour_that_stays_unsure_goes_to_unknown():
 
 
 def test_station_off_or_sure_phone_means_no_detour():
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, threshold=T)
     station = FakeStation(BACK)
     arm = ready_fake()
@@ -249,7 +249,7 @@ def test_station_off_or_sure_phone_means_no_detour():
 
 def test_sort_pile_with_the_station_counts_detours_and_stacks_by_fused_brand():
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, threshold=T)
     dets = [_scored("/World/phones/p0", "iphone_6", SCREEN, 0.0, 0.40),      # unsure -> station -> apple
             _scored("/World/phones/p1", "galaxy_s5", [0.01, 0.95, 0.02, 0.01, 0.01], 0.02, 0.45),   # sure, no detour
@@ -280,7 +280,7 @@ def test_wants_station_any_view_rule_fires_on_one_unsure_view():
 
 def test_wrist_view_reroutes_the_pick_before_the_descend():
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, threshold=T)
     det = _scored("/World/phones/p0", "galaxy_s5", SCREEN)
 
@@ -963,7 +963,7 @@ def test_placement_read_back_still_runs_for_a_pad_in_the_cameras_view():
 
 def test_in_camera_view_geometry():
     assert G.in_camera_view(0.0, 0.457, "cam1") and not G.in_camera_view(0.0, -0.3, "cam1")
-    apple = G.pad_layout()["apple"]
+    apple = G.legacy_pad_layout()["apple"]
     assert not G.in_camera_view(apple[0], apple[1], "cam1", 0.14)
     assert G.in_camera_view(0.0, 0.0, "cam1") and not G.in_camera_view(0.0, 0.0, "cam1", 0.25)
 
@@ -1000,7 +1000,7 @@ def test_hold_follows_the_overhead_position_not_the_wrist_shifted_one():
 def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
     """pads_full: the cap is checked on the zone before the pick (unknown), the station then re-routed to apple up to 16 phones."""
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     zone_of = partial(brand_zone_of, threshold=T)
     det = _scored("/World/phones/p0", "iphone_6", SCREEN)
     stacks = {k: 0 for k in zones}
@@ -1009,7 +1009,7 @@ def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
     res = pick_and_place(arm, det, zones[zone_of(det)], 0.0, SortSettings(station=True, station_threshold=T, max_stack=12),
                          zones=zones, stacks=stacks, zone_of=zone_of, station_view=FakeStation(BACK), log=logs.append)
     assert res.ok and res.zone == G.UNKNOWN_ZONE
-    assert any("pad apple is full" in m for m in logs)
+    assert any("every pad of apple is full" in m for m in logs)
     stacks["apple"] = 11
     res2 = pick_and_place(arm, _scored("/World/phones/p1", "iphone_6", SCREEN), zones[G.UNKNOWN_ZONE], 0.0,
                           SortSettings(station=True, station_threshold=T, max_stack=12),
@@ -1020,7 +1020,7 @@ def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
 def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop():
     """pads_full: 24 apple phones, cap 12: the first twelve on apple, then the unknown pad up to its own cap, then the operator."""
     arm = ready_fake()
-    zones = G.pad_layout()
+    zones = G.legacy_pad_layout()
     dets = [Detection(f"/World/phones/p{i}", "iphone_6", 0.05 * (i % 4), 0.4, 0.008, 0.004, 0.0, True, brand="apple", brand_confidence=0.99)
             for i in range(5)]
     per = ScriptedPerception(dets, zones, arm, zone_of=partial(brand_zone_of, threshold=T))

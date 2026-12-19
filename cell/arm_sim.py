@@ -42,7 +42,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from cell.arm import (
     CODE_EMERGENCY_STOP, CODE_NOT_CONNECTED, CODE_NOT_READY, CODE_OK, CODE_PARAM_ERROR, CODE_STATE_NOT_READY, CODE_SUCTION_CUP_TOUT,
-    CODE_WAIT_FINISH_TIMEOUT, DEFAULT_JOINT_ACC_DEG_S2, DEFAULT_JOINT_SPEED_DEG_S, DEFAULT_TCP_ACC_MM_S2,
+    CODE_WAIT_FINISH_TIMEOUT, CODE_HOLD_LOST, DEFAULT_JOINT_ACC_DEG_S2, DEFAULT_JOINT_SPEED_DEG_S, DEFAULT_TCP_ACC_MM_S2,
     DEFAULT_TCP_SPEED_MM_S, N_JOINTS_850, STATE_MOVING, STATE_SLEEPING, STATE_STOPPED, VACUUM_OFF,
     VACUUM_ON_EMPTY, VACUUM_ON_HOLDING,
 )
@@ -589,7 +589,7 @@ class SimArm(FakeArm):
             return
         if self.drop_rng.random() < self.drop_rate:
             frac = self.drop_rng.random()
-            self._drop_plan = {"at_s": frac * duration_s, "frac": frac, "path": held, "done": False}
+            self._drop_plan = {"at_s": frac * duration_s, "frac": frac, "path": held, "done": False, "segment_s": duration_s}
 
     def _drop_tick(self, t: float) -> None:
         """Called each step of a carry move with the time into the move: let go when due."""
@@ -597,6 +597,7 @@ class SimArm(FakeArm):
         if plan is None or plan["done"] or t < plan["at_s"]:
             return
         plan["done"] = True
+        plan["t_lost"] = self.sim_time
         plan["at"] = self._phone_xyz(plan["path"])
         self.gripper.apply_gripper_action([-0.5] * len(self.gripper_paths))   # the cup opens, the pump stays on
         self._step()
@@ -611,7 +612,8 @@ class SimArm(FakeArm):
         rest = self._phone_xyz(plan["path"])
         name = plan["path"].rsplit("/", 1)[-1] if plan["path"] else "?"
         at = plan.get("at") or (float("nan"),) * 3
-        self.drop_events.append({"phone": plan["path"], "move": move_name, "at": at, "rest": rest, "frac": plan["frac"]})
+        self.drop_events.append({"phone": plan["path"], "move": move_name, "at": at, "rest": rest, "frac": plan["frac"],
+                                 "t_lost": plan.get("t_lost"), "t_move_end": self.sim_time - 1.0, "segment_s": plan.get("segment_s")})
         self.drop_log(f"RESULT   drop injected: {name} at ({at[0]:.0f}, {at[1]:.0f}, {at[2]:.0f}) mm during {move_name}"
                       + (f"; came to rest at ({rest[0]:.0f}, {rest[1]:.0f}, {rest[2]:.0f}) mm" if rest else ""))
 
@@ -641,6 +643,7 @@ class SimArm(FakeArm):
         self._state = STATE_MOVING
         t, t0 = 0.0, self.sim_time
         self._drop_begin(T)
+        watching = self.hold_watch and self.tool.kind != "jaws" and self.gripper is not None and self._vacuum_on and self._gripper_closed()
         while t < T:
             t += DT
             q = np.radians(q0 + (q1 - q0) * s_of(t))
@@ -650,6 +653,22 @@ class SimArm(FakeArm):
             if self._stopped_by_estop:
                 self._state = STATE_STOPPED
                 return CODE_EMERGENCY_STOP
+            if watching and not self._gripper_closed():
+                # The hold watch: the gripper stopped holding at this physics step. Record where and when, stop the
+                # carry here (the targets are the joints as they are), and give the phone time to fall.
+                self.hold_event = {"tcp_mm": [round(v, 1) for v in self._tcp_pose_sdk()[:3]], "t": self.sim_time, "frac": t / T,
+                                   "move": "joint carry", "steps": 1}
+                self.arm.set_dof_position_targets(self._q()[None])
+                for _ in range(int(0.25 / DT)):
+                    self._step()
+                self._state = STATE_SLEEPING
+                self._position = self._tcp_pose_sdk()
+                self._angles = list(np.degrees(self._q()))
+                self.moves.append({"kind": "joint", "target": list(q1), "sim_s": self.sim_time - t0, "code": CODE_HOLD_LOST})
+                if self._drop_plan is not None:
+                    tcp = self._tcp_pose_sdk()
+                    self._drop_end(f"joint-space carry to ({tcp[0]:.0f}, {tcp[1]:.0f}, {tcp[2]:.0f})")
+                return CODE_HOLD_LOST
         self.arm.set_dof_position_targets(np.radians(q1)[None])
         t1 = self.sim_time
         code = CODE_OK

@@ -87,7 +87,7 @@ def test_a_marginal_thickness_refusal_gets_one_set_back_first_then_reject():
 
 
 def test_without_a_reject_zone_the_old_rule_holds_set_back_then_unknown():
-    zones = {k: v for k, v in ZONES.items() if k != G.REJECT_ZONE}
+    zones = G.legacy_pad_layout()
     res, _, _ = run_unit({"length_m": 0.146, "width_m": 0.140, "co_lifted": True}, zones=zones)
     assert [r.unit_trip for r in res] == [True, False] and res[1].zone == "unknown"
 
@@ -146,3 +146,53 @@ def test_detections_in_the_reject_area_are_not_strays():
     d._scan = "wrist"
     assert CL.not_a_phone_why(d, ZONES) == "in the reject area"
     assert CL.on_pad_of(d, ZONES) == G.REJECT_ZONE
+
+
+# --- three pads per brand (owner, 2026-12-19) -------------------------------------
+class ManyOfOneBrand(Perception):
+    """n phones in the pile; a phone is gone from the view once the cup has let go of that many (set down)."""
+    def __init__(self, arm, n, brand="apple"):
+        self.arm, self.n, self.brand = arm, n, brand
+        self.dets = [Detection(f"cam1:box{i}", None, G.PILE_CENTRE[0] + 0.02 * (i % 5), G.PILE_CENTRE[1] - 0.1 + 0.02 * (i // 5),
+                               0.0158, 0.0079, 0.0, True, brand=brand, brand_confidence=0.99) for i in range(n)]
+
+    def released(self):
+        return sum(1 for nme, kw in self.arm.calls if nme == "set_vacuum_gripper" and not kw.get("on"))
+
+    def find_phones(self):
+        return self.dets[self.released():]
+
+    def classify(self, det):
+        return det.brand
+
+
+def run_brand(n, cap=2, brand="apple"):
+    arm = ready()
+    lines = []
+    res = sort_pile(arm, ManyOfOneBrand(arm, n, brand), ZONES, SortSettings(max_picks=n + 2, max_stack=cap, expected_phones=n, cleanup=False),
+                    log=lines.append, zone_of=lambda d: d.brand)
+    return res, lines
+
+
+def test_a_brand_fills_its_pads_in_order_then_the_brand_goes_to_the_operator_with_a_pads_full_line():
+    res, lines = run_brand(8, cap=2)                       # 3 pads x 2 = 6 fit, the other two are the operator's
+    zones = [r.zone for r in res if r.ok]
+    assert zones == ["apple-1", "apple-1", "apple-2", "apple-2", "apple-3", "apple-3"]
+    assert len(res.pad_full) == 2 and all(p["zone"] == "apple" for p in res.pad_full)
+    assert any("pads full for apple (3 pad(s)" in l for l in lines)
+    assert len(res.operator_items) == 2 and all("pads full for apple" in o for o in res.operator_items)
+    assert res.accounting["placed"] == 6 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0
+
+
+def test_the_default_stack_cap_is_8_per_pad_and_24_per_brand():
+    assert SortSettings().max_stack == 8 and G.PADS_PER_BRAND == 3
+    res, _ = run_brand(1, cap=SortSettings().max_stack)
+    assert res[0].zone == "apple-1"
+
+
+def test_pads_of_resolves_brands_plain_names_and_unknown_brands():
+    from cell.sorting import pad_for, pads_of
+    assert pads_of("samsung", ZONES) == ["samsung-1", "samsung-2", "samsung-3"]
+    assert pads_of("alpha", {"alpha": (0, 0, 0)}) == ["alpha"] and pads_of("nope", ZONES) == []
+    assert pad_for("apple", ZONES, {"apple-1": 8, "apple-2": 3}, 8) == "apple-2"
+    assert pad_for("apple", ZONES, {"apple-1": 8, "apple-2": 8, "apple-3": 8}, 8) is None

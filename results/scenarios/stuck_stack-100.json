@@ -2,13 +2,13 @@
  "scenario": "stuck_stack",
  "seed": 100,
  "n_phones": 8,
- "git": "d9a2168",
+ "git": "3764b90",
  "summary_text": "two phones welded one on top of the other: one unit twice a phone's thickness",
- "expect": "the thickness check refuses the unit after the lift; it goes back once, then to the unknown pad and the operator list",
+ "expect": "the thickness check refuses the unit after the lift; it goes to the reject area (a marginal refusal is set back once first)",
  "summary": {
-  "picks_ok": 6,
-  "picks_attempted": 9,
-  "skipped": 3,
+  "picks_ok": 7,
+  "picks_attempted": 8,
+  "skipped": 1,
   "unknown": 0,
   "unknown_models": [],
   "wrong_pad": 1,
@@ -20,31 +20,32 @@
    ]
   ],
   "placed": 7,
-  "left": 1,
-  "left_paths": [
-   "/World/phones/phone_03"
-  ],
+  "left": 0,
+  "left_paths": [],
   "drops": 0,
   "strays": 0,
   "held": 0,
   "fell": 0,
   "states": {
-   "pad": 7,
-   "left": 1
+   "pad": 8
   },
   "clutter_moved": 0,
   "clutter_gripped": 0,
+  "rejected": 0,
+  "rejected_objects": 0,
+  "rejected_unit_phones": 0,
+  "phone_in_reject": 1,
   "operator_items": 1,
-  "cycle_s": 13.533333333333333
+  "cycle_s": 13.690476190475616
  },
- "failure_causes": "failed 3; skipped 1; wrong pad 1; left 1; EXCEPTION (ValueError: attempt to get argmin of an empty sequence)",
- "wall_min": 3.905750636259715,
- "sim_s": 214.90000000006634,
+ "failure_causes": "approach 1; skipped (covered) 1; wrong pad 1; lone phone in reject 1; picks under another phone 1 of 9 while a free one was there; covered skips 1 of 9 hovers, fallback rounds 0",
+ "wall_min": 2.3978928367296857,
+ "sim_s": 124.73333333332793,
  "cut_short": "",
- "exception": "ValueError: attempt to get argmin of an empty sequence",
+ "exception": null,
  "stopped": false,
  "pad_stacks": {
-  "motorola": {
+  "reject": {
    "n": 1,
    "max_z_m": 0.005
   },
@@ -56,6 +57,10 @@
    "n": 2,
    "max_z_m": 0.012
   },
+  "motorola": {
+   "n": 1,
+   "max_z_m": 0.005
+  },
   "samsung": {
    "n": 1,
    "max_z_m": 0.004
@@ -63,13 +68,13 @@
  },
  "finals": {
   "/World/phones/phone_00": {
-   "state": "pad:motorola",
+   "state": "pad:reject",
    "brand": "motorola",
    "model": "moto_g_power",
    "face_up": false,
    "xyz": [
-    0.157,
-    -0.633,
+    -0.649,
+    0.069,
     0.005
    ]
   },
@@ -79,8 +84,8 @@
    "model": "lg_g4",
    "face_up": true,
    "xyz": [
-    0.435,
-    -0.486,
+    0.436,
+    -0.484,
     0.023
    ]
   },
@@ -90,19 +95,19 @@
    "model": "pixel_3",
    "face_up": false,
    "xyz": [
-    -0.16,
-    -0.637,
-    0.004
+    -0.159,
+    -0.635,
+    0.012
    ]
   },
   "/World/phones/phone_03": {
-   "state": "left",
+   "state": "pad:motorola",
    "brand": "motorola",
    "model": "moto_g_power",
    "face_up": true,
    "xyz": [
-    0.18,
-    0.458,
+    0.159,
+    -0.635,
     0.005
    ]
   },
@@ -124,8 +129,8 @@
    "face_up": true,
    "xyz": [
     -0.159,
-    -0.635,
-    0.012
+    -0.634,
+    0.004
    ]
   },
   "/World/phones/phone_06": {
@@ -152,7 +157,170 @@
   }
  },
  "clutter_finals": {},
- "records": [],
+ "records": [
+  {
+   "pick": 1,
+   "held": "/World/phones/phone_07",
+   "truth_model": "pixel_3",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.9994416486214507,
+   "brand": "other",
+   "detour": true,
+   "pad": "other",
+   "verdict": "wrong",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 12.51666666666699,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 2,
+   "held": "/World/phones/phone_04",
+   "truth_model": "galaxy_s2",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9915993714019612,
+   "brand": "samsung",
+   "detour": false,
+   "pad": "samsung",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 12.84999999999927,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 3,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown",
+   "verdict": "unknown",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 19.183333333332246,
+   "fault": "approach",
+   "note": "could not reach the pick pose: 21 mm, 199.8 deg off (code 100)"
+  },
+  {
+   "pick": 4,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "cam1+wrist+wrist",
+   "confidence": 0.9951883474430949,
+   "brand": "motorola",
+   "detour": false,
+   "pad": "unknown",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.649999999999622,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "pick": 5,
+   "held": "/World/phones/phone_00",
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "cam1",
+   "confidence": 0.9397183255594127,
+   "brand": "motorola",
+   "detour": false,
+   "pad": "reject",
+   "verdict": "rejected",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 12.166666666665982,
+   "fault": "",
+   "note": "not one phone (the coplanar neighbour came up with it), to the reject area"
+  },
+  {
+   "pick": 6,
+   "held": "/World/phones/phone_03",
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.9994735602783102,
+   "brand": "motorola",
+   "detour": true,
+   "pad": "motorola",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 13.933333333332541,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 7,
+   "held": "/World/phones/phone_01",
+   "truth_model": "lg_g4",
+   "truth_brand": "other",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.9995929367749442,
+   "brand": "other",
+   "detour": true,
+   "pad": "other",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 17.849999999998985,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 8,
+   "held": "/World/phones/phone_05",
+   "truth_model": "pixel",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.9995914795840608,
+   "brand": "google",
+   "detour": true,
+   "pad": "google",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 13.999999999999204,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 9,
+   "held": "/World/phones/phone_02",
+   "truth_model": "pixel_3",
+   "truth_brand": "google",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9983887323146557,
+   "brand": "google",
+   "detour": false,
+   "pad": "google",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 12.516666666666339,
+   "fault": "",
+   "note": ""
+  }
+ ],
  "rows": [
   {
    "n": 1,
@@ -160,19 +328,19 @@
    "model": "?",
    "zone": "other",
    "status": "ok",
-   "cycle_s": 12.5,
+   "cycle_s": 12.51666666666699,
    "fault": "",
-   "note": "RESULT pick 1: cam1:box0 (?) -> other: OK, 12.5 s, station detour 3.4 s, , stack 1"
+   "note": ""
   },
   {
    "n": 2,
-   "path": "cam1:box2",
+   "path": "cam1:box1",
    "model": "?",
    "zone": "samsung",
    "status": "ok",
-   "cycle_s": 12.8,
+   "cycle_s": 12.84999999999927,
    "fault": "",
-   "note": "RESULT pick 2: cam1:box2 (?) -> samsung: OK, 12.8 s, , stack 1"
+   "note": ""
   },
   {
    "n": 3,
@@ -180,49 +348,49 @@
    "model": "?",
    "zone": "unknown",
    "status": "failed",
-   "cycle_s": 19.2,
-   "fault": "failed",
-   "note": "RESULT pick 3: cam1:box1 (?) -> unknown: FAILED, 19.2 s, could not reach the pick pose: 21 mm, 199.8 deg off (code 100), stack 0"
+   "cycle_s": 19.183333333332246,
+   "fault": "approach",
+   "note": "could not reach the pick pose: 21 mm, 199.8 deg off (code 100)"
   },
   {
    "n": 4,
    "path": "cam1:box3",
-   "model": "None",
+   "model": "?",
    "zone": "unknown",
    "status": "skipped",
-   "cycle_s": 6.7,
-   "fault": "skipped",
-   "note": "RESULT pick 4: cam1:box3 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   "cycle_s": 6.649999999999622,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
   },
   {
    "n": 5,
-   "path": "cam1:box4",
-   "model": "None",
-   "zone": "unknown",
-   "status": "skipped",
-   "cycle_s": 5.9,
-   "fault": "skipped",
-   "note": "RESULT pick 5: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)"
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "reject",
+   "status": "ok",
+   "cycle_s": 12.166666666665982,
+   "fault": "",
+   "note": "not one phone (the coplanar neighbour came up with it), to the reject area"
   },
   {
    "n": 6,
-   "path": "cam1:box4",
-   "model": "None",
-   "zone": "unknown",
-   "status": "skipped",
-   "cycle_s": 5.9,
-   "fault": "skipped",
-   "note": "RESULT pick 6: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)"
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "motorola",
+   "status": "ok",
+   "cycle_s": 13.933333333332541,
+   "fault": "",
+   "note": ""
   },
   {
    "n": 7,
    "path": "cam1:box0",
    "model": "?",
-   "zone": "unknown",
-   "status": "failed",
-   "cycle_s": 19.2,
-   "fault": "failed",
-   "note": "RESULT pick 7: cam1:box0 (?) -> unknown: FAILED, 19.2 s, could not reach the pick pose: 21 mm, 199.9 deg off (code 100), stack 0"
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 17.849999999998985,
+   "fault": "",
+   "note": ""
   },
   {
    "n": 8,
@@ -230,58 +398,70 @@
    "model": "?",
    "zone": "google",
    "status": "ok",
-   "cycle_s": 13.0,
+   "cycle_s": 13.999999999999204,
    "fault": "",
-   "note": "RESULT pick 8: cam1:box1 (?) -> google: OK, 13.0 s, , stack 1"
+   "note": ""
   },
   {
-   "n": 10,
-   "path": "cam1:box2",
+   "n": 9,
+   "path": "cam1:box1",
    "model": "?",
    "zone": "google",
    "status": "ok",
-   "cycle_s": 12.7,
+   "cycle_s": 12.516666666666339,
    "fault": "",
-   "note": "RESULT pick 10: cam1:box2 (?) -> google: OK, 12.7 s, , stack 2"
-  },
-  {
-   "n": 11,
-   "path": "cam1:box1",
-   "model": "?",
-   "zone": "motorola",
-   "status": "ok",
-   "cycle_s": 13.2,
-   "fault": "",
-   "note": "RESULT pick 11: cam1:box1 (?) -> motorola: OK, 13.2 s, , stack 1"
-  },
-  {
-   "n": 12,
-   "path": "cam1:box0",
-   "model": "?",
-   "zone": "unknown",
-   "status": "failed",
-   "cycle_s": 18.8,
-   "fault": "failed",
-   "note": "RESULT pick 12: cam1:box0 (?) -> unknown: FAILED, 18.8 s, could not reach the pick pose: 15 mm, 186.9 deg off (code 100), stack 0"
-  },
-  {
-   "n": 13,
-   "path": "wrist:box1",
-   "model": "?",
-   "zone": "other",
-   "status": "ok",
-   "cycle_s": 17.0,
-   "fault": "",
-   "note": "RESULT pick 13: wrist:box1 (?) -> other: OK, 17.0 s, station detour 3.4 s, , stack 2"
+   "note": ""
   }
  ],
  "layout_notes": "one welded stack of two phones (18 mm thick) among 8 phones",
  "threshold": 0.95,
  "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
- "loop_report": {},
+ "loop_report": {
+  "drops": 0,
+  "cleanup_ran": false,
+  "strays_found": 0,
+  "strays_sorted": 0,
+  "operator_items": [],
+  "cleanup_log": {},
+  "accounting": {
+   "N": 8,
+   "placed": 6,
+   "operator": 0,
+   "unaccounted": 0,
+   "over": 0,
+   "operator_not_seen": 0,
+   "rejected": 2,
+   "rejected_phones": 2,
+   "rejected_objects": 0,
+   "non_phone_objects": 0
+  },
+  "pad_full": 0,
+  "rejected": [
+   {
+    "kind": "unit",
+    "reason": "the coplanar neighbour came up with it",
+    "phones": 2,
+    "from": [
+     0.00888649829916019,
+     0.37711208745597585
+    ],
+    "spot": [
+     -0.6464392319893777,
+     0.06794350112397493
+    ],
+    "pick": 5,
+    "cleanup": false
+   }
+  ],
+  "on_top": {
+   "looks": 1,
+   "marked": 1,
+   "errors": 0
+  }
+ },
  "where": {
-  "pad": 7,
-  "pile": 1,
+  "pad": 8,
+  "pile": 0,
   "pile_under_another": 0,
   "loose_in_cam1_view": [],
   "loose_outside_cam1": [],
@@ -289,13 +469,25 @@
   "held": []
  },
  "cover": {
-  "covered_skips": 0,
-  "hovers": 12,
-  "fallback_rounds": 0
+  "covered_skips": 1,
+  "hovers": 9,
+  "fallback_rounds": 0,
+  "choices_scored": 9,
+  "under_another": 1,
+  "under_another_any": 1
+ },
+ "view": {
+  "view": "down",
+  "rounds": 0,
+  "extra_sim_s": 0.0,
+  "extra_wall_s": 0.0,
+  "gpu_mb_max": 3554,
+  "gpu_mb_start": 1498,
+  "gpu_mb_end": 3554
  },
  "drops_injected": 0,
  "noise_factor": 1.0,
  "drop_rate": 0.0,
  "seal_fail_rate": 0.0,
- "loop_stats": "30 overhead frames, 46 detector calls at 27 ms, 130 boxes on noisy depth, 10 detections dropped outside the pile; wrist captures 46, split looks 15 (8 applied, 43 ms each); events {'wrist_looks': 16, 'not_seen': 1, 'moved': 1, 'wrist_covered': 4, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 8, 'seam_straddle': 0, 'scan_frames': 16}"
+ "loop_stats": "22 overhead frames, 22 detector calls at 27 ms, 115 boxes on noisy depth, 28 detections dropped outside the pile; wrist captures 25, split looks 11 (5 applied, 46 ms each); events {'wrist_looks': 11, 'not_seen': 0, 'moved': 3, 'wrist_covered': 2, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 5, 'seam_straddle': 0}"
 }

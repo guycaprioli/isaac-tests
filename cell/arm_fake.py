@@ -27,7 +27,7 @@ from typing import Any, List, Optional, Tuple
 
 from cell.arm import (
     Arm, CODE_OK, CODE_HAS_ERROR, CODE_STATE_NOT_READY, CODE_PARAM_ERROR, CODE_SUCTION_CUP_TOUT,
-    CODE_WAIT_FINISH_TIMEOUT, CODE_NOT_CONNECTED, CODE_EMERGENCY_STOP, STATE_MOTION, STATE_MOVING,
+    CODE_WAIT_FINISH_TIMEOUT, CODE_HOLD_LOST, CODE_NOT_CONNECTED, CODE_EMERGENCY_STOP, STATE_MOTION, STATE_MOVING,
     STATE_SLEEPING, STATE_PAUSED, STATE_STOPPED, MODE_POSITION, VACUUM_OFF, VACUUM_ON_EMPTY,
     VACUUM_ON_HOLDING, DEFAULT_TCP_SPEED_MM_S, DEFAULT_TCP_ACC_MM_S2, DEFAULT_JOINT_SPEED_DEG_S,
     DEFAULT_JOINT_ACC_DEG_S2, N_JOINTS_850, TOOL_DOWN_ROLL, TOOL_DOWN_PITCH,
@@ -68,6 +68,8 @@ class FakeArm(Arm):
         self._last_joint_acc = DEFAULT_JOINT_ACC_DEG_S2
         self._vacuum_on = False
         self.object_under_cup = False
+        self.hold_lost_at: Optional[float] = None     # test hook: the clock time at which the object comes off the cup
+        self.hold_step_s = 0.05                       # the hold watch looks this often during a move
         self._gripper_enabled = False
         self._gripper_pos = GRIPPER_OPEN_PULSES
         self.jaw_stop_pulses = None
@@ -85,6 +87,8 @@ class FakeArm(Arm):
             time.sleep(seconds)
         else:
             self._clock += seconds
+        if self.hold_lost_at is not None and self.now() >= self.hold_lost_at:
+            self.object_under_cup, self.hold_lost_at = False, None
         self._settle()
 
     def _settle(self) -> None:
@@ -220,6 +224,17 @@ class FakeArm(Arm):
     def _wait(self, timeout: Optional[float]) -> int:
         """Run the clock to the end of the move (or to the timeout)."""
         remaining = self._move_end - self.now()
+        if self.hold_watch and self._vacuum_on and self.object_under_cup and remaining > 0:
+            t_start, dur = self._move_start, max(self._move_end - self._move_start, 1e-9)
+            while self.now() < self._move_end - 1e-9:
+                self.advance(min(self.hold_step_s, self._move_end - self.now()))
+                if not self.object_under_cup:                 # the hold watch: stop here, at the step the loss showed
+                    self._settle()
+                    self.hold_event = {"tcp_mm": list(self._position[:3]), "t": self.now(),
+                                       "frac": min(1.0, (self.now() - t_start) / dur), "move": "move"}
+                    self._abort_move()
+                    return CODE_HOLD_LOST
+            return CODE_OK
         if timeout is not None and timeout > 0 and remaining > timeout:
             self.advance(timeout)
             return CODE_WAIT_FINISH_TIMEOUT
