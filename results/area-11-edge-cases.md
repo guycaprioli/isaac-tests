@@ -30,13 +30,18 @@ Fixes made before the baseline run (found in the demo recordings heap20, dump40,
 (`campaign3`, seed 100, from a frozen snapshot of the tree before these commits) is the "before"; the "after" is a rerun
 from this branch at seed 100.
 
-| # | cause | fix | commit | scenario | before (baseline row) | after (rerun) |
+| # | cause | fix | commit | scenario | before (baseline) | after (rerun, seed 100) |
 |---|---|---|---|---|---|---|
-| 1 | dump40 crashed: a wrist estimate or region outside the image gave a negative-size mgrid | skipped and counted | 16a3111 | dumped_spill | _pending_ | _pending_ |
-| 2 | heap20: 3 phones on a pad outside the pile camera's view were marked failed by the read-back | read-back only for pads in the pile camera's view | b7dc895 | heap_covered | _pending_ | _pending_ |
-| 3 | clean-up counted phones sitting on a pad as strays; wrist phantoms at the hover | subtract by pad rectangle and stack height; hover phantoms are false detections | b7dc895 | drop_30 | _pending_ | _pending_ |
-| 4 | a pad's stack could grow without limit; no accounting of N | `SortSettings.max_stack` 12 (warn at 10); RESULT accounting line placed + operator + unaccounted = N | dd56f23 | pads_full | _pending_ | _pending_ |
-| 5 | scenario-v1.py exit 127 (pxr loaded before Kit; ICU from isaac-env.sh) | import order, no isaac-env.sh | 76a0858, 033e226 | harness | all runs | none |
+| 1 | a wrist estimate or region outside the image gave a negative-size mgrid | skipped and counted | 16a3111 | reach_edge, dumped_spill | both crashed at hover 3: reach_edge 0 picked, 13 left; dumped_spill 1 picked, 39 left | reach_edge 8/8, 6 for the operator (5 left by design, 1 not seen); dumped_spill see 7 |
+| 2 | read-back of a placement on a pad outside the pile camera's view marked it failed; clean-up counted pad phones as strays | read-back only for pads in the pile camera's view; subtract by pad rectangle and stack height | b7dc895 | heap_covered, drop_30 | heap_covered 19/19, 1 left, 15 covered skips of 34 hovers; drop_30 8/14, 3 strays found, 2 re-sorted | heap_covered 20/20, 0 left, 7 covered skips of 27 hovers (with #5); drop_30 7/13, 3 strays found, 1 re-sorted, 2 left: the injected 30 percent applies to the re-picks too, so some drop again (by design); one phone at 0.6 m was not seen (needs a deeper look) |
+| 3 | pad stack grew without limit; no accounting | `max_stack` 12; RESULT accounting line | dd56f23 | pads_full | 1/24, 1 unknown, 24 for the operator | see 6 |
+| 4 | the harness: exit 127 (pxr before Kit, ICU path) | import order; no isaac-env.sh | 76a0858, 033e226 | all | every run | none |
+| 5 | hold and miss recorded at the wrist-shifted position; the next overhead frame offered the same covered phone at its old position, the ledger saw a new phone, the loop used all 30 tries on hovers | ledger keyed at where the overhead saw the phone | bfca867 | tight_stack | 1/12 picked, 29 of 30 hovers skipped covered, 11 left | 12/12 picked, 0 wrong pad, 3 on unknown, 8 covered skips of 20 hovers, wall 4.0 min |
+| 6 | wrist cover test used a fixed 3 mm height; at 4x depth noise (sigma 1.7 mm at 0.25 m) the face itself scattered past it, every phone read as covered | cover height at least 3 x 1.12 sigma of the configured noise at the face's range; unchanged at 1x and 2x | 88c22b8 | noise_x4 | 0/10, 26 of 26 hovers covered, 10 left | 10/10, 0 skipped, 0 operator; noise_x2, dim, backs_up stay 10/10 |
+| 7 | the stack cap was checked on the zone before the pick (unknown); the station then re-routed phones to apple up to 16 against the cap of 12 | a re-route to a full pad goes to the unknown pad | 8c7dcda | pads_full | cap exceeded (apple 16) in the rerun that had #5 only | see pads_full row in the table below |
+| 8 | the clean-up pass ran only after a drop; 16 phones that spilled off the patch at the start were never offered and nobody looked | also runs when fewer phones were placed than expected | fd6cfef | dumped_spill | 24/25 picked, 15 left off the patch, 1 off the table, no pass | see the dumped_spill row below |
+
+pads_full with #3 and #5 only (before #7): 20/20 picked, 12 covered skips of 32 hovers, 3 unknown, 1 drop, 1 stray, 8 for the operator, apple pad at 16 phones.
 
 ## How to read the table
 
