@@ -176,22 +176,92 @@ is measured: guarded picks tripped 4 of 13, contact a median 3.1 mm above the es
 low), peak 7.8 N at most with the 2 mm press; the old path's pick peak median 3.9 N, max 9.2 N. The tilt after the
 release reads 0.0 deg for every phone, which is also suspect (the same frame code); offsets are plausible.
 
-## Not done (at hand-over)
+## high40 seed 100, old path vs guarded (both FT=1 CUP_CONTACT=1)
 
-* The comparison runs (`scripts/force-setdown-runs-v1.sh`: sensor re-check, then tight_stack and high40 seed
-  100, guarded then old, FT=1 CUP_CONTACT=1) were started and were waiting in the GPU queue. Logs:
-  `scenario-<name>@ft_{guard,old}-100.log`; tables with `python force-setdown-report-v1.py
-  guard=scenario-high40@ft_guard-100.log old=scenario-high40@ft_old-100.log`.
-* `guarded_setdown` and `guarded_pick` stay False by default: the trips are explained (above) but the high40 runs and a fixed carry estimate come first.
-* No noise model; real controller stop latency unknown; sensor height unknown; jaws path untested in the sim.
+Logs `scenario-high40@ft_old-100.log` (complete: 32/33 picks OK, 15.2 min) and `scenario-high40@ft_guard-100.log`
+(cut short: Isaac aborted on GPU out-of-memory, "Failed to initialize Spatial Hash Grid Resources", after 77 pick
+attempts and 34 set-downs in 18 min; the guard records up to then are complete; the batch shared the card with other
+sessions' runs). Both runs have the held phone's true lowest point (`true_carry_mm`).
+
+| | old (4 mm clearance, no sensing) | guarded (10 mm drop + backstop) |
+|---|---|---|
+| set-downs | 32 | 34 |
+| backstop trips | - | 2 (both plausible, see below) |
+| set-down peak tool-axis force, median / max | 2.2 / **81.8 N** | 2.3 / **9.8 N** |
+| set-downs above 10 N | 2 (motorola 37.2 N, other 81.8 N) | 0 |
+| phone pressed below the stack top (carry estimate) | 3 of 32, up to 5.8 mm | 0 of 34 |
+| stack estimate (count x thickness) - true top, median / worst | -0.6 / 10.7 mm | -0.6 / 16.7 mm |
+| held phone hangs lower than the carry estimate by >10 mm | 0 of 32 | 2 of 34 (25.1 mm worst) |
+| phone offset from the pad centre after release, median | 5.2 mm | 5.8 mm |
+| pick peak force, median / max | 5.5 / 17.6 N | 0.8 / 9.3 N |
+| pick backstop trips; contact - estimated top, median | - | 9 of 40; +4.0 mm |
+
+Per pad (guarded): peak never above 3.1 N on apple, samsung, unknown and motorola; the two trips (google 9.8 N,
+other 9.3 N) are the only set-downs above 3.1 N. Per pad (old): the "other" pad, whose stack ran 10.7 mm above count x
+thickness, took 9.0 N median and 81.8 N max, and 3 of its 7 phones were pressed into the stack.
+
+The two guarded trips, both correct contacts:
+* google: planned top 8.0 mm, true 8.6 mm; the held phone hung 35.8 mm under the TCP against an estimated ~10.6
+  (25 mm lower, a steeply gripped phone); its low corner met the stack 7.2 mm above the planned release height.
+* other: planned top 40.0 mm (count x thickness), true top 50.5 mm; contact surface 51.4 mm, 1.4 mm above the planned
+  release surface: the owner's case (a messy stack higher than count x thickness). The record took the contact and the
+  next placement on that pad planned from it.
+
+"Depth" from the true pad top in the guarded run reaches +8.5 mm on 3 set-downs with no trip and peaks under 3.1 N:
+the true top is the highest point of any phone on the pad (a tilted or offset phone), not the point under the held
+phone, so those are not presses. The old run's 81.8 N set-down is a press (the force says so).
+
+## What the hang means for the carry model and the 10 mm drop
+
+Across the four runs the held phone's true lowest point is within about 4 mm of the loop's carry estimate
+(`carry_live = hang_m + thickness + held_sag_m`) on 74 of 78 set-downs (old high40: median -2.8 mm, worst +3.9; guarded
+high40: median +0.3). On 4 of 78 (2 in tight_stack, 2 in high40) it hangs **25 to 56 mm lower**. Those are phones
+gripped steeply tilted in the pile: the seal holds them at that tilt, and `held_sag_m` uses the tilt the detector
+reported at the hover (`max(d1.tilt_deg, picked.tilt_deg)`), which was near 0 for them (the wrist's held-phone
+measurement has no tilt, as the code says). So:
+* the carry model's form is right; its input, the held tilt, is wrong for steep grips. The fix is a measurement after
+  the lift: the wrist D405 (it sees the face and can fit its plane) or the station frame (it sees the lowest corner),
+  then `held_sag_m` from that tilt. That is perception work, not force work; a hang more than ~15 mm past the estimate
+  could also send the phone back to the pile for a flatter regrip.
+* the 10 mm drop covers estimate errors up to 10 mm (stack higher than count x thickness, as on the "other" pad, 10.5 to
+  10.7 mm), and costs 0.6 mm more offset after the drop (5.8 vs 5.2 mm median, high40). It cannot cover a 25 to 56 mm
+  hang; the backstop does (stopped at 9.8, 10.5 N and one 626 N single-step spike against 503, 931 N and a phone flung
+  357 mm on the old path).
+* the backstop trips were correct contacts in every case examined (4 of 4: two hanging phones in tight_stack, one in
+  high40, one high stack in high40). The "implausible" rule (contact more than 10 mm above the planned release surface,
+  or over 400 N) would have kept the pad record unchanged for the three hanging-phone trips, which is right: the stack
+  was not higher, the phone was lower.
+
+## Pick depth: unverified
+
+The pick-depth columns (old median 10.4 mm, max 39.1; guarded 4.5, max 27.5) come from `true_top_at`, which failed the
+hand check on tilted phones (it put phone_10's face 15.4 mm above the height the cup's collider met it). They are not
+evidence. The measured pick numbers are the forces (old max 17.6 N, guarded max 9.3 N) and the guarded contacts (9 of
+40 high40 picks and 4 of 13 tight_stack picks met the phone a median 3.1 to 4.0 mm above the estimated top: the depth
+estimate is low by that much on tilted, stacked phones). The tilt-after-release column reads 0.0 for every phone and
+is also unverified (same frame code).
+
+## Not done
+
+* `guarded_setdown` and `guarded_pick` stay False by default. The backstop worked in every run (peak 9.8 N max against
+  81.8 N, no phone pressed, no phone flung), but the high40 guarded run was cut short by the GPU running out of memory,
+  each scenario ran once at one seed, and the carry estimate for steep grips needs fixing first. Turn them on once a
+  second seed agrees.
+* Pick truth (`true_top_at` in scenario-v1.py) is wrong for tilted phones; the pick-depth numbers are unverified.
+* No sensor noise model; the real controller's stop latency on set_state(4) is unknown; the sensor height and mass are
+  not in the tool; the jaws path is untested in the sim; the cup's 3 N/mm bellows stiffness is an estimate.
+* The two-sample trip costs one physics step: 28.4 N instead of 4.8 N on a held phone against a rigid block
+  (`force-sensor-v1.log` against `force-sensor-v1-confirm1.log`). In the scenarios the guarded peaks stayed under
+  10 N except the single-step 626 N spike, so it stays; the real sensor's 5 ms sample makes it cheaper there.
 
 ## Hand-over
 
-Done: the F/T sensor is in the arm interface (SDK names plus the brief's aliases), a pass-through on RealArm, a
-stub on FakeArm and a model on SimArm (incoming joint force of link6, quantised, 200 Hz hold, zeroing), checked
-in Isaac (static load 0.09 N off m g, guarded stops within 0.3 mm of a block top). The sim has an asynchronous
-line and a closed-loop hold after a stop. The guarded backstop runs on the set-down (release 10 mm above the
-planned top, early-contact stop) and the pick (stop and grip, 2 mm compliant press for the cup), and the unit
-check's set-back-down; per-pad stack records, `stack_top_fn` for the pad camera. Fake-arm tests (9) and an
-Isaac-gated test (2) pass. Not done: the old-vs-guarded numbers on high40 and tight_stack (runs queued, see
-above); then set the defaults from those numbers and fill this file's tables.
+Done: the F/T sensor is in the arm interface (SDK names plus aliases), a pass-through on RealArm, a stub on FakeArm, a
+model on SimArm (link6 incoming joint force, 0.4 N / 0.01 Nm, 200 Hz hold, zeroing; static load 0.09 N off m g, block
+stop within 0.7 mm), an asynchronous line and a closed-loop hold in the sim, and the backstop on the set-down (release
+10 mm above the planned top, early-contact stop, implausible trips keep the pad record), the pick (stop and grip, 2 mm
+press) and the unit check's set-back; per-pad stack records and `stack_top_fn` for the pad camera. Numbers: high40
+set-down peak 81.8 N old against 9.8 N guarded, 3 of 32 phones pressed old against 0 of 34; tight_stack 931 N and a
+phone flung 357 mm old against a stop at first contact guarded. Not done: defaults stay off, a second seed, pick
+truth, and the real cause of the big forces, the carry estimate for steeply gripped phones (25 to 56 mm hang on 4 of
+78 set-downs), which is the next step and belongs to perception (held-phone tilt after the lift).
