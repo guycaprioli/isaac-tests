@@ -240,6 +240,8 @@ for k, v in scn.settings.items():
     if not hasattr(settings, k):
         raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
     setattr(settings, k, v)
+if os.environ.get("CEILING_Z_M"):                  # area 3 quad: check every planned joint transit against this world z (cell.link_watch, results/area-3-quad-ceiling.md)
+    settings.ceiling_z_m = float(os.environ["CEILING_Z_M"])
 choices = []                                      # one entry per pick attempt in the pile: was the phone chosen under another while a free one lay in the pile (truth)
 
 
@@ -510,6 +512,14 @@ except Exception as e:                                # a crash in the loop is i
     traceback.print_exc()
 signal.signal(signal.SIGTERM, signal.SIG_DFL)
 sim_s = sim.sim_time - t0
+ceil = getattr(sim, "ceiling_check", None)
+if ceil is not None:
+    print("RESULT " + ceil.summary(), flush=True)
+    for lab, z in sorted(ceil.by_label.items(), key=lambda kv: -kv[1]):
+        print(f"RESULT ceiling phase {lab}: highest planned point {z:.3f} m", flush=True)
+    row["ceiling"] = {"ceiling_z_m": ceil.ceiling, "transits": ceil.checked, "crossings": ceil.crossings, "highest_z": ceil.highest[0],
+                      "highest_part": ceil.highest[1], "highest_phase": ceil.highest[2], "highest_xyz": ceil.highest[3],
+                      "by_phase": {k: round(v, 4) for k, v in ceil.by_label.items()}, "events": ceil.events}
 stopped = bool(results) and any(r.stopped for r in results)
 if not stopped and not cut_short and exc is None:
     rig.save(sim._step, RES_DIR, f"{base}-after", names=[G.PILE_CAMERA])
