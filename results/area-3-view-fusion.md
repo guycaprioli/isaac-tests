@@ -189,6 +189,67 @@ optional: it is the only set that comes close to resolving topness (P@5 0.95 +- 
 always free with the arm parked), so it goes into the loop whatever is decided about the side cameras
 (`SortSettings.prescan`, below).
 
+## The wrist pre-scan in the loop (SortSettings.prescan)
+
+Code: `cell/topness.py` (`prescan_poses`, `cloud_from_depth`, `WristPrescan`; `RankedPerception` remembers the
+overhead's highest top for the next pre-scan's height; `cloud_under` rewritten, below), `cell/sorting.py`
+(`SortSettings.prescan`: False by default, True asks the perception set-up to wire it, a callable is run before
+each round; `prescan_poses = 3`), `cell/loop_detector.py` (`DetectorLoop.use_prescan(settings)` builds the
+WristPrescan on the wrist refiner's camera and returns the RankedPerception to hand to sort_pile),
+`scenario-v1.py` (`PRESCAN=1`/`0`, the campaign's `VIEW=wrist_prescan` now means the same; one implementation,
+the script-local flyover is gone), `cell/scenarios.py` (new `heap_prescan` = `heap_covered` with the pre-scan on),
+`demo-record-v1.py` (on by default, `PRESCAN=0` off; on the segmentation perception too). Tests:
+`tests/test_prescan.py` (6: poses for 1, 2, 3; the hover floor and the top; a round flies, parks, fuses; a
+failed pose; the cloud reorders the overhead's ranking), one more in `tests/test_topness.py`; suite 625 green.
+
+What a round does: three TCP poses (the study's offsets (0, -0.07), (-0.07, +0.05), (+0.07, +0.05) m from the
+pile centre) with the wrist camera 0.35 m over the mound top the overhead saw last round (0.10 m before the
+first), TCP never under the 0.15 m hover, through the loop's own joint-space transits at the settings' transit
+speeds; a D405 frame at each (noise applied), every third pixel back-projected and kept within 0.30 m of the
+pile centre and under 0.25 m; then the arm goes to park_mm (the station hover) so the overhead frame is clear.
+RankedPerception flags a candidate the cloud shows something lying on (`cloud_under` >= 0.20) and puts it
+behind the unflagged ones, as the overhead's own under_score does.
+
+`cloud_under` had to change. It took the footprint's 35th height percentile as the phone's face, so a tilted
+free phone (a 150 mm phone at 10 deg spans 26 mm) read as covered. On the six view-fusion scenes' D405 clouds
+with the truth footprints, it flagged 34 of 49 free phones; the first heap_prescan run with it was worse than
+no pre-scan (15 covered skips of 36 hovers, 15 picks under another phone). Now the face is the lowest RANSAC
+plane holding 30 percent of the footprint's points (tilt allowed): 2 of 49 free phones flagged, 108 of 177
+covered ones caught.
+
+Seed 100, current code; logs `scenario-<name>-100.log`, rows `results/scenarios/<name>-100.json`.
+"Picks under another phone" counts pick attempts aimed at a phone that had another on it while a free one was
+in the pile (truth); hovers per pick = hovers / phones placed; the round is one pass of the loop (a pick or a
+skip), its time the simulated seconds of the pick lines plus the pre-scan.
+
+| run | phones placed / attempts | skipped (covered at the hover) | covered skips / hovers | hovers per placed phone | picks under another phone | s per round (of which pre-scan) | wall min |
+|---|---|---|---|---|---|---|---|
+| heap_covered, pre-scan off | 20 / 23 | 8 | 8 / 31 | 1.55 | 6 of 31 | 10.8 (0) | 7.4 |
+| heap_prescan (on) | 20 / 21 | 5 | 5 / 26 | 1.30 | 2 of 26 | 19.5 (7.4) | 9.8 |
+| heap_prescan, first run (percentile cloud test) | 20 / 21 | 15 | 15 / 36 | 1.80 | 15 of 36 | 18.1 (7.4) | 12.7 |
+| high40, pre-scan off (campaign run at a0b345c, same off path) | 37 / 41 | 30 | 30 / 71 | 1.92 | 32 of 68 | 9.7 (0) | 15.6 |
+| high40, pre-scan on | 39 / 43 | 19 | 19 / 62 | 1.59 | 27 of 57 | 17.4 (7.5) | 24.5 |
+
+The pre-scan costs 7.4 to 7.5 s of simulated time per round (three poses and the park, 0 of 255 poses failed)
+and 7.9 to 9.2 s of wall time; it saves covered skips (about 6 s each) and wrong picks. On heap_covered it cut the
+covered skips from 8 to 5 and the picks under another phone from 6 to 2, and every phone that was picked was
+placed (20 of 21 attempts against 20 of 23); the run took 2.4 min longer. On high40 it placed 39 against 37
+with 19 covered skips against 30; in the first 40 rounds, 21 phones placed and 16 skips against 13 and 23 (the
+campaign run) and 14 and 25 (both reruns below). Picks under another phone stayed high on high40 (27 of 57):
+most are the ones the wrist then refused at the hover (19 skips); the overhead detector misses many phones
+of a 40-phone mound (17 detections of 40 in the first frame), and the pre-scan only reorders what the
+overhead offers.
+
+The off run of high40 could not be repeated on this checkout: both reruns ran out of GPU memory (Vulkan
+ERROR_OUT_OF_DEVICE_MEMORY) after 12.8 min, at rounds 65 and 70, with only 18 and 19 phones placed and 46 and
+50 skips (`scenario-high40-oom-100.log`, `scenario-high40-oom2-100.log`, `results/scenarios/high40-oom2-100.json`).
+GPU memory grew 2.4 -> 12.1 GB over the first 12 min of the second rerun (about 1 GB a min); the pre-scan runs
+grew more slowly (2.4 -> 9.3 GB over 21 min on high40) and finished. The campaign's 15.6 min high40 run was
+probably close to the same limit. This is a leak in long scenario runs that needs its own look (not the
+pre-scan: it shows with the pre-scan off). The table uses the campaign's run as the off row: same scenario,
+seed, code path with the pre-scan off and the same first 20 picks; the two reruns diverge from it after round
+20 (detector and noise timing) and skip more, so the off row is the kinder baseline.
+
 ## Limits
 
 Six scenes of one pile kind (`high`, 40 phones); the first analysis was one scene. The method's
@@ -201,13 +262,16 @@ arm carrying them.
 
 ## Hand-over
 
-Done: `view-fusion-v1.py` renders one 40-phone `high` mound from cam1, four oblique D435s and a
-three-pose wrist D405 pre-scan, with the arm parked and at the hover, and scores five camera sets
-against the physics truth (table above; figures `view-fusion-v1.png`, `view-fusion-v1-cameras.png`).
-Fusing D435 views lifts the first pick from free 40 to 80 or 90 percent and P@5 from 0.66 to about 0.8,
-and keeps coverage at 99.7 percent with the arm over the pile, but leaves 0.5 to 1.2 covered phones
-judged free per ranking; the D405 pre-scan leaves none (P@5 1.00, recall 0.82). Not done: more seeds
-(`SEED=...` runs the capture again, about 1 min of GPU each, then `ANALYSE=`), the pre-scan flown by the
-real arm, colour or detector boxes in the fusion, and wiring the oblique cloud into the loop
-(`cell/topness.py` RankedPerception already takes a cloud). Next step: run seeds 12 to 16 to get the
-scene spread, then decide the oblique count from that table.
+Done: `view-fusion-v1.py` scores five camera sets against the physics truth on six 40-phone `high`
+mounds (seeds 11 to 16; tables above, figures `view-fusion-v1.png` and `view-fusion-v1-cameras.png` for seed
+11, `view-fusion-v1-seeds.png` for all six). Across scenes: three oblique D435s (NE, NW, north rail) lift the
+first pick from free 0.60 +- 0.28 to 0.92 +- 0.07 and P@5 from 0.58 to 0.77 with the arm parked and keep
+99.6 percent coverage with the arm over the pile (down only 75); two are not reliably better than down only;
+the south pipe adds nothing. No D435 set gets "judged free but covered" to zero; the wrist pre-scan reaches P@5
+0.95 +- 0.07. The pre-scan is now a loop feature (`SortSettings.prescan`, `PRESCAN=1`, scenario `heap_prescan`,
+on in the demo recorder): 7.5 s per round; heap_covered seed 100: covered skips 8 -> 5, picks under another
+phone 6 -> 2; high40 seed 100: placed 37 -> 39, covered skips 30 -> 19. Not done: more pre-scan seeds (one seed
+per scenario so far), a pre-scan every other round or only after a covered skip (to cut the 7.5 s), the GPU
+memory growth that kills long scenario runs at about 13 min, and the side cameras' cloud in the loop
+(RankedPerception takes any cloud). Next step: find the GPU memory growth (it blocks the high40 off rerun), then
+run heap_prescan and high40 PRESCAN=1 at seeds 101 to 103 against the same seeds off.
