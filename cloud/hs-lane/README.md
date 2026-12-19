@@ -106,3 +106,15 @@ https://docs.nvidia.com/datacenter/tesla/driver-installation-guide/ . The A6000 
 - The cloud-init user (`guy`) copying the `ubuntu` user's key, and the 580 driver install on this exact image, are untested.
 - Docs read: https://docs.hyperstack.cloud/llms.txt , .../api-reference/create-vms , get-vm , delete-vm , hibernate-vm (GET, not POST) , restore-vm-from-hibernation (GET), get-gpu-stock , get-pricebook , list-flavors , list-images .
 - shellcheck is not installed here; only `bash -n` was run.
+
+## Console deploy note (2026-12-19, first real VM)
+
+The first VM (`isaac-lane-1`, id 1220991, A6000, CANADA-1, image "Ubuntu Server 24.04 LTS R570 CUDA 12.8 with Docker") was created from the
+console, not the API, after the A6000 showed "Not Enough Stock" for about an hour. Two things learned:
+- The console's **Cloud-init Script** box wrapped our `#cloud-config` YAML as a `bash-script` part, so cloud-init ran it as a shell script
+  and failed (`cloud-init status`: error, `Runparts: 1 failures`); no `guy` user was made. Fix applied by hand over SSH as `ubuntu`
+  (useradd, sudoers.d, authorized_keys, uv). When deploying from the console, pick the YAML mode of that box or paste a bash
+  script; the API path (`provision.sh`) sends base64 `user_data` and should be unaffected (unverified).
+- `/root/.ssh/authorized_keys` on the image carries a `command=` line that answers "Please login as the user ubuntu"; copy the key
+  from `/home/ubuntu/.ssh/authorized_keys` only. `cloud/lane-common/cloud-init-v1.yaml` should be changed accordingly.
+- The image's driver is 570.195.03 with Docker 29.1.3; the bootstrap's `--driver 580` step is what brings CUDA 13 support.
