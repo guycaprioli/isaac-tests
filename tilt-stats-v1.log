@@ -1,0 +1,83 @@
+RESULT tilt-stats files: 114 unique (388 byte-identical copies dropped), 14 with try/pick pairs, 391 tries
+
+pick: pick tilt (wrist refine, else overhead), all tries
+    bin     n       OK   FAILED  DROPPED  SKIPPED    OTHER   pad-fail% of carried   off-centre mm (median / max, n)
+    0-5   204      102       15        4       78        5         15.7% (19/121)   50 / 68 (n 16)
+RESULT tilt-stats pick bin 0-5: n 204, OK 102, FAILED 15, DROPPED 4, SKIPPED 78, OTHER 5, pad-fail+drop of carried 15.7% (19/121), off-centre 50 / 68 (n 16)
+   5-10    90       55        6        0       29        0            9.8% (6/61)   60 / 71 (n 6)
+RESULT tilt-stats pick bin 5-10: n 90, OK 55, FAILED 6, DROPPED 0, SKIPPED 29, OTHER 0, pad-fail+drop of carried 9.8% (6/61), off-centre 60 / 71 (n 6)
+  10-15    42       18       10        0       14        0          35.7% (10/28)   61 / 71 (n 9)
+RESULT tilt-stats pick bin 10-15: n 42, OK 18, FAILED 10, DROPPED 0, SKIPPED 14, OTHER 0, pad-fail+drop of carried 35.7% (10/28), off-centre 61 / 71 (n 9)
+  15-20    16        6        2        2        6        0           40.0% (4/10)   71 / 89 (n 3)
+RESULT tilt-stats pick bin 15-20: n 16, OK 6, FAILED 2, DROPPED 2, SKIPPED 6, OTHER 0, pad-fail+drop of carried 40.0% (4/10), off-centre 71 / 89 (n 3)
+  20-30    37        5        4        0       27        1            44.4% (4/9)   67 / 73 (n 4)
+RESULT tilt-stats pick bin 20-30: n 37, OK 5, FAILED 4, DROPPED 0, SKIPPED 27, OTHER 1, pad-fail+drop of carried 44.4% (4/9), off-centre 67 / 73 (n 4)
+    30+     2        1        0        0        1        0             0.0% (0/1)   -
+RESULT tilt-stats pick bin 30+: n 2, OK 1, FAILED 0, DROPPED 0, SKIPPED 1, OTHER 0, pad-fail+drop of carried 0.0% (0/1), off-centre -
+
+refined: wrist-refine tilt, tries that refined at the hover
+    bin     n       OK   FAILED  DROPPED  SKIPPED    OTHER   pad-fail% of carried   off-centre mm (median / max, n)
+    0-5   126      102       15        4        0        5         15.7% (19/121)   50 / 68 (n 16)
+RESULT tilt-stats refined bin 0-5: n 126, OK 102, FAILED 15, DROPPED 4, SKIPPED 0, OTHER 5, pad-fail+drop of carried 15.7% (19/121), off-centre 50 / 68 (n 16)
+   5-10    61       55        6        0        0        0            9.8% (6/61)   60 / 71 (n 6)
+RESULT tilt-stats refined bin 5-10: n 61, OK 55, FAILED 6, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 9.8% (6/61), off-centre 60 / 71 (n 6)
+  10-15    28       18       10        0        0        0          35.7% (10/28)   61 / 71 (n 9)
+RESULT tilt-stats refined bin 10-15: n 28, OK 18, FAILED 10, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 35.7% (10/28), off-centre 61 / 71 (n 9)
+  15-20    10        6        2        2        0        0           40.0% (4/10)   71 / 89 (n 3)
+RESULT tilt-stats refined bin 15-20: n 10, OK 6, FAILED 2, DROPPED 2, SKIPPED 0, OTHER 0, pad-fail+drop of carried 40.0% (4/10), off-centre 71 / 89 (n 3)
+  20-30    10        5        4        0        0        1            44.4% (4/9)   67 / 73 (n 4)
+RESULT tilt-stats refined bin 20-30: n 10, OK 5, FAILED 4, DROPPED 0, SKIPPED 0, OTHER 1, pad-fail+drop of carried 44.4% (4/9), off-centre 67 / 73 (n 4)
+    30+     1        1        0        0        0        0             0.0% (0/1)   -
+RESULT tilt-stats refined bin 30+: n 1, OK 1, FAILED 0, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 0.0% (0/1), off-centre -
+
+held: simulator tilt of the phone in the cup after lift
+    bin     n       OK   FAILED  DROPPED  SKIPPED    OTHER   pad-fail% of carried   off-centre mm (median / max, n)
+    0-5    31       24        3        1        0        3           14.3% (4/28)   40 / 66 (n 6)
+RESULT tilt-stats held bin 0-5: n 31, OK 24, FAILED 3, DROPPED 1, SKIPPED 0, OTHER 3, pad-fail+drop of carried 14.3% (4/28), off-centre 40 / 66 (n 6)
+   5-10    52       48        4        0        0        0            7.7% (4/52)   58 / 64 (n 5)
+RESULT tilt-stats held bin 5-10: n 52, OK 48, FAILED 4, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 7.7% (4/52), off-centre 58 / 64 (n 5)
+  10-15    25       18        7        0        0        0           28.0% (7/25)   61 / 71 (n 9)
+RESULT tilt-stats held bin 10-15: n 25, OK 18, FAILED 7, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 28.0% (7/25), off-centre 61 / 71 (n 9)
+  15-20     9        5        2        2        0        0            44.4% (4/9)   71 / 89 (n 3)
+RESULT tilt-stats held bin 15-20: n 9, OK 5, FAILED 2, DROPPED 2, SKIPPED 0, OTHER 0, pad-fail+drop of carried 44.4% (4/9), off-centre 71 / 89 (n 3)
+  20-30     5        3        2        0        0        0            40.0% (2/5)   62 / 72 (n 3)
+RESULT tilt-stats held bin 20-30: n 5, OK 3, FAILED 2, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 40.0% (2/5), off-centre 62 / 72 (n 3)
+    30+     1        1        0        0        0        0             0.0% (0/1)   -
+RESULT tilt-stats held bin 30+: n 1, OK 1, FAILED 0, DROPPED 0, SKIPPED 0, OTHER 0, pad-fail+drop of carried 0.0% (0/1), off-centre -
+
+hang by held tilt bin (mm, median):
+     0-5:   4.0 (n 31)
+    5-10:   2.8 (n 52)
+   10-15:   3.0 (n 25)
+   15-20:   2.7 (n 9)
+   20-30:   2.7 (n 5)
+     30+:   0.0 (n 1)
+
+pad failures and drops with pick tilt >= 15 deg:
+  demo-record-drops20.log try 3: tilt 15.8 held 15.8 -> DROPPED None
+  demo-record-drops20.log try 12: tilt 15.0 held 15.0 -> DROPPED None
+  demo-record-high30.log try 9: tilt 17.4 held 17.4 -> FAILED 89.0
+  demo-record-high30.log try 11: tilt 23.4 held None -> FAILED 73.0
+  demo-record-high30.log try 20: tilt 19.5 held 19.5 -> FAILED 71.0
+  demo-record-high40.log try 3: tilt 25.6 held 25.6 -> FAILED 62.0
+  demo-record-high40.log try 5: tilt 29.3 held 29.3 -> FAILED 72.0
+  demo-record-high40.log try 48: tilt 21.2 held None -> FAILED None
+
+per log: tries, carried, carried at >= 15 deg (failed+dropped of those)
+  .claude/worktrees/agent-a21ddf6dcfafaa522/demo-record-scn-clutter-reject.log   26   12   0 (0)
+  demo-record-drops20.log                         29   19   3 (2)
+  demo-record-dump40.log                          44   31   0 (0)
+  demo-record-heap20.log                          23   20   0 (0)
+  demo-record-high30.log                          47   30   7 (3)
+  demo-record-high40.log                          67   24   6 (3)
+  demo-record-scatter20.log                       21   20   0 (0)
+  demo-record-scn-clutter.log                     22    6   0 (0)
+  demo-record-scn-drop_30.log                     11   11   0 (0)
+  demo-record-scn-on_edge.log                     12   11   0 (0)
+  demo-record-scn-stuck_pair.log                  10    8   0 (0)
+  demo-record-scn-tight_stack.log                 25   12   2 (0)
+  demo-record-v1.log                              46   20   2 (0)
+  scenario-stuck_pair-100-verbose.log              8    6   0 (0)
+RESULT tilt-stats split at 10 deg: below 25/182 failed+dropped (13.7%), at or above 18/48 (37.5%); share of carried picks at or above 20.9%
+RESULT tilt-stats split at 15 deg: below 35/210 failed+dropped (16.7%), at or above 8/20 (40.0%); share of carried picks at or above 8.7%
+RESULT tilt-stats split at 20 deg: below 39/220 failed+dropped (17.7%), at or above 4/10 (40.0%); share of carried picks at or above 4.3%
