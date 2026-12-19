@@ -172,3 +172,50 @@ def test_issue_card_and_rec_section_without_gh(rs, monkeypatch):
     assert rows and rows[0]["number"] == 54 and rows[0]["picks"] == [2] and "Issues from this recording" in section
     section, rows = rs.rec_issues_section({"name": "heap20", "scenario": ""})
     assert rows == [] and "none yet" in section
+
+
+# --- panel 3 of the plan: decision queue (needs-owner issues with one-tap answers) -------------------
+
+def test_parse_options(rs):
+    body = "Question text.\n\n## Options\n- cap 8 plus a second unknown bin\n- flatter pads (two stacks per brand)\n\n- a wider pad\nNot an option.\n"
+    assert rs.parse_options(body) == ["cap 8 plus a second unknown bin", "flatter pads (two stacks per brand)", "a wider pad"]
+    assert rs.parse_options("**Choices:**\n* yes\n1. no\n2) later\n") == ["yes", "no", "later"]
+    assert rs.parse_options("no heading\n- not an option\n") == []
+    assert rs.parse_options("") == [] and rs.parse_options(None) == []
+
+
+def test_decisions_page_and_submit_without_gh(rs, monkeypatch, tmp_path):
+    it = rs.slim_issue(gh_issue(2, "area-11: stack cap", "## Options\n- cap 8\n- cap 12\n", labels=("needs-owner", "area-11")))
+    it["options"] = rs.parse_options("## Options\n- cap 8\n- cap 12\n")
+    monkeypatch.setattr(rs, "NEEDS_OWNER", rs.Cached("no", lambda: [it], ttl=1e9))
+    monkeypatch.setattr(rs, "HUB_ISSUES", rs.Cached("hi", lambda: [], ttl=1e9))
+    rs.NEEDS_OWNER.wait(5)
+    html = rs.decisions_html()
+    assert "#2" in html and "cap 8" in html and "cap 12" in html and "name='answer'" in html
+    assert "Decisions waiting" in rs.decisions_panel()
+
+    calls = []
+
+    def fake_gh_run(args, body=None, timeout=60):
+        calls.append((list(args), body))
+        return True, ("https://github.com/x/y/issues/2#issuecomment-1" if args[1] == "comment" else "")
+
+    monkeypatch.setattr(rs, "gh_run", fake_gh_run)
+    monkeypatch.setattr(rs, "DECISIONS", str(tmp_path / "decisions.jsonl"))
+    res = rs.submit_decision({"issue": "2", "answer": " cap 8 "})
+    assert res["comment_url"].endswith("#issuecomment-1") and res["label_removed"] and res["errors"] == []
+    assert calls[0][0][:3] == ["issue", "comment", "2"] and "cap 8" in calls[0][1] and "Owner decision" in calls[0][1]
+    assert calls[1][0] == ["issue", "edit", "2", "--remove-label", "needs-owner"]
+    line = json.loads((tmp_path / "decisions.jsonl").read_text().splitlines()[-1])
+    assert line["issue"] == 2 and line["answer"] == "cap 8"
+    assert rs.submit_decision({"issue": "x", "answer": "y"})["error"].startswith("bad issue")
+    assert rs.submit_decision({"issue": "2", "answer": "  "})["error"] == "empty answer"
+    assert "Answer posted" in rs.decided_html(res)
+
+    def failing_gh_run(args, body=None, timeout=60):
+        return False, "gh: offline"
+
+    monkeypatch.setattr(rs, "gh_run", failing_gh_run)
+    res = rs.submit_decision({"issue": "2", "answer": "cap 12"})
+    assert res["comment_url"] is None and not res["label_removed"] and "offline" in res["errors"][0]
+    assert "not posted" in rs.decided_html(res)

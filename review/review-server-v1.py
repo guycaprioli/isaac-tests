@@ -577,9 +577,133 @@ def open_feedback_panel():
     return f"<h2>My open feedback <span class='small muted'>({len(open_)} open of {len(issues or [])})</span></h2><div class='cards'>{cards}</div>{hub_note(age, err)}"
 
 
+# --- panel 3 of the plan (issue #60): decision queue: needs-owner issues with one-tap answers -----
+
+DECISION_LABEL = "needs-owner"
+DECISIONS = os.path.join(HERE, "decisions.jsonl")   # local record; the comment on the issue is the record
+DECIDED = {}                                          # token -> result, for the redirect page (last 50)
+MAX_ANSWER = 2000
+
+
+def parse_options(body):
+    """The '- ' lines under an 'Options' or 'Choices' heading (markdown heading, bold or a
+    'Options:' line); '* ' and numbered lines count too. Stops at the first other non-blank line."""
+    opts, on = [], False
+    for ln in (body or "").splitlines():
+        s = ln.strip()
+        if re.match(r"^(?:#{1,6}\s*|\*\*|__)?\s*(options|choices)\b", s, re.I):
+            on, opts = True, []
+            continue
+        if not on:
+            continue
+        m = re.match(r"^(?:[-*+]|\d+[.)])\s+(.+)", s)
+        if m:
+            opts.append(re.sub(r"\s+", " ", m.group(1)).strip().strip("*_").strip()[:200])
+        elif s == "":
+            continue
+        else:
+            break
+    return [o for o in opts if o]
+
+
+def fetch_needs_owner():
+    out = []
+    for it in gh_json(["issue", "list", "--state", "open", "--label", DECISION_LABEL, "--limit", "100", "--json", ISSUE_FIELDS]) or []:
+        s = slim_issue(it)
+        s["options"] = parse_options(it.get("body") or "")
+        out.append(s)
+    return sorted(out, key=lambda i: i["number"])
+
+
+NEEDS_OWNER = Cached("needs-owner", fetch_needs_owner, ttl=60.0)
+
+
+def decision_form_html(it):
+    btns = "".join(
+        f"<form method='post' action='/decide' style='display:inline'><input type='hidden' name='issue' value='{e(it['number'])}'>"
+        f"<input type='hidden' name='answer' value='{e(o)}'><button type='submit' class='opt'>{e(o)}</button></form>" for o in it.get("options") or [])
+    free = (f"<form method='post' action='/decide' class='row' style='margin-top:6px'><input type='hidden' name='issue' value='{e(it['number'])}'>"
+            f"<input type='text' name='answer' placeholder='{'or type an answer' if btns else 'your answer'}' required maxlength='{MAX_ANSWER}' style='flex:1;min-width:200px'>"
+            f"<button type='submit' class='opt'>send</button></form>")
+    return f"<div class='opts'>{btns}</div>{free}"
+
+
+def decisions_html():
+    issues, age, err = NEEDS_OWNER.get()
+    cards = []
+    for it in issues or []:
+        body = it["body"]
+        excerpt = body[:1500] + ("…" if len(body) > 1500 else "")
+        reply = it.get("reply")
+        last = (f"<div class='small muted'>last comment {e(reply['at'])} by {e(reply['author'])}: {e(reply['body'][:200])}</div>" if reply else "")
+        cards.append(f"""<div class='card'><div><a href='{e(it['url'])}'><b>#{e(it['number'])}</b></a> {' '.join(f"<span class='lab'>{e(l)}</span>" for l in it['labels'] if l != DECISION_LABEL)} <span class='small muted'>{e(it['updated'])}</span></div>
+<div style='margin:4px 0'><b>{e(it['title'])}</b></div>
+<details><summary class='small muted'>the question ({len(body)} chars)</summary><pre style='max-height:50vh'>{e(excerpt)}</pre></details>{last}
+{decision_form_html(it)}</div>""")
+    body = f"""<h1>Decisions waiting <span class='small muted'>({len(issues or [])} open issues labelled {DECISION_LABEL})</span></h1>
+<div class='small muted'>A tap posts your answer as a comment on the issue through gh and removes the {DECISION_LABEL} label; nothing else starts. Buttons come from the '- ' lines under an Options or Choices heading in the issue; the box takes anything else.</div>
+<div class='cards' style='grid-template-columns:1fr'>{''.join(cards) or "<div class='muted'>nothing waiting</div>"}</div>{hub_note(age, err)}"""
+    return page("Decisions waiting", body, head="<meta http-equiv='refresh' content='120'>")
+
+
+def decisions_panel():
+    """Index panel: how many decisions wait and the first titles."""
+    issues, age, err = NEEDS_OWNER.get()
+    items = "".join(f"<li class='small'><a href='/decisions#i{e(i['number'])}'>#{e(i['number'])}</a> {e(i['title'])}{' <span class=muted>(' + str(len(i['options'])) + ' options)</span>' if i.get('options') else ''}</li>" for i in (issues or [])[:8])
+    more = f"<li class='small muted'>+{len(issues) - 8} more</li>" if issues and len(issues) > 8 else ""
+    return f"<h2><a href='/decisions'>Decisions waiting</a> <span class='small muted'>({len(issues or [])})</span></h2><ul style='margin:4px 0'>{items or '<li class=\"muted small\">nothing waiting</li>'}{more}</ul>{hub_note(age, err)}"
+
+
+def submit_decision(form):
+    """Comment the answer on the issue and remove the needs-owner label; both through gh as
+    argument lists. Returns the result dict (also appended to review/decisions.jsonl)."""
+    num = (form.get("issue") or "").strip()
+    answer = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", (form.get("answer") or "")).strip()[:MAX_ANSWER]
+    if not re.fullmatch(r"\d{1,6}", num):
+        return {"error": f"bad issue number {num!r}"}
+    if not answer:
+        return {"error": "empty answer"}
+    num = int(num)
+    now = dt.datetime.now().astimezone()
+    comment = f"**Owner decision** (review page, {now.strftime('%Y-%m-%d %H:%M %Z')}): {answer}"
+    ok, out = gh_run(["issue", "comment", str(num), "--body-file", "-"], body=comment)
+    res = {"time": now.isoformat(timespec="seconds"), "issue": num, "answer": answer, "comment_url": None, "label_removed": False, "errors": []}
+    if ok:
+        m = re.search(r"https://github\.com/\S+", out)
+        res["comment_url"] = m.group(0) if m else out
+        ok2, out2 = gh_run(["issue", "edit", str(num), "--remove-label", DECISION_LABEL])
+        res["label_removed"] = ok2
+        if not ok2:
+            res["errors"].append(f"label: {out2}")
+    else:
+        res["errors"].append(f"comment: {out}")
+    res["url"] = f"https://github.com/{GH_REPO}/issues/{num}"
+    with _lock:
+        with open(DECISIONS, "a") as f:
+            f.write(json.dumps(res, ensure_ascii=False) + "\n")
+    NEEDS_OWNER.get(force=True)
+    HUB_ISSUES.get(force=True)
+    return res
+
+
+def decided_html(res):
+    if res.get("error"):
+        return page("Not sent", f"<h1 class='err'>Not sent</h1><div>{e(res['error'])}</div><div><a href='/decisions'>&#8592; decisions</a></div>")
+    sent = bool(res.get("comment_url"))
+    body = f"""<h1>{'Answer posted' if sent else 'Answer not posted'}</h1><div class='card'>
+<div>Issue <a href='{e(res['url'])}'><b>#{e(res['issue'])}</b></a></div><blockquote>{e(res['answer'])}</blockquote>
+<div>{('comment: <a href="' + e(res['comment_url']) + '">' + e(res['comment_url']) + '</a>') if sent else '<span class=err>gh issue comment failed; nothing was posted</span>'}</div>
+<div class='small'>{DECISION_LABEL} label {'removed' if res.get('label_removed') else '<span class=warn>still on the issue</span>'}</div>
+{('<div class="err small">' + e('; '.join(res['errors'])) + '</div>') if res.get('errors') else ''}
+<div style='margin-top:12px;display:flex;gap:16px'><a href='/decisions' style='font-weight:600'>&#8592; decisions</a> <a href='/'>&#8592; all recordings</a></div></div>"""
+    return page("Answer posted" if sent else "Answer not posted", body)
+
+
 # --- HTML ---------------------------------------------------------------------------------------
 
 CSS = """
+button.opt{background:#21262d;color:#e6edf3;border:1px solid #58a6ff;border-radius:6px;padding:8px 12px;margin:4px 6px 0 0;cursor:pointer;font-size:.95rem}
+.opts{display:flex;flex-wrap:wrap}input[type=text]{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px;font-size:1rem}
 .lab{display:inline-block;background:#30363d;border-radius:10px;padding:0 7px;font-size:.75rem;margin-right:3px}
 .card.issue{padding:8px 10px}
 .picks button .n{display:inline-block;min-width:1em;background:#1f6feb;color:#fff;border-radius:8px;font-size:.7rem;padding:0 4px;margin-left:4px}
@@ -661,7 +785,7 @@ def index_html():
 def index_panels_html():
     """The hub panels above the recordings list; each fails alone."""
     out = []
-    for name, fn in (("open feedback", open_feedback_panel),):
+    for name, fn in (("decisions", decisions_panel), ("open feedback", open_feedback_panel)):
         try:
             out.append(fn())
         except Exception as ex:
@@ -885,6 +1009,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_html(index_html())
             if path == "/feedback":
                 return self._send_html(feedback_html())
+            if path == "/decisions":
+                return self._send_html(decisions_html())
+            if path == "/decisions/done":
+                q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                res = DECIDED.get((q.get("k") or [""])[0])
+                return self._send_html(decided_html(res)) if res else self._not_found("no recent decision")
             if path == "/feedback/sent":
                 q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 entry = SENT.get((q.get("k") or [""])[0])
@@ -911,9 +1041,15 @@ class Handler(BaseHTTPRequestHandler):
             self.log_message("error on %s: %r", path, ex)
             self._send_html(page("Error", f"<h1 class='err'>Server error</h1><pre>{e(repr(ex))}</pre>"), 500)
 
+    def _redirect(self, location):
+        self.send_response(303)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
-        if path != "/feedback":
+        if path not in ("/feedback", "/decide"):
             return self._not_found()
         try:
             n = int(self.headers.get("Content-Length") or 0)
@@ -923,6 +1059,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_html(page("Too large", "<h1 class='err'>Feedback too large</h1>"), 413)
         raw = self.rfile.read(n).decode("utf-8", errors="replace")
         form = {k: v[0] for k, v in urllib.parse.parse_qs(raw, keep_blank_values=True).items()}
+        if path == "/decide":
+            try:
+                res = submit_decision(form)
+            except Exception as ex:
+                self.log_message("decision error: %r", ex)
+                res = {"error": f"server error: {ex!r}"}
+            self.log_message("decision #%s -> %s %s", form.get("issue"), res.get("comment_url"), res.get("error") or "; ".join(res.get("errors") or []))
+            if res.get("error"):
+                return self._send_html(decided_html(res), 400)
+            token = secrets.token_urlsafe(8)
+            DECIDED[token] = res
+            while len(DECIDED) > 50:
+                DECIDED.pop(next(iter(DECIDED)))
+            return self._redirect(f"/decisions/done?k={token}")
         try:
             entry = submit_feedback(form)
         except Exception as ex:
@@ -949,7 +1099,7 @@ def warm_caches():
         c.get()
 
 
-HUB_CACHES = [HUB_ISSUES]
+HUB_CACHES = [HUB_ISSUES, NEEDS_OWNER]
 
 
 def main(argv=None):
