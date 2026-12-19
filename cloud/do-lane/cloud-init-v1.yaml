@@ -1,0 +1,16 @@
+#cloud-config
+# user-data for the lane droplet: one user (passwordless sudo, the SSH key DigitalOcean put on
+# root copied to it) and uv in that user's home. Nothing else; bootstrap.sh does the rest.
+# provision.sh fills in the user name and the uv version (the placeholders below).
+users:
+  - default
+  - name: __LANE_USER__
+    shell: /bin/bash
+    groups: [sudo]
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    lock_passwd: true
+runcmd:
+  - install -d -m 700 -o __LANE_USER__ -g __LANE_USER__ /home/__LANE_USER__/.ssh
+  - install -m 600 -o __LANE_USER__ -g __LANE_USER__ /root/.ssh/authorized_keys /home/__LANE_USER__/.ssh/authorized_keys
+  - su - __LANE_USER__ -c 'curl -LsSf https://astral.sh/uv/__UV_VERSION__/install.sh | sh'
+  - su - __LANE_USER__ -c 'touch ~/.lane-cloud-init-done'

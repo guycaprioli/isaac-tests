@@ -1,0 +1,15 @@
+# What sync.sh leaves behind (rsync --exclude-from; patterns starting with / are anchored at the repo root).
+/.claude/
+/.git/worktrees/
+/cloud/do-lane/logs/
+/cloud/do-lane/fetched/
+/dataset-*/
+/demo/frames*/
+*.mp4
+*.avi
+/runs/view-fusion-*/*.npz
+/runs/classify-v1/yolo/
+*.log
+/*.png
+__pycache__/
+.pytest_cache/

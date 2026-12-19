@@ -18,6 +18,8 @@ window where supported. Scripts that need the UFACTORY controller simulator
 need the `uf_software` container (see `arm-docker-v1.py`); the Viam scripts need
 `viam-server` on one of `viam/cell-local*.json` and run in `~/env_viam`.
 
+Cloud lane: `cloud/do-lane/` holds the DigitalOcean GPU Droplet scripts (provision, sync, bootstrap, run-queue, fetch, teardown; dry-run by default) for running scenario campaigns off this machine; see its README.
+
 | Script | What it showed | Status |
 |---|---|---|
 | `lite6_smoke.py` | First Isaac Sim run on this machine: the Lite6 asset in the grid environment at 62.4 fps with a window (display capped). | one-off: the first smoke test; `cell-v3.py` and everything after load the 850 in the full cell. |
