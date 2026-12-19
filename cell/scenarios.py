@@ -888,7 +888,9 @@ def loop_report(results) -> dict:
             "strays_found": int(getattr(results, "strays_found", 0) or 0), "strays_sorted": int(getattr(results, "strays_sorted", 0) or 0),
             "operator_items": list(getattr(results, "operator_items", []) or []),
             "cleanup_log": dict(getattr(results, "cleanup_log", {}) or {}), "accounting": dict(getattr(results, "accounting", {}) or {}),
-            "pad_full": len(getattr(results, "pad_full", []) or [])}
+            "pad_full": len(getattr(results, "pad_full", []) or []),
+            "on_top": {"looks": int(getattr(results, "on_top_looks", 0) or 0), "marked": int(getattr(results, "on_top_marked", 0) or 0),
+                       "errors": int(getattr(results, "on_top_errors", 0) or 0)}}
 
 
 FALLBACK_LINE = "free phones all held: trying the highest"

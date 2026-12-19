@@ -9,20 +9,26 @@ the rows below are appended by `scripts/scenarios.sh`, one per run, and each run
 
 ## Morning summary
 
-First baseline: all 21 scenarios at seed 100, run 01:21 to 02:40 from a frozen copy of the tree before the fixes below
-(rows in "Baseline run", frames, JSON and logs in `results/baseline/`). Reruns of the failed ones from the fixed tree are
-in the Change log and in "Scenario runs" (this update is written at 02:45; reruns of tight_stack and noise_x4 were still
-queued for the GPU, the rest of the list follows).
+Updated 06:45. Baseline: all 21 scenarios at seed 100 from the tree before any fix (01:21 to 02:40; rows in "Baseline run",
+logs and JSON in `results/baseline/`). Since then: 12 fixes (Change log), reruns at seed 100 from the fixed tree ("Scenario runs"),
+seed 101 for five scenarios, and the first pick-order and extra-camera work (below). Every number is one run unless it says
+otherwise; **run-to-run variation is large**: heap_covered at seed 100 from the same code gave 7 covered skips of 29 hovers in one
+run and 32 of 46 in another (the first hover already differs: the depth-noise draws depend on the frame count). A before/after
+claim needs three repeats; the ones below that are single runs are marked.
 
-- Passed cleanly (10/10 or all picked, 0 wrong pad): dim, screens_up, backs_up, noise_x2, calib_off, suction_leak (3 leaks injected, all retried), glare (4 of 10 to unknown, 0 wrong), dark_backs (8 of 8 to unknown, 0 wrong), off_camera (6 of 6 seen picked, the 2 unseen reported), sixty (57 of 57 picked in 20.6 min, 4 unknown, 3 left), on_edge (11 of 11, 1 left), heap_covered (19 of 19, 1 left), controller_error (stopped at once on code 31, 4 left).
-- Exposed a limit: the stack. pads_full reached 1 of 24 and tight_stack 1 of 12 (the covered test skipped 53 of 54 and 29 of 30 hovers); noise_x4 0 of 10 (26 of 26 hovers covered). No fallback round fired in any run (0 of 0).
-- Exposed a bug: (1) dumped_spill and reach_edge crashed with `ValueError: negative dimensions` at hover 3 (fixed before the baseline, 16a3111); (2) the hold on a covered phone was keyed at the wrist-shifted position, so the next overhead frame re-offered the same phone as a new one and burned the 30 tries (tight_stack, pads_full, noise_x4 share the signature; fixed in bfca867); (3) cover test used a fixed 3 mm height regardless of depth noise (fixed in 88c22b8); (4) clutter: 4 of 10 picked, 3 non-phone objects gripped and 6 phones wrong-object, loop change pending (a gripped non-phone is not released); (5) drop_30: 8 of 14 attempts, 6 drops injected, clean-up found 4 strays and re-sorted 2, 2 strays remain, 1 on unknown; (6) stuck_pair: 2 wrong-pad phones (pixel_3 google and iphone_6 apple ended on the other pad): the welded pair was carried as one and the oversize check did not stop it, needs a deeper look.
-- Harness at fault: the first runs of the campaign exited 127 (pxr loaded before Kit, ICU on LD_LIBRARY_PATH): fixed in 76a0858, 033e226. off_camera "left 2" is by design (only cam1 is simulated).
+- Passed cleanly in the baseline (no wrong pad, nothing silently lost): dim, screens_up, backs_up, noise_x2, calib_off, suction_leak, glare (4 of 10 to unknown), dark_backs (8 of 8 to unknown), on_edge (11 of 11, 1 left), controller_error (stopped on code 31), off_camera (6 of 6 seen; the 2 outside the view left, unreported), sixty (57 of 57).
+- Limits exposed, now fixed (seed 100, single runs): tight_stack 1 of 12 -> 12 of 12; noise_x4 0 of 10 -> 10 of 10; pads_full 1 of 24 -> 23 of 23 with 11 on the unknown pad past the cap; heap_covered 19 -> 20 of 20 in one run (see the variation above).
+- Bugs found and fixed: negative-size mgrid crash (reach_edge 0 picked -> 8 of 8; dumped_spill 1 -> 31 picked and 10 listed for the operator); the hold on a covered phone keyed at the wrist-shifted position (the same covered phone re-offered every frame); fixed 3 mm wrist cover height at 4x depth noise; stack cap bypassed by the station re-route (apple 16 against 12); the clean-up never ran when phones simply never came (dumped_spill: 15 left unreported); a crash in the wrist split with no candidate (stuck_stack). The after-lift unit check for stuck pairs (other agent, merged): stuck_pair 2 wrong pads -> 0.
+- Limits exposed, not fixed: **stack stability**: sixty at cap 12 toppled stacks (motorola pad held 6 of the 12 the loop counted; 9 loose phones, 9 strays, 19 operator items); at cap 8 no toppling (0 strays) but 23 phones for the operator (45 of 52 picks). The cap is an owner decision below. **Unreachable yaw**: picks fail with "could not reach the pick pose, about 190 degrees off (code 100)" (3 of 22 picks in one heap_covered run, 3 in stuck_stack). **Unit check in a mound**: it refused 2 phones of a 56-pick heap run as "not one phone, 15 and 20 mm thick" (stacked phones touching read as a thick unit). **clutter** 6 of 13 picks (4 non-phone objects gripped and let go; 22 covered skips of 36). **drop_30**: the injected rate also applies to re-picks, so 2 strays remain; one phone 0.6 m out was never seen.
+- Pick order (owner's observation in the 40-phone recording): measured, not yet shown to improve. The truth-scored metric "picks under another phone while a free one was available" is 6 of 29 (heap_covered, one run) and 32 of 68 (high40, one run) with the new overhead ranking; the before-numbers (TOPNESS=0) and three repeats are queued behind the GPU pause.
+- Angled-camera comparison (view_*): code and tests in place (`cell/topness.py`, `VIEW=down|oblique|corners|three|four|wrist_prescan`); first run of the corner cameras had the lens inside the upright pipe (0 percent seen), fixed (cameras 85 mm inside the columns); results table below when the runs are in.
+- Harness: the first runs exited 127 (fixed before the baseline); a lock directory left empty with no owner blocked the queue for 10 minutes at 05:40 (removed with rmdir).
 
 ### For the owner to decide
 
-- The 12-phone pad cap (`SortSettings.max_stack`) and what happens when a pad is full (now: the phones go to the operator); the baseline never reached a full pad, so the cap is untested.
-- The glare lamp intensity (5000, 6 degrees off vertical) and the lean angle of on_edge are guesses; glare put 4 of 10 on unknown and 0 on a wrong pad, so the lamp may be too weak to break anything.
+- The pad cap: 12 topples stacks in the 60-phone run, 8 does not but sends 23 of 60 to the operator. Options: cap 8 plus a second unknown bin, flatter pads (two stacks per brand), or a wider pad. A full pad now sends its phones to the unknown pad, and only a full unknown pad leaves phones in the pile.
+- The glare lamp (5000, 6 degrees off vertical) and the lean angle of on_edge are guesses; glare put 4 of 10 on unknown and 0 on a wrong pad, so the lamp may be too weak to break anything (`glare_hard` is the 20000 version, not yet run).
+- Whether the clean-up pass may run whenever fewer phones were placed than expected (now on: `cleanup_on_shortfall`). It rescued 7 phones in pads_full and 16 in dumped_spill but also re-picked placed phones on tall stacks in sixty.
 
 ## Change log
 
@@ -237,3 +243,5 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | heap_covered@view_four | 100 | 20 | 20/22 | 16 | 2 | 0 | 0 | 0 | 2 | 14.8 | 9.4 | other 2; skipped (covered) 1; picks under another phone 12 of 38 while a free one was there; covered skips 16 of 38 hovers, fallback rounds 0 | scenario-heap_covered@view_four-100.log |
 | heap_covered | 100 | 20 | 18/22 | 34 | 3 | 0 | 0 | 0 | 5 | 14.2 | 11.3 | approach 3; other 1; skipped (covered) 1; skipped (not seen) 1; left 2; loop reports 4 operator item(s); clean-up found 10 strays, re-sorted 4; picks under another phone 25 of 46 while a free one was there; covered skips 32 of 56 hovers, fallback rounds 0 | scenario-heap_covered-100.log |
 | on_edge | 101 | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 75): empty log | scenario-on_edge-101.log |
+| stuck_pair | 102 | 8 | 6/9 | 0 | 4 | 0 | 0 | 0 | 4 | 12.6 | 2.4 | other 3; loop reports 2 operator item(s); picks under another phone 1 of 9 while a free one was there | scenario-stuck_pair-102.log |
+| stuck_pair | 103 | 8 | 6/8 | 0 | 4 | 0 | 0 | 0 | 4 | 14.3 | 2.3 | other 2; loop reports 2 operator item(s) | scenario-stuck_pair-103.log |
