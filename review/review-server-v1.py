@@ -699,6 +699,195 @@ def decided_html(res):
     return page("Answer posted" if sent else "Answer not posted", body)
 
 
+# --- panel 4 of the plan (issue #61): live status: local card, cloud VM, cost, CI ---------------
+
+LOCKS_DIR = os.path.expanduser("~/.cell-locks")
+LOCK_NAMES = ("gpu", "controller", "camera")
+VM_HOST, VM_USER = "38.128.232.153", "guy"
+VM_KEY = os.path.expanduser("~/.ssh/id_ed25519_do")
+VM_REPO = "~/code/isaac-tests"
+VM_START = dt.datetime(2026, 12, 19, 18, 5, tzinfo=dt.timezone.utc)   # Hyperstack isaac-lane-1 (re)start
+VM_RATE = 0.5067                                                       # USD per hour while it exists
+VM_SCRIPT = (
+    "echo @owner; cat ~/.cell-locks/gpu/owner 2>/dev/null; "
+    "echo @queue; ls ~/.cell-locks/gpu.queue 2>/dev/null; "
+    f"echo @log; f=$(ls -t {VM_REPO}/logs/*.log 2>/dev/null | head -1); echo \"$f\"; "
+    "if [ -n \"$f\" ]; then echo $(( $(date +%s) - $(stat -c %Y \"$f\") )); tail -c 200000 \"$f\" | grep '^RESULT' | tail -1; fi; "
+    "echo @gpu; nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader 2>/dev/null; "
+    "echo @up; uptime -p 2>/dev/null"
+)
+
+
+def parse_owner(text):
+    """'<owner> <iso time> pid <pid>' from a lock's owner file."""
+    text = (text or "").strip()
+    m = re.match(r"(\S+)\s+(\S+)\s+pid\s+(\d+)", text)
+    if not m:
+        return {"owner": text or "(no owner file)", "since": "", "pid": None}
+    return {"owner": m.group(1), "since": m.group(2)[:19].replace("T", " "), "pid": int(m.group(3))}
+
+
+def parse_queue_names(names, now=None):
+    """Tickets '<epoch-ns>-<pid>-<owner>' -> [{owner, pid, age_s}], oldest first."""
+    now = now or time.time()
+    out = []
+    for n in sorted(names):
+        m = re.match(r"(\d+)-(\d+)-(.+)", os.path.basename(n))
+        if m:
+            out.append({"owner": m.group(3), "pid": int(m.group(2)), "age_s": max(0.0, now - int(m.group(1)) / 1e9)})
+    return out
+
+
+def lock_status(root=None):
+    """{name: {'held': owner dict or None, 'queue': [...]}} for the three cell locks."""
+    root = root or LOCKS_DIR
+    out = {}
+    for name in LOCK_NAMES:
+        d = os.path.join(root, name)
+        held = None
+        if os.path.isdir(d):
+            try:
+                with open(os.path.join(d, "owner")) as f:
+                    held = parse_owner(f.read())
+            except Exception:
+                held = parse_owner("")
+        out[name] = {"held": held, "queue": parse_queue_names(glob.glob(os.path.join(root, name + ".queue", "*")))}
+    return out
+
+
+def newest_log(logdir=None):
+    """{'name', 'age_s', 'last'}: the newest logs/*.log and its last RESULT line, or None."""
+    logs = glob.glob(os.path.join(logdir or os.path.join(REPO, "logs"), "*.log"))
+    if not logs:
+        return None
+    p = max(logs, key=os.path.getmtime)
+    last = ""
+    try:
+        with open(p, "rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 200_000))
+            for ln in f.read().decode(errors="replace").splitlines():
+                if ln.startswith("RESULT"):
+                    last = ln.strip()
+    except Exception as ex:
+        last = f"(cannot read: {ex})"
+    return {"name": os.path.basename(p), "age_s": time.time() - os.path.getmtime(p), "last": last}
+
+
+def parse_vm_report(text):
+    """The VM_SCRIPT output, split at its @markers."""
+    sec, cur = {}, None
+    for ln in (text or "").splitlines():
+        if ln.startswith("@"):
+            cur = ln[1:].strip()
+            sec[cur] = []
+        elif cur is not None:
+            sec[cur].append(ln.rstrip())
+    owner = "\n".join(sec.get("owner", [])).strip()
+    log = [l for l in sec.get("log", []) if l != ""]
+    rep = {"held": parse_owner(owner) if owner else None,
+           "queue": parse_queue_names(sec.get("queue", [])),
+           "log": None, "gpu": " ".join(l.strip() for l in sec.get("gpu", []) if l.strip()) or "", "up": re.sub(r"^up ", "", " ".join(sec.get("up", [])).strip())}
+    if log and log[0]:
+        age = None
+        try:
+            age = float(log[1]) if len(log) > 1 else None
+        except ValueError:
+            age = None
+        rep["log"] = {"name": os.path.basename(log[0]), "age_s": age, "last": log[2] if len(log) > 2 else ""}
+    return rep
+
+
+def fetch_vm():
+    cmd = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5", "-i", VM_KEY, f"{VM_USER}@{VM_HOST}", VM_SCRIPT]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+    if r.returncode != 0:
+        raise RuntimeError("unreachable: " + (r.stderr.strip().splitlines() or ["ssh exit %d" % r.returncode])[-1][:200])
+    return parse_vm_report(r.stdout)
+
+
+def fetch_ci():
+    runs = gh_json(["run", "list", "--branch", "main", "--limit", "1", "--json", "status,conclusion,displayTitle,url,updatedAt,headSha"]) or []
+    return runs[0] if runs else {}
+
+
+VM_STATUS = Cached("vm", fetch_vm, ttl=60.0)
+CI_STATUS = Cached("ci", fetch_ci, ttl=60.0)
+
+
+def vm_cost(now=None):
+    """(hours since VM_START, USD) at VM_RATE."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    hours = max(0.0, (now - VM_START).total_seconds() / 3600.0)
+    return hours, hours * VM_RATE
+
+
+def _lock_cell(entry):
+    if not entry:
+        return "<span class='muted'>no data</span>"
+    held = entry.get("held")
+    s = (f"<span class='warn'>{e(held['owner'])}</span> <span class='small muted'>since {e(held['since'])} pid {e(held['pid'])}</span>" if held else "<span class='ok'>free</span>")
+    q = entry.get("queue") or []
+    if q:
+        s += f"<div class='small muted'>queue {len(q)}: " + ", ".join(f"{e(t['owner'])} ({age_text(t['age_s'])})" for t in q[:6]) + ("…" if len(q) > 6 else "") + "</div>"
+    return s
+
+
+def _log_cell(lg):
+    if not lg:
+        return "<span class='muted'>no log</span>"
+    last = lg.get("last") or "(no RESULT line yet)"
+    return (f"<div class='small'>{e(lg['name'])} <span class='muted'>({age_text(lg.get('age_s'))} ago)</span></div>"
+            f"<div class='small' title='{e(last)}' style='font-family:monospace'>{e(last[:220])}{'…' if len(last) > 220 else ''}</div>")
+
+
+def status_rows():
+    """The facts behind the panel; each source fails alone."""
+    try:
+        local = {"locks": lock_status(), "log": newest_log()}
+    except Exception as ex:
+        local = {"error": repr(ex)}
+    vm, vm_age, vm_err = VM_STATUS.get()
+    ci, ci_age, ci_err = CI_STATUS.get()
+    hours, usd = vm_cost()
+    return {"local": local, "vm": vm, "vm_age": vm_age, "vm_err": vm_err, "ci": ci, "ci_age": ci_age, "ci_err": ci_err, "hours": hours, "usd": usd}
+
+
+def status_panel_html():
+    s = status_rows()
+    local, vm = s["local"], s["vm"]
+    lk = local.get("locks") or {}
+    local_lock = _lock_cell(lk.get("gpu")) if lk else f"<span class='err'>{e(local.get('error', ''))}</span>"
+    other = " · ".join(f"{n}: {'<span class=warn>' + e(lk[n]['held']['owner']) + '</span>' if lk[n]['held'] else 'free'}" for n in ("controller", "camera") if n in lk)
+    vm_lock = _lock_cell(vm) if vm else ("<span class='err'>unreachable</span>" if s["vm_err"] else "<span class='muted'>loading</span>")
+    vm_log = _log_cell(vm.get("log")) if vm else ""
+    vm_gpu = f"<div class='small muted'>GPU {e(vm['gpu'])}{' · up ' + e(vm['up']) if vm.get('up') else ''}</div>" if vm and vm.get("gpu") else ""
+    ci = s["ci"] or {}
+    if ci:
+        concl = (ci.get("conclusion") or ci.get("status") or "?")
+        cls = "ok" if concl == "success" else ("err" if concl in ("failure", "cancelled", "timed_out") else "warn")
+        ci_html = f"<a href='{e(ci.get('url', ''))}'><span class='{cls}'>{e(concl)}</span></a> <span class='small muted'>{e((ci.get('displayTitle') or '')[:70])} · {e((ci.get('updatedAt') or '')[:16].replace('T', ' '))} UTC</span>"
+    else:
+        ci_html = "<span class='err'>gh failed</span>" if s["ci_err"] else "<span class='muted'>loading</span>"
+    vm_note = (f"<span class='err'>{e(s['vm_err'])}</span>; " if s["vm_err"] else "") + f"ssh data {age_text(s['vm_age'])} old"
+    return f"""<h2><a href='/status'>Live status</a></h2><div style='overflow:auto'><table>
+<tr><th style='width:7rem'></th><th>agent1 (local card)</th><th>cloud VM {e(VM_HOST)}</th></tr>
+<tr><td>GPU lock</td><td>{local_lock}<div class='small muted'>{other}</div></td><td>{vm_lock}</td></tr>
+<tr><td>newest log</td><td>{_log_cell(local.get('log'))}</td><td>{vm_log}{vm_gpu}</td></tr>
+<tr><td>cost</td><td class='muted small'>owned hardware</td><td><b>${s['usd']:.2f}</b> <span class='small muted'>since {VM_START.strftime('%Y-%m-%d %H:%M')} UTC ({s['hours']:.1f} h at ${VM_RATE}/h; bills until the VM is deleted)</span></td></tr>
+<tr><td>CI main</td><td colspan='2'>{ci_html}</td></tr></table></div>
+<div class='small muted'>local read live; {vm_note}; CI data {age_text(s['ci_age'])} old</div>"""
+
+
+def status_html():
+    try:
+        panel = status_panel_html()
+    except Exception as ex:
+        panel = f"<div class='err'>status panel failed: {e(repr(ex))}</div>"
+    return page("Live status", f"<h1>Live status</h1>{panel}<div class='small muted' style='margin-top:8px'>refreshes every 60 s</div>",
+                head="<meta http-equiv='refresh' content='60'>")
+
+
 # --- HTML ---------------------------------------------------------------------------------------
 
 CSS = """
@@ -785,7 +974,7 @@ def index_html():
 def index_panels_html():
     """The hub panels above the recordings list; each fails alone."""
     out = []
-    for name, fn in (("decisions", decisions_panel), ("open feedback", open_feedback_panel)):
+    for name, fn in (("live status", status_panel_html), ("decisions", decisions_panel), ("open feedback", open_feedback_panel)):
         try:
             out.append(fn())
         except Exception as ex:
@@ -1009,6 +1198,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_html(index_html())
             if path == "/feedback":
                 return self._send_html(feedback_html())
+            if path == "/status":
+                return self._send_html(status_html())
             if path == "/decisions":
                 return self._send_html(decisions_html())
             if path == "/decisions/done":
@@ -1099,7 +1290,7 @@ def warm_caches():
         c.get()
 
 
-HUB_CACHES = [HUB_ISSUES, NEEDS_OWNER]
+HUB_CACHES = [HUB_ISSUES, NEEDS_OWNER, VM_STATUS, CI_STATUS]
 
 
 def main(argv=None):

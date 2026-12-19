@@ -219,3 +219,61 @@ def test_decisions_page_and_submit_without_gh(rs, monkeypatch, tmp_path):
     res = rs.submit_decision({"issue": "2", "answer": "cap 12"})
     assert res["comment_url"] is None and not res["label_removed"] and "offline" in res["errors"][0]
     assert "not posted" in rs.decided_html(res)
+
+
+# --- panel 4 of the plan: live status -------------------------------------------------------------------
+
+def test_lock_status_and_queue(rs, tmp_path):
+    root = tmp_path / "locks"
+    (root / "gpu").mkdir(parents=True)
+    (root / "gpu" / "owner").write_text("issue-4-gpu-leak 2026-12-19T20:42:18+00:00 pid 1073094\n")
+    (root / "gpu.queue").mkdir()
+    now_ns = int(time.time() * 1e9)
+    (root / "gpu.queue" / f"{now_ns - 120 * 10**9}-1-scenario-clutter-100").write_text("")
+    (root / "gpu.queue" / f"{now_ns - 30 * 10**9}-2-issue-1-quad").write_text("")
+    (root / "camera").mkdir()                       # held, but no owner file
+    st = rs.lock_status(str(root))
+    assert st["gpu"]["held"] == {"owner": "issue-4-gpu-leak", "since": "2026-12-19 20:42:18", "pid": 1073094}
+    assert [q["owner"] for q in st["gpu"]["queue"]] == ["scenario-clutter-100", "issue-1-quad"] and 115 < st["gpu"]["queue"][0]["age_s"] < 130
+    assert st["controller"] == {"held": None, "queue": []}
+    assert st["camera"]["held"]["owner"] == "(no owner file)"
+
+
+def test_newest_log_last_result(rs, tmp_path):
+    (tmp_path / "old.log").write_text("RESULT old\n")
+    time.sleep(0.02)
+    (tmp_path / "new.log").write_text("noise\nRESULT first\nRESULT last one: 10/10\ntrailing\n")
+    os.utime(tmp_path / "old.log", (1, 1))
+    lg = rs.newest_log(str(tmp_path))
+    assert lg["name"] == "new.log" and lg["last"] == "RESULT last one: 10/10" and lg["age_s"] < 5
+    assert rs.newest_log(str(tmp_path / "empty")) is None
+
+
+def test_parse_vm_report_and_cost(rs):
+    text = ("@owner\nscenario-high40@prescan 2026-12-19T20:36:15+00:00 pid 33808\n@queue\n1797712942279778137-5-x-y\n@log\n"
+            "/home/guy/code/isaac-tests/logs/scenario-high40.log\n42\nRESULT scenario: high40 seed 103: picks_ok 30/31\n@gpu\n97 %, 10000 MiB, 49140 MiB\n@up\nup 2 hours\n")
+    rep = rs.parse_vm_report(text)
+    assert rep["held"]["owner"] == "scenario-high40@prescan" and rep["held"]["pid"] == 33808
+    assert rep["queue"][0]["owner"] == "x-y"
+    assert rep["log"] == {"name": "scenario-high40.log", "age_s": 42.0, "last": "RESULT scenario: high40 seed 103: picks_ok 30/31"}
+    assert rep["gpu"].startswith("97 %") and rep["up"] == "2 hours"
+    empty = rs.parse_vm_report("@owner\n@queue\n@log\n\n@gpu\n@up\n")
+    assert empty["held"] is None and empty["queue"] == [] and empty["log"] is None
+    import datetime as dt
+    hours, usd = rs.vm_cost(rs.VM_START + dt.timedelta(hours=10))
+    assert hours == 10 and abs(usd - 5.067) < 1e-9
+    assert rs.vm_cost(rs.VM_START - dt.timedelta(hours=1)) == (0.0, 0.0)
+
+
+def test_status_panel_without_ssh_or_gh(rs, monkeypatch, tmp_path):
+    monkeypatch.setattr(rs, "LOCKS_DIR", str(tmp_path / "nolocks"))
+    monkeypatch.setattr(rs, "REPO", str(tmp_path))
+    (tmp_path / "logs").mkdir()
+    (tmp_path / "logs" / "a.log").write_text("RESULT done: 3/3\n")
+    monkeypatch.setattr(rs, "VM_STATUS", rs.Cached("vm", lambda: (_ for _ in ()).throw(RuntimeError("unreachable: timed out")), ttl=1e9))
+    monkeypatch.setattr(rs, "CI_STATUS", rs.Cached("ci", lambda: {"status": "completed", "conclusion": "success", "displayTitle": "x", "url": "https://ci", "updatedAt": "2026-12-19T20:00:00Z"}, ttl=1e9))
+    rs.VM_STATUS.wait(5)
+    rs.CI_STATUS.wait(5)
+    html = rs.status_panel_html()
+    assert "free" in html and "RESULT done: 3/3" in html and "unreachable" in html and "success" in html and "$" in html
+    assert "Live status" in rs.status_html()
