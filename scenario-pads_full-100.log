@@ -429,3 +429,195 @@ SDK_VERSION: 1.18.16
 ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
 change protocol identifier to 3
 [clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-19 03:22:06][base.py:449] - - API -> motion_enable -> code=3
+RESULT IK oracle: attached
+RESULT scenario setup: pads_full seed 100, 24 phones; 24 phones of one brand: one pad's stack grows to 24; expect: the set-down height rises with the stack; shows where it fails (reach in z, cap, instability)
+RESULT layout: zones brand ['apple', 'samsung', 'google', 'motorola', 'other', 'unknown']; phones catalogue; threshold 0.950; perception detector: detector ../../../runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/runs/classify-v2; station on, rule fused; git 6c71798
+RESULT start: 24 phones, 0 non-phone objects; all 24 phones one brand (apple); by brand {'apple': 24}; 9 face up, 0 tilted over 45 deg
+RESULT first frame: 15 detections for 24 phones, 15 within 50 mm of a phone; centre 8.6 mm mean (max 30.7), top height 4.3 mm, yaw 21.8 deg; 16 of 16 boxes on noisy depth; detector 504 ms
+RESULT pick 1: cam1:box9 (None) -> unknown: SKIPPED at the hover, 4.9 s, covered (wrist view at the hover)
+RESULT pick 2: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 3: cam1:box5 (None) -> apple: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 4: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT pick 5: cam1:box2 (?) -> apple: OK, 11.2 s, , stack 1
+RESULT pick 6: cam1:box6 (None) -> apple: SKIPPED at the hover, 4.8 s, covered (wrist view at the hover)
+RESULT pick 7: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 8: cam1:box4 (None) -> apple: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 9: cam1:box12 (None) -> unknown: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT pick 10: cam1:box16 (?) -> apple: OK, 14.0 s, station detour 3.5 s, , stack 2
+RESULT pick 11: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 12: cam1:box6 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 13: cam1:box3 (?) -> apple: OK, 11.1 s, , stack 3
+RESULT pick 14: cam1:box0 (?) -> apple: OK, 9.2 s, , stack 4
+RESULT pick 15: cam1:box12 (?) -> apple: OK, 12.9 s, station detour 3.7 s, , stack 5
+RESULT pick 16: cam1:box9 (?) -> apple: OK, 9.0 s, , stack 6
+RESULT pick 17: cam1:box5 (?) -> apple: OK, 10.3 s, , stack 7
+RESULT pick 18: cam1:box4 (?) -> apple: OK, 13.7 s, station detour 3.6 s, , stack 8
+RESULT pick 19: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT pick 20: cam1:box10 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 21: cam1:box5 (None) -> apple: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 22: cam1:box6 (?) -> apple: OK, 10.8 s, , stack 9
+RESULT pick 23: cam1:box13 (None) -> unknown: SKIPPED at the hover, 5.1 s, covered (wrist view at the hover)
+RESULT pick 24: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 25: cam1:box5 (None) -> apple: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   warning: pad apple holds 10 phones, the limit is 12
+RESULT pick 26: cam1:box7 (?) -> apple: OK, 10.4 s, , stack 10
+RESULT pick 27: cam1:box5 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   warning: pad apple holds 11 phones, the limit is 12
+RESULT pick 28: cam1:box9 (?) -> apple: OK, 13.0 s, station detour 3.2 s, , stack 11
+RESULT pick 29: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT   warning: pad apple holds 12 phones, the limit is 12
+RESULT pick 30: cam1:box8 (?) -> apple: OK, 10.6 s, , stack 12
+RESULT pick 31: cam1:box5 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT pick 32: cam1:box7 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT skip cam1:box4: pad apple is full (12 phones, limit 12); left for the operator
+RESULT pick 33: cam1:box11 (?) -> unknown: OK, 14.6 s, , stack 1
+RESULT pick 34: cam1:box8 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT pick 35: cam1:box7 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT skip cam1:box6: pad apple is full (12 phones, limit 12); left for the operator
+RESULT pick 36: cam1:box1 (?) -> unknown: OK, 14.3 s, station detour 3.2 s, , stack 2
+RESULT pick 37: cam1:box7 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT pick 38: cam1:box5 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT skip cam1:box1: pad apple is full (12 phones, limit 12); left for the operator
+RESULT pick 39: cam1:box2 (?) -> unknown: OK, 14.5 s, station detour 3.4 s, , stack 3
+RESULT pick 40: cam1:box6 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT pick 41: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT skip cam1:box2: pad apple is full (12 phones, limit 12); left for the operator
+RESULT pick 42: cam1:box0 (?) -> unknown: OK, 14.0 s, station detour 3.2 s, , stack 4
+RESULT pick 43: cam1:box5 (None) -> unknown: SKIPPED at the hover, 4.9 s, covered (wrist view at the hover)
+RESULT pick 44: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT stop: perception offers 6 phones, 4 out of tries, 2 held as covered, 0 in a zone
+RESULT clean-up: starting, 0 dropped phone(s), 16 set-downs recorded
+RESULT   clean-up: pose 1 (-546, -546, 350): 2 detection(s)
+RESULT   clean-up: pose 2 (-546, -195, 350): 2 detection(s)
+RESULT   clean-up: pose 3 (-546, 155, 350): 4 detection(s)
+RESULT   clean-up: pose 4 (-546, 506, 350): 5 detection(s)
+RESULT   clean-up: pose 5 (-182, 506, 350): 7 detection(s)
+RESULT   clean-up: pose 6 (-182, 155, 350): 5 detection(s)
+RESULT   clean-up: pose 7 (-182, -195, 350): 0 detection(s)
+RESULT   clean-up: pose 8 (-182, -546, 350): 1 detection(s)
+RESULT   clean-up: pose 9 (182, -546, 350): 2 detection(s)
+RESULT   clean-up: pose 10 (182, -195, 350): 2 detection(s)
+RESULT   clean-up: pose 11 (182, 155, 350): 3 detection(s)
+RESULT   clean-up: pose 12 (182, 506, 350): 7 detection(s)
+RESULT   clean-up: pose 13 (546, 506, 350): 2 detection(s)
+RESULT   clean-up: pose 14 (546, 155, 350): 1 detection(s)
+RESULT   clean-up: pose 15 (546, -195, 350): 1 detection(s)
+RESULT   clean-up: pose 16 (546, -546, 350): 2 detection(s)
+RESULT   clean-up: ignored 9 detection(s) that are not loose phones: {'in the station': 3, 'at the base': 4, 'overhead only, on a pad': 2}
+RESULT clean-up: 46 wrist detections in 16 frames, 9 overhead, 13 after merging (13 seen by the wrist, 0 by the overhead only), 3 are placements, 10 strays
+RESULT   stray: wrist:box0 at (-0.078, 0.504) top 8 mm, seen by wrist, brand apple
+RESULT   stray: wrist:box0 at (0.055, 0.346) top 22 mm, seen by wrist, brand apple
+RESULT   stray: wrist:box1 at (-0.161, 0.658) top 11 mm, seen by wrist, brand apple
+RESULT   stray: wrist:box2 at (0.064, 0.427) top 13 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box3 at (-0.060, 0.654) top 7 mm, seen by wrist, brand apple
+RESULT   stray: wrist:box1 at (0.078, 0.255) top 19 mm, seen by wrist, brand apple
+RESULT   stray: wrist:box6 at (0.004, 0.380) top 8 mm, seen by wrist, brand apple
+RESULT   stray: wrist:box4 at (0.116, 0.391) top 17 mm, seen by wrist, brand None
+RESULT   stray: wrist:box6 at (0.002, 0.320) top 21 mm, seen by wrist, brand None
+RESULT   stray: wrist:box4 at (0.119, 0.267) top 16 mm, seen by wrist, brand None
+RESULT clean-up: re-picking ? / apple at (-0.161, 0.658)
+RESULT clean-up try 45: wrist:box1 (None -> apple) at (-0.161, 0.658) top 11.3 mm (max 15.9), yaw 42, tilt 6 deg, face ?, 10 candidates
+RESULT pick 45: wrist:box1 (?) -> unknown: OK, 13.4 s, , stack 5
+RESULT clean-up: re-picking ? / apple at (-0.078, 0.504)
+RESULT clean-up try 46: wrist:box0 (None -> apple) at (-0.078, 0.504) top 7.6 mm (max 9.9), yaw 29, tilt 0 deg, face ?, 10 candidates
+RESULT pick 46: wrist:box0 (?) -> unknown: OK, 11.4 s, , stack 6
+RESULT clean-up: re-picking ? / apple at (-0.060, 0.654)
+RESULT clean-up try 47: wrist:box3 (None -> apple) at (-0.060, 0.654) top 6.9 mm (max 9.3), yaw 41, tilt 0 deg, face ?, 10 candidates
+RESULT pick 47: wrist:box3 (?) -> unknown: OK, 10.4 s, , stack 7
+RESULT clean-up: re-picking ? / None at (0.002, 0.320)
+RESULT clean-up try 48: wrist:box6 (None -> unknown) at (0.002, 0.320) top 21.3 mm (max 24.2), yaw 102, tilt 1 deg, face ?, 10 candidates
+RESULT pick 48: wrist:box6 (?) -> unknown: OK, 10.2 s, , stack 8
+RESULT clean-up: re-picking ? / apple at (0.004, 0.380)
+RESULT clean-up try 49: wrist:box6 (None -> unknown) at (0.004, 0.380) top 8.3 mm (max 10.5), yaw 25, tilt 1 deg, face ?, 10 candidates
+RESULT pick 49: wrist:box6 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / apple at (0.055, 0.346)
+RESULT clean-up try 50: wrist:box0 (None -> apple) at (0.055, 0.346) top 22.1 mm (max 25.7), yaw 28, tilt 3 deg, face ?, 10 candidates
+RESULT pick 50: wrist:box0 (None) -> apple: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / screen at (0.064, 0.427)
+RESULT clean-up try 51: wrist:box2 (None -> unknown) at (0.064, 0.427) top 13.5 mm (max 16.9), yaw 162, tilt 4 deg, face ?, 10 candidates
+RESULT pick 51: wrist:box2 (?) -> unknown: OK, 13.6 s, station detour 3.4 s, , stack 9
+RESULT clean-up: re-picking ? / apple at (0.078, 0.255)
+RESULT clean-up try 52: wrist:box1 (None -> apple) at (0.078, 0.255) top 18.6 mm (max 28.8), yaw 139, tilt 9 deg, face ?, 10 candidates
+RESULT   warning: pad unknown holds 10 phones, the limit is 12
+RESULT pick 52: wrist:box1 (?) -> unknown: OK, 9.4 s, , stack 10
+RESULT clean-up: re-picking ? / None at (0.116, 0.391)
+RESULT clean-up try 53: wrist:box4 (None -> unknown) at (0.116, 0.391) top 17.0 mm (max 23.1), yaw 93, tilt 7 deg, face ?, 10 candidates
+RESULT pick 53: wrist:box4 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / None at (0.119, 0.267)
+RESULT clean-up try 54: wrist:box4 (None -> unknown) at (0.119, 0.267) top 15.7 mm (max 23.3), yaw 93, tilt 5 deg, face ?, 10 candidates
+RESULT   warning: pad unknown holds 11 phones, the limit is 12
+RESULT pick 54: wrist:box4 (?) -> unknown: OK, 13.7 s, station detour 3.5 s, , stack 11
+RESULT clean-up: 16 poses planned, 16 flown (0 refused), 16 frames, 46 wrist and 9 overhead detections, 10 strays, 7 re-sorted, 0 false detections; scan 25 s, clean-up 126 s
+RESULT operator: 3 phone(s) to collect by hand: (31, 364) mm not picked up: covered (wrist view at the hover); (82, 314) mm not picked up: covered (wrist view at the hover); (35, 382) mm not picked up: covered (wrist view at the hover)
+RESULT accounting: N 24 = placed 23 + operator 7 (not seen 0) + unaccounted 0; OVER by 6: more items than phones, some counted twice
+RESULT record: pick 1: ? ? face ?; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 4.9 s
+RESULT record: pick 2: ? ? face ?; views cam1+wrist+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 3: ? ? face ?; views cam1+wrist -> apple; detour no; pad apple: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 4: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown: skipped; FAILED skipped: covered 6.8 s
+RESULT record: pick 5: iphone_x apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 11.2 s
+RESULT record: pick 6: ? ? face ?; views cam1+wrist -> apple; detour no; pad apple: skipped; FAILED skipped: covered 4.8 s
+RESULT record: pick 7: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 8: ? ? face ?; views cam1+wrist -> apple; detour no; pad apple: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 9: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 10: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 14.0 s
+RESULT record: pick 11: ? ? face ?; views cam1+wrist+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 12: ? ? face ?; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 13: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 11.1 s
+RESULT record: pick 14: iphone_x apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 9.2 s
+RESULT record: pick 15: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 12.9 s
+RESULT record: pick 16: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 9.0 s
+RESULT record: pick 17: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 10.3 s
+RESULT record: pick 18: iphone_11 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 13.7 s
+RESULT record: pick 19: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 20: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 21: ? ? face ?; views cam1+wrist -> apple; detour no; pad apple: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 22: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 10.8 s
+RESULT record: pick 23: ? ? face ?; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.1 s
+RESULT record: pick 24: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 25: ? ? face ?; views cam1+wrist -> apple; detour no; pad apple: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 26: iphone_x apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 10.4 s
+RESULT record: pick 27: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 28: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple: right; OK 13.0 s
+RESULT record: pick 29: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 30: iphone_4 apple face down; views cam1+wrist -> apple; detour no; pad apple: right; OK 10.6 s
+RESULT record: pick 31: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 32: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 33: iphone_11 apple face down; views cam1+wrist+wrist -> apple; detour no; pad unknown: unknown; OK 14.6 s
+RESULT record: pick 34: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.4 s
+RESULT record: pick 35: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 36: iphone_11 apple face up; views cam1+wrist+station -> apple; detour yes; pad unknown: unknown; OK 14.3 s
+RESULT record: pick 37: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 38: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 39: iphone_11 apple face up; views cam1+wrist+station -> apple; detour yes; pad unknown: unknown; OK 14.5 s
+RESULT record: pick 40: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 41: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 42: iphone_x apple face up; views cam1+wrist+station -> apple; detour yes; pad unknown: unknown; OK 14.0 s
+RESULT record: pick 43: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 4.9 s
+RESULT record: pick 44: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 45: iphone_x apple face down; views wrist+wrist -> apple; detour no; pad unknown: unknown; OK 13.4 s
+RESULT record: pick 46: iphone_x apple face down; views wrist+wrist -> apple; detour no; pad unknown: unknown; OK 11.4 s
+RESULT record: pick 47: iphone_6 apple face down; views wrist+wrist -> apple; detour no; pad unknown: unknown; OK 10.4 s
+RESULT record: pick 48: iphone_6 apple face down; views wrist+wrist -> apple; detour no; pad unknown: unknown; OK 10.2 s
+RESULT record: pick 49: iphone_11 apple face down; views wrist+wrist+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 50: iphone_11 apple face down; views wrist+wrist+wrist -> apple; detour no; pad apple: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 51: iphone_6 apple face up; views wrist+wrist+station -> apple; detour yes; pad unknown: unknown; OK 13.6 s
+RESULT record: pick 52: iphone_6 apple face down; views wrist+wrist -> apple; detour no; pad unknown: unknown; OK 9.4 s
+RESULT record: pick 53: ? ? face ?; views wrist+wrist -> apple; detour no; pad unknown: skipped; FAILED skipped: covered 5.4 s
+RESULT record: pick 54: iphone_6 apple face up; views wrist+wrist+station -> apple; detour yes; pad unknown: unknown; OK 13.7 s
+RESULT summary: 23 of 23 picks succeeded; mean cycle 12.0 s (min 9.0, max 14.6), 300 phones/hour; station detours 9, mean 3.4 s; 31 skipped at the hover (182.0 s); 497 s simulated
+RESULT pads: by truth 23 placed on a pad, 11 on unknown ['iphone_11', 'iphone_x', 'iphone_11', 'iphone_6', 'iphone_x', 'iphone_11', 'iphone_x', 'iphone_6', 'iphone_6', 'iphone_6', 'iphone_6'], 0 on a wrong pad []; pad stacks {'unknown': {'n': 11, 'max_z_m': 0.079}, 'apple': {'n': 12, 'max_z_m': 0.092}}
+RESULT where phones ended: 24 phones: pad 23, in the pile patch 1 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'left': 1, 'pad': 23}; left ['phone_00']; clutter {}
+RESULT seals: grips 23, sealed 23, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': True, 'strays_found': 10, 'strays_sorted': 7, 'operator_items': ['(31, 364) mm not picked up: covered (wrist view at the hover)', '(82, 314) mm not picked up: covered (wrist view at the hover)', '(35, 382) mm not picked up: covered (wrist view at the hover)', '(80, 254) mm pad apple full (12 phones, limit 12)', '(-59, 653) mm pad apple full (12 phones, limit 12)', '(-158, 657) mm pad apple full (12 phones, limit 12)', '(-76, 505) mm pad apple full (12 phones, limit 12)'], 'cleanup_log': {'poses': 16, 'flown': 16, 'refused': 0, 'frames': 16, 'wrist_detections': 46, 'overhead_detections': 9, 'merged': 13, 'strays': 10, 'sorted': 7, 'false_detections': 0, 'operator': 3, 'scan_s': 24.883333333310702, 'total_s': 125.88333333321884}, 'accounting': {'N': 24, 'placed': 23, 'operator': 7, 'unaccounted': 0, 'over': 6, 'operator_not_seen': 0}, 'pad_full': 4}; cover {'covered_skips': 31, 'hovers': 54, 'fallback_rounds': 0}
+RESULT perception: 106 overhead frames, 122 detector calls at 30 ms, 1503 boxes on noisy depth, 265 detections dropped outside the pile; wrist captures 127, split looks 65 (48 applied, 115 ms each); events {'wrist_looks': 65, 'not_seen': 0, 'moved': 12, 'wrist_covered': 40, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 48, 'seam_straddle': 3, 'scan_frames': 16}
+RESULT scenario: pads_full seed 100: picks_ok 23/23, skipped 31, unknown 11, wrong_pad 0, drops 0, strays 0, operator_items 12, cycle_s 12.0, wall_min 9.8, failures: skipped (covered) 1; left 1; loop reports 7 operator item(s); clean-up found 10 strays, re-sorted 7; covered skips 31 of 54 hovers, fallback rounds 0
+RESULT done.
+2026-12-19T03:22:00Z [5,932ms] [Warning] [cell.arm_sim] tune_drives skipped (AttributeError: 'SimArm' object has no attribute 'arm'); joint drives stay at the asset's defaults
+2026-12-19T03:22:00Z [5,981ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_11836524431207831106/link2
+
+2026-12-19T03:22:00Z [5,983ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T03:22:10Z [16,188ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T03:22:15Z [20,918ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 444 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=444
+[591.756s] Simulation App Shutting Down

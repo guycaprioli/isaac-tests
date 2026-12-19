@@ -138,3 +138,7 @@ seed 100).
 | dim | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.1 | 2.5 | none | scenario-dim-100.log |
 | backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
 | noise_x2 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.6 | 2.6 | none | scenario-noise_x2-100.log |
+| pads_full | 100 | 24 | 23/23 | 31 | 11 | 0 | 0 | 0 | 12 | 12.0 | 9.8 | skipped (covered) 1; left 1; loop reports 7 operator item(s); clean-up found 10 strays, re-sorted 7; covered skips 31 of 54 hovers, fallback rounds 0 | scenario-pads_full-100.log |
+| dumped_spill | 100 | 40 | 31/31 | 7 | 1 | 0 | 0 | 1 | 11 | 13.0 | 10.2 | skipped (covered) 1; skipped (not seen) 1; strays 1; left 9; loop reports 10 operator item(s); clean-up found 18 strays, re-sorted 7; covered skips 4 of 38 hovers, fallback rounds 0 | scenario-dumped_spill-100.log |
+| clutter | 100 | 10 | 6/13 | 23 | 0 | 0 | 0 | 0 | 5 | 13.2 | 6.0 | skipped (covered) 1; skipped (not seen) 1; wrong object 7; left 4; non-phone objects moved 1; gripped 4 non-phone object(s); loop reports 8 operator item(s); clean-up found 10 strays, re-sorted 1; covered skips 22 of 36 hovers, fallback rounds 0 | scenario-clutter-100.log |
+| on_edge | 100 | 12 | 11/11 | 5 | 0 | 0 | 0 | 0 | 1 | 13.3 | 4.0 | skipped (covered) 1; skipped (not seen) 1; left 1; loop reports 1 operator item(s); clean-up found 1 strays, re-sorted 0; covered skips 4 of 16 hovers, fallback rounds 0 | scenario-on_edge-100.log |
