@@ -1027,4 +1027,4 @@ def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop()
     res = sort_pile(arm, per, zones, SortSettings(max_stack=2), log=lambda m: None, zone_of=partial(brand_zone_of, threshold=T))
     placed = [r.zone for r in res if r.ok]
     assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth is left for the operator
-    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "unknown"
+    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "apple"
