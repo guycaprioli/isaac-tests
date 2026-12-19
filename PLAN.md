@@ -6,6 +6,14 @@ every step is a versioned script that prints `RESULT` lines, saves images,
 gets an entry in RESULTS.md and a git commit. Questions that come up go in
 the "Decisions needed" list at the end, not into guesses.
 
+### External code review (2026-12-19)
+An offline critical review of main at 14ce60e (docs/external-review-2026-12-19.md, uploaded by the owner) found that the
+loop decides whether a pick succeeded only after sending its next physical command. Seven findings, all spot-checked and
+confirmed, are issues #70 to #76; the pre-scan benchmark scoring audit is #77. Its holds, adopted until the fixes land:
+no scripted first motion on the real arm until #70; no automated physical sorting until #71, #73, #74 and #75; the
+force guards stay off until #72. The pre-scan conclusion (default off, triggered over every-round) stands; its numbers are
+regenerated from structured records under #77. Simulation work continues.
+
 ## Decisions so far (2026-12-17)
 
 | Topic | Decision |
