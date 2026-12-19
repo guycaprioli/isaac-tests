@@ -53,6 +53,8 @@ class HeldUnit:
     clipped: bool = False
     thickness_m: Optional[float] = None
     co_lifted: Optional[bool] = None
+    centre_dx: Optional[float] = None      # the visible face's extents midpoint less the TCP, world x and y (m): where the unit's
+    centre_dy: Optional[float] = None      # middle hangs, so a routed unit can be set down centred on the pad
 
 
 def unit_trip(u: Optional[HeldUnit], max_length_m: float = MAX_LENGTH_M, max_width_m: float = MAX_WIDTH_M,

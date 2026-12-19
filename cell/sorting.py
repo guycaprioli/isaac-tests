@@ -779,6 +779,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     # the phone's long axis sits yaw_shift behind the tool; turn the tool so the phone lands along the zone
     # (or half a turn from it, the same placement for a rectangle: whichever keeps the wrist clear, place_yaw_for)
     place_yaw = place_yaw_for(arm, zx * 1000, zy * 1000, zyaw + yaw_shift, s)
+    if unit_reason and held_meas is not None and held_meas.centre_dx is not None:
+        # A unit of two phones hangs off-centre (the cup holds one of them): set its middle on the pad, not the cup.
+        a = math.radians(place_yaw - pick_yaw)
+        dx, dy = held_meas.centre_dx, held_meas.centre_dy
+        zx, zy = zx - (dx * math.cos(a) - dy * math.sin(a)), zy - (dx * math.sin(a) + dy * math.cos(a))
     place_z = stack_height_m + s.place_clearance_m + carry_m   # TCP height at set-down (cup: stack + thickness + clearance + hang)
     t_tr = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
@@ -878,7 +883,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                              refine=refine, zone_of=zone_of, station_view=station_view,
-                             unit_trips=trips.trips(det.x, det.y), pile_xy=[(d.x, d.y) for d in current.values()])
+                             unit_trips=(max(trips.trips(det.x, det.y), UC.TRIPS_TO_UNKNOWN - 1) if cleanup else trips.trips(det.x, det.y)),
+                             pile_xy=[(d.x, d.y) for d in current.values()])   # in the clean-up there is no pile to set a unit back into
         res.cleanup = cleanup
         if res.unit_trip or res.unit_reason:
             n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))

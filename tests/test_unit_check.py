@@ -201,6 +201,7 @@ def test_held_unit_side_by_side_pair_trips_on_the_partner_coming_up_or_on_width(
     hover["neighbour_pts"] = [neighbour_points(off, 0.0, W2, L2, T)]
     u = refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP))
     assert u.width_m > U.MAX_WIDTH_M + U.EXTENT_TOL_M and U.unit_trip(u)
+    assert u.centre_dx == pytest.approx(off / 2, abs=0.004) and abs(u.centre_dy) < 0.004   # the pair's middle, half a phone over
 
 
 def test_held_unit_a_loose_neighbour_stays_on_the_table():
@@ -272,6 +273,14 @@ def test_loop_sets_a_pair_back_once_then_sends_it_to_unknown_never_to_its_brand_
     assert [t["trip"] for t in res.unit_trips] == [1, 2]
     assert len(res.unit_routed) == 1 and any("more than one phone" in o for o in res.operator_items)
     assert any("NOT ONE PHONE" in m for m in lines)
+
+
+def test_loop_sets_a_routed_unit_down_centred_on_the_pad():
+    res, perc, _ = run_loop({"length_m": 0.146, "width_m": 0.140, "co_lifted": True, "centre_dx": 0.036, "centre_dy": 0.0})
+    assert res[-1].zone == "unknown"
+    x, y = perc.where()                                   # where the cup let go: the TCP, half a phone off the pad centre
+    ux, uy = ZONES["unknown"][:2]
+    assert math.hypot(x - ux, y - uy) == pytest.approx(0.036, abs=0.001)
 
 
 def test_loop_sends_the_thickest_phone_to_its_brand_pad():

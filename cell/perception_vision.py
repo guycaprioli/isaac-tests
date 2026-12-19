@@ -737,6 +737,10 @@ class WristDepthRefiner:
         width, a = best
         along = dx * math.cos(a) + dy * math.sin(a)
         length = float(np.percentile(along, 99.5) - np.percentile(along, 0.5))
+        across = -dx * math.sin(a) + dy * math.cos(a)
+        ma = (np.percentile(along, 99.5) + np.percentile(along, 0.5)) / 2
+        mc = (np.percentile(across, 99.5) + np.percentile(across, 0.5)) / 2
+        centre = (float(ma * math.cos(a) - mc * math.sin(a)), float(ma * math.sin(a) + mc * math.cos(a)))
         b = 2 * step
         clipped = bool(np.any((pu[face] < b) | (pu[face] >= W - b) | (pv[face] < b) | (pv[face] >= H - b)))
         co = None
@@ -760,7 +764,7 @@ class WristDepthRefiner:
                     stay += 1
             if up + stay >= 15:
                 co = up >= (up + stay) / 3
-        self.last_unit = HeldUnit(length_m=length, width_m=width, clipped=clipped, co_lifted=co)
+        self.last_unit = HeldUnit(length_m=length, width_m=width, clipped=clipped, co_lifted=co, centre_dx=centre[0], centre_dy=centre[1])
         return self.last_unit
 
 def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, view_name: str,
