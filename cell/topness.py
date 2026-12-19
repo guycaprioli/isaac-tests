@@ -33,15 +33,49 @@ def points_in_footprint(pts: np.ndarray, det, shrink: float = 0.006) -> np.ndarr
     return pts[keep]
 
 
+def face_plane(inside: np.ndarray, tol_m: float, min_share: float = 0.25, iters: int = 80, seed: int = 0):
+    """The phone's own face in its footprint's points: RANSAC planes (inliers within tol_m), and of those holding at
+    least min_share of the points the LOWEST at the footprint's centre (a phone lying over part of this one is a
+    higher plane; the face itself may be tilted). Returns (a, b, c) with z = a x + b y + c, or None."""
+    r = np.random.default_rng(seed)
+    P = inside if len(inside) <= 3000 else inside[r.choice(len(inside), 3000, replace=False)]
+    cx, cy = P[:, 0].mean(), P[:, 1].mean()
+    X = np.c_[P[:, 0] - cx, P[:, 1] - cy, np.ones(len(P))]
+    best = None
+    for _ in range(iters):
+        idx = r.choice(len(P), 3, replace=False)
+        try:
+            coef = np.linalg.solve(X[idx], P[idx, 2])
+        except np.linalg.LinAlgError:
+            continue
+        if math.hypot(coef[0], coef[1]) > 1.2:          # steeper than 50 deg: not a face a camera above reads
+            continue
+        inl = np.abs(X @ coef - P[:, 2]) < tol_m
+        if inl.mean() < min_share:
+            continue
+        coef, *_ = np.linalg.lstsq(X[inl], P[inl, 2], rcond=None)      # refit on the inliers
+        if best is None or coef[2] < best[2] - tol_m or (abs(coef[2] - best[2]) <= tol_m and inl.sum() > best_n):
+            best, best_n = coef, int(inl.sum())
+    if best is None:
+        return None
+    return float(best[0]), float(best[1]), float(best[2] - best[0] * cx - best[1] * cy)
+
+
 def cloud_under(det, pts: np.ndarray, sigma_m: float = 0.0, step_m: float = STEP_M, min_points: int = MIN_POINTS) -> Optional[float]:
-    """The share of the cloud inside det's footprint that stands above the phone's own face (its lower third of heights)
-    by more than max(step_m, 1.5 sigma). None when the footprint holds too few points to say."""
+    """The share of the cloud inside det's footprint that stands above the phone's own face by more than
+    max(step_m, 1.5 sigma). The face is the lowest plane holding 30 percent of the footprint's points (face_plane), so a
+    tilted free phone is not read as covered; with no such plane, the footprint's 35th height percentile as before.
+    None when the footprint holds too few points to say."""
     inside = points_in_footprint(pts, det)
     if len(inside) < min_points:
         return None
-    z = inside[:, 2]
-    ref = float(np.percentile(z, 35))
-    return float(np.mean(z > ref + max(step_m, 1.5 * sigma_m)))
+    thr = max(step_m, 1.5 * sigma_m)
+    plane = face_plane(inside, tol_m=max(0.002, 0.5 * thr, 1.5 * sigma_m), min_share=0.3)
+    if plane is None:
+        ref = float(np.percentile(inside[:, 2], 35))
+        return float(np.mean(inside[:, 2] > ref + thr))
+    a, b, c = plane
+    return float(np.mean(inside[:, 2] - (a * inside[:, 0] + b * inside[:, 1] + c) > thr))
 
 
 class RankedPerception:
