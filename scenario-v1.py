@@ -436,11 +436,23 @@ phases = {}
 n_grip0 = len(sim.grip_events)
 
 
+from cell.memwatch import MemWatch
+MEMWATCH = os.environ.get("MEMWATCH", "1") == "1"       # a `RESULT memory:` line per pick; every MEMWATCH_EVERY picks what grew (results/area-3-memory.md)
+memwatch = MemWatch(stage, track={"loop": loop, "perception": loop.perception, "frames": loop.frames, "depth_refiner": loop.depth_refiner,
+                                  "brand_refiner": loop.brand_refiner, "boxes": loop.boxes, "scan_perception": loop.scan_perception,
+                                  "sim": sim, "rig": rig, "classifier": clf},
+                    every=int(os.environ.get("MEMWATCH_EVERY", "10")), tracemalloc_frames=int(os.environ.get("TRACEMALLOC", "0")),
+                    log=lambda m: print(m, flush=True),
+                    counters=lambda: {"captures": sum(rig.captures.values()), **{f"cap_{k}": v for k, v in rig.captures.items()}}) if MEMWATCH else None
+
+
 def log(m):
     recorder.on_log(m)
     all_lines.append(m)
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
+        if memwatch is not None:
+            memwatch.sample(f"pick {len(pick_lines)}")
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
                      "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded")):
@@ -460,6 +472,8 @@ if settings.prescan:
     from cell.sorting import now_s
     perception = loop.use_prescan(settings, sim_time=lambda: now_s(sim))
     loop.prescan.log = log
+    if memwatch is not None:
+        memwatch.track.update(prescan=loop.prescan, ranked=perception)
     print(f"RESULT prescan: on, {settings.prescan_poses} wrist poses {1000 * TP.PRESCAN_RANGE_M:.0f} mm over the mound top before each round", flush=True)
 
 
@@ -498,6 +512,8 @@ if obl_names:
     except Exception as e:
         print(f"RESULT view visibility failed: {type(e).__name__}: {e}", flush=True)
 results, cut_short, exc = None, "", None
+if memwatch is not None:
+    memwatch.sample("start")
 try:
     results = sort_pile(sim, perception, zones, settings, log=log, zone_of=zone_of, station_view=station_view, **hooks)
 except WallBudget as e:
@@ -614,7 +630,7 @@ print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get(
 print(f"RESULT loop report: {lr}; cover {cov}", flush=True)
 print(f"RESULT perception: {loop.stats()}", flush=True)
 print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
-write_row({"summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
+write_row({"memory": memwatch.samples if memwatch is not None else None, "summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
            "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
