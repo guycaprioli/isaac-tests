@@ -1,0 +1,64 @@
+RESULT   vlm pick 1 grip t 4.7 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 1 lift t 6.0 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 1 set-down t 9.3 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 2 grip t 13.8 s: 18.4 s, flags ['phone_pressed_or_tilted', 'phone_dropped_or_flung', 'arm_near_camera_or_frame'], conf 0.8, odd: The phone being picked up appears to be in an unusual orientation, possibly indicating a malfunction or error in the gri
+RESULT   vlm pick 2 lift t 15.2 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 2 set-down t 21.6 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 3 grip t 27.8 s: 19.1 s, flags ['phone_pressed_or_tilted', 'object_near_station_camera', 'arm_near_camera_or_frame'], conf 0.8, odd: The wrist camera view shows a phone being held by the suction cup, but the main view does not clearly show the phone bei
+RESULT   vlm pick 3 lift t 29.3 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.8, odd: 
+RESULT   vlm pick 3 set-down t 35.5 s: 14.6 s, flags ['phone_pressed_or_tilted', 'not_flat_at_setdown'], conf 0.8, odd: 
+RESULT   vlm pick 4 grip t 41.8 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 4 lift t 43.1 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 4 set-down t 49.2 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 5 grip t 64.1 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 5 lift t 65.6 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.8, odd: 
+RESULT   vlm pick 5 set-down t 71.9 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 6 hover t 74.5 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 7 grip t 79.0 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 7 lift t 80.5 s: 14.6 s, flags ['phone_pressed_or_tilted'], conf 0.9, odd: 
+RESULT   vlm pick 7 set-down t 83.3 s: 14.5 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 8 grip t 88.8 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 8 lift t 90.3 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 8 set-down t 96.5 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 9 grip t 102.3 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 9 lift t 103.9 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 9 set-down t 110.3 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 10 hover t 112.9 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 11 grip t 117.6 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 11 lift t 119.1 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 11 set-down t 125.4 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 12 grip t 130.8 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 12 lift t 132.1 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 12 set-down t 135.9 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 13 grip t 147.0 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 13 lift t 148.3 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 13 set-down t 157.4 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 14 grip t 162.7 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 14 lift t 164.1 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 14 set-down t 168.3 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 15 grip t 174.2 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 15 lift t 175.7 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 15 set-down t 179.4 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 16 hover t 182.0 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 17 grip t 186.1 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 17 lift t 187.6 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 17 set-down t 191.3 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 18 grip t 197.5 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 18 lift t 199.0 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 18 set-down t 202.4 s: 14.6 s, flags ['phone_pressed_or_tilted', 'arm_near_camera_or_frame', 'not_flat_at_setdown'], conf 0.9, odd: 
+RESULT   vlm pick 19 grip t 207.9 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 19 lift t 209.4 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 19 set-down t 215.4 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 20 grip t 220.8 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 20 lift t 222.4 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 20 set-down t 225.9 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 21 grip t 231.4 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 21 lift t 232.9 s: 14.6 s, flags ['arm_near_camera_or_frame'], conf 0.9, odd: 
+RESULT   vlm pick 21 set-down t 238.9 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 22 grip t 244.1 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 22 lift t 245.7 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 22 set-down t 248.5 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 23 grip t 253.2 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 23 lift t 254.8 s: 14.5 s, flags -, conf 0.9, odd: 
+RESULT   vlm pick 23 set-down t 258.6 s: 14.6 s, flags -, conf 0.9, odd: 
+RESULT vlm review: heap20: 23 picks, 63 frames, 14.72 s/frame, 15.64 min, cost 0.0 USD, 19 picks flagged, sidecar logs/heap20.32b-amd.vlm.json, score {"tp": 5, "fp": 13, "fn": 0, "tn": 2, "recall_by_kind": {"failed: landed off the zone centre": "3/3", "failed: could not reach": "2/2"}, "right_reason_recall": "2/3", "clean_flags_by_question": {"phone_pressed_or_tilted": 7, "object_near_station_camera": 1, "phone_dropped_or_flung": 1, "arm_near_camera_or_frame": 13, "not_flat_at_setdown": 4}, "no_arm_q": {"tp": 3, "fp": 7, "recall": 0.6, "fp_rate_clean": 0.467, "precision": 0.3}, "precision": 0.278, "recall": 1.0, "fp_rate_clean": 0.867, "skipped_picks": 3, "skipped_flagged": 1}
