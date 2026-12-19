@@ -602,9 +602,18 @@ class CameraRig:
 
     def __init__(self, specs, res=G.CAMERA_RES, annotators=("rgb",), seg_colorize=False, mode=None):
         import omni.replicator.core as rep
-        # mode (results/area-3-memory.md): "pause" (default) pauses the render products between captures; "running"
-        # leaves them on; "tick" pauses them and keeps one tiny render product of the first camera on every frame.
-        self.mode = mode or os.environ.get("CAMERA_RIG_MODE", "pause")
+        # mode (results/area-9-gpu-leak.md): "pause" pauses the render products between captures (fast, but the
+        # renderer keeps about 110 MiB of GPU memory per capture); "running" leaves them on (flat, about 2.5 times the
+        # wall time); "auto" (default) pauses until this process holds half the card (cell.memwatch.RunningSwitch),
+        # then leaves them running. Experiments: "tick" pauses them and keeps one tiny render product of the first
+        # camera on every frame; "recreate" makes and destroys the render products per capture (both still grow).
+        self.mode = mode or os.environ.get("CAMERA_RIG_MODE", "auto")
+        self.requested_mode = self.mode
+        self.switch = None
+        if self.mode == "auto":
+            from cell.memwatch import RunningSwitch
+            self.switch = RunningSwitch()
+        self.switched = None               # (captures, MiB) when "auto" went to running
         self.res, self.annotators, self.seg_colorize = res, tuple(annotators), seg_colorize
         self.rps, self.ann = {}, {}
         self.paths = dict(specs)           # camera prim paths by name
@@ -612,7 +621,7 @@ class CameraRig:
             for name in specs:
                 self._make(name)
         self.enabled = True
-        self.captures = {name: 0 for name in specs}      # capture() calls per camera (memory watch, results/area-3-memory.md)
+        self.captures = {name: 0 for name in specs}      # capture() calls per camera (memory watch, results/area-9-gpu-leak.md)
         self.tick_rp = None
         if self.mode == "tick" and specs:
             self.tick_rp = rep.create.render_product(next(iter(specs.values())), (64, 36))
@@ -662,7 +671,7 @@ class CameraRig:
             warmup = int(os.environ.get("CAMERA_RIG_WARMUP", "8"))
         for n in names:
             self.captures[n] = self.captures.get(n, 0) + 1
-        tr = getattr(self, "trace", None)           # diagnosis (results/area-3-memory.md): tr(label) after each stage
+        tr = getattr(self, "trace", None)           # diagnosis (results/area-9-gpu-leak.md): tr(label) after each stage
         tr and tr("before")
         self.set_enabled(True, names)
         tr and tr("enabled")
@@ -677,7 +686,13 @@ class CameraRig:
             for n in names:
                 self._drop(n)
         tr and tr("paused")
-        if os.environ.get("CAMERA_RIG_GC") == "1":     # experiment (results/area-3-memory.md): a full collection after each capture
+        if self.mode == "auto" and self.switch is not None and self.switch.due():
+            self.mode = "running"          # from here on set_enabled keeps every render product on
+            self.resume()
+            self.switched = (sum(self.captures.values()), self.switch.last_mb)
+            print(f"RESULT camera rig: auto mode leaves the render products running from capture {self.switched[0]} on "
+                  f"(GPU {self.switched[1]} MiB >= {self.switch.threshold_mb:.0f} MiB; results/area-9-gpu-leak.md)", flush=True)
+        if os.environ.get("CAMERA_RIG_GC") == "1":     # experiment (results/area-9-gpu-leak.md): a full collection after each capture
             import gc
             gc.collect()
         return out

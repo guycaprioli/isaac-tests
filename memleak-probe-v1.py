@@ -1,4 +1,4 @@
-"""Area 3 memory: does a CameraRig capture cycle leak GPU memory on its own? (results/area-3-memory.md)
+"""Area 3 memory: does a CameraRig capture cycle leak GPU memory on its own? (results/area-9-gpu-leak.md)
 
 The cell (table, frame, lights) and three cameras (overhead D435, a wrist-like camera, the station), a CameraRig
 with rgb and distance_to_image_plane as scenario-v1.py makes it, then CYCLES captures in one of these modes:

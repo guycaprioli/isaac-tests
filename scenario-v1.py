@@ -51,7 +51,7 @@ CLASSIFIER = find(os.environ.get("CLASSIFIER", "runs/classify-v2"))
 DETECTOR = find(os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt"))
 
 app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"] + os.environ.get("KIT_ARGS", "").split()})   # KIT_ARGS: extra Kit settings for an experiment
-if os.environ.get("CARB_SETTINGS"):                  # "key=value;key=value": renderer settings for an experiment (results/area-3-memory.md)
+if os.environ.get("CARB_SETTINGS"):                  # "key=value;key=value": renderer settings for an experiment (results/area-9-gpu-leak.md)
     import carb, json as _json
     for _kv in os.environ["CARB_SETTINGS"].split(";"):
         _k, _v = _kv.split("=", 1)
@@ -447,7 +447,7 @@ n_grip0 = len(sim.grip_events)
 
 
 from cell.memwatch import MemWatch
-MEMWATCH = os.environ.get("MEMWATCH", "1") == "1"       # a `RESULT memory:` line per pick; every MEMWATCH_EVERY picks what grew (results/area-3-memory.md)
+MEMWATCH = os.environ.get("MEMWATCH", "0") == "1"   # opt-in (issue 4)       # a `RESULT memory:` line per pick; every MEMWATCH_EVERY picks what grew (results/area-9-gpu-leak.md)
 memwatch = MemWatch(stage, track={"loop": loop, "perception": loop.perception, "frames": loop.frames, "depth_refiner": loop.depth_refiner,
                                   "brand_refiner": loop.brand_refiner, "boxes": loop.boxes, "scan_perception": loop.scan_perception,
                                   "sim": sim, "rig": rig, "classifier": clf},
@@ -543,7 +543,7 @@ if obl_names:
 results, cut_short, exc = None, "", None
 if memwatch is not None:
     memwatch.sample("start")
-if int(os.environ.get("MEM_PROBE_MOVES", "0")) > 0:      # diagnosis (results/area-3-memory.md): memleak-probe-v2's move-and-capture loop in this scene, no picks
+if int(os.environ.get("MEM_PROBE_MOVES", "0")) > 0:      # diagnosis (results/area-9-gpu-leak.md): memleak-probe-v2's move-and-capture loop in this scene, no picks
     _cams = os.environ.get("MEM_PROBE_CAMS", f"{G.PILE_CAMERA},wrist").split(",")
     _poses = [((G.PILE_CENTRE[0] - 0.12) * 1000, G.PILE_CENTRE[1] * 1000, 200.0), ((G.PILE_CENTRE[0] + 0.12) * 1000, G.PILE_CENTRE[1] * 1000, 120.0)]
     for _i in range(1, int(os.environ["MEM_PROBE_MOVES"]) + 1):

@@ -1,4 +1,4 @@
-"""Memory watch for long runs (area 3, the GPU memory leak in scenario-v1.py; results/area-3-memory.md).
+"""Memory watch for long runs (area 3, the GPU memory leak in scenario-v1.py; results/area-9-gpu-leak.md).
 
 MemWatch.sample() returns one dict and one `RESULT memory: ...` line: GPU memory (nvidia-smi, this pid's
 compute context and the whole card), torch's allocator (allocated, reserved) when torch is imported, the
@@ -41,6 +41,47 @@ def gpu_mb_nvidia_smi(pid: Optional[int] = None) -> Dict[str, Optional[int]]:
     except Exception:
         pass
     return out
+
+
+def card_total_mb() -> Optional[int]:
+    """The card's total memory in MiB (nvidia-smi), None when it cannot be read."""
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=10).stdout
+        return int(r.strip().splitlines()[0])
+    except Exception:
+        return None
+
+
+class RunningSwitch:
+    """When cell.build.CameraRig's "auto" mode stops pausing its render products (issue 4, results/area-9-gpu-leak.md).
+
+    Paused render products cost about 110 MiB of GPU memory per capture that the renderer never gives back; render
+    products left running are flat but make the simulation about 2.5 times slower. "auto" pauses (fast) until this
+    process holds `threshold_mb` of GPU memory, then leaves them running for the rest of the run. The threshold is
+    CAMERA_RIG_RUNNING_ABOVE_MIB, else `fraction` (CAMERA_RIG_RUNNING_FRACTION, default 0.5) of the card. due() is
+    False whenever a probe fails, so a machine without nvidia-smi keeps pausing."""
+
+    def __init__(self, threshold_mb: Optional[float] = None, fraction: Optional[float] = None,
+                 probe: Callable = gpu_mb_nvidia_smi, total_probe: Callable = card_total_mb):
+        self.probe = probe
+        if threshold_mb is None and os.environ.get("CAMERA_RIG_RUNNING_ABOVE_MIB"):
+            threshold_mb = float(os.environ["CAMERA_RIG_RUNNING_ABOVE_MIB"])
+        if threshold_mb is None:
+            frac = float(os.environ.get("CAMERA_RIG_RUNNING_FRACTION", "0.5")) if fraction is None else fraction
+            total = total_probe()
+            threshold_mb = None if total is None else frac * total
+        self.threshold_mb = threshold_mb
+        self.last_mb: Optional[int] = None
+
+    def due(self) -> bool:
+        if self.threshold_mb is None:
+            return False
+        try:
+            self.last_mb = self.probe().get("pid_mb")
+        except Exception:
+            self.last_mb = None
+        return self.last_mb is not None and self.last_mb >= self.threshold_mb
 
 
 def rss_mb() -> Optional[float]:

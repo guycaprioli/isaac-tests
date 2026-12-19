@@ -90,3 +90,27 @@ def test_wrap_keeps_the_signature():
     def refine(det, wrist_split=None):
         return det
     assert "wrist_split" in inspect.signature(w.wrap(refine, "r")).parameters
+
+
+def test_running_switch_threshold_from_fraction(monkeypatch):
+    monkeypatch.delenv("CAMERA_RIG_RUNNING_ABOVE_MIB", raising=False)
+    monkeypatch.delenv("CAMERA_RIG_RUNNING_FRACTION", raising=False)
+    used = {"pid_mb": 3000}
+    sw = M.RunningSwitch(probe=lambda: dict(used), total_probe=lambda: 16000)
+    assert sw.threshold_mb == 8000
+    assert not sw.due() and sw.last_mb == 3000
+    used["pid_mb"] = 8000
+    assert sw.due()
+
+
+def test_running_switch_env_and_failures(monkeypatch):
+    monkeypatch.setenv("CAMERA_RIG_RUNNING_ABOVE_MIB", "500")
+    sw = M.RunningSwitch(probe=lambda: {"pid_mb": 600}, total_probe=lambda: None)
+    assert sw.threshold_mb == 500 and sw.due()
+    monkeypatch.delenv("CAMERA_RIG_RUNNING_ABOVE_MIB")
+    assert not M.RunningSwitch(probe=lambda: {"pid_mb": 10 ** 6}, total_probe=lambda: None).due()   # no card total: keep pausing
+    assert not M.RunningSwitch(threshold_mb=1, probe=lambda: {"pid_mb": None}).due()                # pid not listed
+
+    def boom():
+        raise RuntimeError("no nvidia-smi")
+    assert not M.RunningSwitch(threshold_mb=1, probe=boom).due()

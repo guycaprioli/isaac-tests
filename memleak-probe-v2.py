@@ -1,4 +1,4 @@
-"""Area 3 memory, probe 2: GPU memory while the arm moves and the cameras are paused (results/area-3-memory.md).
+"""Area 3 memory, probe 2: GPU memory while the arm moves and the cameras are paused (results/area-9-gpu-leak.md).
 
 memleak-probe-v1 showed that capture toggling on a still scene does not grow. The scenario's growth goes
 with time and with fewer captures (more cameras or the pre-scan made it slower), so this probe moves the
