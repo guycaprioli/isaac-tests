@@ -14,7 +14,7 @@ frames. Set-down ends at the pick end; the lift ends before transit pad, station
 set-down; the grip is one lift earlier. A pick with no set-down phase (dropped, failed) is timed
 forward from its start and its third frame is its end. A skipped pick gets one frame (the hover).
 
-  review-vlm-v1.py <name> [--server http://127.0.0.1:8791] [--width 960] [--max-picks N]
+  review-vlm-v1.py <name> [--backend llamacpp|openai|gemini|anthropic] [--model M] [--server http://127.0.0.1:8791] [--width 960] [--max-picks N]
                           [--picks 7,8] [--keep-frames DIR] [--score]
   review-vlm-v1.py --score-only <name> [...]       # re-score an existing sidecar
 
@@ -62,7 +62,10 @@ SCHEMA = {
 SYSTEM = ("You review frames from a simulated robot cell that sorts used phones. A small robot arm with a "
           "suction cup picks phones one at a time from a pile on a table, may show the phone's underside to "
           "an upward-looking station camera, and sets it down on one of several coloured pads where phones "
-          "are stacked. Answer only from what is visible. Reply with strict JSON only.")
+          "are stacked. The main view looks over the table from one corner; the station camera is the dark grey box "
+          "with a round upward lens near the middle of the table. Three small inset panels show the overhead camera "
+          "(top left), the wrist camera on the arm (top right) and a standing view of the whole cell (bottom left). "
+          "Answer only from what is visible. Reply with strict JSON only.")
 
 
 def user_prompt(event):
@@ -150,34 +153,105 @@ def event_times(p, end_v, sim_fps, video_fps):
     return [("grip", grip), ("lift", lift_end), (last, end_v - 0.1)]
 
 
-def grab(mp4, t, out, width):
+CAPTION_FRAC = 0.885   # keep the top 88.5 %: the bottom bar carries the caption and the sorted/dropped counters,
+                       # which would tell the model the answer (pick status, "dropped N")
+
+
+def grab(mp4, t, out, width, crop_caption=True):
+    vf = (f"crop=iw:trunc(ih*{CAPTION_FRAC}/2)*2:0:0," if crop_caption else "") + f"scale={width}:-2"
     cmd = [FFMPEG, "-v", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", mp4, "-frames:v", "1",
-           "-vf", f"scale={width}:-2", "-q:v", "3", out]
+           "-vf", vf, "-q:v", "3", out]
     subprocess.run(cmd, check=True, timeout=60)
     return out
 
 
-def ask(server, jpg, event, timeout=900):
-    with open(jpg, "rb") as f:
-        b64 = base64.b64encode(f.read()).decode()
+# --- backends ------------------------------------------------------------------------------
+# llamacpp: the local llama-server (OpenAI-compatible, JSON schema enforced). Hosted backends read a key
+# from ~/.config/<provider>/api_key (mode 600); the key is never logged, printed or written to the sidecar.
+# List prices (USD per million tokens, input/output) used for the cost column; pass --price-in/--price-out
+# to override. Anthropic's from the claude-api reference cached 2026-11-03; the others are not filled in
+# here (no verified price on hand when this was written): give them on the command line.
+BACKENDS = ("llamacpp", "openai", "gemini", "anthropic")
+DEFAULT_MODEL = {"llamacpp": "", "openai": "gpt-4o", "gemini": "gemini-2.5-flash", "anthropic": "claude-opus-5-5"}
+LIST_PRICE = {"anthropic:claude-opus-5-5": (4.00, 20.00, "claude-api reference, cached 2026-11-03")}
+KEY_DIR = os.path.expanduser("~/.config")
+
+
+def api_key(provider):
+    """The key from ~/.config/<provider>/api_key, or None. Warns (without the key) if the file is group/world readable."""
+    p = os.path.join(KEY_DIR, provider, "api_key")
+    if not os.path.isfile(p):
+        return None
+    if os.stat(p).st_mode & 0o077:
+        print(f"RESULT   note: {p} is readable by others; chmod 600 it", flush=True)
+    with open(p) as f:
+        return f.read().strip() or None
+
+
+def _post(url, body, headers, timeout):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def _openai_body(b64, event, model):
     body = {"messages": [{"role": "system", "content": SYSTEM},
                          {"role": "user", "content": [
                              {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}},
                              {"type": "text", "text": user_prompt(event)}]}],
             "temperature": 0, "max_tokens": 200,
             "response_format": {"type": "json_schema", "json_schema": {"name": "review", "schema": SCHEMA}}}
-    req = urllib.request.Request(server.rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
+    if model:
+        body["model"] = model
+    return body
+
+
+def ask(backend, jpg, event, server="", model="", key=None, timeout=900):
+    """(answers, seconds, usage {prompt_tokens, completion_tokens}) for one frame."""
+    with open(jpg, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode()
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        resp = json.load(r)
+    if backend == "llamacpp":
+        resp = _post(server.rstrip("/") + "/v1/chat/completions", _openai_body(b64, event, model), {}, timeout)
+        txt, u = resp["choices"][0]["message"]["content"], resp.get("usage", {})
+        usage = {"prompt_tokens": u.get("prompt_tokens"), "completion_tokens": u.get("completion_tokens")}
+    elif backend == "openai":
+        resp = _post("https://api.openai.com/v1/chat/completions", _openai_body(b64, event, model),
+                     {"Authorization": f"Bearer {key}"}, timeout)
+        txt, u = resp["choices"][0]["message"]["content"], resp.get("usage", {})
+        usage = {"prompt_tokens": u.get("prompt_tokens"), "completion_tokens": u.get("completion_tokens")}
+    elif backend == "gemini":
+        schema = {"type": "OBJECT", "properties": {**{k: {"type": "STRING", "enum": YN} for k in QUESTIONS},
+                                                   "odd": {"type": "STRING"}, "confidence": {"type": "NUMBER"}},
+                  "required": SCHEMA["required"]}
+        body = {"systemInstruction": {"parts": [{"text": SYSTEM}]},
+                "contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/jpeg", "data": b64}},
+                                                        {"text": user_prompt(event)}]}],
+                "generationConfig": {"temperature": 0, "responseMimeType": "application/json", "responseSchema": schema}}
+        resp = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body,
+                     {"x-goog-api-key": key}, timeout)
+        txt = "".join(p.get("text", "") for p in resp["candidates"][0]["content"]["parts"])
+        u = resp.get("usageMetadata", {})
+        usage = {"prompt_tokens": u.get("promptTokenCount"), "completion_tokens": u.get("candidatesTokenCount")}
+    elif backend == "anthropic":
+        import anthropic                                     # official SDK; pip install anthropic
+        client = anthropic.Anthropic(api_key=key, timeout=timeout)
+        resp = client.messages.create(
+            model=model, max_tokens=2000, system=SYSTEM,
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": {**SCHEMA, "additionalProperties": False}}},
+            messages=[{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}},
+                {"type": "text", "text": user_prompt(event)}]}])
+        txt = "" if resp.stop_reason == "refusal" else "".join(b.text for b in resp.content if b.type == "text")
+        usage = {"prompt_tokens": resp.usage.input_tokens, "completion_tokens": resp.usage.output_tokens}
+    else:
+        raise ValueError(backend)
     dt = time.time() - t0
-    txt = resp["choices"][0]["message"]["content"]
     try:
         ans = json.loads(txt)
     except Exception:
         ans = {"_raw": txt}
-    return ans, dt, resp.get("usage", {}), resp.get("timings", {})
+    return ans, dt, usage
 
 
 def server_model(server):
@@ -241,6 +315,10 @@ def score(side):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("name", help="recording name: demo/phone-sort-<name>.json")
+    ap.add_argument("--backend", choices=BACKENDS, default="llamacpp")
+    ap.add_argument("--model", default="", help="model name for hosted backends (default per backend)")
+    ap.add_argument("--price-in", type=float, default=None, help="USD per million input tokens (cost column)")
+    ap.add_argument("--price-out", type=float, default=None, help="USD per million output tokens")
     ap.add_argument("--server", default=os.environ.get("VLM_SERVER", "http://127.0.0.1:8791"))
     ap.add_argument("--width", type=int, default=960, help="frame width sent to the model (px)")
     ap.add_argument("--max-picks", type=int, default=0)
@@ -275,6 +353,14 @@ def main(argv=None):
         print(f"RESULT vlm review: {name}: no mp4")
         return 2
 
+    key, model = None, a.model or DEFAULT_MODEL[a.backend]
+    if a.backend != "llamacpp":
+        key = api_key(a.backend)
+        if not key:
+            print(f"RESULT vlm review: {name}: backend {a.backend} skipped: no key file {os.path.join(KEY_DIR, a.backend, 'api_key')}")
+            return 0
+    price = (a.price_in, a.price_out, "command line") if a.price_in is not None and a.price_out is not None \
+        else LIST_PRICE.get(f"{a.backend}:{model}")
     video_fps = float(rec.get("video_fps") or 24.0)
     sim_fps = float(rec.get("sim_fps") or 20.0)
     marks = {int(k[4:]): v / video_fps for k, v in (rec.get("marks") or {}).items() if re.fullmatch(r"pick\d+", k)}
@@ -288,7 +374,9 @@ def main(argv=None):
     fdir = a.keep_frames or tempfile.mkdtemp(prefix=f"vlm-{name}-")
     os.makedirs(fdir, exist_ok=True)
     side = {"recording": name, "mp4": os.path.basename(mp4), "log": os.path.relpath(log, os.path.dirname(log) + "/.."),
-            "server": a.server, "model": server_model(a.server), "width": a.width, "questions": QUESTIONS,
+            "backend": a.backend, "server": a.server if a.backend == "llamacpp" else None,
+            "model": server_model(a.server) if a.backend == "llamacpp" else [model], "width": a.width,
+            "price_usd_per_mtok": list(price) if price else None, "questions": QUESTIONS,
             "created": time.strftime("%Y-%m-%d %H:%M"), "picks": []}
     t_all = time.time()
     n_frames = 0
@@ -298,9 +386,12 @@ def main(argv=None):
         for ev, t in event_times(p, marks[n], sim_fps, video_fps):
             jpg = grab(mp4, t, os.path.join(fdir, f"{name}-pick{n:02d}-{ev.split()[0]}.jpg"), a.width)
             try:
-                ans, dt, usage, timings = ask(a.server, jpg, ev)
+                ans, dt, usage = ask(a.backend, jpg, ev, server=a.server, model=model if a.backend != "llamacpp" else "", key=key)
             except Exception as e:
-                ans, dt, usage, timings = {"_error": str(e)}, 0.0, {}, {}
+                msg = str(e)
+                if key:
+                    msg = msg.replace(key, "<key>")
+                ans, dt, usage = {"_error": msg[:300]}, 0.0, {}
             why = flagged(ans, ev)
             frames.append({"event": ev, "t": round(t, 2), "frame": os.path.basename(jpg), "answers": ans,
                            "flags": why, "seconds": round(dt, 2),
@@ -324,6 +415,10 @@ def main(argv=None):
     side["frames"] = n_frames
     side["seconds_per_frame"] = round(sum(secs) / len(secs), 2) if secs else None
     side["minutes_total"] = round(wall / 60, 2)
+    tin = sum(f.get("prompt_tokens") or 0 for pk in side["picks"] for f in pk["frames"])
+    tout = sum(f.get("completion_tokens") or 0 for pk in side["picks"] for f in pk["frames"])
+    side["tokens"] = {"prompt": tin, "completion": tout}
+    side["cost_usd"] = round((tin * price[0] + tout * price[1]) / 1e6, 4) if price else (0.0 if a.backend == "llamacpp" else None)
     if a.score:
         side["score"] = score(side)
     json.dump(side, open(out, "w"), indent=1)
@@ -331,7 +426,7 @@ def main(argv=None):
         os.remove(out + ".part")
     nflag = sum(pk["flag"] for pk in side["picks"])
     print(f"RESULT vlm review: {name}: {len(side['picks'])} picks, {n_frames} frames, {side['seconds_per_frame']} s/frame, "
-          f"{side['minutes_total']} min, {nflag} picks flagged, sidecar {os.path.relpath(out, HERE)}"
+          f"{side['minutes_total']} min, cost {side['cost_usd']} USD, {nflag} picks flagged, sidecar {os.path.relpath(out, HERE)}"
           + (f", score {json.dumps(side['score'])}" if a.score else ""))
     return 0
 
