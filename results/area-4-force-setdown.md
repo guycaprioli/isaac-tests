@@ -120,13 +120,69 @@ cause not found (a one-sample spike is suspected; trips now need two consecutive
 the trace); (2) the truth frames used a transform twice, so pick truth and the post-drop offset/tilt were wrong
 in v0 (fixed: untransformed bound).
 
+## tight_stack seed 100, old path vs guarded (both FT=1 CUP_CONTACT=1)
+
+Logs `scenario-tight_stack@ft_old-100.log`, `scenario-tight_stack@ft_guard-100.log`; tables from
+`python force-setdown-report-v1.py old=... guard=...`. Depth = true top of the pad minus the held phone's lowest point
+at the stop, with the loop's own carry estimate (negative: above the stack). Peak = largest |dFz| over the set-down
+(sim instrument, every physics step, from the pad hover to the release; about 2 to 3 N of it is the arm's own
+deceleration with no contact).
+
+| path | set-downs | trips | depth median / max mm | peak median / max N | offset after release median mm |
+|---|---|---|---|---|---|
+| old (4 mm clearance) | 12 | - | -5.0 / -2.7 | 2.8 / 930.9 | 3.6 (unknown pad: 46 and 357) |
+| guarded (10 mm drop + backstop) | 12 | 2 | -9.9 / -7.2 | 2.8 / 628.8 | 2.8 (unknown pad: 37 median) |
+
+Per pad, the 10 non-unknown set-downs: old median peak 1.9 to 11.1 N (one motorola set-down 20.4 N), guarded 2.0 to
+2.8 N, never above 3.0 N. Stack estimate (count x thickness) against the true top: median 0.0 mm, worst 2.7 mm: on this
+12-phone scene the stacks are at most 3 high and flat, so the stack itself is not where the force came from.
+
+### The two trips explained: the held phone hangs 40 to 56 mm lower than the loop thinks
+
+Both trips (and both large forces on the old path) are the unknown-pad set-downs of the same two phones, phone_10
+and phone_07. The script's truth for the held phone's lowest point under the TCP (`true_carry_mm`, added for this) on
+the old run: **51.2 and 67.2 mm, against the loop's carry estimate of 10.6 and 10.9 mm**. The phones were gripped
+steeply tilted in the deep pile and hang by the cup at that tilt; the loop's tilt sag (held_sag_m) uses the tilt the
+detector reported at the hover, which was near 0 for these two. So:
+
+* old path: the planned TCP put the phone's low corner **36.6 and 52.8 mm into the pad** (`true_depth_mm`); the drives
+  pressed it until the wait gave up: 503 N and 931 N, and the phones ended 46 and 357 mm off the pad (the second
+  flung off it).
+* guarded path: the backstop stopped the descent at first contact, 18.2 and 9.2 mm above the planned release height
+  (626 N for one physics step at the first: the corner of a rigid phone on a rigid surface, the solver throwing the
+  tool up 9.7 mm in that step; 10.5 N at the second). The phones ended a median 37 mm off the pad centre, on it.
+* Not a carried second phone: the unit check had nothing to say (no unit trip, the scene's finals put only these two
+  phones on the unknown pad). Not the cup's collider against the held phone: phone_07 had no press at its pick (no
+  pick trip), and two other pressed picks set down with no trip.
+* The first guarded trip wrote its contact into the pad's record (36 mm against a true 8 mm), which made the next
+  set-down plan 28 mm high. Fixed since: a trip whose contact is more than `implausible_trip_mm` (10 mm) above the
+  planned release surface (the planned top plus the 10 mm drop; a genuine trip is always at least the drop above the
+  planned top, so the limit counts from there, not from the top, else every genuine trip would be rejected), or whose
+  reading is above `ft_capacity_n` (400 N), is logged as an "implausible trip" with its trace and keeps the record.
+  Both trips here are implausible by that rule (28.1 and 9.2 + 28 = 47 mm above).
+
+So the backstop did its job (it stopped two phones being driven 37 to 53 mm into the pad and one being flung), but
+the real defect is the carry estimate on steeply gripped phones, and that is a perception job: measure the held
+phone's tilt or lowest point after the lift (the wrist camera sees the underside edge, or the station frame does),
+not the force sensor's.
+
+### Pick truth: failed the hand check, no pick depth is reported
+
+`true_top_at` (the top plane of the phone under the cup, from the stage) agrees with the detector's estimate to
+0.2 mm on flat phones (phone_08, phone_09, phone_11) but disagrees by 7 to 20 mm on tilted ones, and on phone_10 it
+puts the face 15.4 mm above the height at which the cup's collider actually met it (contact 52.26 mm, "truth" 67.68
+mm), which cannot be. So the pick-depth columns of the report are wrong for tilted phones and are not used. What
+is measured: guarded picks tripped 4 of 13, contact a median 3.1 mm above the estimated top (the depth estimate
+low), peak 7.8 N at most with the 2 mm press; the old path's pick peak median 3.9 N, max 9.2 N. The tilt after the
+release reads 0.0 deg for every phone, which is also suspect (the same frame code); offsets are plausible.
+
 ## Not done (at hand-over)
 
 * The comparison runs (`scripts/force-setdown-runs-v1.sh`: sensor re-check, then tight_stack and high40 seed
   100, guarded then old, FT=1 CUP_CONTACT=1) were started and were waiting in the GPU queue. Logs:
   `scenario-<name>@ft_{guard,old}-100.log`; tables with `python force-setdown-report-v1.py
   guard=scenario-high40@ft_guard-100.log old=scenario-high40@ft_old-100.log`.
-* `guarded_setdown` and `guarded_pick` default to False until those runs show they work.
+* `guarded_setdown` and `guarded_pick` stay False by default: the trips are explained (above) but the high40 runs and a fixed carry estimate come first.
 * No noise model; real controller stop latency unknown; sensor height unknown; jaws path untested in the sim.
 
 ## Hand-over
