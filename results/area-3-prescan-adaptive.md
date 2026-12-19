@@ -132,8 +132,8 @@ nothing is lost to scanning.
 | high40 | 101 | off | 17 | 17/40 | 30 | 0 | 2.76 | 0 (0) | - | 0 | 0.0 | - | 24 | 489 | 11.0 | cut short at the wall budget |
 | high40 | 101 | every_round | 10 | 10/40 | 17 | 0 | 2.70 | 29 (0) | 0.93 | 214 | 21.4 | - | 13 | 496 | 11.0 | cut short at the wall budget |
 | high40 | 101 | triggered | 16 | 16/40 | 17 | 0 | 2.06 | 12 (2) | 2.75 | 83 | 5.2 | 0 | 15 | 480 | 11.3 | cut short at the wall budget |
-| high40 | 102 | off | not run | | | | | | | | | | | | | |
-| high40 | 102 | every_round | not run | | | | | | | | | | | | | |
+| high40 | 102 | off | 19 | 19/40 | 18 | 0 | 1.95 | 0 (0) | - | 0 | 0.0 | - | 18 | 410 | 11.2 | cut short at the wall budget |
+| high40 | 102 | every_round | 14 | 14/40 | 6 | 0 | 1.43 | 21 (0) | 0.95 | 154 | 11.0 | - | 12 | 397 | 11.0 | cut short at the wall budget |
 | high40 | 102 | triggered | 17 | 17/40 | 16 | 0 | 1.94 | 14 (3) | 2.36 | 98 | 5.8 | 0 | 17 | 488 | 11.3 | cut short at the wall budget |
 
 | scene | mode | runs | good picks | placed | wasted hovers | hovers per good pick | scans | picks per scan | arm s per good pick | placed per sim min | sim s | wall min |
@@ -156,9 +156,9 @@ missing: 3 runs
 Cells not run or not usable (marked "not run" above):
 - heap_covered seed 100 triggered: the first launch (`logs/scenario-heap_covered@a3trigv0-100.log`) printed
   `mode every_round` in its summary, 0 picks counted: it was not a triggered run. It is not counted.
-- high40 seed 102 PRESCAN=0 and PRESCAN=1: queued on the GPU lock behind other sessions' runs when this was written
-  (`scenario-high40@a3off-102.log`, `scenario-high40@a3every-102.log` in the launcher's scratch folder); not in the
-  table. Every cell has at least two completed seeds (heap_covered triggered has two, 101 and 102).
+- high40 seed 102 PRESCAN=0 and PRESCAN=1: ran after the branch was written (`logs/scenario-high40@a3off-102.log`,
+  `logs/scenario-high40@a3every-102.log`), added to the table on 2026-12-19 23:00 UTC. Every high40 cell now has three seeds;
+  heap_covered triggered has two (101 and 102).
 
 ### What the numbers say
 
@@ -168,9 +168,9 @@ Cells not run or not usable (marked "not run" above):
 | heap_covered pre-scan arm s per good pick | 0 | 21.3 | 4.4 |
 | heap_covered hovers per good pick | 1.48 | 2.74 | 1.43 |
 | heap_covered wall min | 8.1 | 11.3 (cut short) | 9.3 |
-| high40 good picks in 660 s | 15.5 (2) | 13.0 (2) | 16.0 (3) |
-| high40 pre-scan arm s per good pick | 0 | 17.0 | 5.6 |
-| high40 hovers per good pick | 3.45 | 2.13 | 2.22 |
+| high40 good picks in 660 s | 16.7 (3) | 13.3 (3) | 16.0 (3) |
+| high40 pre-scan arm s per good pick | 0 | 15.0 | 5.6 |
+| high40 hovers per good pick | 2.95 | 1.90 | 2.22 |
 
 - Triggered against every-round: more good picks in both scenes (20.0 vs 12.7, 16.0 vs 13.0), 3.5 to 4.8 times less
   pre-scan arm time per good pick (4.4 vs 21.3 s, 5.6 vs 17.0 s), 2.3 to 2.9 picks per scan against 0.9 to 1.0. The
@@ -197,7 +197,7 @@ wall budget), the real arm's timing, the hold-lost trigger (not in this tree).
 Done: the triggered pre-scan (`cell/prescan_plan.py`, `SortSettings.prescan_mode`, `PRESCAN=triggered`, 25 plan tests
 plus one in `tests/test_prescan.py`) rebased onto the force-sensor merge as branch `issue-5-prescan`; 15 runs in the
 table (heap_covered 3 off, 3 every-round, 2 triggered; high40 2 off, 2 every-round, 3 triggered), suite 728 passed.
-Numbers above. Not done: high40 seed 102 off and every-round, heap_covered seed 100 triggered (invalid first launch);
+Numbers above. Not done: heap_covered seed 100 triggered (invalid first launch);
 runs with the force guards on (`SortSettings` force flags) were not made, so interaction with the guarded pick is
 untested; the real arm. Next: if the owner wants `triggered` as the default for tall mounds, run 3 more seeds of
 high40 with a longer wall budget (900 s) under the GPU lock, and the same with the force-guarded pick on.
