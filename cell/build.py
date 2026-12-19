@@ -614,6 +614,7 @@ class CameraRig:
                 ann.attach([rp])
                 self.ann[name][a] = ann
         self.enabled = True
+        self.captures = {name: 0 for name in specs}      # capture() calls per camera (memory watch, results/area-3-memory.md)
         self.pause()
 
     def set_enabled(self, enabled, names=None):
@@ -632,6 +633,8 @@ class CameraRig:
         """Render the named cameras: enable, step the simulation `warmup` frames with
         `step()`, read every annotator, pause again. Returns name -> annotator -> data."""
         names = list(self.rps) if names is None else list(names)
+        for n in names:
+            self.captures[n] = self.captures.get(n, 0) + 1
         self.set_enabled(True, names)
         for _ in range(warmup):
             step()
