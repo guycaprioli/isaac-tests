@@ -12,5 +12,7 @@
 /runs/classify-v1/yolo/
 *.log
 /*.png
+/logs/
+/figures/
 __pycache__/
 .pytest_cache/

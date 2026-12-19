@@ -246,7 +246,7 @@ def age_text(seconds):
 
 
 def collect_runs(repo, n_lines=10):
-    logs = glob.glob(os.path.join(repo, "*.log"))
+    logs = glob.glob(os.path.join(repo, "logs", "*.log")) + glob.glob(os.path.join(repo, "*.log"))
     if not logs:
         return {"title": "Runs: no logs", "lines": []}
     newest = max(logs, key=os.path.getmtime)

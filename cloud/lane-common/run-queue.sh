@@ -12,7 +12,7 @@ LANE_DIR="${LANE_DIR:?run this through a lane wrapper (cloud/<lane>/$(basename "
 . "$LANE_DIR/common.sh"
 host="${1:-}"; need_host "$host"; shift
 [ $# -gt 0 ] || { echo "give scenario names, or --cmd <command>" >&2; exit 2; }
-stamp="$(date +%Y%m%d-%H%M%S)"; sess="lane-$stamp"; log="cloud-queue-$stamp.log"
+stamp="$(date +%Y%m%d-%H%M%S)"; sess="lane-$stamp"; log="logs/cloud-queue-$stamp.log"
 # scenario-v1.py sets TAG=@prescan by itself when PRESCAN=1 and TAG is empty; an explicit TAG replaces
 # that default, so keep @prescan in front of the host suffix.
 tag="${TAG:-}"; [ -z "$tag" ] && [ "${PRESCAN:-}" = "1" ] && tag="@prescan"
@@ -26,7 +26,7 @@ if [ "$1" = "--cmd" ]; then
 else
   job="scripts/scenarios.sh $(quote "$@")"
 fi
-inner="cd $(quote "$REMOTE_REPO") && env $envs $job 2>&1 | tee $log; echo \"== queue exit \${PIPESTATUS[0]} \$(date -Is)\" | tee -a $log"
+inner="cd $(quote "$REMOTE_REPO") && mkdir -p logs && env $envs $job 2>&1 | tee $log; echo \"== queue exit \${PIPESTATUS[0]} \$(date -Is)\" | tee -a $log"
 echo "on $host: $inner"
 remote "$host" "command -v tmux >/dev/null || { echo 'tmux missing on the droplet'; exit 1; }; tmux new-session -d -s $sess $(quote "bash -lc $(quote "$inner")")"
 echo "started tmux session $sess on $host; log $REMOTE_REPO/$log"

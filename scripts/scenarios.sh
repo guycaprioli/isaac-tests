@@ -22,10 +22,10 @@ PY
 [ "$#" -gt 0 ] && LIST="$*" || LIST="$ORDER"
 DOC=results/area-11-edge-cases.md
 [ -f "$DOC" ] || { echo "missing $DOC (it holds the table the rows go into)" >&2; exit 1; }
-mkdir -p results/scenarios
+mkdir -p results/scenarios logs
 for name in $LIST; do
   for seed in $SEEDS; do
-    TAG="${TAG:-}"; log="scenario-$name$TAG-$seed.log"
+    TAG="${TAG:-}"; log="logs/scenario-$name$TAG-$seed.log"
     echo "== $(date -Is) $name seed $seed -> $log"
     rm -f "results/scenarios/$name$TAG-$seed.json"
     SCENARIO="$name" SEED="$seed" HEADLESS=1 WALL_BUDGET_S=$((TIMEOUT - 120)) \

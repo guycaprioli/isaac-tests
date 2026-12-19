@@ -23,7 +23,7 @@ Settings for every script are in `common.sh` and can be overridden from the envi
 Why this card: Isaac Sim renders with RT cores, so the candidates are the RTX-class cards
 (RTX 4000 Ada, RTX 6000 Ada, L40S). H100/H200 have no RT cores, and AMD MI300X cannot run Isaac
 Sim. The RTX 4000 Ada is the cheapest of the three and has 20 GB, more than the local 16 GB (high40
-ran out of GPU memory here, `scenario-high40-oom-100.log`). Its 8 vCPU and 32 GiB are the weak
+ran out of GPU memory here, `logs/scenario-high40-oom-100.log`). Its 8 vCPU and 32 GiB are the weak
 side (agent1 has 32 threads and 124 GB, and the detector worker runs on the CPU by default,
 `DETECTOR_DEVICE=cpu`). If the smoke run shows the CPU as the limit, the step up is
 `gpu-l40sx1-48gb` or `gpu-6000adax1-48gb` at $1.57/h (64 GiB, 48 GB GPU memory), with
@@ -93,7 +93,7 @@ stops the charge. Fetch first: the droplet's disk goes with it.
 - `sync.sh <host> [-n]`: rsync over SSH (no git remote is created). Excludes
   (`rsync-excludes-v1.txt`): `.claude/`, `.git/worktrees/`, `dataset-*/`, `demo/frames*/`, `*.mp4`,
   `*.avi`, `runs/view-fusion-*/*.npz`, `runs/classify-v1/yolo/` (absolute symlinks into
-  dataset folders), `*.log`, top-level `*.png`, caches. Keeps `.git` (rows record the commit),
+  dataset folders), `*.log`, `logs/`, `figures/`, top-level `*.png`, caches. Keeps `.git` (rows record the commit),
   `assets/` (the phone stand-ins `cell/phones.py` loads from `assets/phones/`), `data/` and `runs/`.
   `runs/` is 124 MB without .npz (2026-12-19), under the 500 MB limit, so it all goes; the script
   re-checks and syncs only `runs/phone-detector-v2` and `runs/classify-v2` if it ever passes 500 MB.
@@ -104,7 +104,7 @@ stops the charge. Fetch first: the droplet's disk goes with it.
   sets `HEADLESS=1`), or any command under `scripts/with-gpu-lock.sh`. Passes through SEEDS,
   TIMEOUT, PRESCAN, N_PHONES and the other scenario knobs.
 - `fetch.sh <host> [-n]`: rsync `--update` (a local file that is newer is never overwritten):
-  `results/scenarios/*.json`, root `*.log`, `demo/*.json`, `demo/*.mp4`, `runs/*.json`. The
+  `results/scenarios/*.json`, `logs/*.log` and `logs/*.json` (and any root `*.log` a droplet wrote before the tidy, which land in `logs/`), `demo/*.json`, `demo/*.mp4`, `runs/*.json`. The
   `results/*.md` tables are **not** merged, because both hosts append rows to the same files: the
   droplet's copies go to `cloud/do-lane/fetched/<host>/results/` (git-ignored) and the rows that are
   new there are printed for pasting into the local table.
@@ -149,7 +149,7 @@ repo is already synced, so the kit and shader caches (about 1 GB locally in `~/.
 
 ## How the controller container is started
 
-Locally (`docker-controller.log`, `arm-docker-v1.py`, `results/control-stack.md`):
+Locally (`logs/docker-controller.log`, `arm-docker-v1.py`, `results/control-stack.md`):
 `docker run -dit --name uf_software -p 18333:18333 -p 502:502 -p 503:503 -p 504:504 -p 30000-30003:30000-30003 danielwang123321/uf-ubuntu-docker`
 then `docker exec -d uf_software /xarm_scripts/xarm_start.sh 6 12` (xarm6 type 12, the 850's
 controller, `xarm6-type12-controller`). The scenarios use it as the IK oracle at 127.0.0.1

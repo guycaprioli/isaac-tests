@@ -1,11 +1,12 @@
 #!/bin/bash
 # Overnight demo recordings, one after another under the GPU lock, from the main checkout.
 # Each line of RUNS: TAG N_PHONES PILE SEED [extra env]. Output: demo/phone-sort-<TAG>.mp4,
-# phone-sort-<TAG>.json, poster-<TAG>.jpg, demo-record-<TAG>.log; a table row per run in
+# phone-sort-<TAG>.json, poster-<TAG>.jpg, logs/demo-record-<TAG>.log; a table row per run in
 # results/demo-batch-<date>.md; continues past failures; writes demo/batch-done when finished.
 set -u
 repo="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 cd "$repo"
+mkdir -p logs
 day=$(date +%F)
 out="results/demo-batch-$day.md"
 RUNS="${RUNS:-heap20 20 each 7
@@ -20,7 +21,7 @@ echo "$RUNS" | while read -r tag n pile seed extra; do
   echo "$(date +%H:%M) start $tag" >> demo/batch.log
   # shellcheck disable=SC2086
   env HEADLESS=1 TAG="$tag" N_PHONES="$n" PILE="$pile" SEED="$seed" $extra \
-    scripts/with-gpu-lock.sh "demo-batch-$tag" timeout -k 60 4800 ~/env_isaacsim/bin/python demo-record-v1.py > "demo-record-$tag.log" 2>&1 < /dev/null
+    scripts/with-gpu-lock.sh "demo-batch-$tag" timeout -k 60 4800 ~/env_isaacsim/bin/python demo-record-v1.py > "logs/demo-record-$tag.log" 2>&1 < /dev/null
   rc=$?
   echo "$(date +%H:%M) end $tag rc=$rc" >> demo/batch.log
   python3 - "$tag" "$n" "$pile" "$seed" "$extra" "$rc" "$out" <<'PY'
@@ -30,7 +31,7 @@ j = {}
 p = f"demo/phone-sort-{tag}.json"
 if os.path.exists(p):
     j = json.load(open(p))
-log = open(f"demo-record-{tag}.log", errors="replace").read()
+log = open(f"logs/demo-record-{tag}.log", errors="replace").read()
 m = re.search(r"RESULT pads: (\d+) placed, (\d+) unknown, (\d+) on the wrong pad", log)
 placed, unknown, wrong = (m.group(1), m.group(2), m.group(3)) if m else ("?", "?", "?")
 drops = re.findall(r"dropped in transit", log)
