@@ -35,8 +35,10 @@ OBLIQUE_POSITIONS = {
 SHOWCASE_EYE = (0.50, 0.02, 0.48)
 SHOWCASE_TARGET = (0.0, G.PILE_CENTRE[1], 0.05)
 SHOWCASE_HFOV = 42.0
-PARK_UP = (0.30, -0.30, 0.40)       # TCP, m: up and away first
-PARK = (-0.45, -0.30, 0.25)         # west-south-west, arm stretched low: out of every camera's line to the pile
+PARK_WAY = ((0.30, -0.30, 0.40), (-0.40, -0.30, 0.35))   # TCP, m: up and round the south first
+PARK = (-0.60, 0.0, 0.12)           # due west, arm stretched low along the seam: out of the south camera's line over the base
+# (a first capture parked at (-0.45, -0.30, 0.25) put the upper arm in the south camera's view: it hid a third of
+# the free faces there; runs/view-fusion-v1/seed11-park-sw.npz)
 HOVER_Z = 0.15                      # SortSettings.hover_mm
 HOVER_CLEAR_M = 0.08                # the hover goes up when the mound is taller: tool tip this far over the top
 WRIST_RANGE_M = 0.35                # D405 pre-scan: camera this far over the mound top
@@ -155,7 +157,7 @@ def truth_topness(phones):
 class Grid:
     """A square height grid in the table plane round the pile centre."""
 
-    def __init__(self, centre=G.PILE_CENTRE, half=0.25, cell=0.005):
+    def __init__(self, centre=G.PILE_CENTRE, half=0.45, cell=0.005):
         self.cell = cell
         self.x0, self.y0 = centre[0] - half, centre[1] - half
         self.n = int(round(2 * half / cell))
@@ -265,7 +267,7 @@ def height_map(points, sig, grid, q=HEIGHT_Q, k=OUTLIER_K):
     points beyond k sigma from it dropped (stray pixels, edge mixtures, a wall seen edge-on), then the q-quantile of
     the rest weighted by 1/sigma^2. With q = 0.5 this is the robust centre of the surface; a higher q leans to the
     max (the spec's "max z per cell"), which at D435 noise reads the noise more than the surface.
-    Returns (H with NaN where no point fell, summed weight per cell)."""
+    Returns (H with NaN where no point fell, the least point sigma per cell: which camera class covers it)."""
     ix, iy, ok = grid.index(points[:, 0], points[:, 1])
     cid = (iy * grid.n + ix)[ok]
     z, s = points[ok, 2], np.maximum(sig[ok], 2e-4)
@@ -277,22 +279,23 @@ def height_map(points, sig, grid, q=HEIGHT_Q, k=OUTLIER_K):
     keep = np.abs(z - medp[cid]) <= k * np.maximum(s, 0.002)
     g, val, W = _group_quantile(cid[keep], z[keep], w[keep], q)
     H = np.full(grid.n * grid.n, np.nan); H[g] = val
-    Wm = np.zeros(grid.n * grid.n); Wm[g] = W
-    return H.reshape(grid.n, grid.n), Wm.reshape(grid.n, grid.n)
+    smin = np.full(grid.n * grid.n, np.inf)
+    np.minimum.at(smin, cid[keep], s[keep])
+    return H.reshape(grid.n, grid.n), smin.reshape(grid.n, grid.n)
 
 
 def fill_smooth(H, max_gap=3):
     """Fill holes of up to max_gap cells from the nearest valid cell, then a 3 x 3 median and a 1-cell Gaussian.
-    Returns (smoothed map, known mask)."""
+    Returns (smoothed map S for heights and planes, the median-only map E for edges, known mask)."""
     from scipy import ndimage as ndi
     bad = ~np.isfinite(H)
     if bad.all():
-        return np.zeros_like(H), np.zeros(H.shape, bool)
+        return np.zeros_like(H), np.zeros_like(H), np.zeros(H.shape, bool)
     dist, (iy, ix) = ndi.distance_transform_edt(bad, return_indices=True)
     F = H[iy, ix]
     known = dist <= max_gap
-    S = ndi.gaussian_filter(ndi.median_filter(F, size=3), 1.0)
-    return S, known
+    E = ndi.median_filter(F, size=3)
+    return ndi.gaussian_filter(E, 1.0), E, known
 
 
 def second_difference(S, b=2):
@@ -331,26 +334,51 @@ FREE_AREA_MIN = 0.6         # ... and whose visible area is at least this times 
 COMPLETE_UP_MAX = 0.35      # a whole-phone outline is free unless this share of its border ring steps up
 EDGE_BAND_M = 0.01          # the planarity test strips about this much off each side of a patch
 PHONE_MIN_LENGTH, PHONE_MIN_WIDTH = 0.1152, 0.0586
+EDGE_MIN, EDGE_K = 0.0025, 3.5   # planarity threshold: max(2.5 mm, 3.5 x the raw cell scatter)
+JOIN_MIN, JOIN_K = 0.0035, 1.8   # neighbours join when their heights differ by under max(3.5 mm, 1.8 x the scatter)
 PATCH_AREA_MIN = 0.25       # patches smaller than this times the smallest phone are dropped (slivers, noise)
 
 
-def segment(S, known, grid, sigma_h):
-    """Planar patches of the smoothed height map: cells off the table, locally planar, joined to 4-neighbours whose
-    height differs by less than the step threshold. "Locally planar": the largest second difference over 2 cells is
-    under max(0.4 step, 3 x its lower quartile over the mound, the noise floor). Returns (label image, step, that threshold)."""
-    from scipy import ndimage as ndi
+FINE_SIGMA = 0.002          # a cell with a point this precise is covered by a near camera (the D405)
+
+
+def table_threshold(S, known, smin=None):
+    """Per-cell height above which a cell is off the table: the table level plus 3 x its scatter in the smoothed map,
+    at least 4 mm, worked out separately for cells a near camera covers (a point sigma under FINE_SIGMA) and the
+    rest. From the low tail, which is table: sigma = (p25 - p5) / 0.971 and level = p25 + 0.674 sigma (normal
+    quantiles), so a quarter of the cells of a class must be table. The smoothed map keeps the noise model's
+    low-frequency ripple, which the cell-to-cell scatter does not see."""
+    T = np.full(S.shape, 0.004)
+    classes = [np.ones(S.shape, bool)] if smin is None else [smin < FINE_SIGMA, smin >= FINE_SIGMA]
+    for c in classes:
+        v = S[known & c]
+        if v.size < 50:
+            continue
+        p5, p25 = np.percentile(v, [5, 25])
+        sig = (p25 - p5) / 0.971
+        T[c] = max(0.004, p25 + 0.674 * sig + 3.0 * sig)
+    return T
+
+
+def segment(S, E, known, grid, sigma_raw, T=None):
+    """Planar patches: cells off the table, locally planar on the lightly filtered map E, joined to 4-neighbours whose
+    E heights differ by less than the join threshold. "Locally planar": the largest second difference over 2 cells
+    (zero on any plane, about the step's height beside a step) is under max(EDGE_MIN, EDGE_K x the raw cells' scatter);
+    the thresholds follow the set's own noise, so a noisy set finds only the steps its noise lets through.
+    Returns (label image, ring step threshold, planarity threshold)."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
-    step = max(STEP_MIN, 2.5 * sigma_h)
-    d2 = second_difference(S)
-    above = known & (S > max(step, 0.005, 3.0 * sigma_h))     # off the table (z = 0) by more than its noise
-    low = float(np.percentile(d2[above], 25)) if above.any() else 0.0      # the noise floor: a quarter of the cells are interior
-    planar_t = max(0.4 * step, 3.0 * low)
+    step = max(STEP_MIN, 2.5 * SIGMA_S_FACTOR * sigma_raw)
+    T = table_threshold(S, known) if T is None else T
+    above = known & (S > np.maximum(step, T))     # off the table (z = 0) by more than its noise
+    d2 = second_difference(E)
+    planar_t = max(EDGE_MIN, EDGE_K * sigma_raw)
     ok = above & (d2 < planar_t)
+    join_t = max(JOIN_MIN, JOIN_K * sigma_raw)
+    S = E
     n = grid.n
     idx = np.arange(n * n).reshape(n, n)
     rows, cols = [], []
-    join_t = max(0.6 * step, 0.0025)
     for a, b, sa, sb in ((idx[:, :-1], idx[:, 1:], S[:, :-1], S[:, 1:]), (idx[:-1, :], idx[1:, :], S[:-1, :], S[1:, :])):
         oka = ok.ravel()[a.ravel()] & ok.ravel()[b.ravel()] & (np.abs(sa - sb).ravel() < join_t)
         rows.append(a.ravel()[oka]); cols.append(b.ravel()[oka])
@@ -413,13 +441,20 @@ def rank(patches):
     return sorted(patches, key=lambda p: (not p["free"], -p["height"]))
 
 
-def match(patches, lab, truth_label):
-    """Each patch's truth phone: the phone owning most of its cells' top surface (-1 = the table)."""
+def match(patches, lab, truth_label, grid=None):
+    """Each patch's truth phone: the phone whose top surface is at the patch's pick point, its most interior cell
+    (where a suction pick would go; -1 = the table). purity: the share of the patch's cells that phone owns."""
+    from scipy import ndimage as ndi
     for p in patches:
-        lbl = truth_label[lab == p["k"]]
-        vals, cnt = np.unique(lbl, return_counts=True)
-        p["truth"] = int(vals[np.argmax(cnt)])
-        p["purity"] = float(cnt.max() / cnt.sum())
+        m = lab == p["k"]
+        dist = ndi.distance_transform_edt(m)
+        iy, ix = np.unravel_index(int(np.argmax(dist)), m.shape)
+        p["truth"] = int(truth_label[iy, ix])
+        p["pick_cell"] = (int(iy), int(ix))
+        if grid is not None:
+            p["px"], p["py"] = float(grid.X[iy, ix]), float(grid.Y[iy, ix])
+        lbl = truth_label[m]
+        p["purity"] = float(np.mean(lbl == p["truth"]))
     return patches
 
 
@@ -431,7 +466,8 @@ def score(ranked, truth, sets_visibility=None):
     free_ids = {i for i, t in enumerate(truth) if t["free"]}
     top5, top10 = ranked[:5], ranked[:10]
     found = {p["truth"] for p in ranked if p["free"] and p["truth"] in free_ids}
-    return {"p5": sum(ok(p) for p in top5) / max(1, len(top5)), "p10": sum(ok(p) for p in top10) / max(1, len(top10)),
+    return {"p1": float(bool(ranked) and ok(ranked[0])), "wrong_free": sum(1 for p in ranked if p["free"] and not ok(p)),
+            "p5": sum(ok(p) for p in top5) / max(1, len(top5)), "p10": sum(ok(p) for p in top10) / max(1, len(top10)),
             "recall": len(found) / max(1, len(free_ids)), "covered_top10": sum(1 for p in top10 if p["truth"] >= 0 and not truth[p["truth"]]["free"]),
             "table_top10": sum(1 for p in top10 if p["truth"] < 0), "n_patches": len(ranked),
             "n_judged_free": sum(1 for p in ranked if p["free"])}
@@ -466,6 +502,7 @@ SETS = {
     "e": ("down + wrist pre-scan", ["cam1", "wrist_0", "wrist_1", "wrist_2"]),
 }
 OCCL_NEAR_M = 0.02          # an occlusion edge counts for the far surface when the occluding point is this close horizontally
+NOISE_DRAWS = int(__import__("os").environ.get("NOISE_DRAWS", "10"))   # the noise model applied this many times
 SIGMA_S_FACTOR = 0.5        # the smoothed map's noise as a share of the raw cells' scatter (fill_smooth's filters)
 
 
@@ -486,7 +523,7 @@ def run_set(names, frames, meta, grid, truth_label, zmax, seed, noisy_cache):
     for name in names:
         depth, M, hfov, prof, key = frames[name]
         if key not in noisy_cache:
-            rng = np.random.default_rng([seed, sum(map(ord, key))])
+            rng = np.random.default_rng([*np.atleast_1d(seed).tolist(), sum(map(ord, key))])
             noisy_cache[key] = realsense_like(np.where(np.isfinite(depth), depth, 0.0), prof, rng)
         nd = noisy_cache[key]
         p, d, _ = backproject(nd, M, hfov)
@@ -501,16 +538,17 @@ def run_set(names, frames, meta, grid, truth_label, zmax, seed, noisy_cache):
         jx, jy, okf = grid.index(X[keep, 0], X[keep, 1])
         occl[jy[okf], jx[okf]] = True
     P, Sg = np.vstack(pts), np.concatenate(sig)
-    H, W = height_map(P, Sg, grid)
-    S, known = fill_smooth(H)
+    H, smin = height_map(P, Sg, grid)
+    S, E, known = fill_smooth(H)
     fin = np.isfinite(H) & known
     sigma_raw = float(1.4826 * np.median(np.abs(H[fin] - S[fin]))) if fin.any() else 0.0
-    sigma_h = SIGMA_S_FACTOR * sigma_raw
-    lab, step, planar_t = segment(S, known, grid, sigma_h)
-    patches = patch_features(lab, S, known, grid, step, occl)
-    match(patches, lab, truth_label)
+    T = table_threshold(S, known, smin)
+    lab, step, planar_t = segment(S, E, known, grid, sigma_raw, T)
+    patches = [p for p in patch_features(lab, S, known, grid, step, occl) if p["height"] > float(np.median(T[lab == p["k"]]))]
+    table_t = float(T.max())
+    match(patches, lab, truth_label, grid)
     return {"names": names, "n_points": len(P), "H": H, "S": S, "known": known, "lab": lab, "patches": patches,
-            "ranked": rank(patches), "step": step, "planar_t": planar_t, "sigma_raw": sigma_raw, "occl": occl}
+            "ranked": rank(patches), "step": step, "table_t": table_t, "planar_t": planar_t, "sigma_raw": sigma_raw, "occl": occl}
 
 
 def main(path, out_dir):
@@ -550,7 +588,7 @@ def main(path, out_dir):
             src = pre if (f"{pre}{n}_depth" in z.files) else ""
             frames[n] = (z[f"{src}{n}_depth"], z[f"{src}{n}_M"], meta["hfov"][n], meta["profile"][n], f"{src}{n}")
         zmax = 0.45 if mode == "parked" else meta["tcp_hover_mm"][2] / 1000.0 - 0.03
-        cache = {}
+        cache, noise_caches = {}, {}
         for key, (label_txt, names) in SETS.items():
             r = run_set(names, frames, meta, grid, label, zmax, seed, cache)
             sc = score(r["ranked"], truth)
@@ -558,26 +596,41 @@ def main(path, out_dir):
             sc["coverage"] = vis
             sc["coverage_full"] = sum(1 for v in per.values() if v >= 0.95) / max(1, len(per))
             r["score"], r["truth"], r["vis"] = sc, truth, per
+            draws = [sc]
+            for d in range(1, NOISE_DRAWS):         # the same scene under fresh noise: the spread of each score
+                rd = run_set(names, frames, meta, grid, label, zmax, (seed, d), noise_caches.setdefault((mode, d), {}))
+                draws.append(score(rd["ranked"], truth))
+            r["mean"] = {k: float(np.mean([x[k] for x in draws])) for k in ("p1", "p5", "p10", "recall", "covered_top10", "wrong_free", "n_patches", "n_judged_free")}
+            r["sd"] = {k: float(np.std([x[k] for x in draws])) for k in ("p1", "p5", "p10", "recall", "covered_top10", "wrong_free", "n_patches", "n_judged_free")}
+            r["mean"]["coverage"] = vis
             results[(mode, key)] = r
-            say(f"RESULT {mode} set ({key}) {label_txt}: P@5 {sc['p5']:.2f}, P@10 {sc['p10']:.2f}, recall {sc['recall']:.2f}, "
+            m_, s_ = r["mean"], r["sd"]
+            say(f"RESULT {mode} set ({key}) over {NOISE_DRAWS} noise draws: P@5 {m_['p5']:.2f} +- {s_['p5']:.2f}, P@10 {m_['p10']:.2f} +- {s_['p10']:.2f}, "
+                f"recall {m_['recall']:.2f} +- {s_['recall']:.2f}, covered in top 10 {m_['covered_top10']:.1f} +- {s_['covered_top10']:.1f}, "
+                f"candidates {m_['n_patches']:.1f}, judged free {m_['n_judged_free']:.1f} of which truly covered {m_['wrong_free']:.1f}, "
+                f"first pick free {m_['p1']:.2f}")
+            say(f"RESULT {mode} set ({key}) {label_txt}, noise draw 0: P@5 {sc['p5']:.2f}, P@10 {sc['p10']:.2f}, recall {sc['recall']:.2f}, "
                 f"covered in top 10 {sc['covered_top10']}, table in top 10 {sc['table_top10']}, face coverage {sc['coverage']:.3f} "
                 f"(free faces >= 95% seen {sc['coverage_full']:.2f}); {sc['n_patches']} patches, {sc['n_judged_free']} judged free; "
-                f"{r['n_points']} points, cell scatter {r['sigma_raw'] * 1000:.1f} mm, step {r['step'] * 1000:.1f} mm")
+                f"{r['n_points']} points, cell scatter {r['sigma_raw'] * 1000:.1f} mm, table threshold up to {r['table_t'] * 1000:.1f} mm, "
+                f"planarity {r['planar_t'] * 1000:.1f} mm, step {r['step'] * 1000:.1f} mm")
             if mode == "parked":
                 errs = r["S"][r["known"] & (label >= 0)] - th[r["known"] & (label >= 0)]
                 say(f"RESULT   ({key}) height map vs truth surface on phone cells: median abs {np.median(np.abs(errs)) * 1000:.1f} mm, "
                     f"p90 {np.percentile(np.abs(errs), 90) * 1000:.1f} mm")
                 for rk, p in enumerate(r["ranked"][:10]):
                     t = truth[p["truth"]] if p["truth"] >= 0 else None
-                    say(f"RESULT     ({key}) #{rk + 1}: patch at ({p['x']:.3f}, {p['y']:.3f}) h {p['height'] * 1000:.0f} mm area "
+                    say(f"RESULT     ({key}) #{rk + 1}: patch pick point ({p['px']:.3f}, {p['py']:.3f}) h {p['height'] * 1000:.0f} mm area "
                         f"{p['area'] * 1e4:.0f} cm2 up {p['frac_up']:.2f} occl {p['occl_frac']:.2f} -> judged {'free' if p['free'] else 'covered'}; "
                         f"truth {ph[p['truth']]['path'].split('/')[-1] if t else 'table'} "
                         f"{('free' if t['free'] else 'covered %.0f%%' % (t['cover'] * 100)) if t else ''} (purity {p['purity']:.2f})")
-    say("RESULT table: set | P@5 | P@10 | recall | covered in top 10 | face coverage  (parked / arm at hover)")
+    say(f"RESULT table: mean over {NOISE_DRAWS} noise draws; set | candidates | first pick free | P@5 | P@10 | recall | covered in top 10 | "
+        f"judged free but covered | free-face coverage  (parked / arm at hover)")
     for key, (label_txt, _) in SETS.items():
-        a, b = results[("parked", key)]["score"], results[("hover", key)]["score"]
-        say(f"RESULT table: ({key}) {label_txt:24s} | {a['p5']:.2f} / {b['p5']:.2f} | {a['p10']:.2f} / {b['p10']:.2f} | "
-            f"{a['recall']:.2f} / {b['recall']:.2f} | {a['covered_top10']} / {b['covered_top10']} | {a['coverage']:.3f} / {b['coverage']:.3f}")
+        a, b = results[("parked", key)]["mean"], results[("hover", key)]["mean"]
+        say(f"RESULT table: ({key}) {label_txt:24s} | {a['n_patches']:.1f} / {b['n_patches']:.1f} | {a['p1']:.2f} / {b['p1']:.2f} | "
+            f"{a['p5']:.2f} / {b['p5']:.2f} | {a['p10']:.2f} / {b['p10']:.2f} | {a['recall']:.2f} / {b['recall']:.2f} | "
+            f"{a['covered_top10']:.1f} / {b['covered_top10']:.1f} | {a['wrong_free']:.1f} / {b['wrong_free']:.1f} | {a['coverage']:.3f} / {b['coverage']:.3f}")
     figure(z, meta, phones, results, grid, out_dir)
     say(f"RESULT analysis took {time.time() - t0:.0f} s")
     return results
@@ -628,14 +681,14 @@ def _heightmap_panel(ax, r, grid, truth, title, vmax):
             ax.plot(np.r_[c[:, 0], c[0, 0]], np.r_[c[:, 1], c[0, 1]], color=GREEN, lw=0.9, ls="--")
     for rk, p in enumerate(r["ranked"][:10]):
         good = p["truth"] >= 0 and truth[p["truth"]]["free"]
-        ax.text(p["x"], p["y"], str(rk + 1), color="white", fontsize=15, fontweight="bold", ha="center", va="center",
-                path_effects=_stroke())
+        ax.text(p.get("px", p["x"]), p.get("py", p["y"]), str(rk + 1), color="white", fontsize=15, fontweight="bold", ha="center", va="center",
+                path_effects=_stroke(), clip_on=True)
         if not good:
-            ax.add_patch(__import__("matplotlib.patches", fromlist=["Circle"]).Circle((p["x"], p["y"]), 0.016, fill=False, color=RED, lw=2.5))
-    pad = 0.03
+            ax.add_patch(__import__("matplotlib.patches", fromlist=["Circle"]).Circle((p.get("px", p["x"]), p.get("py", p["y"])), 0.016, fill=False, color=RED, lw=2.5, clip_on=True))
+    pad = 0.02
     xs = np.concatenate([t["corners"][:, 0] for t in truth]); ys = np.concatenate([t["corners"][:, 1] for t in truth])
     ax.set_xlim(xs.min() - pad, xs.max() + pad); ax.set_ylim(ys.min() - pad, ys.max() + pad)
-    ax.set_title(title, fontsize=14)
+    ax.set_title(title, fontsize=13)
     ax.set_xticks([]); ax.set_yticks([])
 
 
@@ -674,40 +727,43 @@ def figure(z, meta, phones, results, grid, out_dir):
     fig.tight_layout(rect=(0, 0, 1, 0.97))
     p1 = f"{out_dir}/view-fusion-v1-cameras.png"
     fig.savefig(p1); plt.close(fig)
-    # Main figure
-    fig = plt.figure(figsize=(19.2, 12.0), dpi=100)
-    gs = GridSpec(3, 8, figure=fig, height_ratios=[4.4, 1.7, 5.0], hspace=0.18, wspace=0.08, left=0.01, right=0.99, top=0.95, bottom=0.01)
-    ax = fig.add_subplot(gs[0, :4])
+    # Main figure: explicit axes, 1920 x 1260 px
+    fig = plt.figure(figsize=(19.2, 12.6), dpi=100)
+    fig.suptitle("Which phone is on top? Snapshot depth (RealSense noise per pixel) fused from several cameras, "
+                 "ranked topmost-first, scored against the truth", fontsize=16, y=0.985)
+    ax = fig.add_axes([0.005, 0.605, 0.47, 0.335])
     img, M, hfov, dep = view["showcase"]
     _outlines(ax, img, M, hfov, truth, dep, lw=1.4)
-    ax.set_title(f"the mound (seed {meta['seed']}, {meta['n_phones']} phones, top {meta['mound_top'] * 1000:.0f} mm): truth top faces, "
-                 f"green free ({sum(t['free'] for t in truth)}), red covered", fontsize=13)
-    axt = fig.add_subplot(gs[0, 4:]); axt.axis("off")
-    cols = ["set", "P@5", "P@10", "recall\nfree set", "covered\nin top 10", "free-face\ncoverage"]
+    ax.set_title(f"the mound: seed {meta['seed']}, {meta['n_phones']} phones, PILE={meta['pile']}, top {meta['mound_top'] * 1000:.0f} mm; "
+                 f"truth: {sum(t['free'] for t in truth)} free (green), {sum(not t['free'] for t in truth)} covered (red)", fontsize=13)
+    axt = fig.add_axes([0.485, 0.605, 0.51, 0.335]); axt.axis("off")
+    cols = ["camera set", "candi-\ndates", "P@5", "P@10", "recall of\nfree set", "covered\nin top 10", "'free' but\ncovered", "free-face\ncoverage"]
     rows = []
     for key, (label_txt, _) in SETS.items():
-        a, b = results[("parked", key)]["score"], results[("hover", key)]["score"]
-        rows.append([f"({key}) {label_txt}", f"{a['p5']:.1f} ({b['p5']:.1f})", f"{a['p10']:.1f} ({b['p10']:.1f})",
-                     f"{a['recall']:.2f} ({b['recall']:.2f})", f"{a['covered_top10']} ({b['covered_top10']})",
-                     f"{a['coverage']:.2f} ({b['coverage']:.2f})"])
-    tb = axt.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center", colWidths=[0.34, 0.12, 0.12, 0.14, 0.13, 0.15])
-    tb.auto_set_font_size(False); tb.set_fontsize(14); tb.scale(1, 3.0)
+        a_, b_ = results[("parked", key)]["mean"], results[("hover", key)]["mean"]
+        rows.append([f"({key}) {label_txt}", f"{a_['n_patches']:.0f} ({b_['n_patches']:.0f})", f"{a_['p5']:.2f} ({b_['p5']:.2f})",
+                     f"{a_['p10']:.2f} ({b_['p10']:.2f})", f"{a_['recall']:.2f} ({b_['recall']:.2f})",
+                     f"{a_['covered_top10']:.1f} ({b_['covered_top10']:.1f})", f"{a_['wrong_free']:.1f} ({b_['wrong_free']:.1f})",
+                     f"{a_['coverage']:.2f} ({b_['coverage']:.2f})"])
+    tb = axt.table(cellText=rows, colLabels=cols, loc="center", cellLoc="center", colWidths=[0.25, 0.08, 0.11, 0.11, 0.115, 0.105, 0.105, 0.115])
+    tb.auto_set_font_size(False); tb.set_fontsize(13); tb.scale(1, 3.1)
     for (rr, cc), cell in tb.get_celld().items():
         if rr == 0:
             cell.set_facecolor("#dddddd"); cell.set_text_props(fontweight="bold")
         if cc == 0 and rr > 0:
             cell.set_text_props(ha="left")
-    axt.set_title("scores from depth alone vs truth: arm parked (arm over the pile at the hover)", fontsize=14)
+    axt.set_title(f"mean of {NOISE_DRAWS} noise draws on this scene; arm parked (in brackets: arm over the pile at the hover)", fontsize=14)
     for i, n in enumerate(("cam1", "obl_ne", "obl_nw", "obl_n", "obl_s", "wrist_0", "wrist_1", "wrist_2")):
-        ax = fig.add_subplot(gs[1, i])
+        ax = fig.add_axes([0.005 + i * 0.1244, 0.455, 0.119, 0.12])
         img, M, hfov, dep = view[n]
-        _outlines(ax, img, M, hfov, truth, dep, lw=0.9)
-        x0, x1, y0, y1 = _crop_box(truth, M, hfov, pad=0.08)
+        _outlines(ax, img, M, hfov, truth, dep, lw=0.8)
+        x0, x1, y0, y1 = _crop_box(truth, M, hfov, pad=0.06)
         ax.set_xlim(x0, x1); ax.set_ylim(y0, y1)
-        ax.set_title(titles[n], fontsize=11)
+        ax.set_title(titles[n], fontsize=12)
     vmax = max(t["top_z"] for t in truth) + 0.01
-    sub = GridSpec(1, 4, figure=fig, left=0.01, right=0.99, top=0.40, bottom=0.01, wspace=0.05)
-    ax = fig.add_subplot(sub[0, 0])
+    keys = ("a", "b", "d", "e")
+    W5 = 0.99 / 5
+    ax = fig.add_axes([0.005, 0.01, W5 - 0.006, 0.40])
     label, th = truth_surface(phones, grid)
     col = np.zeros(label.shape + (3,)) + 0.85
     for i, t in enumerate(truth):
@@ -715,16 +771,17 @@ def figure(z, meta, phones, results, grid, out_dir):
     shade = 0.45 + 0.55 * np.clip(th / vmax, 0, 1)
     ax.imshow(col * np.where(label >= 0, shade, 1.0)[..., None], origin="lower", extent=grid.extent(), interpolation="nearest")
     xs = np.concatenate([t["corners"][:, 0] for t in truth]); ys = np.concatenate([t["corners"][:, 1] for t in truth])
-    ax.set_xlim(xs.min() - 0.03, xs.max() + 0.03); ax.set_ylim(ys.min() - 0.03, ys.max() + 0.03)
+    ax.set_xlim(xs.min() - 0.02, xs.max() + 0.02); ax.set_ylim(ys.min() - 0.02, ys.max() + 0.02)
     ax.set_xticks([]); ax.set_yticks([])
-    ax.set_title("truth from above: green free, red covered (brighter = higher)", fontsize=13)
-    for j, key in enumerate(("a", "b", "d")):
+    ax.set_title("truth from above (north up)\ngreen free, red covered, brighter higher", fontsize=13)
+    for j, key in enumerate(keys):
         r = results[("parked", key)]
         sc = r["score"]
-        _heightmap_panel(fig.add_subplot(sub[0, j + 1]), r, grid, truth,
-                         f"({key}) {SETS[key][0]}: top-10 ranking, {sc['covered_top10']} covered (red circles)", vmax)
-    fig.suptitle("Which phone is on top? Fused snapshot depth (D435 noise per pixel) from 1, 3 and 5 cameras; "
-                 "height maps on a 5 mm grid, dashed green = truly free faces", fontsize=15)
+        _heightmap_panel(fig.add_axes([0.005 + (j + 1) * W5, 0.01, W5 - 0.006, 0.40]), r, grid, truth,
+                         f"({key}) {SETS[key][0]} (noise draw 0)\n{sc['n_patches']} candidates, {sc['covered_top10']} covered in top 10", vmax)
+    fig.text(0.5, 0.428, "fused height maps, colour = height 0 to %.0f mm, white = patch outlines, dashed green = truly free faces; "
+             "numbers = rank, red circle = a covered phone in the top 10" % (vmax * 1000),
+             ha="center", fontsize=13)
     p2 = f"{out_dir}/view-fusion-v1.png"
     fig.savefig(p2); plt.close(fig)
     print(f"RESULT figures: {p2}, {p1}", flush=True)

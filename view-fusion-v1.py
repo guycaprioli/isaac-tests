@@ -98,7 +98,8 @@ def capture():
         return code
 
     # Park before the pile exists, so no motion touches it.
-    goto(*VF.PARK_UP)
+    for way in VF.PARK_WAY:
+        goto(*way)
     goto(*VF.PARK)
 
     rng = np.random.default_rng(SEED)

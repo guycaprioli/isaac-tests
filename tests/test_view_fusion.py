@@ -55,8 +55,8 @@ def test_segment_and_topness_on_exact_pair():
     g = VF.Grid(centre=(0.0, 0.0), half=0.15, cell=0.005)
     low, top = phone(-0.03, 0.0, 0.004), phone(0.05, 0.01, 0.012, yaw=20)
     label, h = VF.truth_surface([low, top], g)
-    S, known = VF.fill_smooth(h)
-    lab, step, _ = VF.segment(S, known, g, 0.0005)
+    S, E, known = VF.fill_smooth(h)
+    lab, step, _ = VF.segment(S, E, known, g, 0.0002)
     patches = VF.match(VF.patch_features(lab, S, known, g, step), lab, label)
     by_truth = {p["truth"]: p for p in patches}
     assert set(by_truth) >= {0, 1}
