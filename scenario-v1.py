@@ -92,8 +92,9 @@ def _on_term(sig, frm):
 
 t_wall = time.time()
 git_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, capture_output=True, text=True).stdout.strip()
-PRESCAN = os.environ.get("PRESCAN", "")           # 1: the wrist pre-scan on (SortSettings.prescan), 0: off; empty: the scenario's own setting
-TAG = os.environ.get("TAG", "@prescan" if PRESCAN == "1" and not scn.settings.get("prescan") else "")   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
+PRESCAN = os.environ.get("PRESCAN", "")           # 1: the wrist pre-scan before every round (SortSettings.prescan), triggered: scan once and rescan on a trigger (prescan_mode, cell/prescan_plan.py), 0: off; empty: the scenario's own setting
+PRESCAN_CAP = int(os.environ.get("PRESCAN_CAP", "0"))   # triggered: most picks on one scan (0: no cap)
+TAG = os.environ.get("TAG", "@prescan" if PRESCAN == "1" and not scn.settings.get("prescan") else "@triggered" if PRESCAN == "triggered" else "")   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
 base = f"{SCENARIO}{TAG}-{SEED}"
 row = {"scenario": SCENARIO + TAG, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
 
@@ -452,15 +453,28 @@ def log(m):
 signal.signal(signal.SIGTERM, _on_term)
 
 
+from cell.sorting import prescan_mode
 if VIEW == "wrist_prescan" or PRESCAN == "1":       # VIEW=wrist_prescan (the campaign's name) is SortSettings.prescan
-    settings.prescan = True
+    settings.prescan, settings.prescan_mode = True, "every_round"
+elif PRESCAN == "triggered":
+    settings.prescan, settings.prescan_mode, settings.prescan_cap = True, "triggered", PRESCAN_CAP
 elif PRESCAN == "0":
-    settings.prescan = False
-if settings.prescan:
+    settings.prescan, settings.prescan_mode = False, "off"
+elif PRESCAN:
+    print(f"RESULT error: PRESCAN={PRESCAN!r}; expected 0, 1 or triggered", flush=True)
+    sys.exit(2)
+if prescan_mode(settings) != "off":
     from cell.sorting import now_s
     perception = loop.use_prescan(settings, sim_time=lambda: now_s(sim))
     loop.prescan.log = log
-    print(f"RESULT prescan: on, {settings.prescan_poses} wrist poses {1000 * TP.PRESCAN_RANGE_M:.0f} mm over the mound top before each round", flush=True)
+    if prescan_mode(settings) == "triggered":
+        print(f"RESULT prescan: triggered, {settings.prescan_poses} wrist poses {1000 * TP.PRESCAN_RANGE_M:.0f} mm over the mound top on a full scan, "
+              f"one on a local rescan; cap {settings.prescan_cap or 'off'}; check: target {settings.plan_height_tol_mm:.0f} mm, "
+              f"match {settings.plan_match_mm:.0f} mm / {settings.plan_yaw_deg:.0f} deg, cells {settings.plan_cell_mm:.0f} mm changed by "
+              f"{settings.plan_cell_change_mm:.0f} mm over {settings.plan_area_m2:.4f} m2, top {settings.plan_top_tol_mm:.0f} mm, local radius "
+              f"{1000 * settings.plan_local_radius_m:.0f} mm", flush=True)
+    else:
+        print(f"RESULT prescan: on, {settings.prescan_poses} wrist poses {1000 * TP.PRESCAN_RANGE_M:.0f} mm over the mound top before each round", flush=True)
 
 
 def top_face_visibility():
@@ -586,6 +600,18 @@ if loop.prescan is not None:
     view_stats.update({"prescan_rounds": loop.prescan.rounds, "prescan_poses_ok": loop.prescan.poses_ok, "prescan_poses_failed": loop.prescan.poses_failed,
                        "extra_sim_s": loop.prescan.sim_s, "extra_wall_s": loop.prescan.wall_s, "rounds": loop.prescan.rounds})
     print(f"RESULT {loop.prescan.summary()}", flush=True)
+    from cell import prescan_plan as PP
+    _pile = [r for r in rows if r.status in ("ok", "failed", "skipped", "stopped")]      # the PickRows: also when the run was cut short
+    _ok = sum(1 for r in _pile if r.status == "ok")
+    _planner = getattr(loop.prescan, "planner", None)
+    if _planner is not None:
+        view_stats["prescan_plan"] = _planner.stats(_ok)
+        view_stats["prescan_scans"] = _planner.scan_log
+        print(f"RESULT {_planner.summary(_ok)}", flush=True)
+    else:
+        view_stats["prescan_plan"] = {"mode": prescan_mode(settings), "scans": loop.prescan.rounds, "local_scans": 0, "picks": len(_pile),
+                                      "prescan_arm_s": loop.prescan.sim_s}
+        print(f"RESULT {PP.every_round_summary(loop.prescan, len(_pile), _ok)}", flush=True)
 if VIEW != "down" or loop.prescan is not None:
     view_stats["cloud_flags"] = getattr(perception, "cloud_flags", None)
     view_stats["cloud_blind"] = getattr(perception, "cloud_blind", None)
