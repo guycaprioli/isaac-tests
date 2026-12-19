@@ -1,0 +1,28 @@
+== check.sh
+== tests (Isaac venv)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+653 passed, 3 warnings in 54.25s
+== smoke scripts (need the GPU lock; run with --smoke)
+   HEADLESS=1 N_PHONES=4 python vision-v1.py
+   HEADLESS=1 N_PHONES=4 MAX_PICKS=6 python sort-v4.py
+   HEADLESS=1 LAYOUTS=2 DATASET_DIR=dataset-smoke python dataset-v1.py
+CHECK OK
+== check.sh --smoke
+== tests (Isaac venv)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+653 passed, 3 warnings in 52.23s
+== smoke scripts (need the GPU lock; run with --smoke)
+   HEADLESS=1 N_PHONES=4 python vision-v1.py
+   HEADLESS=1 N_PHONES=4 MAX_PICKS=6 python sort-v4.py
+   HEADLESS=1 LAYOUTS=2 DATASET_DIR=dataset-smoke python dataset-v1.py
+== HEADLESS=1 N_PHONES=4 python vision-v1.py
+RESULT overhead summary: 4 of 4 phones seen; centre error mean 8.9 mm (max 34.9), yaw mean 0.5 deg (max 1.8), top height mean 0.0 mm; covered right 4/4, model right 4/4
+== HEADLESS=1 N_PHONES=4 MAX_PICKS=6 python sort-v4.py
+RESULT summary: 4 of 4 picks succeeded; mean cycle 11.7 s (min 11.1, max 12.1), 307 phones/hour (simulated time); 0 phones still in the pile; stacks {'alpha': 0, 'bravo': 1, 'charlie': 1, 'delta': 0, 'echo': 0, 'foxtrot': 1, 'golf': 1, 'hotel': 0}; real-time factor 0.79 over 1.0 min wall
+== HEADLESS=1 LAYOUTS=2 DATASET_DIR=dataset-smoke python dataset-v1.py
+RESULT dataset: 2 layouts, 4 images (0 station views, 0 ghost frames skipped), 26 instances in 0.1 min (2422 images/hour); written to /home/guy/code/isaac-tests/dataset-smoke
+CHECK OK
+== scenario heap_covered seed 100 PRESCAN=1
+== 2026-12-19T18:24:46+00:00 heap_covered seed 100 -> scenario-heap_covered@prescan@hs-canada-1-100.log
