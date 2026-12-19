@@ -144,6 +144,7 @@ class SortSettings:
     # like any pile phone. What the arm cannot reach or never sees again is reported.
     cleanup: bool = True
     cleanup_always: bool = False
+    cleanup_on_shortfall: bool = True  # also run it when expected_phones is set and fewer phones were placed than that (dumped_spill: 16 phones lay off the patch, never offered, no drop)
     scan_cam_height_m: float = CL.SCAN_CAMERA_HEIGHT_M
     scan_reach_m: float = CL.SCAN_REACH_M
     scan_settle_s: float = 0.3
@@ -911,7 +912,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             stopped = True
             break
 
-    if not stopped and s.cleanup and (results.drops or s.cleanup_always):
+    short = (s.cleanup_on_shortfall and s.expected_phones is not None
+             and sum(1 for r in results if r.ok) + len(results.pad_full) < s.expected_phones)
+    if not stopped and s.cleanup and (results.drops or s.cleanup_always or short):
         _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
     elif results.drops and not s.cleanup:
         log(f"RESULT clean-up is off: {len(results.drops)} dropped phone(s) left on the table for the operator")

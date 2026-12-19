@@ -328,3 +328,16 @@ def test_a_full_pad_stops_taking_phones_and_the_rest_go_to_the_operator():
     assert any("warning: pad alpha holds 2" in l for l in logs)
     assert sum("full" in o for o in res.operator_items) == 2
     assert res.accounting["placed"] == 2 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0
+
+
+def test_cleanup_runs_when_fewer_phones_were_placed_than_expected():
+    """dumped_spill: phones that spilled off the pile patch are never offered, nothing was dropped, the pass did not run."""
+    arm, per, zones = world()
+    res, logs = run(arm, per, zones, expected_phones=3)       # two on the table, three expected
+    assert res.cleanup_ran and res.operator_items == ["not seen"]
+    arm, per, zones = world()
+    res, logs = run(arm, per, zones, expected_phones=2)       # all there: no pass
+    assert not res.cleanup_ran
+    arm, per, zones = world()
+    res, logs = run(arm, per, zones, expected_phones=3, cleanup_on_shortfall=False)
+    assert not res.cleanup_ran
