@@ -159,17 +159,51 @@ def test_still_pile_after_a_pick_raises_no_trigger():
 
 
 # --- the plan ---------------------------------------------------------------------------------------------------------
-def test_plan_keeps_the_ranking_free_first_and_flags_out():
+def test_plan_keeps_the_ranking_free_first_then_the_flagged():
     s = SortSettings(prescan_mode="triggered")
     dets = [det_of(BY[n]) for n in ("top", "f", "d", "c")]
     flagged = {id(dets[1])}
     tp = PP.TriggeredPrescan(Scanner(), s, CENTRE, log=lambda m: None, flagged=lambda d: id(d) in flagged)
     fresh_plan(tp, dets, capture(PILE, 4))
-    assert [round(e.x, 2) for e in tp.plan] == [0.03, 0.12, -0.12]       # f (flagged) is not in the plan
+    assert [round(e.x, 2) for e in tp.plan] == [0.03, 0.12, -0.12, -0.03]   # f (flagged) goes last
+    assert [e.flagged for e in tp.plan] == [False, False, False, True]
     assert tp.plan[0].h0 == pytest.approx(0.024, abs=0.006)              # the expected top from the overhead patch
     everything = PP.TriggeredPrescan(Scanner(), s, CENTRE, log=lambda m: None, flagged=lambda d: True)
     fresh_plan(everything, dets, capture(PILE, 4))
-    assert len(everything.plan) == 4                                     # all flagged: the plan is the whole ranking
+    assert len(everything.plan) == 4 and not any(e.flagged for e in everything.plan)   # all flagged: the ranking as it is
+
+
+def _cloud(scene):
+    """A wrist-like cloud (3 mm grid, exact heights) of a list of phones, phones over the table only."""
+    g = np.arange(-0.2, 0.2, 0.003)
+    X, Y = np.meshgrid(CENTRE[0] + g, CENTRE[1] + g)
+    Z = np.zeros_like(X)
+    for p in scene:
+        Z = np.where(PP.footprint_mask(X, Y, p["x"], p["y"], p["yaw"], p["length"] / 2, p["width"] / 2), np.maximum(Z, p["top"]), Z)
+    keep = Z > 0.003
+    return np.c_[X[keep], Y[keep], Z[keep]]
+
+
+def test_a_flagged_entry_is_freed_when_the_phone_on_it_is_picked():
+    under = phone("under", 0.0, 0.457, 0, 0.008)
+    over = phone("over", 0.07, 0.457, 0, 0.017)                          # lies over the right half of `under`
+    side = phone("side", -0.05, 0.60, 90, 0.008)
+    scanner = Scanner()
+    scanner.pts = _cloud([under, over, side])
+    dets = [det_of(over), det_of(side), det_of(under)]
+    lines = []
+    tp = PP.TriggeredPrescan(scanner, SortSettings(prescan_mode="triggered"), CENTRE, log=lines.append,
+                             flagged=lambda d: d.path == "under")
+    first = fresh_plan(tp, dets, None)
+    assert first.path == "over" and [e.flagged for e in tp.plan] == [False, False, True]
+    tp.after_pick(det_of(side), ok_result())                             # a pick elsewhere frees nothing
+    tp.current = None
+    tp.plan[0].consumed = False
+    assert tp.choose(dets, dets, None).path == "over"
+    tp.after_pick(first, ok_result())                                    # `over` leaves: its face leaves the cloud
+    assert tp.choose([dets[2]], [dets[2]], None).path == "under"
+    assert tp.uncovered == 1 and any("freed by a pick" in l for l in lines)
+    assert tp.pending is None and tp.scans == 1
 
 
 def test_a_phone_the_loop_filtered_out_is_skipped_not_a_trigger():
