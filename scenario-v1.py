@@ -164,7 +164,7 @@ if FT or GUARDED:
     sim.set_ft_sensor_enable(1)
     print(f"RESULT F/T sensor model on (guarded {GUARDED}, cup contact {CUP_CONTACT})", flush=True)
 
-clf = BrandClassifier.from_dir(CLASSIFIER)
+clf = BrandClassifier.from_dir(CLASSIFIER, os.environ.get("CLASSIFIER_DEVICE") or None)   # CLASSIFIER_DEVICE=cpu keeps torch off the GPU
 clf.threshold = float(os.environ.get("THRESHOLD", clf.threshold))
 THRESHOLD = clf.threshold
 truth = GroundTruthPerception(stage)                # scoring only: the loop is given the detector's perception

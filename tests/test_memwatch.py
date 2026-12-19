@@ -81,3 +81,12 @@ def test_attribution_adds_each_calls_change():
     f()
     assert w.attrib == {"obj.grow": [2, 50], "noop": [1, 0]}
     assert w.attrib_line().startswith("RESULT memory attribution: obj.grow +50 MiB in 2 calls")
+
+
+def test_wrap_keeps_the_signature():
+    import inspect
+    w, _ = _watch(every=0)
+
+    def refine(det, wrist_split=None):
+        return det
+    assert "wrist_split" in inspect.signature(w.wrap(refine, "r")).parameters
