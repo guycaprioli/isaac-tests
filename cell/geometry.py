@@ -67,9 +67,12 @@ D405_HFOV_DEG = 87.0
 # (vfov_deg(87)), not 87 x 58: the 1280x720 render keeps square pixels.
 D435_DEPTH_HFOV_DEG = 87.0
 D435_DEPTH_VFOV_DEG = 58.0
-# OAK-D Pro (Luxonis): OV9282 global-shutter stereo pair, 75 mm baseline, dot projector; depth HFOV
-# about 80 deg (assumed from the OV9282 module's FOV; the owner has not said which OAK model is held).
-OAKDPRO_DEPTH_HFOV_DEG = 80.0
+# OAK-D Pro / OAK 4 D Pro (Luxonis): OV9282 global-shutter stereo pair, 75 mm baseline, dot projector;
+# depth 77 x 52.7 deg (owner's choice of model 2026-12-19; spec listing from the Luxonis page as given at
+# https://www.cnx-software.com/2025/12/15/luxonis-oak4-standalone-ai-vision-camera-features-qualcomm-qcs8550-soc-with-up-to-52-tops-performance/).
+# The 16:9 Isaac prim renders 77 x 47.9 deg (vfov_deg(77)), not 52.7.
+OAKDPRO_DEPTH_HFOV_DEG = 77.0
+OAKDPRO_DEPTH_VFOV_DEG = 52.7
 CAMERA_RES = (1280, 720)
 WRIST_CAMERA_OFFSET = (0.06, 0.0, 0.0)   # from the flange, in the levelled camera's frame
 

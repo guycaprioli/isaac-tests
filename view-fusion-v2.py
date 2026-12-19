@@ -11,8 +11,8 @@ v1 (physics scene, arm, play, cell, cameras, park, pile, settle), so scene gener
   obl_ne, obl_nw, obl_n   v1's obliques, now at 87 deg (v1 had them at 69.4), D435
   q164_ne/nw/se/sw     a quad: four straight-down D435s at (+-0.55, +-0.457, 1.64), 87 deg
   q120_ne/nw/se/sw     the same quad at 1.2 m
-  oak_down             straight down at (0, 0.457, 1.64), 80 deg, OAKDPRO profile
-  oak_ne, oak_nw, oak_n   the three oblique positions, 80 deg, OAKDPRO profile
+  oak_down             straight down at (0, 0.457, 1.64), 77 deg, OAKDPRO profile
+  oak_ne, oak_nw, oak_n   the three oblique positions, 77 deg, OAKDPRO profile
   wrist_0..2           v1's D405 pre-scan poses, 87 deg, D405
 Render products are made per group (two groups of about 12) and destroyed after each group's frames: the card
 never holds all 24 at once (about 270 MB each).
