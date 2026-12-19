@@ -639,18 +639,29 @@ class CameraRig:
     def resume(self):
         self.set_enabled(True)
 
-    def capture(self, step, names=None, warmup=8, keep_running=False):
+    def capture(self, step, names=None, warmup=None, keep_running=False):
         """Render the named cameras: enable, step the simulation `warmup` frames with
         `step()`, read every annotator, pause again. Returns name -> annotator -> data."""
         names = list(self.rps) if names is None else list(names)
+        if warmup is None:
+            warmup = int(os.environ.get("CAMERA_RIG_WARMUP", "8"))
         for n in names:
             self.captures[n] = self.captures.get(n, 0) + 1
+        tr = getattr(self, "trace", None)           # diagnosis (results/area-3-memory.md): tr(label) after each stage
+        tr and tr("before")
         self.set_enabled(True, names)
-        for _ in range(warmup):
+        tr and tr("enabled")
+        for i in range(warmup):
             step()
+            tr and tr(f"step{i}")
         out = {n: {a: ann.get_data() for a, ann in self.ann[n].items()} for n in names}
+        tr and tr("read")
         if not keep_running:
             self.set_enabled(False, names)
+        tr and tr("paused")
+        if os.environ.get("CAMERA_RIG_GC") == "1":     # experiment (results/area-3-memory.md): a full collection after each capture
+            import gc
+            gc.collect()
         return out
 
     def save(self, step, out_dir, prefix, names=None, warmup=8):

@@ -50,7 +50,17 @@ def find(rel):
 CLASSIFIER = find(os.environ.get("CLASSIFIER", "runs/classify-v2"))
 DETECTOR = find(os.environ.get("DETECTOR", "runs/phone-detector-v2/weights/best.pt"))
 
-app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"]})
+app = SimulationApp({"headless": HEADLESS, "extra_args": ["--/app/window/dpiScaleOverride=2.0"] + os.environ.get("KIT_ARGS", "").split()})   # KIT_ARGS: extra Kit settings for an experiment
+if os.environ.get("CARB_SETTINGS"):                  # "key=value;key=value": renderer settings for an experiment (results/area-3-memory.md)
+    import carb, json as _json
+    for _kv in os.environ["CARB_SETTINGS"].split(";"):
+        _k, _v = _kv.split("=", 1)
+        try:
+            _v = _json.loads(_v)
+        except ValueError:
+            pass
+        carb.settings.get_settings().set(_k, _v)
+        print(f"RESULT carb setting {_k} = {carb.settings.get_settings().get(_k)!r}", flush=True)
 from cell import scenarios as S                      # after SimulationApp: cell.scenarios imports pxr, and a pxr loaded before Kit starts clashes with Kit's own (symbol lookup errors, exit 127)
 
 if SCENARIO not in S.SCENARIOS:
@@ -454,6 +464,15 @@ if memwatch is not None and os.environ.get("MEMWATCH_ATTRIB") == "1":   # GPU me
     memwatch.attribute(sim, ["move_joint_space_to_pose_mm", "set_position", "set_servo_angle", "set_vacuum_gripper", "run", "get_position"], "sim")
     hooks = {k: memwatch.wrap(f, f"hook.{k}") for k, f in hooks.items()}
     station_view = memwatch.wrap(station_view, "station.view")
+if memwatch is not None and os.environ.get("MEMWATCH_TRACE") == "1":   # GPU memory at each stage of every capture (diagnosis)
+    _trace_rows = []
+
+    def _trace(label):
+        _trace_rows.append((label, memwatch.gpu_probe().get("pid_mb")))
+        if label == "paused":
+            print("RESULT capture trace: " + " ".join(f"{l} {m}" for l, m in _trace_rows), flush=True)
+            _trace_rows.clear()
+    rig.trace = _trace
 
 
 def log(m):
