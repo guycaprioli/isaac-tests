@@ -44,6 +44,12 @@ the "Decisions needed" list at the end, not into guesses.
 | Cell layout | Pick area under cam1, drop area under cam2, the two footprints overlapping a little in the middle of the table (owner, 2026-12-18). Pile 0.36 m directly under cam1 at (0, 0.457); six brand pads on the south half at 0.65 m, 200 to 340 degrees (`pad_layout()`), under cam2; station at (0, -0.33). Supersedes the sim's earlier pile at (0.52, 0.15) and western arc. layout-v1.png, results/area-7-layout.md. |
 | Parallel work | 3 to 4 sessions at once: one GPU-heavy, one arm or Viam, one or two code and planning. PLAN-v2.md (in progress) lays out the areas. |
 
+## Decisions added 2026-12-19 (from the owner)
+
+| Topic | Decision |
+|---|---|
+| Reject area (2026-12-19) | The cell gets a REJECT area, a seventh zone `reject` in `pad_layout()`: a holding place for what is not a sortable phone, an object the loop gripped that is not a phone (charger, box, case, coil) and a unit the after-lift check refuses as not one phone (a stuck pair or stack). Distinct from the unknown pad, which stays for phones whose brand could not be read; the brand set stays six and nothing ever goes from reject to a brand pad. Placed at azimuth 174 deg, 0.65 m (just past the west end of the pad arc), 0.22 x 0.16 m with the long side radial: 78 mm clear of the apple pad, 0.47 m from the station, corners at 0.76 m, inside cam2's footprint. A refused unit goes straight to reject (one set-back first only when the thickness refusal is within 1 mm of the limit); a gripped non-phone is carried there when the hold is sound after the lift (else released and marked a stray for the clean-up, which tries once more and then lists it for the operator); set-downs are flat on a 3 x 3 offset grid, never stacked. Details and numbers: results/area-11-edge-cases.md, "Reject area". |
+
 ## The cell, as the sim will build it
 
 Units are metres in the sim. World origin is the arm centre mark on the seam,
