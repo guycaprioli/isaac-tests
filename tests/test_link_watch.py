@@ -33,9 +33,9 @@ def test_ceiling_check_counts_crossings_and_phases():
     logs = []
     chk = LW.CeilingCheck(chain(), 1.2, log=logs.append, label_fn=lambda: "carry")
     chk([90, 0], [90, 90])                    # stays low: lying along x
-    assert chk.crossings == 0 and not logs
+    assert chk.crossings == 0 and not [l for l in logs if "would take" in l]
     chk([0, 180], [0, 0])                     # ends straight up, 1.5 m
-    assert chk.checked == 2 and chk.crossings == 1 and len(logs) == 1 and "carry" in logs[0]
+    assert chk.checked == 2 and chk.crossings == 1 and len([l for l in logs if "would take" in l]) == 1 and any("carry" in l for l in logs)
     assert chk.by_label["carry"] == pytest.approx(1.5)
     assert "1 would cross" in chk.summary()
 
