@@ -41,7 +41,8 @@ class AuditRecorder:
         self.records: List[dict] = []
         self.cur: dict = self._new()
         self.n_picks = 0
-        self._seg: List[list] = []          # F/T samples since the last phase end
+        self._seg: List[list] = []          # F/T samples since the last phase end (after the previous phase's last 3)
+        self._tail = 0
         self._last_f = None
         self._n_ev = len(getattr(sim, "grip_events", []))
         self._press = None                  # pick press window: {"ref", "fz": []}
@@ -276,10 +277,13 @@ class AuditRecorder:
         ph = PHASE_RE.match(m)
         if ph:
             name = ph.group(1)
-            seg, self._seg = self._seg, self._seg[-1:]
-            if len(seg) >= 2:
-                ref = float(np.median([f[2] for f in seg[:3]]))      # the level the phase started at (one spiky sample cannot set it)
-                pk = RA.filtered_peak([f[2] - ref for f in seg[1:]], self.settings.force_spike_steps)
+            seg, self._seg = self._seg, self._seg[-3:]         # the last 3 samples of a phase are the next one's reference
+            n0 = self._tail
+            self._tail = len(self._seg)
+            if len(seg) > n0:
+                # the level the phase started at: the median of the previous phase's last samples (one spike cannot set it)
+                ref = float(np.median([f[2] for f in seg[:n0]])) if n0 else seg[0][2]
+                pk = RA.filtered_peak([f[2] - ref for f in seg[n0:]], self.settings.force_spike_steps)
                 d = self.cur["phase_peaks_n"]
                 d[name] = round(max(d.get(name, 0.0), pk), 2)
             return
