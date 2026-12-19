@@ -129,6 +129,8 @@ class PadHeightSettings:
     rounds: int = 4
     min_point_frac: float = 0.25     # of the expected count: fewer -> no measurement
     occluded_max: float = 0.5        # more of the footprint hidden than this -> no measurement
+    occluded_warn: float = 0.2       # more hidden than this -> a height is still given, confidence at most 0.4
+    max_tilt_deg: float = 15.0       # a steeper top plane is doubtful (phones on a stack lie within a few degrees)
     plausible_m: float = 0.04        # with an expected top (a sanity check only): farther than this -> "implausible", low confidence
 
 
@@ -263,12 +265,13 @@ class PadHeightEstimator:
         return self._estimate(pad, p, sig, n_occ, n_exp, expected_top_m)
 
     def measure_points(self, pad: str, points: np.ndarray, sigma_m=None, expected_top_m: Optional[float] = None) -> PadHeight:
-        """From a fused cloud (N x 3, world): only the points inside the footprint and window are used."""
+        """From a fused cloud (N x 3, world): only the points inside the footprint and window are used. sigma_m: the
+        per-point depth noise (scalar or per point); default 6 mm, the D435 model at 1.2 m (11 mm at 1.64 m)."""
         points = np.asarray(points, float)
         ins = self._inside(pad, points)
         z = points[:, 2] - self.table_z
         win = ins & (z > -0.03) & (z <= self.s.max_stack_m)
-        sig = np.full(int(win.sum()), 0.002) if sigma_m is None else np.broadcast_to(np.asarray(sigma_m, float), (len(points),))[win]
+        sig = np.full(int(win.sum()), 0.006) if sigma_m is None else np.broadcast_to(np.asarray(sigma_m, float), (len(points),))[win]
         n_exp = int(win.sum()) if not ins.any() else int(ins.sum())
         return self._estimate(pad, points[win], sig, int((ins & (z > self.s.max_stack_m)).sum()), n_exp, expected_top_m)
 
@@ -369,15 +372,19 @@ class PadHeightEstimator:
         mv = -du * math.sin(a) + dv * math.cos(a)
         L, W = s.grow_m
         grown = ok & (np.abs(mu) <= L / 2) & (np.abs(mv) <= W / 2)
-        inl = mask & ok
+        # start flat at the window's median and keep the window cells near it: a window that also covers table or a
+        # lower layer (the top phone partly hidden) then fits the upper level, not a tilted blend of the two
+        c0 = float(np.median(H[mask & ok]))
+        inl = mask & ok & (np.abs(H - c0) < max(2.5 * sig_cell, s.empty_max_m))
+        if inl.sum() < 3:
+            inl = mask & ok
         A = B = 0.0
-        c0 = float(np.median(H[inl]))
         sc = sig_cell
         for _ in range(s.rounds):
             A, B, c0 = fit_plane(UU[inl], VV[inl], H[inl])
             r = H - (A * UU + B * VV + c0)
             sc = max(sig_cell, 1.4826 * float(np.median(np.abs(r[inl]))))
-            new = (grown & (r > -s.lo_k * sc) & (r < s.hi_k * sc)) | (mask & ok & (r > -2 * s.lo_k * sc))
+            new = grown & (r > -s.lo_k * sc) & (r < s.hi_k * sc)
             if new.sum() < 3 or np.array_equal(new, inl):
                 break
             inl = new
@@ -400,11 +407,14 @@ class PadHeightEstimator:
             return self._plausible(res, expected_top_m)
         c_area = min(1.0, area / (0.6 * SMALL_PHONE_AREA))
         c_fit = 1.0 / (1.0 + max(0.0, resid / max(sig_cell, 1e-4) - 1.5) ** 2)
-        c_tilt = 1.0 if tilt < 25 else 0.5
+        c_tilt = 1.0 if tilt < s.max_tilt_deg else 0.3
         conf = float(max(0.0, min(1.0, c_pts * c_area * c_fit * c_tilt)))
+        notes = f"window at ({wu * 1000:.0f}, {wv * 1000:.0f}) mm yaw {wyaw:.0f} deg, mean {wmean * 1000:.1f} mm"
+        if occ_frac > s.occluded_warn:
+            conf = min(conf, 0.4)
+            notes += f"; {occ_frac:.0%} of the footprint hidden"
         res = PadHeight(self.table_z + top_centre, n, tilt, conf, "plane", top_max_m=self.table_z + top_max,
-                        sigma_cell_m=resid, top_area_m2=area, occluded_frac=occ_frac, expected_points=n_exp,
-                        notes=f"window at ({wu * 1000:.0f}, {wv * 1000:.0f}) mm yaw {wyaw:.0f} deg, mean {wmean * 1000:.1f} mm")
+                        sigma_cell_m=resid, top_area_m2=area, occluded_frac=occ_frac, expected_points=n_exp, notes=notes)
         return self._plausible(res, expected_top_m)
 
     def _plausible(self, res: PadHeight, expected_top_m):
