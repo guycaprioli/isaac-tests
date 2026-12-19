@@ -91,7 +91,7 @@ def _stop(arm) -> None:
     arm.set_state(0)
 
 
-def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: GuardResult, trace: bool):
+def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: GuardResult, trace: bool, confirm: int = 1):
     """One non-blocking line to z_to while polling: returns 'trip', 'reached' or 'timeout'."""
     roll, pitch, yw = tool_down_rpy(yaw)
     z0 = _z(arm)
@@ -99,6 +99,7 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
     if res.code != CODE_OK:
         return "error"
     limit = clock(arm) + 2.0 * abs(z0 - z_to) / max(speed, 1e-3) + 3.0
+    over = 0
     while True:
         tick(arm, poll_s)
         f = fz(arm)
@@ -108,7 +109,8 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
             res.peak_n = max(res.peak_n, rel)
             if trace:
                 res.trace.append((round(_z(arm), 2), round(f - baseline, 2)))
-            if rel > threshold_n:
+            over = over + 1 if rel > threshold_n else 0
+            if over >= confirm:
                 return "trip"
         if not _moving(arm):
             return "reached"
@@ -118,10 +120,12 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
 
 def guarded_descent(arm, x: float, y: float, z_end: float, yaw: float, speed: float = 25.0, acc: float = 500.0,
                     threshold_n: float = 3.0, press_mm: float = 0.0, press_max_n: float = 10.0,
-                    settle_s: float = 0.1, poll_s: float = 0.005, zero: bool = True, trace: bool = False) -> GuardResult:
+                    settle_s: float = 0.1, poll_s: float = 0.005, zero: bool = True, trace: bool = False,
+                    confirm: int = 2) -> GuardResult:
     """From where the tool is (already over (x, y), a little above the expected contact), straight
     down to `z_end` mm at `speed` mm/s, polling the F/T sensor; stop at once when |Fz - baseline|
-    exceeds `threshold_n`. With `press_mm` > 0, after a trip go on down up to that far (never below
+    exceeds `threshold_n` on `confirm` consecutive samples (2: one stray sample does not stop it; it costs
+    one sample period, 5 ms on the real sensor, one physics step in the sim). With `press_mm` > 0, after a trip go on down up to that far (never below
     z_end) while the force stays under `press_max_n` (a compliant press for a cup seal). Returns a
     GuardResult; the arm is left where it stopped."""
     res = GuardResult(z_end_mm=float(z_end))
@@ -140,7 +144,7 @@ def guarded_descent(arm, x: float, y: float, z_end: float, yaw: float, speed: fl
             break
     vals = vals[-5:] or [0.0]
     res.baseline_n = sorted(vals)[len(vals) // 2]
-    out = _run(arm, x, y, z_end, yaw, speed, acc, threshold_n, res.baseline_n, poll_s, res, trace)
+    out = _run(arm, x, y, z_end, yaw, speed, acc, threshold_n, res.baseline_n, poll_s, res, trace, confirm)
     if out == "trip":
         res.z_contact_mm = _z(arm)
         _stop(arm)

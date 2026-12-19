@@ -281,7 +281,7 @@ def _frame(path):
     """(centre, axes as rows (world), half extents) of a phone prim, from its local bound."""
     prim = stage.GetPrimAtPath(path)
     _bbox.Clear()
-    b = _bbox.ComputeLocalBound(prim)
+    b = _bbox.ComputeUntransformedBound(prim)      # in the prim's own frame (ComputeLocalBound already carries the prim's transform)
     rng = b.GetRange()
     M = b.GetMatrix() * UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(_Usd.TimeCode.Default())
     lo, hi = rng.GetMin(), rng.GetMax()
@@ -432,7 +432,8 @@ def log(m):
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
-                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan")):
+                     "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
+                     "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded")):
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")

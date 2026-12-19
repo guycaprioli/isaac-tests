@@ -654,7 +654,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 
     def guarded(x, y, z_end, yaw, press=0.0):
         g = GD.guarded_descent(arm, x, y, z_end, yaw, speed=s.guarded_speed_mm_s, acc=s.guarded_acc_mm_s2,
-                               threshold_n=s.contact_force_n, press_mm=press, press_max_n=s.guarded_press_max_n)
+                               threshold_n=s.contact_force_n, press_mm=press, press_max_n=s.guarded_press_max_n, trace=True)
         errs.append((g.code, xy_err_mm(x, y), None))
         return g
 
@@ -781,7 +781,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             + (f", peak {pk_pick:.1f} N" if pk_pick is not None else "") + (f", guard peak {gp.peak_n:.1f} N" if gp is not None else ""))
     hook("pick", x_mm=px * 1000, y_mm=py * 1000, est_top_mm=ptop * 1000, grip_z_mm=gz, z_stop_mm=z_now, guarded=use_ft_pick,
          tripped=bool(gp is not None and gp.tripped), z_contact_mm=(gp.z_contact_mm if gp is not None else None),
-         press_mm=(gp.press_mm if gp is not None else 0.0), peak_n=pk_pick, guard_peak_n=(gp.peak_n if gp is not None else None), path=det.path)
+         press_mm=(gp.press_mm if gp is not None else 0.0), peak_n=pk_pick, guard_peak_n=(gp.peak_n if gp is not None else None), path=det.path,
+         trace=(gp.trace[-8:] if gp is not None else None))
     if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
         arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -963,7 +964,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     hook("setdown", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, est_top_mm=est_top_m * 1000, source=top_src, carry_mm=carry_m * 1000,
          z_target_mm=place_z * 1000, z_stop_mm=z_stop, guarded=use_ft_set, tripped=contact_top_m is not None,
          z_contact_mm=(g_sd.z_contact_mm if g_sd is not None else None), peak_n=pk_sd,
-         guard_peak_n=(g_sd.peak_n if g_sd is not None else None), held=held_path)
+         guard_peak_n=(g_sd.peak_n if g_sd is not None else None), held=held_path,
+         trace=(g_sd.trace[-8:] if g_sd is not None else None))
     if codes[-1] == CODE_WAIT_FINISH_TIMEOUT and errs[-1][1] is not None and errs[-1][1] <= s.setdown_arrived_mm:
         if log is not None:
             log(f"RESULT   set-down wait timed out {errs[-1][1]:.1f} mm from the target: arrived (the phone rests on the stack)")
