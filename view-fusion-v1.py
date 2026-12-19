@@ -19,6 +19,8 @@ Two modes in one file:
       applies the D435 / D405 noise model per pixel (cell.depth_noise), fuses each camera set, estimates
       topness from depth alone (cell.view_fusion), scores it against the truth from the physics poses,
       prints RESULT lines and draws view-fusion-v1.png and view-fusion-v1-cameras.png.
+  summary across scenes: SUMMARY=1 python view-fusion-v1.py  (reads results/view-fusion/seed*.json, draws view-fusion-v1-seeds.png)
+Scenes other than seed 11 write their figures to runs/view-fusion-v1/view-fusion-v1-seed<N>*.png.
 results/area-3-view-fusion.md has the numbers and the method.
 """
 import os
@@ -178,8 +180,15 @@ def read_phones(stage, np, UsdGeom, Usd):
 
 
 if __name__ == "__main__":
-    if ANALYSE:
+    if os.environ.get("SUMMARY") == "1":
         from cell import view_fusion as VF
-        VF.main(ANALYSE, OUT)
+        VF.summary(OUT)
+    elif ANALYSE:
+        from cell import view_fusion as VF
+        seed = int(os.path.basename(ANALYSE).split("seed")[-1].split(".")[0].split("-")[0])
+        if seed == 11 and "park-sw" not in ANALYSE:
+            VF.main(ANALYSE, OUT)
+        else:                                            # other scenes: figures under runs/, scores in results/view-fusion/
+            VF.main(ANALYSE, OUT, suffix=f"-seed{seed}", fig_dir=RUN_DIR)
     else:
         capture()

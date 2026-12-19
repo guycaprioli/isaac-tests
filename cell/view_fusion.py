@@ -562,7 +562,7 @@ def run_set(names, frames, meta, grid, truth_label, zmax, seed, noisy_cache):
             "ranked": rank(patches), "step": step, "table_t": table_t, "planar_t": planar_t, "sigma_raw": sigma_raw, "occl": occl}
 
 
-def main(path, out_dir):
+def main(path, out_dir, suffix="", fig_dir=None):
     import time
     t0 = time.time()
     z, meta, phones, phones_h = load(path)
@@ -642,9 +642,24 @@ def main(path, out_dir):
         say(f"RESULT table: ({key}) {label_txt:24s} | {a['n_patches']:.1f} / {b['n_patches']:.1f} | {a['p1']:.2f} / {b['p1']:.2f} | "
             f"{a['p5']:.2f} / {b['p5']:.2f} | {a['p10']:.2f} / {b['p10']:.2f} | {a['recall']:.2f} / {b['recall']:.2f} | "
             f"{a['covered_top10']:.1f} / {b['covered_top10']:.1f} | {a['wrong_free']:.1f} / {b['wrong_free']:.1f} | {a['coverage']:.3f} / {b['coverage']:.3f}")
-    figure(z, meta, phones, results, grid, out_dir)
+    write_scores(results, meta, out_dir)
+    figure(z, meta, phones, results, grid, fig_dir or out_dir, suffix)
     say(f"RESULT analysis took {time.time() - t0:.0f} s")
     return results
+
+
+def write_scores(results, meta, out_dir):
+    """results/view-fusion/seed<N>.json: per mode and set the noise-draw means and sds, the truth counts (summary input)."""
+    import json, os
+    d = os.path.join(out_dir, "results", "view-fusion")
+    os.makedirs(d, exist_ok=True)
+    truth = results[("parked", "a")]["truth"]
+    out = {"seed": meta["seed"], "n_phones": meta["n_phones"], "mound_top": meta["mound_top"], "noise_draws": NOISE_DRAWS,
+           "n_free": sum(t["free"] for t in truth), "sets": {k: v[0] for k, v in SETS.items()}, "scores": {}}
+    for (mode, key), r in results.items():
+        out["scores"][f"{mode}/{key}"] = {"mean": r["mean"], "sd": r["sd"]}
+    with open(os.path.join(d, f"seed{meta['seed']}.json"), "w") as fh:
+        json.dump(out, fh, indent=1)
 
 
 # --- The figures ---------------------------------------------------------------------------
@@ -708,7 +723,7 @@ def _stroke():
     return [pe.withStroke(linewidth=3, foreground="black")]
 
 
-def figure(z, meta, phones, results, grid, out_dir):
+def figure(z, meta, phones, results, grid, out_dir, suffix=""):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -736,7 +751,7 @@ def figure(z, meta, phones, results, grid, out_dir):
     fig.suptitle(f"view-fusion-v1, seed {meta['seed']}: {meta['n_phones']} phones, PILE={meta['pile']}; phone top faces seen by each "
                  f"camera, green free, red covered (truth)", fontsize=15)
     fig.tight_layout(rect=(0, 0, 1, 0.97))
-    p1 = f"{out_dir}/view-fusion-v1-cameras.png"
+    p1 = f"{out_dir}/view-fusion-v1{suffix}-cameras.png"
     fig.savefig(p1); plt.close(fig)
     # Main figure: explicit axes, 1920 x 1260 px
     fig = plt.figure(figsize=(19.2, 12.6), dpi=100)
@@ -793,6 +808,58 @@ def figure(z, meta, phones, results, grid, out_dir):
     fig.text(0.5, 0.428, "fused height maps, colour = height 0 to %.0f mm, white = patch outlines, dashed green = truly free faces; "
              "numbers = rank, red circle = a covered phone in the top 10" % (vmax * 1000),
              ha="center", fontsize=13)
-    p2 = f"{out_dir}/view-fusion-v1.png"
+    p2 = f"{out_dir}/view-fusion-v1{suffix}.png"
     fig.savefig(p2); plt.close(fig)
     print(f"RESULT figures: {p2}, {p1}", flush=True)
+
+
+# --- Across scenes (SUMMARY=1) ----------------------------------------------------------------
+SUMMARY_METRICS = (("p1", "first pick free"), ("p5", "P@5"), ("p10", "P@10"), ("recall", "recall of free set"),
+                   ("covered_top10", "covered in top 10"), ("wrong_free", "judged free but covered"), ("coverage", "free-face coverage"))
+
+
+def summary(out_dir):
+    """Read results/view-fusion/seed*.json, print the scene-to-scene table (mean, sd and range over the scenes of each
+    scene's noise-draw mean) and draw view-fusion-v1-seeds.png."""
+    import glob, json, os
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    files = sorted(glob.glob(os.path.join(out_dir, "results", "view-fusion", "seed*.json")), key=lambda f: int(f.split("seed")[-1][:-5]))
+    runs = [json.load(open(f)) for f in files]
+    seeds = [r["seed"] for r in runs]
+    say = lambda m: print(m, flush=True)
+    say(f"RESULT seeds: {seeds}; free phones {[r['n_free'] for r in runs]}; mound tops {[round(1000 * r['mound_top']) for r in runs]} mm")
+    table = {}
+    for mode in ("parked", "hover"):
+        for key, (label, _) in SETS.items():
+            for m, _name in SUMMARY_METRICS:
+                v = np.array([r["scores"][f"{mode}/{key}"]["mean"][m] for r in runs], dtype=float)
+                table[(mode, key, m)] = v
+            say(f"RESULT scenes {mode} ({key}) {label:24s}: " + "; ".join(
+                f"{name} {table[(mode, key, m)].mean():.2f} +- {table[(mode, key, m)].std():.2f} "
+                f"[{table[(mode, key, m)].min():.2f}, {table[(mode, key, m)].max():.2f}]" for m, name in SUMMARY_METRICS))
+    show = (("p1", "first pick free"), ("p5", "P@5"), ("p10", "P@10"), ("covered_top10", "covered in top 10"),
+            ("wrong_free", "judged free but covered"), ("coverage", "free-face coverage"))
+    fig, axes = plt.subplots(2, len(show), figsize=(19.2, 9.0), dpi=100)
+    cols = ["#7f7f7f", "#1f77b4", "#2ca02c", "#9467bd", "#d62728"]
+    for row, mode in enumerate(("parked", "hover")):
+        for c, (m, name) in enumerate(show):
+            ax = axes[row, c]
+            for j, key in enumerate(SETS):
+                v = table[(mode, key, m)]
+                ax.scatter(np.full(len(v), j) + np.linspace(-0.18, 0.18, len(v)), v, color=cols[j], s=28, alpha=0.8)
+                ax.plot([j - 0.3, j + 0.3], [v.mean()] * 2, color="black", lw=2.5)
+            ax.set_xticks(range(len(SETS)))
+            ax.set_xticklabels([f"({k})" for k in SETS], fontsize=12)
+            ax.set_title(f"{name}\n{'arm parked' if mode == 'parked' else 'arm over the pile'}", fontsize=13)
+            ax.grid(axis="y", alpha=0.3)
+            ax.tick_params(axis="y", labelsize=11)
+    fig.suptitle(f"view-fusion-v1 across {len(seeds)} mounds (seeds {seeds[0]} to {seeds[-1]}, 40 phones, PILE=high): one dot per scene "
+                 f"(its mean of {runs[0]['noise_draws']} noise draws), bar = mean over scenes\n(a) down only, (b) + NE + NW, "
+                 f"(c) + N rail, (d) + S pipe, (e) down + wrist pre-scan", fontsize=13)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    p = os.path.join(out_dir, "view-fusion-v1-seeds.png")
+    fig.savefig(p)
+    say(f"RESULT figure: {p}")
+    return table

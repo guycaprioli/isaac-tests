@@ -128,4 +128,4 @@ RESULT table: (c) down + NE + NW + N       | 10.0 / 8.9 | 0.90 / 0.90 | 0.88 / 0
 RESULT table: (d) down + all four          | 10.1 / 10.0 | 0.90 / 0.70 | 0.78 / 0.84 | 0.82 / 0.81 | 0.52 / 0.51 | 1.8 / 1.8 | 1.2 / 0.9 | 0.997 / 0.997
 RESULT table: (e) down + wrist pre-scan    | 14.2 / 14.2 | 1.00 / 1.00 | 1.00 / 1.00 | 0.90 / 0.90 | 0.82 / 0.82 | 1.0 / 1.0 | 0.0 / 0.0 | 0.995 / 0.994
 RESULT figures: /home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/view-fusion-v1.png, /home/guy/code/isaac-tests/.claude/worktrees/agent-a77fe59d71aaeabeb/view-fusion-v1-cameras.png
-RESULT analysis took 62 s
+RESULT analysis took 53 s
