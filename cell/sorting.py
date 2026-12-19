@@ -39,7 +39,11 @@ class PickResult:
     x_mm: float = 0.0                  # where the pick was aimed (the phone's centre), for the drop and operator lists
     y_mm: float = 0.0
     unit_trip: bool = False            # the one-phone test after the lift failed and the unit was set back down in the pile (x_mm, y_mm: where)
-    unit_reason: str = ""              # why the unit is not one phone (cell.unit_check.unit_trip), also on the second trip that routes it to unknown
+    unit_reason: str = ""              # why the unit is not one phone (cell.unit_check.unit_trip), also on the trip that routes it away
+    rejected: str = ""                 # "non-phone" or "unit" when the pick set something down flat in the reject area (zone is then "reject")
+    reject_reason: str = ""            # why: the object that was gripped, or the unit check's reason
+    phones: int = 1                    # for a rejected unit, how many phones it holds (at least 2); 0 for a non-phone object
+    non_phone_stray: bool = False      # a gripped object that is not a phone was let go where it lay (the hold was not sound): for the clean-up
 
 
 @dataclass
@@ -167,6 +171,10 @@ class SortSettings:
     # that fails is set back down at a free spot in the pile (cell.unit_check.free_spot) and tried again later; its
     # second failure sends it to the unknown pad, never a brand pad. Needs a live hook whose detection carries held_unit.
     unit_check: bool = True
+    # The reject area (owner's decision of 2026-12-19, cell.geometry.REJECT_ZONE): a gripped object that is not a phone is carried
+    # there when the hold is sound, a unit the one-phone test refuses goes there directly (a marginal thickness refusal gets one
+    # set-back first). Needs a zone named "reject" in `zones`; without one the old rules hold (release in place, unknown pad).
+    reject_area: bool = True
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -302,7 +310,18 @@ class SortResults(list):
         self.on_top_marked, self.on_top_errors, self.on_top_looks = 0, 0, 0   # the neighbour-on-top preference: phones marked, errors, covered skips examined
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
-        self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip: one operator item each (to split by hand)
+        self.unit_routed: List[dict] = []        # units sent to the unknown pad on their second trip (no reject area): one operator item each (to split by hand)
+        self.rejected: List[dict] = []           # set down flat in the reject area: kind "non-phone" or "unit", reason, where from, phones
+        self.non_phone_strays: List[dict] = []   # non-phone objects gripped without a sound hold and let go where they lay: the clean-up tries once more
+        self.nonphone_operator = 0               # operator items that are non-phone objects (not among the N phones)
+
+
+def reject_spot_of(zones, k: int):
+    """The k-th flat set-down in the reject area of `zones` (a zone tuple), on the offset grid about its centre."""
+    x, y, yaw = zones[G.REJECT_ZONE]
+    u, v = G.reject_offset(k)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    return (x + u * c - v * s, y + u * s + v * c, yaw)
 
 
 def still_holding(arm) -> bool:
@@ -459,7 +478,7 @@ def setdown_diagnostics(arm, target, q_hover=None, live=None, det=None) -> str:
 
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
                    stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None,
-                   unit_trips: int = 0, pile_xy=None) -> PickResult:
+                   unit_trips: int = 0, pile_xy=None, reject_k: int = 0) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, [station detour,] carry, set down,
     release, retreat.
 
@@ -485,7 +504,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     t0 = now_s(arm)
     try:
         return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                               unit_trips, pile_xy)
+                               unit_trips, pile_xy, reject_k)
     except ControllerError as exc:
         note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
                 f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
@@ -496,7 +515,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                    unit_trips=0, pile_xy=None) -> PickResult:
+                    unit_trips=0, pile_xy=None, reject_k=0) -> PickResult:
     """pick_and_place's body; raises ControllerError when the policy says to stop."""
     def _cap(z):
         """A brand pad at its stack cap takes no more: a phone the wrist or the station re-routes there goes to the unknown
@@ -667,18 +686,34 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     codes.append(grip)
     picked = det
+    pile_zone_name = zone_name
+    non_phone = ""        # what the cup holds when it is not a phone and is to be carried to the reject area
+    grip_z_m = 0.0
+    reject_ok = bool(s.reject_area and zones and G.REJECT_ZONE in zones and reject_k < G.REJECT_CAPACITY)
     if grip == 0 and held is not None and held != det.path:
         other = lookup(held) if lookup is not None else None
-        if other is None:                           # not a phone
+        if other is None and reject_ok and still_holding(arm):
+            # Not a phone, and the gripper reports a hold: lift it and, if the hold is still there, carry it to the reject area.
+            non_phone = str(held)
+            c_g, tcp_g = arm.get_position()
+            grip_z_m = tcp_g[2] / 1000 if c_g == 0 and tcp_g else det.z_top
+            zone_name, zone, stack_height_m = G.REJECT_ZONE, reject_spot_of(zones, reject_k), 0.0
+            if log is not None:
+                log(f"RESULT   not a phone: the cup closed on {non_phone}; lifting it to carry to the reject area")
+        elif other is None:                         # not a phone, and no sound hold (or no reject area): let go where it lies
             release(det.width)
             codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
-            return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
-                              f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
-        picked = other                              # sort the phone we actually have
-        if zones is not None and (zone_of(picked) in zones):
-            zone_name = _cap(zone_of(picked))
-            zone = zones[zone_name]
-            stack_height_m = (stacks or {}).get(zone_name, 0) * picked.thickness
+            r = PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
+                           f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
+            r.non_phone_stray = bool(s.reject_area and zones and G.REJECT_ZONE in zones)   # the clean-up tries once more
+            r.x_mm, r.y_mm = px * 1000, py * 1000
+            return r
+        else:
+            picked = other                          # sort the phone we actually have
+            if zones is not None and (zone_of(picked) in zones):
+                zone_name = _cap(zone_of(picked))
+                zone = zones[zone_name]
+                stack_height_m = (stacks or {}).get(zone_name, 0) * picked.thickness
     zx, zy, zyaw = zone
     if live is not None and log is not None and grip == 0:
         d0 = live(picked.path)
@@ -691,7 +726,17 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     sag_m = 0.0           # how far a tilted phone's lowest corner hangs below its centre plane
     carry_live = None     # measured TCP height above the held phone's lowest point
     held_meas = None      # what the wrist measured of the unit on the cup (cell.unit_check.HeldUnit)
-    if live is not None and grip == 0:
+    if non_phone and not still_holding(arm):
+        # The after-lift check: the object did not come up with the cup. Let go (the pump off), leave it where it is for the
+        # clean-up to try once more and list for the operator if it fails again.
+        release(det.width)
+        if log is not None:
+            log(f"RESULT   not a phone ({non_phone}): the hold was lost on the lift, left where it lies as a stray")
+        r = PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
+                       f"cup closed on {non_phone}; the hold was not sound after the lift; moves (code, mm, deg) {errs}", codes, pile_zone_name)
+        r.non_phone_stray, r.x_mm, r.y_mm = True, px * 1000, py * 1000
+        return r
+    if live is not None and grip == 0 and not non_phone:
         d1 = live(picked.path)
         held_meas = getattr(d1, "held_unit", None) if d1 is not None else None
         c1, tcp1 = arm.get_position()
@@ -728,6 +773,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     # TCP height above the phone's bottom while carried: a cup holds the top (thickness plus
     # the hang), jaws hold the sides (the part of the thickness below the pads).
     carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
+    if non_phone:
+        carry_m = max(0.004, grip_z_m)     # the cup closed on its top at this height: its bottom hangs that far below the cup
     detour_s, station_used = 0.0, False
     unit_reason = ""
     if s.unit_check and held_meas is not None:
@@ -742,8 +789,13 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 + (f"NOT ONE PHONE ({unit_reason}), trip {unit_trips + 1}" if unit_reason else "one phone"))
     if unit_reason:
         extra_m = max(0.0, (held_meas.thickness_m or 0.0) - det.thickness)   # a stack's bottom hangs this much lower than one phone's
-        if unit_trips + 1 < UC.TRIPS_TO_UNKNOWN or not zones or G.UNKNOWN_ZONE not in zones:
-            # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it to unknown.
+        has_unknown = bool(zones) and G.UNKNOWN_ZONE in zones
+        # Where a refused unit goes: straight to the reject area (a marginal thickness refusal gets one set-back first), else,
+        # with no reject area, back to the pile once and then to the unknown pad.
+        marginal = reject_ok and UC.marginal(held_meas)
+        set_back = not (reject_ok or has_unknown) or (unit_trips + 1 < UC.TRIPS_TO_UNKNOWN and (marginal or not reject_ok))
+        if set_back:
+            # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it away.
             fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))
             codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, transit=True))
             codes.append(mv(fx * 1000, fy * 1000, (s.place_clearance_m + carry_m + extra_m) * 1000, pick_yaw, False))
@@ -754,17 +806,23 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             if s.park_mm is not None:             # clear the overhead camera's view of the pile, as after a skip
                 arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
             if log is not None:
-                log(f"RESULT   unit check: set back down in the pile at ({fx:.3f}, {fy:.3f}); a second trip sends it to the unknown pad")
+                log(f"RESULT   unit check: set back down in the pile at ({fx:.3f}, {fy:.3f}); a second trip sends it to the "
+                    f"{'reject area' if reject_ok else 'unknown pad'}")
             r = _result(det, False, now_s(arm) - t0, f"not one phone ({unit_reason}): set back down at ({fx:.3f}, {fy:.3f})", codes, zone_name)
             r.unit_trip, r.unit_reason, r.x_mm, r.y_mm = True, unit_reason, fx * 1000, fy * 1000
             return r
-        zone_name, zone = G.UNKNOWN_ZONE, zones[G.UNKNOWN_ZONE]       # never a brand pad
+        if reject_ok:
+            zone_name, zone, stack_height_m = G.REJECT_ZONE, reject_spot_of(zones, reject_k), 0.0   # a flat set-down, never a brand pad
+            if log is not None:
+                log(f"RESULT   unit check: not one phone ({unit_reason}), trip {unit_trips + 1}: to the reject area")
+        else:
+            zone_name, zone = G.UNKNOWN_ZONE, zones[G.UNKNOWN_ZONE]       # never a brand pad
+            stack_height_m = (stacks or {}).get(zone_name, 0) * det.thickness
+            if log is not None:
+                log(f"RESULT   unit check: trip {unit_trips + 1} of the same unit: to the unknown pad for the operator")
         zx, zy, zyaw = zone
-        stack_height_m = (stacks or {}).get(zone_name, 0) * det.thickness
         carry_m += extra_m
-        if log is not None:
-            log(f"RESULT   unit check: trip {unit_trips + 1} of the same unit: to the unknown pad for the operator")
-    if not unit_reason and s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
+    if not unit_reason and not non_phone and s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
         t_st = now_s(arm)
         hx, hy, hz = s.station_hover or G.station_hover()
         codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True))
@@ -833,9 +891,17 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     ok = all(c == 0 for c in codes[:-1])
     note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
     if unit_reason:
-        note = (note + "; " if note else "") + f"not one phone ({unit_reason}), second trip: unknown pad"
+        note = (note + "; " if note else "") + (f"not one phone ({unit_reason}), to the reject area" if zone_name == G.REJECT_ZONE
+                                                 else f"not one phone ({unit_reason}), second trip: unknown pad")
+    if non_phone:
+        note = (note + "; " if note else "") + f"not a phone ({non_phone}), to the reject area"
     r = _result(det, ok, now_s(arm) - t0, note, codes, zone_name, detour_s, station_used)
     r.unit_reason = unit_reason
+    if zone_name == G.REJECT_ZONE:
+        r.rejected = "non-phone" if non_phone else "unit"
+        r.reject_reason = non_phone or unit_reason
+        r.phones = 0 if non_phone else UC.phones_in(held_meas)
+        r.x_mm, r.y_mm = px * 1000, py * 1000
     return r
 
 
@@ -874,8 +940,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     n_ok = 0
 
     def in_a_zone(d):
-        hx, hy = G.DROP_ZONE_SIZE[0] / 2 + 0.03, G.DROP_ZONE_SIZE[1] / 2 + 0.03
-        for zx, zy, zyaw in zones.values():
+        for zname, (zx, zy, zyaw) in zones.items():
+            hx, hy = G.zone_size(zname)[0] / 2 + 0.03, G.zone_size(zname)[1] / 2 + 0.03
             c, sn = math.cos(math.radians(zyaw)), math.sin(math.radians(zyaw))
             dx, dy = d.x - zx, d.y - zy
             if abs(c * dx + sn * dy) <= hx and abs(-sn * dx + c * dy) <= hy:
@@ -903,15 +969,16 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                              zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                              refine=refine, zone_of=zone_of, station_view=station_view,
                              unit_trips=(max(trips.trips(det.x, det.y), UC.TRIPS_TO_UNKNOWN - 1) if cleanup else trips.trips(det.x, det.y)),
-                             pile_xy=[(d.x, d.y) for d in current.values()])   # in the clean-up there is no pile to set a unit back into
+                             pile_xy=[(d.x, d.y) for d in current.values()],   # in the clean-up there is no pile to set a unit back into
+                             reject_k=len(results.rejected))
         res.cleanup = cleanup
         if res.unit_trip or res.unit_reason:
             n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))
             results.unit_trips.append({"pick": len(results) + 1, "from": (det.x, det.y), "to": (res.x_mm / 1000, res.y_mm / 1000),
                                        "trip": n_trip, "reason": res.unit_reason, "routed": res.zone if not res.unit_trip else ""})
-            if not res.unit_trip:                 # routed to the unknown pad: the unit has left the pile, its row is done
+            if not res.unit_trip:                 # routed away (reject area or unknown pad): the unit has left the pile, its row is done
                 trips.close(det.x, det.y)
-                if res.ok:
+                if res.ok and not res.rejected:
                     results.unit_routed.append({"x": det.x, "y": det.y, "zone": res.zone, "reason": res.unit_reason})
         if not res.x_mm and not res.y_mm:
             res.x_mm, res.y_mm = det.x * 1000, det.y * 1000
@@ -966,7 +1033,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         if res.ok:
             # Placement check by path: only when paths are stable (detector boxes are numbered per
             # frame, so a box of the same name is another phone); the script scores against truth.
-            after = None if s.match_mm > 0 else next((d for d in perception.find_phones() if d.path == res.path), None)
+            after = None if (s.match_mm > 0 or res.rejected) else next((d for d in perception.find_phones() if d.path == res.path), None)
             zone_used = zones.get(placed_model, zone)
             if after is not None and s.verify_view_margin_m is not None and not G.in_camera_view(
                     zone_used[0], zone_used[1], G.PILE_CAMERA, s.verify_view_margin_m):
@@ -978,12 +1045,23 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                     res.note = f"landed {err:.0f} mm off the zone centre"
                 else:
                     res.note = f"{err:.0f} mm off centre"
-            if res.ok:
+            if res.ok and res.rejected:
+                spot = reject_spot_of(zones, len(results.rejected))
+                results.rejected.append({"kind": res.rejected, "reason": res.reject_reason, "phones": res.phones, "from": (det.x, det.y),
+                                         "spot": (spot[0], spot[1]), "pick": len(results) + 1, "cleanup": cleanup})
+                results.setdowns.append({"x": spot[0], "y": spot[1], "zone": G.REJECT_ZONE})
+                n_ok += 1
+                log(f"RESULT   rejected: {'a non-phone object (' + res.reject_reason.rsplit('/', 1)[-1] + ')' if res.rejected == 'non-phone' else f'a unit of {res.phones} phones'} "
+                    f"set down flat in the reject area at ({spot[0]:.3f}, {spot[1]:.3f}), {len(results.rejected)} there")
+            elif res.ok:
                 stacks[placed_model] = stacks.get(placed_model, 0) + 1
                 if s.max_stack and stacks[placed_model] >= s.max_stack - 2:
                     log(f"RESULT   warning: pad {placed_model} holds {stacks[placed_model]} phones, the limit is {s.max_stack}")
                 n_ok += 1
                 results.setdowns.append({"x": zone_used[0], "y": zone_used[1], "zone": placed_model})
+        if res.non_phone_stray and not cleanup:
+            results.non_phone_strays.append({"x": det.x, "y": det.y, "path": det.path, "det": seen_at})
+            ledger.miss(seen_at, s.max_misses)        # the clean-up tries it once more; the pile loop does not
         if not res.ok and not cleanup:
             ledger.miss(seen_at)
         results.append(res)
@@ -1042,11 +1120,15 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             break
 
     short = (s.cleanup_on_shortfall and s.expected_phones is not None
-             and sum(1 for r in results if r.ok) + len(results.pad_full) + len(results.unit_routed) < s.expected_phones)
-    if not stopped and s.cleanup and (results.drops or s.cleanup_always or short):
+             and sum(1 for r in results if r.ok and not r.rejected) + _rejected_phones(results) + len(results.pad_full) + len(results.unit_routed) < s.expected_phones)
+    if not stopped and s.cleanup and (results.drops or results.non_phone_strays or s.cleanup_always or short):
         _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
     elif results.drops and not s.cleanup:
         log(f"RESULT clean-up is off: {len(results.drops)} dropped phone(s) left on the table for the operator")
+    if not results.cleanup_ran:               # no clean-up to try a released non-phone object once more: it is the operator's
+        for n in results.non_phone_strays:
+            results.operator_items.append(f"({n['x'] * 1000:.0f}, {n['y'] * 1000:.0f}) mm an object that is not a phone, the hold was not sound")
+            results.nonphone_operator += 1
     if G.UNKNOWN_ZONE not in zones:
         for r in trips.rows:
             if r["trips"] >= UC.TRIPS_TO_UNKNOWN:
@@ -1060,18 +1142,33 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     return results
 
 
+def _rejected_phones(results) -> int:
+    """The phones among the rejected: a refused unit holds at least two, a non-phone object none."""
+    return sum(max(2, e["phones"]) for e in results.rejected if e["kind"] == "unit")
+
+
 def _accounting(results, s, log):
     """One line that has to add up: expected phones = placed + operator items + unaccounted (a phone neither placed nor
     listed: still in the pile, covered or out of tries). A negative unaccounted means items were counted twice."""
     if s.expected_phones is None:
         return
-    placed = sum(1 for r in results if r.ok)
+    placed = sum(1 for r in results if r.ok and not r.rejected)
     operator = len(results.operator_items)
-    left = s.expected_phones - placed - operator
+    rej_phones = _rejected_phones(results)
+    rej_objects = sum(1 for e in results.rejected if e["kind"] == "non-phone")
+    non_phone = rej_objects + results.nonphone_operator          # objects that are not among the N phones
+    rej_count = rej_phones + rej_objects                          # a refused unit counts its phones, an object one
+    left = s.expected_phones + non_phone - placed - rej_count - operator
     results.accounting = {"N": s.expected_phones, "placed": placed, "operator": operator, "unaccounted": max(0, left), "over": max(0, -left),
-                          "operator_not_seen": sum(1 for o in results.operator_items if o == "not seen")}
-    log(f"RESULT accounting: N {s.expected_phones} = placed {placed} + operator {operator} (not seen {results.accounting['operator_not_seen']}) + unaccounted {max(0, left)}"
-        + (f"; OVER by {-left}: more items than phones, some counted twice" if left < 0 else "; reconciles" if left == 0 else "; still in the pile or lost"))
+                          "operator_not_seen": sum(1 for o in results.operator_items if o == "not seen"),
+                          "rejected": rej_count, "rejected_phones": rej_phones, "rejected_objects": rej_objects, "non_phone_objects": non_phone}
+    tail = (f"; OVER by {-left}: more items than phones, some counted twice" if left < 0 else "; reconciles" if left == 0 else "; still in the pile or lost")
+    if not results.rejected and not results.nonphone_operator:
+        log(f"RESULT accounting: N {s.expected_phones} = placed {placed} + operator {operator} (not seen {results.accounting['operator_not_seen']}) + unaccounted {max(0, left)}" + tail)
+    else:
+        log(f"RESULT accounting: placed {placed} + rejected {rej_count} ({rej_phones} phones in refused units, {rej_objects} non-phone objects) "
+            f"+ operator {operator} (not seen {results.accounting['operator_not_seen']}, non-phone {results.nonphone_operator}) + unaccounted {max(0, left)} "
+            f"= N {s.expected_phones} + non-phone objects {non_phone}" + tail)
 
 
 def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all):
@@ -1143,6 +1240,12 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
     n_wrist = sum(1 for d in merged if getattr(d, "_scan", "") == "wrist")
     thick = lambda sd: stacks.get(sd["zone"], 0) * G.PHONE_SIZE[2]   # noqa: E731
     strays = CL.strays_of(merged, results.setdowns, thick, s.placed_mm, zones)
+    # A non-phone object the loop let go (its hold was not sound) is tried once more even if the scans did not offer it.
+    for n in results.non_phone_strays:
+        if all(math.hypot(d.x - n["x"], d.y - n["y"]) * 1000 > s.stray_merge_mm for d in strays):
+            stub = copy.copy(n["det"])
+            stub._scan = "stub"
+            strays.append(stub)
     results.strays_found = len(strays)
     log(f"RESULT clean-up: {len(wrist)} wrist detections in {frames} frames, {len(over)} overhead, {len(merged)} after merging "
         f"({n_wrist} seen by the wrist, {len(merged) - n_wrist} by the overhead only), {len(merged) - len(strays)} are placements, {len(strays)} strays")
@@ -1166,8 +1269,13 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
         if stop:
             operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm controller error {res.error_code}")
             break
-        if res.ok:
+        if res.ok and res.rejected:
+            pass                                  # carried to the reject area: counted there
+        elif res.ok:
             sorted_n += 1
+        elif res.non_phone_stray:
+            results.nonphone_operator += 1
+            operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm an object that is not a phone, the hold was not sound twice")
         elif res.skipped and "no detection at the hover" in res.note:
             # the scan saw something and the wrist, at the hover, found nothing in two looks: a false detection (drops20 of
             # 2026-12-19 listed two such wrist readings beside the station as operator items). A real phone lost this way
@@ -1179,8 +1287,10 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
     results.strays_sorted = sorted_n
     # a dropped phone never found again
     if s.expected_phones is not None:
-        accounted = sum(1 for r in results if r.ok) + len(operator) + len(results.pad_full) + len(results.unit_routed)
-        unseen = max(0, s.expected_phones - accounted)
+        accounted = (sum(1 for r in results if r.ok and not r.rejected) + _rejected_phones(results) + len(operator)
+                     + len(results.pad_full) + len(results.unit_routed))
+        extra_objects = sum(1 for e in results.rejected if e["kind"] == "non-phone") + results.nonphone_operator
+        unseen = max(0, s.expected_phones + extra_objects - sum(1 for e in results.rejected if e["kind"] == "non-phone") - accounted)
     else:
         unseen = max(0, n_drops - results.strays_found)
     if unseen:

@@ -48,7 +48,12 @@ def _segment_min_horizontal_distance(p0, p1):
 
 
 # --- drop zones (model layout and brand layout share the arc) -----------------
-LAYOUTS = {"model": (G.drop_zones, G.DROP_ZONE_MODELS), "brand": (G.pad_layout, G.BRAND_ZONES)}
+def _brand_pads():
+    """The six brand pads: pad_layout without the reject area, which has its own tests (a different size, place and yaw)."""
+    return {k: v for k, v in G.pad_layout().items() if k != G.REJECT_ZONE}
+
+
+LAYOUTS = {"model": (G.drop_zones, G.DROP_ZONE_MODELS), "brand": (_brand_pads, G.BRAND_ZONES)}
 LAYOUT_ARC = {"model": (G.DROP_ZONE_RADIUS, G.DROP_ZONE_ARC_DEG), "brand": (G.PAD_RADIUS, G.PAD_ARC_DEG)}
 ZONE_CASES = [(layout, name) for layout, (_, names) in LAYOUTS.items() for name in names]
 
@@ -118,7 +123,7 @@ def test_zones_span_the_arc_evenly(layout):
 
 
 def test_pad_layout_has_every_brand_and_the_unknown_bin_at_one_end():
-    zones = G.pad_layout()
+    zones = _brand_pads()
     assert set(G.BRAND_ZONES) == {"apple", "samsung", "google", "motorola", "other", "unknown"}
     assert G.UNKNOWN_ZONE in zones
     names = list(zones)
@@ -132,14 +137,14 @@ def test_pad_layout_on_the_south_half_under_cam2():
     cx, cy, cz = G.OVERHEAD_CAMERAS[G.DROP_CAMERA]
     assert cy < 0
     w, h = G.footprint(G.D435_HFOV_DEG, cz)
-    for name, (x, y, yaw) in G.pad_layout().items():
+    for name, (x, y, yaw) in _brand_pads().items():
         for px, py in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):
             assert py < 0, name
             assert abs(px - cx) <= w / 2 and abs(py - cy) <= h / 2, f"{name} outside cam2's footprint"
 
 
 def test_pads_clear_of_each_other_by_60_mm():
-    z = G.pad_layout()
+    z = _brand_pads()
     names = list(z)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
@@ -147,7 +152,7 @@ def test_pads_clear_of_each_other_by_60_mm():
 
 
 def test_pads_clear_of_the_frame_columns():
-    for name, (x, y, yaw) in G.pad_layout().items():
+    for name, (x, y, yaw) in _brand_pads().items():
         for cx, cy in _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw):
             assert math.hypot(abs(cx) - G.COLUMN_X, abs(cy) - G.COLUMN_Y) > 0.3, name
 
@@ -360,3 +365,51 @@ def test_station_on_one_table_and_out_of_the_carries():
     assert az("google") < math.degrees(math.atan2(G.STATION[1], G.STATION[0])) % 360.0 < az("motorola")
     for cx, cy in _rect_corners(G.STATION[0], G.STATION[1], G.STATION_SIZE[:2], 0.0):
         assert math.hypot(cx, cy) < 0.5, f"station corner at {math.hypot(cx, cy):.2f} m is in the carries' last stretch"
+
+
+# --- the reject area (owner's decision of 2026-12-19) ---------------------------
+def _reject_corners():
+    x, y, yaw = G.pad_layout()[G.REJECT_ZONE]
+    return _rect_corners(x, y, G.REJECT_SIZE, yaw)
+
+
+def test_reject_is_a_seventh_zone_and_not_a_brand():
+    zones = G.pad_layout()
+    assert len(zones) == 7 and list(zones)[-1] == G.REJECT_ZONE
+    assert G.REJECT_ZONE not in G.BRAND_ZONES and len(G.BRAND_ZONES) == 6
+    assert G.zone_size(G.REJECT_ZONE) == G.REJECT_SIZE and G.zone_size("apple") == G.DROP_ZONE_SIZE
+
+
+def test_reject_clear_of_every_pad_the_station_and_the_columns_by_60_mm():
+    rc = _reject_corners()
+    for name, (x, y, yaw) in _brand_pads().items():
+        assert _rect_gap(rc, _rect_corners(x, y, G.DROP_ZONE_SIZE, yaw)) >= 0.060, name
+    st = _rect_corners(G.STATION[0], G.STATION[1], G.STATION_ENVELOPE[:2], 0.0)
+    assert _rect_gap(rc, st) >= 0.060
+    for cx, cy in ((sx * G.COLUMN_X, sy * G.COLUMN_Y) for sx in (-1, 1) for sy in (-1, 1)):
+        assert min(math.hypot(px - cx, py - cy) for px, py in rc) > 0.3
+    half = G.PILE_SIZE / 2
+    x0, x1, y0, y1 = _aabb(rc)
+    assert x1 < G.PILE_CENTRE[0] - half - 0.06 or y1 < G.PILE_CENTRE[1] - half - 0.06
+
+
+def test_reject_inside_the_tool_down_reach_and_under_cam2():
+    rc = _reject_corners()
+    assert max(math.hypot(x, y) for x, y in rc) < 0.80
+    cx, cy, cz = G.OVERHEAD_CAMERAS[G.DROP_CAMERA]
+    w, h = G.footprint(G.D435_HFOV_DEG, cz)
+    assert all(abs(px - cx) <= w / 2 and abs(py - cy) <= h / 2 for px, py in rc)
+
+
+def test_reject_set_down_grid_grows_from_the_centre_and_stays_inside_the_zone_plus_reach():
+    cx, cy, _ = G.pad_layout()[G.REJECT_ZONE]
+    assert G.reject_spot(0)[:2] == pytest.approx((cx, cy))
+    spots = [G.reject_spot(k) for k in range(G.REJECT_CAPACITY)]
+    assert len({(round(x, 4), round(y, 4)) for x, y, _ in spots}) == G.REJECT_CAPACITY      # no two the same: nothing is stacked
+    for x, y, _ in spots:
+        assert math.hypot(x - cx, y - cy) <= 0.10
+        assert math.hypot(x, y) < 0.78
+    ds = [math.hypot(x - cx, y - cy) for x, y, _ in spots]
+    assert ds == sorted(ds) or ds[:3] == sorted(ds[:3])                                       # the first are the nearest
+    with pytest.raises(IndexError):
+        G.reject_offset(G.REJECT_CAPACITY)

@@ -212,10 +212,56 @@ def drop_zones():
     return arc_zones(DROP_ZONE_MODELS)
 
 
+# The reject area (owner's decision of 2026-12-19): a holding place for what is not a sortable phone, an
+# object the loop gripped that is not a phone (charger, box, case, coil) and a unit the after-lift check
+# refuses as not one phone (a stuck pair or stack). It is not a brand and not the unknown pad (a phone whose
+# brand could not be read). It sits past the west end of the pad arc (azimuth 174 deg, 0.65 m, the pads
+# start at 200 deg), long side radial: 78 mm clear of the apple pad (the 60 mm rule), 0.47 m from the
+# station, corners at 0.76 m (inside the 0.80 m tool-down reach), wholly inside cam2's footprint (its
+# tangential side straddles the table seam, which is 0 mm wide), far from the pile and the frame columns.
+REJECT_ZONE = "reject"
+REJECT_SIZE = (0.22, 0.16)       # m, long side radial
+REJECT_AZIMUTH_DEG = 174.0
+REJECT_GRID_STEP = (0.07, 0.055)  # m, the offset grid of set-downs along and across the zone's long side
+REJECT_CAPACITY = 9              # flat set-downs the 3 x 3 grid holds; past it the area is full and the operator takes the rest
+
+
+def zone_size(name=None):
+    """The (long, short) size of a zone's rectangle: the reject area is larger than a brand pad."""
+    return REJECT_SIZE if name == REJECT_ZONE else DROP_ZONE_SIZE
+
+
+def reject_zone():
+    """(x, y, yaw_deg) of the reject area; the yaw is the direction of its long side (radial)."""
+    a = math.radians(REJECT_AZIMUTH_DEG)
+    return (PAD_RADIUS * math.cos(a), PAD_RADIUS * math.sin(a), REJECT_AZIMUTH_DEG % 180.0)
+
+
+def reject_offset(k: int):
+    """The k-th set-down offset (u along the long side, v across) from the reject centre: a grid that
+    grows from the middle outwards, so mixed objects lie flat side by side and never stack."""
+    cells = sorted(((i, j) for i in range(-1, 2) for j in range(-1, 2)), key=lambda c: (abs(c[0]) * 1.3 + abs(c[1]), c))
+    if k >= len(cells):
+        raise IndexError(f"the reject area holds {len(cells)} set-downs")
+    i, j = cells[k]
+    return (i * REJECT_GRID_STEP[0], j * REJECT_GRID_STEP[1])
+
+
+def reject_spot(k: int):
+    """(x, y, yaw_deg) of the k-th flat set-down in the reject area, as a zone tuple."""
+    x, y, yaw = reject_zone()
+    u, v = reject_offset(k)
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    return (x + u * c - v * s, y + u * s + v * c, yaw)
+
+
 def pad_layout():
-    """The six brand pads, the single source of their positions: name -> (x, y, yaw_deg),
-    on the PAD_RADIUS arc over PAD_ARC_DEG about the arm centre, long side tangential."""
-    return arc_zones(BRAND_ZONES, radius=PAD_RADIUS, arc_deg=PAD_ARC_DEG)
+    """The six brand pads and the reject area, the single source of their positions: name -> (x, y, yaw_deg).
+    The brand pads are on the PAD_RADIUS arc over PAD_ARC_DEG about the arm centre, long side tangential;
+    the reject area comes last (REJECT_ZONE) and is not a brand, so BRAND_ZONES stays six."""
+    zones = arc_zones(BRAND_ZONES, radius=PAD_RADIUS, arc_deg=PAD_ARC_DEG)
+    zones[REJECT_ZONE] = reject_zone()
+    return zones
 
 
 # --- The under-view station (PLAN-v2 area 1 step 6, area 7 step 4) -------------

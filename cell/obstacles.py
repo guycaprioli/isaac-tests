@@ -81,8 +81,9 @@ def pile_rect(centre=G.PILE_CENTRE, size: float = G.PILE_SIZE, margin: float = P
 def pad_rects(zones: Optional[Dict[str, tuple]], size=G.DROP_ZONE_SIZE, margin: float = PAD_MARGIN_M):
     """One rectangle per drop zone: zones as cell.geometry.drop_zones gives them, name -> (x, y, yaw_deg)."""
     out = []
-    for _name, (zx, zy, zyaw) in (zones or {}).items():
-        out.append((float(zx), float(zy), size[0] + 2 * margin, size[1] + 2 * margin, float(zyaw)))
+    for name, (zx, zy, zyaw) in (zones or {}).items():
+        sz = G.zone_size(name) if size is G.DROP_ZONE_SIZE else size      # the reject area is larger than a brand pad
+        out.append((float(zx), float(zy), sz[0] + 2 * margin, sz[1] + 2 * margin, float(zyaw)))
     return out
 
 
