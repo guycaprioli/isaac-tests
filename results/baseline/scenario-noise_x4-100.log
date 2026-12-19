@@ -436,3 +436,69 @@ RESULT layout: zones brand ['apple', 'samsung', 'google', 'motorola', 'other', '
 RESULT start: 10 phones, 0 non-phone objects; ; by brand {'motorola': 3, 'other': 2, 'google': 3, 'samsung': 1, 'apple': 1}; 5 face up, 0 tilted over 45 deg
 RESULT first frame: 8 detections for 10 phones, 8 within 50 mm of a phone; centre 7.7 mm mean (max 22.9), top height 18.5 mm, yaw 39.7 deg; 11 of 11 boxes on noisy depth; detector 34 ms
 RESULT pick 1: cam1:box5 (None) -> other: SKIPPED at the hover, 4.9 s, covered (wrist view at the hover)
+RESULT pick 2: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 3: cam1:box1 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 4: cam1:box6 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT pick 5: cam1:box5 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 6: cam1:box0 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 7: cam1:box6 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT pick 8: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT pick 9: cam1:box0 (None) -> google: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT pick 10: cam1:box6 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT pick 11: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 12: cam1:box1 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 13: cam1:box1 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 14: cam1:box6 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 15: cam1:box5 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 16: cam1:box6 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 17: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 18: cam1:box5 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 19: cam1:box1 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT pick 20: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 21: cam1:box3 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT pick 22: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT pick 23: cam1:box5 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 24: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT pick 25: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT pick 26: cam1:box5 (None) -> other: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT record: pick 1: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 4.9 s
+RESULT record: pick 2: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 3: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 4: iphone_x apple face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.7 s
+RESULT record: pick 5: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 6: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 7: iphone_x apple face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.7 s
+RESULT record: pick 8: iphone_x apple face up; views cam1+wrist+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 6.6 s
+RESULT record: pick 9: pixel_4a google face down; views cam1+wrist -> google; detour no; pad google: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 10: iphone_x apple face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.7 s
+RESULT record: pick 11: galaxy_s2 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 12: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 13: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 14: iphone_x apple face up; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 15: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 16: iphone_x apple face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 17: pixel_3 google face down; views cam1+wrist+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 18: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 19: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 20: galaxy_s2 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 21: droid_razr motorola face up; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 22: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 23: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 24: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 25: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad unknown: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 26: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: skipped; FAILED skipped: covered 6.1 s
+RESULT summary: 0 of 0 picks succeeded; mean cycle nan s; 26 skipped at the hover (154.8 s); 162 s simulated
+RESULT pads: by truth 0 placed on a pad, 0 on unknown [], 0 on a wrong pad []; pad stacks {}
+RESULT final states: {'left': 10}; left ['phone_00', 'phone_01', 'phone_02', 'phone_03', 'phone_04', 'phone_05', 'phone_06', 'phone_07', 'phone_08', 'phone_09']; clutter {}
+RESULT seals: grips 0, sealed 0, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': False, 'strays_found': 0, 'strays_sorted': 0, 'operator_items': [], 'cleanup_log': {}}; cover {'covered_skips': 26, 'hovers': 26, 'fallback_rounds': 0}
+RESULT perception: 53 overhead frames, 53 detector calls at 25 ms, 533 boxes on noisy depth, 3 detections dropped outside the pile; wrist captures 31, split looks 31 (23 applied, 85 ms each); events {'wrist_looks': 31, 'not_seen': 0, 'moved': 9, 'wrist_covered': 31, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 23, 'seam_straddle': 11}
+RESULT scenario: noise_x4 seed 100: picks_ok 0/0, skipped 26, unknown 0, wrong_pad 0, drops 0, strays 0, operator_items 10, cycle_s -, wall_min 2.7, failures: skipped (covered) 1; left 10; covered skips 26 of 26 hovers, fallback rounds 0
+RESULT done.
+2026-12-19T01:48:12Z [5,970ms] [Warning] [cell.arm_sim] tune_drives skipped (AttributeError: 'SimArm' object has no attribute 'arm'); joint drives stay at the asset's defaults
+2026-12-19T01:48:12Z [6,018ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_3276974448866322484/link3
+
+2026-12-19T01:48:12Z [6,020ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-19T01:48:22Z [16,137ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-19T01:48:26Z [20,206ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 438 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=438
+[165.233s] Simulation App Shutting Down

@@ -9,7 +9,20 @@ the rows below are appended by `scripts/scenarios.sh`, one per run, and each run
 
 ## Morning summary
 
-_(to be written when the runs are in: what held, what broke, which situations need a loop change.)_
+First baseline: all 21 scenarios at seed 100, run 01:21 to 02:40 from a frozen copy of the tree before the fixes below
+(rows in "Baseline run", frames, JSON and logs in `results/baseline/`). Reruns of the failed ones from the fixed tree are
+in the Change log and in "Scenario runs" (this update is written at 02:45; reruns of tight_stack and noise_x4 were still
+queued for the GPU, the rest of the list follows).
+
+- Passed cleanly (10/10 or all picked, 0 wrong pad): dim, screens_up, backs_up, noise_x2, calib_off, suction_leak (3 leaks injected, all retried), glare (4 of 10 to unknown, 0 wrong), dark_backs (8 of 8 to unknown, 0 wrong), off_camera (6 of 6 seen picked, the 2 unseen reported), sixty (57 of 57 picked in 20.6 min, 4 unknown, 3 left), on_edge (11 of 11, 1 left), heap_covered (19 of 19, 1 left), controller_error (stopped at once on code 31, 4 left).
+- Exposed a limit: the stack. pads_full reached 1 of 24 and tight_stack 1 of 12 (the covered test skipped 53 of 54 and 29 of 30 hovers); noise_x4 0 of 10 (26 of 26 hovers covered). No fallback round fired in any run (0 of 0).
+- Exposed a bug: (1) dumped_spill and reach_edge crashed with `ValueError: negative dimensions` at hover 3 (fixed before the baseline, 16a3111); (2) the hold on a covered phone was keyed at the wrist-shifted position, so the next overhead frame re-offered the same phone as a new one and burned the 30 tries (tight_stack, pads_full, noise_x4 share the signature; fixed in bfca867); (3) cover test used a fixed 3 mm height regardless of depth noise (fixed in 88c22b8); (4) clutter: 4 of 10 picked, 3 non-phone objects gripped and 6 phones wrong-object, loop change pending (a gripped non-phone is not released); (5) drop_30: 8 of 14 attempts, 6 drops injected, clean-up found 4 strays and re-sorted 2, 2 strays remain, 1 on unknown; (6) stuck_pair: 2 wrong-pad phones (pixel_3 google and iphone_6 apple ended on the other pad): the welded pair was carried as one and the oversize check did not stop it, needs a deeper look.
+- Harness at fault: the first runs of the campaign exited 127 (pxr loaded before Kit, ICU on LD_LIBRARY_PATH): fixed in 76a0858, 033e226. off_camera "left 2" is by design (only cam1 is simulated).
+
+### For the owner to decide
+
+- The 12-phone pad cap (`SortSettings.max_stack`) and what happens when a pad is full (now: the phones go to the operator); the baseline never reached a full pad, so the cap is untested.
+- The glare lamp intensity (5000, 6 degrees off vertical) and the lean angle of on_edge are guesses; glare put 4 of 10 on unknown and 0 on a wrong pad, so the lamp may be too weak to break anything.
 
 ## Change log
 
@@ -80,7 +93,33 @@ seed 100).
 | `pads_full` | 24 phones of one brand: one pad's stack grows to 24 (N 24) | the set-down height rises with the stack; shows where it fails (reach in z, cap, instability) |
 | `sixty` | 60 phones on the standard patch (N 60) | throughput and the pile's heap behaviour; many covered phones held back |
 
-## Scenario runs
+## Baseline run (seed 100, tree before the fixes, 01:21 to 02:40)
+
+| scenario | seed | N | picks ok | skipped | unknown | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| dim | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.1 | 2.6 | none | scenario-dim-100.log |
+| screens_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 14.4 | 2.8 | none | scenario-screens_up-100.log |
+| backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
+| on_edge | 100 | 12 | 11/11 | 4 | 0 | 0 | 0 | 0 | 1 | 13.3 | 3.3 | skipped (covered) 1; left 1; covered skips 4 of 15 hovers, fallback rounds 0 | scenario-on_edge-100.log |
+| tight_stack | 100 | 12 | 1/1 | 29 | 0 | 0 | 0 | 0 | 11 | 13.2 | 3.5 | skipped (covered) 1; left 11; covered skips 29 of 30 hovers, fallback rounds 0 | scenario-tight_stack-100.log |
+| reach_edge | 100 | 13 | 0/0 | 1 | 0 | 0 | 0 | 0 | 13 | - | 0.3 | skipped 1; left 13; EXCEPTION (ValueError: negative dimensions are not allowed) | scenario-reach_edge-100.log |
+| off_camera | 100 | 8 | 6/6 | 0 | 0 | 0 | 0 | 0 | 2 | 14.0 | 1.7 | left 2 | scenario-off_camera-100.log |
+| clutter | 100 | 10 | 4/10 | 13 | 0 | 0 | 0 | 0 | 7 | 13.5 | 3.6 | skipped (covered) 1; wrong object 6; left 6; non-phone objects moved 1; gripped 3 non-phone object(s); covered skips 13 of 23 hovers, fallback rounds 0 | scenario-clutter-100.log |
+| dark_backs | 100 | 8 | 8/8 | 0 | 8 | 0 | 0 | 0 | 8 | 14.2 | 2.3 | none | scenario-dark_backs-100.log |
+| glare | 100 | 10 | 10/10 | 0 | 4 | 0 | 0 | 0 | 4 | 14.6 | 2.8 | none | scenario-glare-100.log |
+| noise_x2 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.6 | 2.6 | none | scenario-noise_x2-100.log |
+| noise_x4 | 100 | 10 | 0/0 | 26 | 0 | 0 | 0 | 0 | 10 | - | 2.7 | skipped (covered) 1; left 10; covered skips 26 of 26 hovers, fallback rounds 0 | scenario-noise_x4-100.log |
+| calib_off | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.7 | 2.7 | none | scenario-calib_off-100.log |
+| drop_30 | 100 | 10 | 8/14 | 0 | 1 | 0 | 2 | 2 | 3 | 13.1 | 3.7 | other 6; strays 2; drops injected 6; loop reports 2 operator item(s); clean-up found 4 strays, re-sorted 2 | scenario-drop_30-100.log |
+| suction_leak | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.3 | 2.6 | seal leaks injected 3 | scenario-suction_leak-100.log |
+| controller_error | 100 | 6 | 2/3 | 0 | 0 | 0 | 0 | 0 | 4 | 12.7 | 0.8 | controller error 1; left 4; loop stopped on controller error 31 | scenario-controller_error-100.log |
+| stuck_pair | 100 | 8 | 6/6 | 0 | 0 | 2 | 0 | 0 | 0 | 13.9 | 1.7 | wrong pad 2 | scenario-stuck_pair-100.log |
+| heap_covered | 100 | 20 | 19/19 | 15 | 0 | 0 | 0 | 0 | 1 | 13.9 | 6.8 | skipped (covered) 1; left 1; covered skips 15 of 34 hovers, fallback rounds 0 | scenario-heap_covered-100.log |
+| dumped_spill | 100 | 40 | 1/1 | 2 | 0 | 0 | 0 | 1 | 39 | 12.6 | 0.8 | skipped 1; strays 1; left 38; EXCEPTION (ValueError: negative dimensions are not allowed) | scenario-dumped_spill-100.log |
+| pads_full | 100 | 24 | 1/1 | 53 | 1 | 0 | 0 | 0 | 24 | 15.0 | 7.4 | skipped (covered) 1; left 23; covered skips 53 of 54 hovers, fallback rounds 0 | scenario-pads_full-100.log |
+| sixty | 100 | 60 | 57/57 | 39 | 4 | 0 | 0 | 0 | 7 | 12.5 | 20.6 | skipped (covered) 1; left 3; covered skips 39 of 96 hovers, fallback rounds 0 | scenario-sixty-100.log |
+
+## Scenario runs (reruns from the fixed tree)
 
 | scenario | seed | N | picks ok | skipped | unknown | wrong pad | drops | strays | operator | cycle s | wall min | failure causes | log |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
