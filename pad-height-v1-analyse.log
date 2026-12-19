@@ -1,0 +1,70 @@
+RESULT rows 11340 (pads x frames x draws), occluded rows 2700
+RESULT c164: 3600 pad measurements, 0 without a height; methods {'empty': 269, 'plane': 3331}
+RESULT c164: top_m - truth at centre (mm): median +0.0, |err| median 1.5, p90 4.3, p99 8.2, worst 17.6
+RESULT c164: top_max_m - truth highest point (mm): median +4.5, |err| p90 11.5, worst under 9.3, worst over 26.6
+RESULT c164: true highest point above top_m (mm): p50 0.1, p99 6.6, max 10.4; above top_max_m: p50 -4.5, p99 3.0, p99.9 7.1, max 9.3
+RESULT c164: dead reckoning count x 8 mm - truth highest point (mm): median -0.7, |err| p90 7.0, worst under 15.8, worst over 9.3; count x the stack's mean thickness: worst under 1.2
+RESULT c164: exact depth (no noise): |top_m - truth| median 0.7, worst 5.2 mm
+RESULT c164   placed 0: |top err| median 0.9 p90 5.7 worst 17.6 mm; highest point above top_max p99 0.0 max 0.0 mm; dead-reckoned err median +0.0 worst 0.0 mm; points median 16552; methods 265 empty
+RESULT c164   placed 1: |top err| median 1.5 p90 3.8 worst 12.6 mm; highest point above top_max p99 2.9 max 9.3 mm; dead-reckoned err median -0.2 worst 1.8 mm; points median 16594; methods 4 empty
+RESULT c164   placed 2: |top err| median 1.8 p90 4.3 worst 10.6 mm; highest point above top_max p99 3.9 max 7.3 mm; dead-reckoned err median -0.3 worst 7.9 mm; points median 16604; methods 0 empty
+RESULT c164   placed 3: |top err| median 1.7 p90 4.2 worst 14.6 mm; highest point above top_max p99 2.8 max 6.9 mm; dead-reckoned err median -2.6 worst 8.1 mm; points median 16543; methods 0 empty
+RESULT c164   placed 5: |top err| median 1.5 p90 4.1 worst 8.0 mm; highest point above top_max p99 2.9 max 4.1 mm; dead-reckoned err median -3.2 worst 11.3 mm; points median 16479; methods 0 empty
+RESULT c164   placed 8: |top err| median 1.5 p90 3.6 worst 8.2 mm; highest point above top_max p99 3.1 max 8.0 mm; dead-reckoned err median -4.0 worst 15.8 mm; points median 16442; methods 0 empty
+RESULT c164   case hang: 200 measurements, |top err| median 2.2 worst 14.6 mm, highest point above top_max max 6.9 mm
+RESULT c164   case side: 200 measurements, |top err| median 2.1 worst 10.6 mm, highest point above top_max max 7.3 mm
+RESULT c164: confidence >= 0.5 on 3588 of 3600 (99.7%); on those the true highest point is above top_max_m by p99 3.1, p99.9 7.1, max 9.3 mm, above top_m by p99 6.5, max 10.4 mm
+RESULT c164:   release 5 mm over top_max_m: phone bottom meets the stack early in 0.28%; over top_m: 3.65%; over count x 8 mm: 12.78%; mean drop actually travelled 10.0 mm (camera, top_max) vs 3.5 mm (dead reckoning)
+RESULT c164:   release 10 mm over top_max_m: phone bottom meets the stack early in 0.00%; over top_m: 0.08%; over count x 8 mm: 1.67%; mean drop actually travelled 15.0 mm (camera, top_max) vs 8.5 mm (dead reckoning)
+RESULT c164:   release 15 mm over top_max_m: phone bottom meets the stack early in 0.00%; over top_m: 0.00%; over count x 8 mm: 0.56%; mean drop actually travelled 20.0 mm (camera, top_max) vs 13.5 mm (dead reckoning)
+RESULT c164: measure_all over 6 pads: median 25 ms, max 30 ms
+RESULT c164   occluder carried: confidence >= 0.5 on 66 of 150, |err| max 16.3 mm, true highest point above top_max max 2.4 mm
+RESULT c164   occluder carried: 150 frames, 0 refused (['empty', 'plane']), measured 150 with |err| max 17.7 mm, confidence median 0.40
+RESULT c164   occluder forearm: confidence >= 0.5 on 4 of 150, |err| max 8.5 mm, true highest point above top_max max 8.5 mm
+RESULT c164   occluder forearm: 150 frames, 0 refused (['empty', 'plane']), measured 150 with |err| max 23.9 mm, confidence median 0.40
+RESULT c164w: 3600 pad measurements, 0 without a height; methods {'empty': 199, 'plane': 3401}
+RESULT c164w: top_m - truth at centre (mm): median +0.0, |err| median 2.0, p90 5.1, p99 9.6, worst 21.2
+RESULT c164w: top_max_m - truth highest point (mm): median +5.2, |err| p90 12.5, worst under 9.6, worst over 28.2
+RESULT c164w: true highest point above top_m (mm): p50 0.2, p99 8.1, max 17.3; above top_max_m: p50 -5.2, p99 3.9, p99.9 8.5, max 9.6
+RESULT c164w: dead reckoning count x 8 mm - truth highest point (mm): median -0.7, |err| p90 7.0, worst under 15.8, worst over 9.3; count x the stack's mean thickness: worst under 1.2
+RESULT c164w: exact depth (no noise): |top_m - truth| median 0.8, worst 5.8 mm
+RESULT c164w   placed 0: |top err| median 2.3 p90 6.8 worst 21.2 mm; highest point above top_max p99 0.0 max 0.0 mm; dead-reckoned err median +0.0 worst 0.0 mm; points median 8816; methods 187 empty
+RESULT c164w   placed 1: |top err| median 2.0 p90 5.0 worst 17.3 mm; highest point above top_max p99 7.9 max 9.6 mm; dead-reckoned err median -0.2 worst 1.8 mm; points median 8832; methods 12 empty
+RESULT c164w   placed 2: |top err| median 1.9 p90 5.0 worst 17.7 mm; highest point above top_max p99 4.0 max 6.9 mm; dead-reckoned err median -0.3 worst 7.9 mm; points median 8840; methods 0 empty
+RESULT c164w   placed 3: |top err| median 2.3 p90 5.2 worst 11.8 mm; highest point above top_max p99 2.7 max 8.4 mm; dead-reckoned err median -2.6 worst 8.1 mm; points median 8797; methods 0 empty
+RESULT c164w   placed 5: |top err| median 1.9 p90 4.5 worst 11.4 mm; highest point above top_max p99 3.4 max 4.9 mm; dead-reckoned err median -3.2 worst 11.3 mm; points median 8747; methods 0 empty
+RESULT c164w   placed 8: |top err| median 1.7 p90 4.1 worst 8.7 mm; highest point above top_max p99 3.9 max 6.6 mm; dead-reckoned err median -4.0 worst 15.8 mm; points median 8722; methods 0 empty
+RESULT c164w   case hang: 200 measurements, |top err| median 3.0 worst 11.8 mm, highest point above top_max max 8.4 mm
+RESULT c164w   case side: 200 measurements, |top err| median 2.0 worst 17.7 mm, highest point above top_max max 6.9 mm
+RESULT c164w: confidence >= 0.5 on 3587 of 3600 (99.6%); on those the true highest point is above top_max_m by p99 3.9, p99.9 8.5, max 9.6 mm, above top_m by p99 8.1, max 14.4 mm
+RESULT c164w:   release 5 mm over top_max_m: phone bottom meets the stack early in 0.61%; over top_m: 6.24%; over count x 8 mm: 12.78%; mean drop actually travelled 10.7 mm (camera, top_max) vs 3.5 mm (dead reckoning)
+RESULT c164w:   release 10 mm over top_max_m: phone bottom meets the stack early in 0.00%; over top_m: 0.33%; over count x 8 mm: 1.67%; mean drop actually travelled 15.7 mm (camera, top_max) vs 8.5 mm (dead reckoning)
+RESULT c164w:   release 15 mm over top_max_m: phone bottom meets the stack early in 0.00%; over top_m: 0.00%; over count x 8 mm: 0.56%; mean drop actually travelled 20.7 mm (camera, top_max) vs 13.5 mm (dead reckoning)
+RESULT c164w: measure_all over 6 pads: median 18 ms, max 25 ms
+RESULT c164w   occluder carried: confidence >= 0.5 on 62 of 150, |err| max 9.0 mm, true highest point above top_max max 6.8 mm
+RESULT c164w   occluder carried: 150 frames, 0 refused (['empty', 'plane']), measured 150 with |err| max 15.0 mm, confidence median 0.40
+RESULT c164w   occluder forearm: confidence >= 0.5 on 2 of 150, |err| max 8.5 mm, true highest point above top_max max 8.5 mm
+RESULT c164w   occluder forearm: 150 frames, 0 refused (['empty', 'plane']), measured 150 with |err| max 28.4 mm, confidence median 0.40
+RESULT c120: 3600 pad measurements, 0 without a height; methods {'empty': 561, 'plane': 3039}
+RESULT c120: top_m - truth at centre (mm): median +0.0, |err| median 0.7, p90 2.2, p99 4.1, worst 12.0
+RESULT c120: top_max_m - truth highest point (mm): median +2.4, |err| p90 6.3, worst under 6.9, worst over 16.3
+RESULT c120: true highest point above top_m (mm): p50 0.1, p99 4.2, max 7.2; above top_max_m: p50 -2.4, p99 1.5, p99.9 3.5, max 6.9
+RESULT c120: dead reckoning count x 8 mm - truth highest point (mm): median -0.7, |err| p90 7.0, worst under 15.8, worst over 9.3; count x the stack's mean thickness: worst under 1.2
+RESULT c120: exact depth (no noise): |top_m - truth| median 0.0, worst 0.9 mm
+RESULT c120   placed 0: |top err| median 0.0 p90 0.0 worst 12.0 mm; highest point above top_max p99 0.0 max 0.0 mm; dead-reckoned err median +0.0 worst 0.0 mm; points median 16639; methods 560 empty
+RESULT c120   placed 1: |top err| median 1.0 p90 2.3 worst 6.9 mm; highest point above top_max p99 1.5 max 6.9 mm; dead-reckoned err median -0.2 worst 1.8 mm; points median 16635; methods 1 empty
+RESULT c120   placed 2: |top err| median 1.0 p90 2.4 worst 7.4 mm; highest point above top_max p99 1.2 max 5.1 mm; dead-reckoned err median -0.3 worst 7.9 mm; points median 16637; methods 0 empty
+RESULT c120   placed 3: |top err| median 1.0 p90 2.6 worst 7.5 mm; highest point above top_max p99 1.1 max 2.3 mm; dead-reckoned err median -2.6 worst 8.1 mm; points median 16575; methods 0 empty
+RESULT c120   placed 5: |top err| median 0.8 p90 1.9 worst 4.0 mm; highest point above top_max p99 1.6 max 2.6 mm; dead-reckoned err median -3.2 worst 11.3 mm; points median 16521; methods 0 empty
+RESULT c120   placed 8: |top err| median 0.8 p90 2.1 worst 4.1 mm; highest point above top_max p99 2.3 max 4.6 mm; dead-reckoned err median -4.0 worst 15.8 mm; points median 16471; methods 0 empty
+RESULT c120   case hang: 200 measurements, |top err| median 1.3 worst 7.5 mm, highest point above top_max max 2.3 mm
+RESULT c120   case side: 200 measurements, |top err| median 1.3 worst 7.4 mm, highest point above top_max max 5.1 mm
+RESULT c120: confidence >= 0.5 on 3599 of 3600 (100.0%); on those the true highest point is above top_max_m by p99 1.5, p99.9 3.5, max 6.9 mm, above top_m by p99 4.2, max 7.2 mm
+RESULT c120:   release 5 mm over top_max_m: phone bottom meets the stack early in 0.06%; over top_m: 0.39%; over count x 8 mm: 12.78%; mean drop actually travelled 7.7 mm (camera, top_max) vs 3.5 mm (dead reckoning)
+RESULT c120:   release 10 mm over top_max_m: phone bottom meets the stack early in 0.00%; over top_m: 0.00%; over count x 8 mm: 1.67%; mean drop actually travelled 12.7 mm (camera, top_max) vs 8.5 mm (dead reckoning)
+RESULT c120:   release 15 mm over top_max_m: phone bottom meets the stack early in 0.00%; over top_m: 0.00%; over count x 8 mm: 0.56%; mean drop actually travelled 17.7 mm (camera, top_max) vs 13.5 mm (dead reckoning)
+RESULT c120: measure_all over 6 pads: median 25 ms, max 30 ms
+RESULT c120   occluder carried: confidence >= 0.5 on 99 of 150, |err| max 6.0 mm, true highest point above top_max max 1.3 mm
+RESULT c120   occluder carried: 150 frames, 0 refused (['empty', 'plane']), measured 150 with |err| max 6.0 mm, confidence median 0.88
+RESULT c120   occluder forearm: confidence >= 0.5 on 100 of 150, |err| max 4.3 mm, true highest point above top_max max 1.0 mm
+RESULT c120   occluder forearm: 150 frames, 50 refused (['empty', 'occluded', 'plane']), measured 100 with |err| max 4.3 mm, confidence median 0.74
