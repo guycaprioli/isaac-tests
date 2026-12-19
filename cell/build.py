@@ -25,6 +25,11 @@ def _colour(gprim, rgb):
     gprim.CreateDisplayColorAttr([Gf.Vec3f(*rgb)])
 
 
+def zone_path(name, root="/World/zones"):
+    """Prim path of a drop zone's plate: pad names like "apple-1" carry a hyphen, which USD prim names do not allow."""
+    return f"{root}/{name.replace('-', '_')}"
+
+
 def box(stage, path, size, pos, colour, yaw=0.0, collide=False):
     """Box of `size` (m) centred at `pos`, yaw in degrees about z."""
     cube = UsdGeom.Cube.Define(stage, path)
