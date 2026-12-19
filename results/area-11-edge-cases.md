@@ -125,3 +125,11 @@ seed 100).
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | tight_stack | 100 | 12 | 12/12 | 8 | 3 | 0 | 0 | 0 | 3 | 13.6 | 4.0 | skipped (covered) 1; covered skips 8 of 20 hovers, fallback rounds 0 | scenario-tight_stack-100.log |
 | noise_x4 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.2 | 2.6 | none | scenario-noise_x4-100.log |
+| pads_full | 100 | 24 | 20/20 | 12 | 3 | 0 | 1 | 1 | 8 | 12.0 | 6.3 | skipped (covered) 1; strays 1; left 4; loop reports 4 operator item(s); covered skips 12 of 32 hovers, fallback rounds 0 | scenario-pads_full-100.log |
+| dumped_spill | 100 | 40 | 24/25 | 4 | 0 | 0 | 0 | 1 | 16 | 13.2 | 7.8 | approach 1; skipped (covered) 1; skipped (not seen) 1; strays 1; left 15; covered skips 3 of 29 hovers, fallback rounds 0 | scenario-dumped_spill-100.log |
+| reach_edge | 100 | 13 | 8/8 | 13 | 1 | 0 | 0 | 0 | 6 | 13.1 | 2.7 | skipped (not seen) 1; left 5 | scenario-reach_edge-100.log |
+| heap_covered | 100 | 20 | 20/20 | 7 | 1 | 0 | 0 | 0 | 1 | 13.8 | 6.1 | skipped (covered) 1; covered skips 7 of 27 hovers, fallback rounds 0 | scenario-heap_covered-100.log |
+| drop_30 | 100 | 10 | 7/13 | 0 | 0 | 0 | 2 | 2 | 2 | 12.6 | 3.5 | other 6; strays 2; drops injected 6; loop reports 3 operator item(s); clean-up found 3 strays, re-sorted 1 | scenario-drop_30-100.log |
+| dim | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.1 | 2.5 | none | scenario-dim-100.log |
+| backs_up | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 12.2 | 2.4 | none | scenario-backs_up-100.log |
+| noise_x2 | 100 | 10 | 10/10 | 0 | 0 | 0 | 0 | 0 | 0 | 13.6 | 2.6 | none | scenario-noise_x2-100.log |

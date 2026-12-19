@@ -2,7 +2,7 @@
  "scenario": "backs_up",
  "seed": 100,
  "n_phones": 10,
- "git": "",
+ "git": "fd6cfef",
  "summary_text": "every phone face down: every back shows its logo and camera bump",
  "expect": "picked straight to the brand pad with few detours",
  "summary": {
@@ -29,7 +29,7 @@
   "cycle_s": 12.18833333333281
  },
  "failure_causes": "none",
- "wall_min": 2.408320224285126,
+ "wall_min": 2.373028794924418,
  "sim_s": 125.08333333332821,
  "cut_short": "",
  "exception": null,
@@ -177,7 +177,7 @@
    "truth_brand": "samsung",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9908402209931524,
+   "confidence": 0.9911316412938526,
    "brand": "samsung",
    "detour": false,
    "pad": "samsung",
@@ -213,7 +213,7 @@
    "truth_brand": "other",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9991589888849612,
+   "confidence": 0.9991408186468043,
    "brand": "other",
    "detour": false,
    "pad": "other",
@@ -267,7 +267,7 @@
    "truth_brand": "motorola",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9983344587065273,
+   "confidence": 0.9983140688531249,
    "brand": "motorola",
    "detour": false,
    "pad": "motorola",
@@ -285,7 +285,7 @@
    "truth_brand": "google",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.999389129801428,
+   "confidence": 0.9993958824624118,
    "brand": "google",
    "detour": false,
    "pad": "google",
@@ -303,7 +303,7 @@
    "truth_brand": "google",
    "face": "down",
    "views": "cam1+wrist",
-   "confidence": 0.9975431544542858,
+   "confidence": 0.9975567132836741,
    "brand": "google",
    "detour": false,
    "pad": "google",
@@ -374,7 +374,7 @@
   },
   {
    "n": 3,
-   "path": "cam1:box6",
+   "path": "cam1:box5",
    "model": "?",
    "zone": "other",
    "status": "ok",
@@ -462,7 +462,25 @@
   "strays_found": 0,
   "strays_sorted": 0,
   "operator_items": [],
-  "cleanup_log": {}
+  "cleanup_log": {},
+  "accounting": {
+   "N": 10,
+   "placed": 10,
+   "operator": 0,
+   "unaccounted": 0,
+   "over": 0,
+   "operator_not_seen": 0
+  },
+  "pad_full": 0
+ },
+ "where": {
+  "pad": 10,
+  "pile": 0,
+  "pile_under_another": 0,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [],
+  "off_table": [],
+  "held": []
  },
  "cover": {
   "covered_skips": 0,
@@ -473,5 +491,5 @@
  "noise_factor": 1.0,
  "drop_rate": 0.0,
  "seal_fail_rate": 0.0,
- "loop_stats": "23 overhead frames, 23 detector calls at 24 ms, 138 boxes on noisy depth, 25 detections dropped outside the pile; wrist captures 30, split looks 10 (4 applied, 69 ms each); events {'wrist_looks': 10, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 4, 'seam_straddle': 0}"
+ "loop_stats": "23 overhead frames, 23 detector calls at 25 ms, 139 boxes on noisy depth, 25 detections dropped outside the pile; wrist captures 30, split looks 10 (4 applied, 68 ms each); events {'wrist_looks': 10, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 4, 'seam_straddle': 0}"
 }
