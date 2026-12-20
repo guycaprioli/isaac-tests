@@ -281,6 +281,8 @@ class AuditRecorder:
             cur["sim_t"] = self.sim.sim_time
         elif kind == "release_uncertain":   # issue #73: no "released" follows; the pick's record notes it, no geometry here
             cur["release_uncertain"] = True
+        elif kind == "no_destination":      # issue #75: a held phone with no pad below the cap and no reject room: the run stops
+            cur["no_destination"] = info.get("why") or True
 
     # ----- log hook ----------------------------------------------------------------------------------------------------
     def on_log(self, m: str):

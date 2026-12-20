@@ -527,6 +527,9 @@ def records_from_log(path: str) -> List[dict]:
             elif g.get("kind") == "release_uncertain":      # issue #73: the grip read could not confirm the release
                 cur["release_uncertain"] = True
                 cur["log_lines"].append(m[:240])
+            elif g.get("kind") == "no_destination":         # issue #75: a held phone with nowhere to go stopped the run
+                cur["no_destination"] = g.get("why") or True
+                cur["log_lines"].append(m[:240])
             continue
         if m.startswith("RESULT   set-down fault"):
             cur["setdown_fault"] = m[len("RESULT   set-down fault: "):]
