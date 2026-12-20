@@ -22,6 +22,10 @@ review allowance, defer production integration) are a question to the owner (#78
 the accuracy objective (99 % preference vs the reviewer's 97 % with Other as a route) is decided after the bench day;
 the remaining review fixes (#71-#75) start after #21 merges, one writer in the sorting loop at a time. The single-brand acceptance lot is 24 phones per brand (three pads of eight); overflow is a separate challenge (#79). Repository size stays as is (frames committed at full resolution). All of its verification
 files reproduce on this tree (docs/review-2026-12-19/verification/OUTPUTS.md).
+Progress 2026-12-20 (morning): #70, #71, #72, #73 and #74 are merged (ecc1c26, 2bdc797, e06d5a7 and earlier); every one
+of the review's 26 verification cases passes on e06d5a7; the force guards remain off by default (owner: until the bench
+day). Still open from the review: #75 (capacity after reclassification, the last software hold before automated
+sorting), #76 (site review, gates the first real motion), #77 (benchmark scoring), #79 to #82 (hand-off register).
 
 ## Decisions so far (2026-12-17)
 
