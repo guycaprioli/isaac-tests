@@ -439,7 +439,30 @@ Real-path gaps on the arrows: cameras → loop (CAM-16, no real source), frame t
 Each issue cites its rows here. `needs-bench` marks what only the hardware can settle; `agent-ok` marks CPU-only work an
 outside agent may take.
 
-(issue list: see the end of this section, filled in when the issues are filed)
+Filed 2026-12-20 from this document (12 open, one closed as a duplicate):
+
+| Issue | Rows | Gap | Labels |
+|---|---|---|---|
+| #128 | COD-08, VAC-09 | the repo's hold-lost code 101 is the SDK's CHECK_FAILED; a real 101 reads as a dropped phone | area-5, area-4, agent-ok |
+| #129 | ARM-07, ARM-08, COD-07, SIM-07 | real-arm moves wait without a deadline; a set-down ending in 100 cannot be verified without `arm.moves` | area-5, area-4, agent-ok |
+| #130 | VAC-02, VAC-05, VAC-07, COD-25 | held-bit timing on the real gripper: no settle before the release read-back (false −912), delays and `hardware_version` unmeasured | area-4, needs-bench |
+| #131 | VAC-09, ARM-23 | closed as a duplicate of #119 (filed by the FMEA review minutes earlier) | |
+| #132 | ARM-20..22, VMO-09, COD-09 | readiness check in the loop, link health, ViamArm's dropped link as 1 and `.connected` as a method | area-5, agent-ok |
+| #133 | ARM-15..18, FT-11 | controller tool settings set from one place, F/T height and gripper mass measured (read-back half is #103, #107) | area-5, area-8, needs-bench |
+| #134 | FT-02, FT-04, FT-06, FT-10, ARM-10 | F/T enable, load identification, achieved sample rate, controller state 0 during a move (frozen-sample half is #124) | area-4, needs-bench |
+| #135 | CAM-16..18, CAL-04, SIM-05 | a real frame source for the loop, camera serial and calibration id on every frame and Detection (age gate is #110) | area-6, area-3, agent-ok |
+| #136 | CAL-02, CAL-05, CAM-03, CAM-06..08, SIM-04 | calibration loader, D405 intrinsics and depth scale, wrist resolution | area-6, needs-bench |
+| #137 | DET-01, DET-09..11 | detector, classifier and calibration hashes in every run record; one brand-threshold source | area-3, area-1, agent-ok |
+| #138 | DET-02, DET-03 | detector worker timeout, error message, restart | area-3, agent-ok |
+| #139 | LOG-06, OPR-11 | review page regex misses hyphenated pads; demo marks miss `RESULT STOP` from #99 | area-10, agent-ok |
+| #140 | LOG-09, OPR-01, OPR-10 | a JSON run record on the real path | area-10, agent-ok |
+
+Filed the same afternoon by the FMEA review (docs/fmea-review-2026-12-20.md) and touching rows here: #103 and #107
+(start-up read-back of TCP, payload and safety configuration: ARM-15..18), #104 (retreat first at start and after a stop:
+OPR-15), #105 (vacuum self-test at start: VAC-03, VAC-04), #108 (pad inventory from cam2 at start: OPR-15, owner decision
+3 c), #110 (frame-age gate: CAM-18), #115 (per-frame quality check: CAM-06, CAM-13), #119 (HoldWatcher on the real
+backends: VAC-09), #122 (pause protocol: OPR-14), #124 (F/T staleness by sample counter: FT-04), #125 (stop requests between
+picks: OPR-17).
 
 Already filed before this document and covered by it: #38 (stop latency, FT-09), #76 (the controller boundary, ARM-18),
 #80 (scorer truth, SIM-01, SIM-03), #81 (structured batch result, OPR-10), #84 (one acquisition per Viam request,
