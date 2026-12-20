@@ -33,3 +33,64 @@ splits Current from Archived on the `commit` tag; the review session owns that).
 the tree with `git rev-parse --short HEAD` at the start of each scene instead of a fixed tag; a re-record on one tree
 (a0e1050 or later) once the review fixes settle, so the six scenes compare on equal code; the "OVER by" double counts
 are #52's follow-up. Next step: the page shows these six as Current, the 13 older recordings as Archived.
+
+## One-tree re-record (2026-12-20)
+
+The re-record wanted in the hand-over above. Six scenes ran back to back on one tree, `62a1eda`, with
+`demo-record-v1.py` (`HEADLESS=1 AUDIT=1 SEED=100 TAG=base2-<scene>`) under the GPU lock, from 14:01 to 20:09 UTC (6 h 8 min)
+(`logs/baseline-onetree.log`, marker `demo/baseline-onetree-done`). The tree is the `commit` field of each record
+(`62a1eda`, `commit_note` "one-tree baseline on 62a1eda (issues #8, #90)"); the log itself carries no tree line. Records:
+`demo/phone-sort-base2-<scene>.json` and `demo/phone-sort-highlight-base2-<scene>.json`, posters
+`demo/poster-base2-<scene>.jpg`, audit sidecars `logs/phone-sort-base2-<scene>.audit.json`. The mp4 files stay out of
+git. Layout `reject-18pads-cap8`, classifier `runs/classify-v2` at threshold 0.95, seed 100, video 24 fps.
+
+Record time is the JSON file time (end of each scene): high40 17:02, clutter 18:00, stuck_pair 18:13, on_edge 19:01,
+drop_30 19:44, tight_stack 20:09. Start times are in the table below.
+
+| scene | tree | start UTC | picks (incl. clean-up) | good | placed | rejected | operator | drops | video s | mp4 MB |
+|---|---|---|---|---|---|---|---|---|---|---|
+| high40 | 62a1eda | 14:01 | 105 | 30 | 23 of 40 | 0 (lone phone in reject 5) | 19 | 0 | 1339 | 244 |
+| clutter | 62a1eda | 17:27 | 33 | 12 | 8 of 10 | 4 (lone phone in reject 2) | 4 | 0 | 444 | 73 |
+| stuck_pair | 62a1eda | 18:05 | 6 | 6 | 4 of 8 | 4 | 0 | 0 | 113 | 17 |
+| on_edge | 62a1eda | 18:37 | 17 | 11 | 11 of 12 | 0 | 1 | 0 | 304 | 48 |
+| drop_30 | 62a1eda | 19:25 | 17 | 8 | 8 of 10 | 0 (lone phone in reject 2) | 2 | 0 | 256 | 40 |
+| tight_stack | 62a1eda | 19:44 | 21 | 12 | 10 of 12 | 0 (lone phone in reject 2) | 2 | 0 | 330 | 52 |
+
+Columns as in the table above; "good" is `picks_ok`, "placed" is the record's `placed` over `n_phones`, "rejected",
+"operator" and "drops" are from the `RESULT scenario:` line, video s is `duration_s`, mp4 MB is `size_mb`. Wall time per
+scene (`wall_min`): high40 179.5, clutter 32.8, stuck_pair 8.4, on_edge 23.1, drop_30 19.0, tight_stack 24.0; real-time
+factor 0.15 for high40, 0.27 to 0.28 for the other five. Cycle time (`cycle_s`): 14.6, 14.0, 13.7, 15.0, 13.1, 14.3 s.
+The start column is the Isaac Sim start time of each scene's run in the log (first `[Error] omni.ext` line, which is the
+libxml2 import message; start plus `wall_min` matches each JSON's file time to the minute). The log's own `=== HH:MM <scene>`
+headers are earlier for scenes after the first (17:02, 18:00, 18:13, 19:01, 19:44): they mark the previous scene's end, and the
+gap before the next start is encode and audit time, not run time.
+stuck_pair has no highlight reel (`highlight` is null); the other five do.
+
+Audit (`RESULT audit:` lines, sidecars in `logs/`): all six scenes FLAGGED, none clean.
+
+| scene | picks audited | flagged picks | checks tripped |
+|---|---|---|---|
+| high40 | 105 | 15 | phone_penetration (10 over 3 mm, worst 38.3 mm), press_depth, neighbour_shift, final_shift (worst 704.1 mm), topple, setdown_force (worst 149.2 N), transit_force, timeout (pick 62) |
+| clutter | 33 | 5 | phone_penetration, press_depth, neighbour_shift, topple, setdown_force, transit_force |
+| stuck_pair | 6 | 4 | phone_penetration, press_depth, neighbour_shift, setdown_force, transit_force |
+| on_edge | 17 | 5 | phone_penetration, setdown_force |
+| drop_30 | 17 | 8 | phone_penetration, setdown_force, transit_force, controller_error (5 picks: 6, 7, 11, 12, 16) |
+| tight_stack | 21 | 5 | phone_penetration, press_depth, setdown_force |
+
+Across the six scenes: release_impact, touchdown_speed, link_ceiling and setdown_fault are ok in all six; controller_error
+trips only in drop_30 and timeout only in high40 (pick 62); table_penetration, release_offset, descend_force, pick_press and
+grip_load are ok everywhere they were run. `scripts/tidy-root.sh -n`: root is tidy, nothing to move. The log holds no
+Python traceback from the run itself: the only `Traceback` lines are the two known `omni.kit.asset_converter` /
+`asset_importer` import errors at each Isaac start (the libxml2 issue in CLAUDE.md).
+
+## Hand-over (one-tree re-record)
+
+Done: six scenes recorded on one tree (`62a1eda`), with posters, highlight reels (five of six) and audit sidecars; these
+replace the chained `base-*` recordings (tree 290c4cd to e06d5a7) as the baseline, so the six compare on equal code. What
+differs from the earlier rows: high40 placed 23 of 40 (earlier 34), 30 good picks (35), 19 operator items (7) and a
+timeout at pick 62; clutter placed 8 of 10 (9); on_edge is unchanged at 11 of 12; drop_30 placed 8 of 10 with 17 picks (14) and
+`drops` reads 0 on the scenario line though the audit trips controller_error five times; tight_stack placed 10 of 12 with
+no rejects (earlier 4 refused units). Not done: the audit flags (penetration, set-down force, neighbour shift, final shift)
+are recorded, not analysed or filed; the "OVER by" double count was not checked in this log; the review page still has to
+swap these in as Current (the review session owns that); the drop_30 `drops 0` against an injected 30 percent drop rate is
+unexplained. Next step: the review page reads the `base2` records; the audit flags go to the issue behind each check.
