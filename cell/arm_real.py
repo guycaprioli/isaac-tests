@@ -15,7 +15,8 @@ from __future__ import annotations
 import logging
 from typing import Any, List, Optional, Tuple
 
-from cell.arm import Arm, CODE_OK, CODE_NOT_CONNECTED, N_JOINTS_850
+from cell.arm import (Arm, CODE_OK, CODE_NOT_CONNECTED, CODE_NOT_READY, N_JOINTS_850,
+                      check_joint_request, resolve_joint_target, resolve_pose_target)
 from cell.arm_fake import FakeArm
 
 log = logging.getLogger("cell.arm_real")
@@ -98,7 +99,14 @@ class RealArm(Arm):
     # ----- Cartesian motion --------------------------------------------------
     def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
                      mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
-        code = self.check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian)
+        """Absolute: the given fields are range-checked as they are. Relative (issue #74): the
+        deltas must be finite numbers (omitted ones are zero), then the current pose is read and the
+        resolved absolute target is range-checked; the SDK still gets the relative request as
+        asked. Nothing reaches the SDK when a check fails."""
+        if not relative:
+            code = self.check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian)
+        else:
+            code = self._check_relative_pose((x, y, z, roll, pitch, yaw), speed, mvacc, is_radian)
         if code != CODE_OK:
             log.error("set_position refused with code %d: x=%s y=%s z=%s roll=%s pitch=%s yaw=%s speed=%s mvacc=%s",
                       code, x, y, z, roll, pitch, yaw, speed, mvacc)
@@ -110,14 +118,32 @@ class RealArm(Arm):
     def get_position(self, is_radian: Optional[bool] = None) -> Tuple[int, List[float]]:
         return self._send("get_position", is_radian=False)
 
+    def _check_relative_pose(self, fields, speed, mvacc, is_radian) -> int:
+        code = self.check_pose_args(None, None, None, None, None, None, speed, mvacc, is_radian)
+        if code == CODE_OK:
+            code, _ = resolve_pose_target([0.0] * 6, fields, True)       # finiteness before any read
+        if code != CODE_OK:
+            return code
+        try:
+            c, cur = self.get_position()
+        except (TypeError, ValueError):
+            return CODE_NOT_READY
+        if c != CODE_OK:
+            return c
+        code, target = resolve_pose_target(cur, fields, True)
+        return code if code != CODE_OK else self.check_pose_args(*target, speed, mvacc, is_radian)
+
     # ----- joint motion ------------------------------------------------------
     def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
                         is_radian=None, wait=False, timeout=None, radius=None, **kwargs) -> int:
+        """Absolute: shape, finiteness and limits of the request. Relative (issue #74): shape and
+        finiteness of the deltas themselves (a NaN or inf is refused before anything is read or
+        sent), then the current angles are read and the resolved absolute target is limit-checked;
+        the SDK still gets the relative request as asked."""
         if not relative:
             code = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian, N_JOINTS_850)
         else:
-            code = self.check_joint_args(servo_id, [0.0] * N_JOINTS_850 if servo_id in (None, 8) else 0.0,
-                                         speed, mvacc, is_radian, N_JOINTS_850)
+            code = self._check_relative_joints(servo_id, angle, speed, mvacc, is_radian)
         if code != CODE_OK:
             log.error("set_servo_angle refused with code %d: servo_id=%s angle=%s speed=%s mvacc=%s",
                       code, servo_id, angle, speed, mvacc)
@@ -128,6 +154,21 @@ class RealArm(Arm):
 
     def get_servo_angle(self, servo_id=None, is_radian=None, is_real=False) -> Tuple[int, Any]:
         return self._send("get_servo_angle", servo_id=servo_id, is_radian=False, is_real=is_real)
+
+    def _check_relative_joints(self, servo_id, angle, speed, mvacc, is_radian) -> int:
+        code = check_joint_request(servo_id, angle, N_JOINTS_850)
+        if code == CODE_OK:            # speed, mvacc and is_radian, with a placeholder in range
+            code = self.check_joint_args(None, [0.0] * N_JOINTS_850, speed, mvacc, is_radian, N_JOINTS_850)
+        if code != CODE_OK:
+            return code
+        try:
+            c, cur = self.get_servo_angle()
+        except (TypeError, ValueError):
+            return CODE_NOT_READY
+        if c != CODE_OK:
+            return c
+        code, target = resolve_joint_target(cur, servo_id, angle, True, N_JOINTS_850)
+        return code if code != CODE_OK else self.check_joint_args(None, target, speed, mvacc, is_radian, N_JOINTS_850)
 
     # ----- end effectors -----------------------------------------------------
     def set_vacuum_gripper(self, on, wait=False, timeout=3, delay_sec=None, sync=True, hardware_version=1) -> int:

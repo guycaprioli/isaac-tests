@@ -60,6 +60,7 @@ joint speed is 180 deg/s (UFactory 850 datasheet, nominal).
 from __future__ import annotations
 
 import math
+import numbers
 from abc import ABC, abstractmethod
 from typing import Any, List, Optional, Sequence, Tuple
 
@@ -166,6 +167,72 @@ def tool_down_rpy(yaw_deg: float = 0.0) -> Tuple[float, float, float]:
 
 def is_finite_number(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _real(v: Any) -> bool:
+    """A finite real number, numpy scalars included (bool is not a number here)."""
+    return isinstance(v, numbers.Real) and not isinstance(v, bool) and math.isfinite(float(v))
+
+
+def resolve_pose_target(cur: Any, fields: Sequence[Any], relative: bool) -> Tuple[int, Optional[List[float]]]:
+    """The absolute TCP target a ``set_position`` call asks for, before anything is dispatched.
+
+    ``fields`` is (x, y, z, roll, pitch, yaw) with None for an omitted field. Absolute: an omitted
+    field keeps its current value. Relative: an omitted field is a zero delta, a given one is
+    added to the current value (once). Returns ``(CODE_OK, target)``, ``(CODE_PARAM_ERROR, None)``
+    when a given field is not a finite number, or ``(CODE_NOT_READY, None)`` when the current pose
+    is not six finite numbers. Validate the target (``Arm.check_pose_args``) before sending it."""
+    fields = list(fields)
+    if len(fields) != 6 or any(v is not None and not _real(v) for v in fields):
+        return CODE_PARAM_ERROR, None
+    try:
+        cur = [float(c) for c in list(cur)[:6]]
+    except (TypeError, ValueError):
+        return CODE_NOT_READY, None
+    if len(cur) != 6 or not all(math.isfinite(c) for c in cur):
+        return CODE_NOT_READY, None
+    if relative:
+        return CODE_OK, [c + (0.0 if v is None else float(v)) for c, v in zip(cur, fields)]
+    return CODE_OK, [c if v is None else float(v) for c, v in zip(cur, fields)]
+
+
+def check_joint_request(servo_id: Any, angle: Any, n_joints: int = N_JOINTS_850) -> int:
+    """Shape and finiteness of a ``set_servo_angle`` request, absolute or relative, with no limit
+    check (a relative value is a delta): ``CODE_OK`` or ``CODE_PARAM_ERROR``. ``servo_id`` None
+    or 8 wants a sequence of at least ``n_joints`` numbers, otherwise a joint 1..n_joints and one
+    number."""
+    if servo_id is None or servo_id == 8:
+        if not isinstance(angle, Sequence) or isinstance(angle, str) or len(angle) < n_joints:
+            return CODE_PARAM_ERROR
+        return CODE_OK if all(_real(a) for a in angle[:n_joints]) else CODE_PARAM_ERROR
+    if not isinstance(servo_id, int) or isinstance(servo_id, bool) or not 1 <= servo_id <= n_joints:
+        return CODE_PARAM_ERROR
+    return CODE_OK if _real(angle) else CODE_PARAM_ERROR
+
+
+def resolve_joint_target(cur: Any, servo_id: Any, angle: Any, relative: bool,
+                         n_joints: int = N_JOINTS_850) -> Tuple[int, Optional[List[float]]]:
+    """The absolute joint target (all ``n_joints`` joints, degrees) a ``set_servo_angle`` call asks
+    for: a single joint replaces (or, relative, adds to) its current angle and the others stay;
+    a full list replaces (or adds to) all of them. Returns ``(CODE_OK, target)``,
+    ``(CODE_PARAM_ERROR, None)`` for a malformed or non-finite request (``check_joint_request``),
+    or ``(CODE_NOT_READY, None)`` when the current angles are not ``n_joints`` finite numbers.
+    Check the target's limits (``Arm.check_joint_args(None, target, ...)``) before sending it."""
+    code = check_joint_request(servo_id, angle, n_joints)
+    if code != CODE_OK:
+        return code, None
+    try:
+        cur = [float(c) for c in list(cur)[:n_joints]]
+    except (TypeError, ValueError):
+        return CODE_NOT_READY, None
+    if len(cur) != n_joints or not all(math.isfinite(c) for c in cur):
+        return CODE_NOT_READY, None
+    if servo_id is None or servo_id == 8:
+        req = [float(a) for a in angle[:n_joints]]
+        return CODE_OK, [c + a for c, a in zip(cur, req)] if relative else req
+    target = list(cur)
+    target[servo_id - 1] = (cur[servo_id - 1] if relative else 0.0) + float(angle)
+    return CODE_OK, target
 
 
 class Arm(ABC):

@@ -35,7 +35,8 @@ from typing import Any, List, Optional, Tuple
 
 from cell.arm import (Arm, CODE_OK, CODE_NOT_CONNECTED, CODE_HAS_ERROR, CODE_WAIT_FINISH_TIMEOUT,
                       CODE_SUCTION_CUP_TOUT, STATE_SLEEPING, STATE_MOVING, N_JOINTS_850,
-                      VACUUM_OFF, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING)
+                      VACUUM_OFF, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING,
+                      resolve_pose_target, resolve_joint_target, check_joint_request)
 
 
 def rpy_to_orientation_vector(roll_deg: float, pitch_deg: float, yaw_deg: float):
@@ -435,28 +436,47 @@ class ViamArm(Arm):
 
     def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
                      mvacc=None, mvtime=None, relative=False, is_radian=None, wait=False, timeout=None, **kwargs) -> int:
-        """TCP pose in mm and degrees. Unspecified fields keep their current value. ``speed`` is
-        the contract's mm/s; the module moves in joint space, so it is turned into a joint speed
-        by a rough 1 mm/s ~ 0.15 deg/s rule (an 850 mm arm) and clipped to the module's range."""
+        """TCP pose in mm and degrees. ``speed`` is the contract's mm/s; the module moves in joint
+        space, so it is turned into a joint speed by a rough 1 mm/s ~ 0.15 deg/s rule (an 850 mm
+        arm) and clipped to the module's range.
+
+        Adapter contract (issue #74, docs/sdk-vs-viam.md): absolute, an omitted field keeps its
+        current value; relative, an omitted field is a zero delta and a given one is added to the
+        current value once. A non-finite field is refused (``CODE_PARAM_ERROR``) before the pose
+        is read, and the resolved absolute target goes through ``check_pose_args`` before anything
+        is sent. An explicit ``False`` from the motion service (``MotionClient.move`` returns
+        ``response.success``) is a failure (``CODE_HAS_ERROR``, ``last_error`` says so); ``None``
+        (the arm API's move_to_position) is success. Relative moves are covered by unit tests with
+        mocked clients only, not yet against a controller; no caller in the repo uses them."""
         if not self.connected():
             return CODE_NOT_CONNECTED
+        fields = (x, y, z, roll, pitch, yaw)
+        bad = self.check_pose_args(None, None, None, None, None, None, speed, mvacc, is_radian)
+        if bad == CODE_OK:
+            bad, _ = resolve_pose_target([0.0] * 6, fields, relative)        # finiteness before any read
+        if bad != CODE_OK:
+            self.last_error = f"set_position refused ({bad}): {fields} relative={relative}"
+            return bad
         code, cur = self.get_position()
         if code != CODE_OK:
             return code
-        vals = [cur[i] if v is None else float(v) for i, v in enumerate((x, y, z, roll, pitch, yaw))]
-        if relative:
-            vals = [c + d for c, d in zip(cur, vals)]
-        bad = self.check_pose_args(*vals, speed, mvacc, is_radian)
+        bad, vals = resolve_pose_target(cur, fields, relative)
+        if bad == CODE_OK:
+            bad = self.check_pose_args(*vals, speed, mvacc, is_radian)
         if bad != CODE_OK:
+            self.last_error = f"set_position refused ({bad}): target {vals} from {fields} relative={relative}"
             return bad
         pose = self._pose_from_tcp(vals)
         if speed is not None:
             self._apply_speed(self._servo_speed(max(3.0, min(180.0, speed * 0.15))), None if mvacc is None else max(1.0, min(1145.0, mvacc * 0.15)))
         try:
-            self._do("move_to_position", self._move_coro(pose, linear=kwargs.get("linear", True)), timeout)
+            result = self._do("move_to_position", self._move_coro(pose, linear=kwargs.get("linear", True)), timeout)
         except Exception as exc:
             self.last_error = str(exc)
             return CODE_WAIT_FINISH_TIMEOUT if "timeout" in str(exc).lower() else CODE_HAS_ERROR
+        if result is False:                       # the motion service said it did not reach the goal
+            self.last_error = "motion service move returned success=False"
+            return CODE_HAS_ERROR
         return CODE_OK
 
     def get_position(self, is_radian: Optional[bool] = None) -> Tuple[int, List[float]]:
@@ -473,16 +493,28 @@ class ViamArm(Arm):
 
     def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
                         is_radian=None, wait=False, timeout=None, radius=None, **kwargs) -> int:
+        """Joint move in degrees. Shape and finiteness are checked on the request itself (absolute
+        or relative) before the angles are read; the resolved absolute target (a single joint
+        changes, the others stay) is limit-checked before move_to_joint_positions is sent."""
         if not self.connected():
             return CODE_NOT_CONNECTED
-        bad = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian)
+        bad = check_joint_request(servo_id, angle, N_JOINTS_850)
+        if bad == CODE_OK and not relative:
+            bad = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian)
+        elif bad == CODE_OK:
+            bad = self.check_joint_args(None, [0.0] * N_JOINTS_850, speed, mvacc, is_radian)   # speed, mvacc, is_radian
         if bad != CODE_OK:
+            self.last_error = f"set_servo_angle refused ({bad}): servo_id={servo_id} angle={angle} relative={relative}"
             return bad
         code, cur = self.get_servo_angle()
-        if servo_id is not None and servo_id != 8:
-            target = list(cur); target[servo_id - 1] = (cur[servo_id - 1] if relative else 0.0) + float(angle)
-        else:
-            target = [float(a) + (c if relative else 0.0) for a, c in zip(angle, cur)]
+        if code != CODE_OK:
+            return code
+        bad, target = resolve_joint_target(cur, servo_id, angle, relative, N_JOINTS_850)
+        if bad == CODE_OK:
+            bad = self.check_joint_args(None, target, speed, mvacc, is_radian)
+        if bad != CODE_OK:
+            self.last_error = f"set_servo_angle refused ({bad}): target {target} relative={relative}"
+            return bad
         from viam.components.arm import JointPositions
         direct = bool(kwargs.get("direct", False))
         self._apply_speed(self._servo_speed(speed, direct), mvacc)
