@@ -534,5 +534,5 @@ are within a pick of each other overall. Per scenario, the ones that got worse b
 reach_edge (7 to 5 good picks, accounted 7 to 8), and `sixty`. Better by 2 or more on good picks: clutter (7 to 12 of
 12 attempts) and backs_up (10 to 12); pads_full 22 to 24 of 24, all attempted. The wall minutes are within about a
 minute of each other except `sixty` (crash) and `drop_30` (5.0 to 6.4). One seed per scenario, as in the first rerun;
-a per-scenario change of 1 to 2 picks is inside what the seed repeats showed (`high40`, seeds 101 to 103: 3 to 12 picks
-apart), so read only the crash and the larger moves as findings.
+a per-scenario change of 1 to 2 picks is inside what the seed repeats showed (`high40`, seeds 101 to 103: picks ok spread over 4 picks with
+pre-scan off, 12 with it on), so read only the crash and the larger moves as findings.
