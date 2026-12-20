@@ -15,6 +15,7 @@ from typing import Callable, List, Optional
 
 import numpy as np
 
+from cell import motion_outcome as MO
 from cell.perception import RANK_TOL_M, UNDER_FLAG, Perception, under_score
 
 CLOUD_FLAG = 0.20           # this share of the points in a footprint above the phone's own face: something lies on it
@@ -223,16 +224,23 @@ class WristPrescan:
     the wrist frame (a dict with distance_to_image_plane, noise already applied) and `model` the wrist camera model at
     the pose the arm is at. After the poses the arm goes to `park_mm` if given (out of the overhead's view). `top_fn()`
     returns the mound top the overhead last saw (None: the default). Keeps the fused cloud (`points()`) and the cost:
-    rounds, poses flown and failed, sim and wall seconds."""
+    rounds, poses flown and failed, sim and wall seconds.
+
+    Every move result is classified (issue #71, cell.motion_outcome): a refused or soft pose is skipped (counted
+    failed); a fault (a controller error, the e-stop, a disconnect, an unknown code) raises ControllerError at once, no
+    further pose and no park, unless `auto_recover` (sort_pile sets it from the loop's policy: sim backends only) clears a
+    positive controller code with arm.recover() and the pose counts failed."""
 
     def __init__(self, arm, capture: Callable[[], dict], model, centre, tool_length_m: float, n_poses: int = 3,
                  speed_deg_s: Optional[float] = None, acc_deg_s2: Optional[float] = None, park_mm=None,
-                 top_fn: Optional[Callable[[], Optional[float]]] = None, sim_time: Optional[Callable[[], float]] = None, log=None):
+                 top_fn: Optional[Callable[[], Optional[float]]] = None, sim_time: Optional[Callable[[], float]] = None, log=None,
+                 auto_recover: bool = False):
         self.arm, self.capture, self.model, self.centre = arm, capture, model, tuple(centre)
         self.tool_length_m, self.n_poses = tool_length_m, n_poses
         self.speed, self.acc, self.park_mm, self.top_fn = speed_deg_s, acc_deg_s2, park_mm, top_fn
         self.sim_time = sim_time or (lambda: float(getattr(arm, "sim_time", 0.0)))
         self.log = log or (lambda m: None)
+        self.auto_recover = bool(auto_recover)
         self.pts: Optional[np.ndarray] = None
         self.rounds = self.poses_ok = self.poses_failed = self.local_rounds = 0
         self.sim_s = self.wall_s = 0.0
@@ -263,6 +271,12 @@ class WristPrescan:
         clouds, ok = [], 0
         for x, y, z in poses:
             code = self.arm.move_joint_space_to_pose_mm(x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+            try:
+                MO.check(self.arm, code, f"prescan pose ({x:.0f}, {y:.0f}, {z:.0f})", auto_recover=self.auto_recover)
+            except MO.ControllerError:
+                self.poses_failed += 1
+                self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm fault (code {code}): the scan stops here")
+                raise
             if code != 0:
                 self.poses_failed += 1
                 self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm failed (code {code})")
@@ -272,7 +286,8 @@ class WristPrescan:
             ok += 1
         self.poses_ok += ok
         if self.park_mm is not None:
-            self.arm.move_joint_space_to_pose_mm(*self.park_mm, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+            code = self.arm.move_joint_space_to_pose_mm(*self.park_mm, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+            MO.check(self.arm, code, f"prescan park {tuple(round(v) for v in self.park_mm)}", auto_recover=self.auto_recover)
         new = np.vstack(clouds) if clouds else None
         if local is None:
             self.pts = new

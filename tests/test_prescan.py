@@ -67,14 +67,15 @@ def scene(x, y):
 
 
 class FakeArm:
-    def __init__(self, fail_at=()):
+    def __init__(self, fail_at=(), fail_code=-7):
         self.tcp, self.moves, self.fail_at, self.sim_time = None, [], set(fail_at), 0.0
+        self.fail_code = fail_code       # -7 joint limit: a refusal (skipped); a fault code stops the scan (issue #71)
 
     def move_joint_space_to_pose_mm(self, x, y, z, **kw):
         self.moves.append((x, y, z, kw.get("speed_deg_s")))
         self.sim_time += 2.0
         if len(self.moves) in self.fail_at:
-            return 9
+            return self.fail_code
         self.tcp = (x, y, z)
         return 0
 
