@@ -106,10 +106,44 @@ v2.4.0 (results/control-stack.md).
       firmware kinematics).
 - [ ] First motion: the script's live pass ends with `motion_enable(True)`,
       `set_mode(0)`, `set_state(0)` and joint 1 by +5 degrees at 10 deg/s
-      with wait, then back, refused by the script unless the controller is
-      idle with no error and the arm has not moved since it was read. Then,
-      by hand, `move_to_pose_mm(500, 100, 150, yaw_deg=0, speed=50)`. Time it
-      against the simulator (250 mm/s from zero to that pose took 1.9 s).
+      with wait, then back. Then, by hand,
+      `move_to_pose_mm(500, 100, 150, yaw_deg=0, speed=50)`. Time it against
+      the simulator (250 mm/s from zero to that pose took 1.9 s).
+      The guard (`do_move`, issue #70, results/area-5-first-motion-guard.md)
+      checks every SDK status before it uses the value. These block motion;
+      the script sends **no** motion request when any fails and stops at the
+      first one:
+      1. starting pose from the read pass: six finite joint angles;
+      2. `get_state` returns code 0 and `get_err_warn_code` returns code 0
+         (a non-zero code means the SDK handed back cached values);
+      3. error 0 **and** warn 0;
+      4. state 2 (idle). A controller that reports 4 (stopped) after power-on
+         is refused: enable it in Studio (or `motion_enable`/`set_state(0)` by
+         hand) and rerun;
+      5. `get_servo_angle` returns code 0 and six finite angles (stale,
+         short, NaN or inf readings are refused);
+      6. the arm within 1 degree of where the read pass found it;
+      7. `motion_enable(True)`, `set_mode(0)`, `set_state(0)` each return 0,
+         in that order (the later ones are not sent after a failure);
+      8. after the bring-up, items 2 to 6 again.
+      The operator sees `RESULT [live] move refused by the script:
+      prerequisite '<name>': <reason>; no motion sent`, then the command
+      trace (every call with its result). Fix the cause and rerun.
+      After the outward move the return is sent only when joint 1 has
+      converged (two fresh reads within 0.05 deg of the target and within
+      0.001 deg of each other, joints 2 to 6 within 0.5 deg of the start)
+      within 5 s of `wait=True` returning, and fresh reads then show state 2
+      with error 0 and warn 0. A non-zero move code, an invalid read, a
+      missed deadline or a new error or warning means **no automatic
+      return**: `RESULT [live] no automatic return: joint 1 out: <reason>;
+      the arm is left where it is (1 motion request(s) sent), the operator
+      recovers`, then the trace. The script sends nothing more (no stop, no
+      `clean_error`); the operator reads the error in Studio, clears it and
+      moves the arm back by hand or jog. Ctrl-C still calls
+      `emergency_stop()`. The dry run drives the same logic against a
+      scripted mock controller (nominal and eight faults) and stops before
+      the live pass if any case misbehaves. Not yet run on a real
+      controller or the Docker simulator.
 - [ ] Codes: TCP outside the envelope -6, joint limit -7, speed too high -8
       on the simulator; provoke each once at speed 10 and record the arm's
       codes (`CODE_*` constants in `cell/arm.py`).
