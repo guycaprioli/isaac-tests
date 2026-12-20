@@ -117,6 +117,22 @@ passed before too, so the new cases above are what check this finding).
   and checked, and it is ready for a loop that pre-plans the next pick.
 - The auditor records `no_destination` but has no check that every pad's count stays at or below the cap.
 
+## GPU check (coordinator, 2026-12-20 07:40 to 08:15 UTC, local RTX 5060 Ti)
+
+`HEADLESS=1 SEED=100` on this branch (f3a8883): `logs/scenario-high40@capacity-100.log`, `logs/scenario-clutter@capacity-100.log`.
+
+| scenario | tree | picks ok | skipped | rejected | drops | operator items | stop reason | notes |
+|---|---|---|---|---|---|---|---|---|
+| high40 100 | this branch | 31/32 | 27 | 0 | 0 | 13 | none | cut short at the 1380 s wall budget; 5 second-look skips; no NO DESTINATION; deepest pad stack 3 (cap 8) |
+| high40 100 | 290c4cd (#21 after) | 25/25 | 32 | 0 | 0 | 19 | none | same budget |
+| clutter 100 | this branch | 12/14 | 20 | 4 units + 4 non-phones | 0 | 3 | none | reject kinds only `unit` and `non-phone`; the coin stays a stray |
+
+No "no destination" event in either run, no pad above its cap (31 phones over 18 pads never stacked past 3, so the cap
+itself was not exercised in the sim; the unit tests cover it), every non-phone object in clutter went to the reject
+area with a sound hold. high40 is six good picks up on the post-#21 run in the same budget, within the spread of
+this scenario (16 to 31 across the seeds and trees in area-3-prescan-adaptive.md and area-4-force-setdown.md); the
+second-look rule cost five hovers and no pick.
+
 ## Hand-over
 
 Done: one capacity function (`cell/capacity.py` `destination_for`), used by the pile routing, the clean-up, the first
