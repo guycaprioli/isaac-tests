@@ -17,8 +17,15 @@ Ctrl-C at any point calls emergency_stop() and exits.
 Environment: ARM_IP (default 127.0.0.1, the Docker simulator; the real controller's address on
 arm day), SIMULATOR=1 adds the flags UFACTORY recommends for the simulator (baud_checkset=False,
 check_joint_limit=False; its serial number is blank). The real arm must not need them. The
-move is refused unless the controller reports state 2 (idle), no error and the arm within 1
-degree of where the script found it, and it is done with the e-stop person at the button.
+move (do_move, issue #70) checks every SDK status before using the value. It sends no motion
+unless fresh reads show state 2 (idle), error 0 and warn 0 and six finite joint angles within
+1 degree of where the script found it, and motion_enable, set_mode(0) and set_state(0) each
+return 0; it stops at the first failure and names it. The return move is sent only when joint 1
+has converged within 5 s of the outward move and a fresh read shows idle with no error or
+warning; otherwise the arm is left where it is for the operator. Every call is printed as a
+command trace. The dry run also drives do_move against a scripted MockSDK, nominal and with
+each fault, and stops before the live pass if the guard misbehaves. Done with the e-stop
+person at the button.
 Controller lock (~/.cell-locks/controller) for the live pass: it moves the arm.
 """
 import json
@@ -168,46 +175,278 @@ def run_pass(arm, live):
     return q
 
 
-def do_move(arm, q_seen):
-    """Joint 1 by +MOVE_DEG at MOVE_SPEED with wait, then back. Guarded."""
+# First-motion guard (issue #70, review finding 1). Every SDK status is checked before its value
+# is used; a failed prerequisite sends no motion; after the outward move the return is sent only
+# when joint 1 has measurably converged within the deadline and a fresh state read shows the arm
+# idle with no error or warning. Otherwise the arm is left where it is for the operator.
+STATE_IDLE = 2              # get_state: sleeping/idle, the SDK's ready state
+START_TOL_DEG = 1.0         # the arm must be within this of where run_pass found it
+ARRIVE_TOL_DEG = 0.05       # joint 1 within this of the target counts as arrived
+STILL_DEG = 1e-3            # and changing by less than this between two fresh reads
+HOLD_TOL_DEG = 0.5          # joints 2-6 must stay within this of their start during the move
+SETTLE_S = 5.0              # wall-clock deadline for that convergence after wait=True returns
+BRINGUP_PAUSE_S = 0.3       # pause after set_state(0) before re-reading the controller
+MOTION_CALLS = ("set_servo_angle", "set_position", "move_joint_space_to_pose_mm", "set_position_aa",
+                "vc_set_joint_velocity", "vc_set_cartesian_velocity", "move_gohome", "reset")
+
+
+class Traced:
+    """Wraps the arm so every call made by do_move is recorded as (name, args, result)."""
+
+    def __init__(self, arm):
+        self._arm = arm
+        self.trace = []
+
+    def __getattr__(self, name):
+        fn = getattr(self._arm, name)
+
+        def call(*args, **kwargs):
+            entry = {"call": name, "args": list(args), **kwargs}
+            self.trace.append(entry)
+            out = fn(*args, **kwargs)
+            entry["result"] = out
+            return out
+        return call
+
+    def motion_requests(self):
+        return [e for e in self.trace if e["call"] in MOTION_CALLS]
+
+
+def _fmt(v):
+    if isinstance(v, float):
+        return f"{v:.3f}"
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_fmt(x) for x in v) + "]"
+    return repr(v)
+
+
+def format_trace(trace):
+    out = []
+    for e in trace:
+        args = [_fmt(a) for a in e.get("args", [])] + [f"{k}={_fmt(v)}" for k, v in e.items()
+                                                       if k not in ("call", "args", "result")]
+        line = f"{e['call']}({', '.join(args)}) -> {_fmt(e.get('result'))}"
+        if out and out[-1][0] == line:
+            out[-1][1] += 1                       # collapse repeated identical polls
+        else:
+            out.append([line, 1])
+    return [line if n == 1 else f"{line}  (x{n})" for line, n in out]
+
+
+def six_finite(q):
+    """Six finite floats from q, or None."""
+    try:
+        vals = [float(v) for v in list(q)[:6]]
+    except (TypeError, ValueError):
+        return None
+    if len(vals) != 6 or not all(math.isfinite(v) for v in vals):
+        return None
+    return vals
+
+
+def read_joints(arm):
+    """(angles, None) from a fresh get_servo_angle, or (None, why). A non-zero status means the
+    SDK handed back its cached values, so they are not used at all."""
+    code, q = arm.get_servo_angle()
+    if code != 0:
+        return None, f"get_servo_angle returned code {code} (stale or cached angles {q})"
+    vals = six_finite(q)
+    if vals is None:
+        return None, f"get_servo_angle did not give six finite angles: {q}"
+    return vals, None
+
+
+def read_ready(arm):
+    """None if a fresh get_state says idle and a fresh get_err_warn_code says no error and no
+    warning; else the reason, naming the prerequisite."""
     code, state = arm.get_state()
-    _, ew = arm.get_err_warn_code()
-    c, q = arm.get_servo_angle()
-    q = list(q)[:6]
-    if code != 0 or state != 2 or ew[0] != 0:
-        say(f"[live] move refused by the script: state {state}, error {ew[0]} (need idle and clear)")
-        return
-    if not q_seen or max(angle_diff(a, b) for a, b in zip(q, q_seen)) > 1.0:
-        say(f"[live] move refused by the script: the arm moved since it was read ({np.round(q, 2).tolist()} vs {np.round(q_seen, 2).tolist()})")
-        return
-    say(f"[live] bring-up: motion_enable {arm.motion_enable(True)}, set_mode {arm.set_mode(0)}, set_state {arm.set_state(0)}")
-    target = q[0] + MOVE_DEG
-    for label, angle in (("out", target), ("back", q[0])):
-        t = time.perf_counter()
-        code = arm.set_servo_angle(servo_id=1, angle=angle, speed=MOVE_SPEED, mvacc=MOVE_ACC, wait=True)
-        dt = time.perf_counter() - t
-        c2, q2 = arm.get_servo_angle()
-        at_return = q2[0]
-        # Did wait=True really wait? Poll until joint 1 stops changing (the Docker simulator
-        # returned 3 degrees early once) and report the extra settle time.
-        t_settle = time.perf_counter()
-        last = q2[0]
-        while time.perf_counter() - t_settle < 5.0:
-            time.sleep(0.05)
-            c2, q2 = arm.get_servo_angle()
-            if abs(q2[0] - last) < 1e-3 and angle_diff(q2[0], angle) < 0.05:
-                break
-            last = q2[0]
-        settle = time.perf_counter() - t_settle
-        c3, p2 = arm.get_position()
-        _, ew = arm.get_err_warn_code()
-        say(f"[live] joint 1 {label} to {angle:.2f} deg at {MOVE_SPEED:.0f} deg/s: code {code}, wait returned after {dt:.2f} s "
-            f"(nominal {MOVE_DEG / MOVE_SPEED:.1f} s plus ramps) at {at_return:.3f} deg ({angle_diff(at_return, angle):.3f} off); "
-            f"settled {settle:.2f} s later at {q2[0]:.3f} deg ({angle_diff(q2[0], angle):.3f} off), "
-            f"TCP {np.round(p2[:3], 1).tolist() if c3 == 0 else '?'}, error {ew[0]}")
+    if code != 0:
+        return f"get_state returned code {code} (state {state} not fresh)"
+    code, ew = arm.get_err_warn_code()
+    if code != 0:
+        return f"get_err_warn_code returned code {code} (codes {ew} not fresh)"
+    try:
+        err, warn = int(ew[0]), int(ew[1])
+    except (TypeError, ValueError, IndexError):
+        return f"get_err_warn_code gave no error/warn pair: {ew}"
+    if err != 0 or warn != 0:
+        return f"controller reports error {err}, warn {warn} (need both 0)"
+    if state != STATE_IDLE:
+        return f"controller state {state}, need {STATE_IDLE} (idle)"
+    return None
+
+
+def converge(arm, target, q_start, settle_s, clock, sleep):
+    """Poll joint 1 until two consecutive fresh reads are within ARRIVE_TOL_DEG of target and
+    within STILL_DEG of each other, joints 2-6 holding still, before the deadline.
+    Returns (q, None) or (last q, why)."""
+    t_end = clock() + settle_s
+    last = None
+    while True:
+        q, why = read_joints(arm)
+        if why:
+            return last, f"invalid feedback while settling: {why}"
+        drift = max(angle_diff(a, b) for a, b in zip(q[1:], q_start[1:]))
+        if drift > HOLD_TOL_DEG:
+            return q, f"joints 2-6 moved {drift:.3f} deg (limit {HOLD_TOL_DEG})"
+        if last is not None and abs(q[0] - last[0]) < STILL_DEG and angle_diff(q[0], target) < ARRIVE_TOL_DEG:
+            return q, None
+        last = q
+        if clock() >= t_end:
+            return q, (f"missed the {settle_s:.1f} s settling deadline: joint 1 at {q[0]:.3f} deg, "
+                       f"{angle_diff(q[0], target):.3f} off the target {target:.3f}")
+        sleep(0.05)
+
+
+def do_move(arm, q_seen, *, settle_s=None, clock=None, sleep=None, tag="live"):
+    """Joint 1 by +MOVE_DEG at MOVE_SPEED with wait, then back. Guarded (issue #70).
+
+    Returns a report dict: outcome ("done", "refused": nothing sent, "stopped": the outward move
+    was sent and the arm is left where it is), reason, motion_requests and the command trace.
+    """
+    settle_s = SETTLE_S if settle_s is None else settle_s
+    clock = clock or time.perf_counter
+    sleep = sleep or time.sleep
+    t = Traced(arm)
+
+    def finish(outcome, reason=""):
+        n = len(t.motion_requests())
+        if outcome == "refused":
+            say(f"[{tag}] move refused by the script: {reason}; no motion sent")
+        elif outcome == "stopped":
+            say(f"[{tag}] no automatic return: {reason}; the arm is left where it is "
+                f"({n} motion request(s) sent), the operator recovers")
+        say(f"[{tag}] first motion {outcome}: {n} motion request(s); command trace:")
+        for line in format_trace(t.trace):
+            say(f"[{tag}]   {line}")
+        return {"outcome": outcome, "reason": reason, "motion_requests": n, "trace": t.trace}
+
+    # 1. prerequisites, every status checked before its value is used
+    q_ref = six_finite(q_seen) if q_seen else None
+    if q_ref is None:
+        return finish("refused", f"prerequisite 'starting pose': no six finite angles from the read pass ({q_seen})")
+    why = read_ready(t)
+    if why:
+        return finish("refused", f"prerequisite 'controller ready': {why}")
+    q, why = read_joints(t)
+    if why:
+        return finish("refused", f"prerequisite 'joint angles': {why}")
+    off = max(angle_diff(a, b) for a, b in zip(q, q_ref))
+    if off > START_TOL_DEG:
+        return finish("refused", f"prerequisite 'starting pose': the arm moved {off:.3f} deg since it was read "
+                                 f"({np.round(q, 2).tolist()} vs {np.round(q_ref, 2).tolist()}; limit {START_TOL_DEG})")
+
+    # 2. bring-up, stop at the first command that does not return 0
+    for label, call in (("motion_enable(True)", lambda: t.motion_enable(True)),
+                        ("set_mode(0)", lambda: t.set_mode(0)),
+                        ("set_state(0)", lambda: t.set_state(0))):
+        code = call()
         if code != 0:
-            say("[live] stopping after a non-zero move code; the error, if any, is left standing")
-            return
+            return finish("refused", f"prerequisite 'bring-up {label}': returned {code}")
+    say(f"[{tag}] bring-up: motion_enable, set_mode(0), set_state(0) all returned 0")
+    sleep(BRINGUP_PAUSE_S)
+    why = read_ready(t)
+    if why:
+        return finish("refused", f"prerequisite 'controller ready after bring-up': {why}")
+    q, why = read_joints(t)
+    if why:
+        return finish("refused", f"prerequisite 'joint angles after bring-up': {why}")
+    off = max(angle_diff(a, b) for a, b in zip(q, q_ref))
+    if off > START_TOL_DEG:
+        return finish("refused", f"prerequisite 'starting pose after bring-up': {off:.3f} deg off (limit {START_TOL_DEG})")
+
+    # 3. out, verify, back
+    q_start = q
+    for label, angle in (("out", q_start[0] + MOVE_DEG), ("back", q_start[0])):
+        t0 = clock()
+        code = t.set_servo_angle(servo_id=1, angle=angle, speed=MOVE_SPEED, mvacc=MOVE_ACC, wait=True)
+        dt = clock() - t0
+        if code != 0:
+            return finish("stopped", f"joint 1 {label} returned code {code}; the error, if any, is left standing")
+        t_settle = clock()
+        q2, why = converge(t, angle, q_start, settle_s, clock, sleep)
+        settle = clock() - t_settle
+        if why:
+            return finish("stopped", f"joint 1 {label}: {why}")
+        why = read_ready(t)
+        if why:
+            return finish("stopped", f"joint 1 {label}: after the move {why}")
+        c3, p2 = t.get_position()
+        say(f"[{tag}] joint 1 {label} to {angle:.2f} deg at {MOVE_SPEED:.0f} deg/s: code {code}, wait returned after {dt:.2f} s "
+            f"(nominal {MOVE_DEG / MOVE_SPEED:.1f} s plus ramps); converged {settle:.2f} s later at {q2[0]:.3f} deg "
+            f"({angle_diff(q2[0], angle):.3f} off), idle, no error; "
+            f"TCP {np.round(list(p2)[:3], 1).tolist() if c3 == 0 else '?'}")
+    return finish("done")
+
+
+class MockSDK:
+    """A scripted controller for the dry run of do_move: wait=True moves put joint 1 where it was
+    sent, on a virtual clock. ``fault`` injects one failure (see DRY_RUN_CASES)."""
+
+    def __init__(self, q, fault="none"):
+        self.q = list(q)
+        self.fault = fault
+        self.t = 0.0
+        self.moves = 0
+
+    def clock(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+    def get_state(self):
+        return (0, 4 if self.fault == "state_stopped" else 2)
+
+    def get_err_warn_code(self):
+        if self.fault == "fault_after_out" and self.moves >= 1:
+            return (0, [31, 0])
+        return (0, [0, 0])
+
+    def get_servo_angle(self):
+        if self.fault == "stale_angles":
+            return (-1, list(self.q))
+        if self.fault == "nonfinite":
+            return (0, [float("nan")] + self.q[1:])
+        return (0, list(self.q))
+
+    def motion_enable(self, enable):
+        return 1 if self.fault == "enable" else 0
+
+    def set_mode(self, mode):
+        return 1 if self.fault == "mode" else 0
+
+    def set_state(self, state):
+        return 1 if self.fault == "state" else 0
+
+    def set_servo_angle(self, servo_id=None, angle=None, **kw):
+        self.moves += 1
+        self.t += MOVE_DEG / MOVE_SPEED
+        self.q[0] = angle - (3.0 if self.fault == "no_settle" else 0.0)
+        return 0
+
+    def get_position(self):
+        return (0, [150.0, 0.0, 238.0, 180.0, 0.0, 0.0])
+
+
+# fault -> motion requests do_move may send (2 only on the nominal path)
+DRY_RUN_CASES = {"none": 2, "stale_angles": 0, "nonfinite": 0, "state_stopped": 0, "enable": 0, "mode": 0,
+                 "state": 0, "no_settle": 1, "fault_after_out": 1}
+
+
+def dry_run_first_motion(q_seen):
+    """Exercise do_move's decision logic against MockSDK for every case in DRY_RUN_CASES."""
+    q0 = six_finite(q_seen) if q_seen else None
+    q0 = q0 or [0.0] * 6
+    results = {}
+    for fault, want in DRY_RUN_CASES.items():
+        sdk = MockSDK(q0, fault)
+        rep = do_move(sdk, q0, clock=sdk.clock, sleep=sdk.sleep, tag=f"dry run {fault}")
+        ok = rep["motion_requests"] == want and (rep["outcome"] == "done") == (fault == "none")
+        results[fault] = ok
+        say(f"[dry run] first motion with fault {fault!r}: {rep['outcome']}, {rep['motion_requests']} motion request(s) "
+            f"(expected {want}) -> {'ok' if ok else 'WRONG'}")
+    return results
 
 
 def main():
@@ -217,6 +456,10 @@ def main():
     q = run_pass(arm, live=False)
     say(f"[dry run] {len(arm.calls)} calls logged, none sent")
     arm.disconnect()
+    dry = dry_run_first_motion(q)
+    if not all(dry.values()):
+        say(f"[dry run] first-motion guard misbehaved on {[k for k, v in dry.items() if not v]}; stopping before the live pass")
+        sys.exit(1)
     if not LIVE:
         say("dry run done; LIVE=1 for the live pass (controller lock, e-stop person at the button)")
         return
