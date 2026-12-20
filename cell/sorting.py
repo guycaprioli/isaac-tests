@@ -231,7 +231,14 @@ class SortSettings:
     # set-back-down in the pile (planned top: the table). guarded_pick: the same on the pick descent, to the computed
     # grip height (cup: approach_mm above the estimated top); a trip grips at the stop height, after a compliant
     # press of up to guarded_press_mm while the force stays under guarded_press_max_n (cup only, for the seal).
-    # Both need a backend whose get_ft_sensor_data answers 0 (cell.arm.Arm.has_ft_sensor); without one they do nothing.
+    # Both need a backend whose get_ft_sensor_data answers 0 (cell.arm.Arm.has_ft_sensor); with either on and no sensor
+    # answering, the pick is refused before any motion and the run stops (issue #72: a guarded run never silently
+    # completes unguarded). Off by default (the owner, 2026-12-19: guards stay off until the bench day proves them).
+    # Terminal outcomes (issue #72, cell.guarded.Outcome): the phone is released only after ARRIVED (the TCP reads within
+    # guard_arrive_tol_mm of the planned release point, the controller not moving) or CONTACT (a confirmed trip with a
+    # valid baseline and a verified stop, not below the planned release height); the pick grips only after the same.
+    # Any other outcome keeps the vacuum as it is, backs up to the hover when the arm still answers and stops the run with
+    # a stop reason; the one soft case is a timed-out pick descent (nothing on the cup), which abandons that pick.
     guarded_setdown: bool = False
     guarded_pick: bool = False
     guarded_speed_mm_s: float = 25.0
@@ -241,6 +248,7 @@ class SortSettings:
     release_drop_mm: float = 10.0
     guarded_press_mm: float = 2.0
     guarded_press_max_n: float = 10.0
+    guard_arrive_tol_mm: float = 5.0   # ARRIVED: the live TCP within this of the commanded end (as setdown_arrived_mm)
     # A trip whose contact lies more than implausible_trip_mm above the planned release surface (the planned top plus
     # release_drop_mm: a genuine trip is always at least the drop above the planned top), or whose reading is above the
     # sensor's capacity (ft_capacity_n, 400 N for the UFACTORY sensor), is logged as an "implausible trip" with its
@@ -788,6 +796,12 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     t0 = now_s(arm)
     codes = []
     errs = []
+    # The hardware profile (issue #72): with a guard on, an F/T sensor must answer before anything moves.
+    guards_on = bool(s.guarded_setdown or s.guarded_pick)
+    ft_live = bool(getattr(arm, "has_ft_sensor", lambda: False)()) if (guards_on or s.guard_hook is not None) else False
+    if guards_on and not ft_live:
+        raise ControllerError(GD.CODE_GUARD_UNAVAILABLE, "the guard check before the pick (guarded_setdown or guarded_pick "
+                              "is on and no F/T sensor answers): refused before any motion", 0, kind="guard unavailable")
 
     def grasp():
         if not jaws:
@@ -888,9 +902,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         phase("descend tilted", t_l)
         return c
 
-    has_ft = (s.guarded_setdown or s.guarded_pick or s.guard_hook is not None) and bool(getattr(arm, "has_ft_sensor", lambda: False)())
-    use_ft_set = bool(s.guarded_setdown) and has_ft
-    use_ft_pick = bool(s.guarded_pick) and has_ft
+    use_ft_set = bool(s.guarded_setdown) and ft_live
+    use_ft_pick = bool(s.guarded_pick) and ft_live
 
     def hook(kind, **info):
         if s.guard_hook is not None:
@@ -926,11 +939,32 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 
     def guarded(x, y, z_end, yaw, press=0.0):
         g = GD.guarded_descent(arm, x, y, z_end, yaw, speed=s.guarded_speed_mm_s, acc=s.guarded_acc_mm_s2,
-                               threshold_n=s.contact_force_n, press_mm=press, press_max_n=s.guarded_press_max_n, trace=True)
-        # the guard's own result goes through the same classification (its internals are #72's): a fault stops here
+                               threshold_n=s.contact_force_n, press_mm=press, press_max_n=s.guarded_press_max_n, trace=True,
+                               arrive_tol_mm=s.guard_arrive_tol_mm)
+        # the move command's own code goes through the one classification: a fault stops here, a refusal returns
         check_move(arm, s, g.code, f"guarded descent to ({x:.0f}, {y:.0f}, {z_end:.0f})")
         errs.append((g.code, xy_err_mm(x, y), None))
+        if log is not None and not g.ok:
+            log(f"RESULT   guarded descent to ({x:.0f}, {y:.0f}, {z_end:.0f}): {g.outcome.upper()}"
+                + (f" ({g.note})" if g.note else "") + f", tcp z {g.z_stop_mm:.1f}, last Fz {g.last_fz_n}, stop verified {g.stop_ok}")
         return g
+
+    def guard_failed(g, x, y, z_end, yaw, what, soft_ok=False):
+        """A guarded descent that ended neither ARRIVED nor CONTACT (issue #72): no release, no grip. Back up to the hover
+        over (x, y) when the arm still answers (never after a failed stop), then stop the run (ControllerError with the
+        outcome's code). soft_ok (the pick descent, nothing on the cup): a timeout that backed up cleanly returns the
+        note instead, and the caller abandons the pick."""
+        where = f"{what} to ({x:.0f}, {y:.0f}, {z_end:.0f}): {g.outcome}" + (f" ({g.note})" if g.note else "")
+        backed = False
+        if g.outcome != GD.Outcome.STOP_FAILED and GD.arm_answers(arm):
+            try:
+                backed = MO.classify(mv(x, y, s.hover_mm, yaw, False, escalate="the arm is below the hover")) == MO.OK
+            except ControllerError as exc:
+                where += f"; the back-up to the hover failed: {exc.stop_reason()}"
+        where += "; backed up to the hover" if backed else "; left where it stopped"
+        if soft_ok and backed and g.outcome == GD.Outcome.TIMEOUT:
+            return where
+        raise ControllerError(g.guard_code, where, MO.err_code(arm), kind=f"guarded descent {g.outcome}")
 
     def put_down(x, y, top_m, carry, yaw, where):
         """The set-down descent from the hover over (x, y) mm: (code, planned TCP z mm, GuardResult or None, peak N)."""
@@ -946,13 +980,18 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             return c, z_rel, None, peak_end()
         g = guarded(x, y, z_rel, yaw)
         pk = peak_end()
-        if log is not None:
-            if g.tripped:
-                log(f"RESULT   early contact at {where}: stopped {g.early_mm:.1f} mm above the planned release height "
-                    f"(contact tcp {g.z_contact_mm:.1f} mm, planned {z_rel:.1f}), {g.peak_n:.1f} N over the carried load")
-            elif g.note:
-                log(f"RESULT   guarded set-down at {where}: {g.note}, fell back to the planned height")
-        return (0 if g.code == 0 else g.code), z_rel, g, pk
+        if g.outcome == GD.Outcome.REJECTED:      # a refused move code (a fault raised in guarded): the caller's yaw retry
+            return g.code, z_rel, g, pk
+        if g.ok and not (math.isfinite(g.z_stop_mm) and g.z_stop_mm >= z_rel - s.guard_arrive_tol_mm):
+            g.note = (g.note + "; " if g.note else "") + f"{g.outcome} but the TCP reads at z {g.z_stop_mm:.1f}, below the planned release height {z_rel:.1f}"
+            g.outcome = GD.Outcome.INTERRUPTED
+        if not g.ok:
+            # No release: the phone stays on the cup, the run stops with the reason (a held phone has nowhere else to go).
+            guard_failed(g, x, y, z_rel, yaw, f"guarded set-down at {where} with the phone on the cup")
+        if log is not None and g.tripped:
+            log(f"RESULT   early contact at {where}: stopped {g.early_mm:.1f} mm above the planned release height "
+                f"(contact tcp {g.z_contact_mm:.1f} mm, planned {z_rel:.1f}), {g.peak_n:.1f} N over the carried load")
+        return 0, z_rel, g, pk
 
     def read_tcp():
         """The TCP (x, y, z) mm, or None when it cannot be read; a fault code from the read stops the pick."""
@@ -1176,8 +1215,12 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         pk_pick = peak_end()
         codes.append(c_app if c_app not in (0, CODE_WAIT_FINISH_TIMEOUT) else gp.code)
         phase("descend guarded", t_d)
-        if MO.classify(gp.code) == MO.REFUSED:
+        if gp.outcome == GD.Outcome.REJECTED and MO.classify(gp.code) == MO.REFUSED:
             return abandon(gp.code, "guarded descent refused", back=True)
+        if not gp.ok:
+            # issue #72: no grip without ARRIVED or a verified CONTACT; a failed stop never gets the press (cell.guarded)
+            why = guard_failed(gp, px * 1000, py * 1000, gz, pick_yaw, "guarded pick descent", soft_ok=True)
+            return abandon(gp.guard_code, why)
     else:
         peak_begin()
         codes.append(descend(px * 1000, py * 1000, gz, pick_yaw))
@@ -1507,7 +1550,14 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, False, escalate=held_why))
         place_yaw += 180.0
         codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True, escalate=held_why))
-        codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False, escalate=held_why))
+        if use_ft_set:
+            # the other yaw is guarded too (issue #72): put_down releases nothing and stops the run on a bad outcome.
+            # A contact here is logged but does not update the pad's record (it goes on from the planned top).
+            c_y, _, _, _ = put_down(zx * 1000, zy * 1000, est_top_m, carry_m, place_yaw, f"pad {zone_name} (other yaw)")
+            check_move(arm, s, c_y, f"guarded set-down at pad {zone_name} (other yaw)", escalate=held_why)
+            codes.append(c_y)
+        else:
+            codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False, escalate=held_why))
     codes.append(release(det.width))
     if hasattr(arm, "run"):
         arm.run(0.3)
