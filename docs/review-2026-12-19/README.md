@@ -28,4 +28,4 @@ result and inventory, D4 #77, E1/E2 #76. The new issue numbers are in the PLAN.m
 
 ## Viam deployment review (pasted 2026-12-20)
 `viam-deployment-review.md` (V1 to V4) and `verification/test_viam_frame_consistency.py`, which fails once at the
-reviewed revision: the combined vision response fetches a second frame for the point clouds (#83). V1/V2/V4 are #84.
+reviewed revision: the combined vision response fetches a second frame for the point clouds (#84). V1/V2/V4 are #85.
