@@ -136,3 +136,19 @@ TV, phone and browser made in the last decade decodes:
 
 See `results/area-10-hygiene.md`, section "Demo recording and console", for the video's
 length, size, frame count, real-time factor and the numbers of the run it shows.
+
+## The reject area, three pads per brand and drops in the carry (2026-12-19)
+
+The drop side now shows 18 brand pads (three per brand: `apple-1` to `apple-3` and so on; the brand's pads fill in order, 8 phones
+each, and the console totals show `pads full N` when a brand has no room left) and a reject area at the west end of the outer arc.
+Captions: "pick N: not a phone, to the reject area" (a gripped object that is not a phone, carried there when the hold is sound),
+"pick N: not one phone, to the reject area" (a refused stuck pair or stack), "<brand>: all three pads full, phone left for the
+operator", and for a drop "phone dropped at (x, y) m, will collect at the end" (from the hold watch's TCP position, or where the wrist camera
+saw the phone). The totals line reads `sorted S  unknown U  rejected R  pads full P  dropped D`. The default framing is the result
+of `demo-frame-v1.py` for the new layout (EYE 0.02,0.98,1.50, TARGET -0.05,0.13,0.12, HFOV 81). Recording for the owner:
+
+    HEADLESS=1 SCENARIO=clutter SEED=100 TAG=scn-clutter-reject scripts/with-gpu-lock.sh scn-clutter-reject timeout -k 60 2400 \
+      ~/env_isaacsim/bin/python demo-record-v1.py > demo-record-scn-clutter-reject.log 2>&1 < /dev/null
+
+`HOLD_WATCH=0` records with the old drop handling (hold read after each segment). Status of that recording: see
+`results/area-11-edge-cases.md`, "Reject area", hand-over.

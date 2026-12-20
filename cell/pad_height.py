@@ -169,12 +169,13 @@ class PadHeightEstimator:
     """
 
     def __init__(self, cameras: Mapping[str, PadCamera], pads: Optional[Mapping[str, tuple]] = None,
-                 settings: Optional[PadHeightSettings] = None, table_z: float = 0.0, size=G.DROP_ZONE_SIZE):
+                 settings: Optional[PadHeightSettings] = None, table_z: float = 0.0, size=None):
         self.cameras = dict(cameras)
-        self.pads = dict(G.pad_layout() if pads is None else pads)
+        # default: every brand pad of the layout; the reject area is a flat set-down grid, not a stack, so it is left out
+        self.pads = dict({n: p for n, p in G.pad_layout().items() if n != G.REJECT_ZONE} if pads is None else pads)
         self.s = settings or PadHeightSettings()
         self.table_z = float(table_z)
-        self.size = tuple(size)
+        self.size = None if size is None else tuple(size)   # None: each pad's own footprint (geometry.zone_size)
         self.frames: Dict[str, List[np.ndarray]] = {}
         self._roi: Dict[Tuple[str, str], Optional[tuple]] = {}
 
@@ -194,7 +195,7 @@ class PadHeightEstimator:
         if key not in self._roi:
             c = self.cameras[cam]
             x, y, yaw = self.pads[pad][:3]
-            r = pad_rect((x, y), yaw, self.size, self.s.margin_m)
+            r = pad_rect((x, y), yaw, self.size_of(pad), self.s.margin_m)
             pts = np.vstack([np.c_[r, np.full(4, self.table_z + z)] for z in (-0.03, self.s.max_stack_m)])
             u, v, d = c.project(pts)
             W, H = c.res
@@ -215,7 +216,13 @@ class PadHeightEstimator:
         x, y, yaw = self.pads[pad][:3]
         d = float(np.linalg.norm(c.position - np.array([x, y, self.table_z])))
         px = d / c.f
-        return int((self.size[0] + 2 * self.s.margin_m) * (self.size[1] + 2 * self.s.margin_m) / px ** 2)
+        sz = self.size_of(pad)
+        return int((sz[0] + 2 * self.s.margin_m) * (sz[1] + 2 * self.s.margin_m) / px ** 2)
+
+    def size_of(self, pad: str):
+        """(long, short) footprint of the pad in m: the size given to the constructor, else geometry.zone_size(pad)
+        (PAD_SIZE for the 18 pads of the three-per-brand layout, DROP_ZONE_SIZE for a legacy single-pad name)."""
+        return self.size if self.size is not None else tuple(G.zone_size(pad))
 
     def _pad_frame(self, pad, pts):
         x, y, yaw = self.pads[pad][:3]
@@ -225,7 +232,8 @@ class PadHeightEstimator:
 
     def _inside(self, pad, pts):
         u, v = self._pad_frame(pad, pts)
-        hu, hv = self.size[0] / 2 + self.s.margin_m, self.size[1] / 2 + self.s.margin_m
+        sz = self.size_of(pad)
+        hu, hv = sz[0] / 2 + self.s.margin_m, sz[1] / 2 + self.s.margin_m
         return (np.abs(u) <= hu) & (np.abs(v) <= hv)
 
     def gather(self, pad: str):
@@ -285,7 +293,7 @@ class PadHeightEstimator:
         s = self.s
         u, v = self._pad_frame(pad, p)
         z = p[:, 2] - self.table_z
-        hu, hv = self.size[0] / 2 + s.margin_m, self.size[1] / 2 + s.margin_m
+        hu, hv = self.size_of(pad)[0] / 2 + s.margin_m, self.size_of(pad)[1] / 2 + s.margin_m
         nu, nv = int(math.ceil(2 * hu / s.cell_m)), int(math.ceil(2 * hv / s.cell_m))
         iu = np.clip(((u + hu) / s.cell_m).astype(int), 0, nu - 1)
         iv = np.clip(((v + hv) / s.cell_m).astype(int), 0, nv - 1)

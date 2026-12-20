@@ -1,0 +1,43 @@
+== 2026-12-19T12:28:41+00:00 drop_30 seed 100 -> scenario-drop_30@nowatch-100.log
+2026-12-19T12:44:14Z [1,549ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+2026-12-19T12:44:14Z [1,549ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+2026-12-19T12:44:14Z [1,549ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+2026-12-19T12:44:16Z [3,705ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+2026-12-19T12:44:16Z [3,705ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+2026-12-19T12:44:16Z [3,705ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a21ddf6dcfafaa522/scenario-v1.py", line 138, in <module>
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]:     B.box(stage, f"/World/zones/{name}", (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a21ddf6dcfafaa522/cell/build.py", line 30, in box
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]:     cube = UsdGeom.Cube.Define(stage, path)
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T12:44:19Z [7,307ms] [Error] [omni.kit.app._impl] [py stderr]: pxr.Tf.ErrorException: 
+	Error in 'pxrInternal_v0_25_11__pxrReserved__::UsdStage::_IsValidPathForCreatingPrim' at line 3715 in file ./builds/omniverse/usd-ci/conan/src/0.25.11.kit.5/pxr/usd/usd/stage.cpp : 'Path must be an absolute path: <>'
+| drop_30@nowatch | 100 | - | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 0): Error in 'pxrInternal_v0_25_11__pxrReserved__::UsdStage::_IsValidPathForCreatingPrim' at line 3715 in file ./builds/omniverse/usd-ci/conan/s | scenario-drop_30@nowatch-100.log |
+== done 2026-12-19T12:44:25+00:00
+== 2026-12-19T12:44:26+00:00 drop_30 seed 100 -> scenario-drop_30-100.log
+2026-12-19T13:05:21Z [1,546ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+2026-12-19T13:05:21Z [1,546ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+2026-12-19T13:05:21Z [1,546ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+2026-12-19T13:05:23Z [3,765ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+2026-12-19T13:05:23Z [3,765ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+2026-12-19T13:05:23Z [3,765ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]: Traceback (most recent call last):
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a21ddf6dcfafaa522/scenario-v1.py", line 138, in <module>
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]:     B.box(stage, f"/World/zones/{name}", (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]:   File "/home/guy/code/isaac-tests/.claude/worktrees/agent-a21ddf6dcfafaa522/cell/build.py", line 30, in box
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]:     cube = UsdGeom.Cube.Define(stage, path)
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-19T13:05:27Z [7,445ms] [Error] [omni.kit.app._impl] [py stderr]: pxr.Tf.ErrorException: 
+	Error in 'pxrInternal_v0_25_11__pxrReserved__::UsdStage::_IsValidPathForCreatingPrim' at line 3715 in file ./builds/omniverse/usd-ci/conan/src/0.25.11.kit.5/pxr/usd/usd/stage.cpp : 'Path must be an absolute path: <>'
+| drop_30 | 100 | - | - | - | - | - | - | - | - | - | - | - | NO RESULT (exit 0): Error in 'pxrInternal_v0_25_11__pxrReserved__::UsdStage::_IsValidPathForCreatingPrim' at line 3715 in file ./builds/omniverse/usd-ci/conan/s | scenario-drop_30-100.log |
+== done 2026-12-19T13:05:32+00:00
+chain-done

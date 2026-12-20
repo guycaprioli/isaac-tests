@@ -118,7 +118,7 @@ def test_off_camera_phones_are_south_of_cam1_inside_reach_and_clear_of_the_pads(
     assert len(off) == 2 and len(L.phones) == 8
     lo, hi = S.CAM1_Y_RANGE
     for p in off:
-        assert p.y < lo - 0.10                                                # outside cam1's footprint, phone width included
+        assert p.y < lo - 0.005                                               # centre outside cam1's footprint (the 18 pads leave room only at its edge)
         assert math.hypot(p.x, p.y) < S.REACH_FAR_M
         assert pad_clear(p.x, p.y)
         assert math.hypot(p.x - G.STATION[0], p.y - G.STATION[1]) > 0.2       # not on the station
@@ -131,7 +131,7 @@ def test_off_camera_phones_are_south_of_cam1_inside_reach_and_clear_of_the_pads(
 
 def pad_clear(x, y):
     zones = G.pad_layout()
-    return all(math.hypot(x - zx, y - zy) > 0.21 for zx, zy, _ in zones.values())
+    return all(math.hypot(x - zx, y - zy) > G.zone_size(n)[1] / 2 + 0.09 for n, (zx, zy, _) in zones.items())
 
 
 def test_stuck_pair_welds_two_phones_side_by_side():
@@ -312,16 +312,16 @@ def test_noise_scaling_multiplies_sigma_and_restores():
 
 def test_classify_final_states():
     zones = G.pad_layout()
-    ax, ay, _ = zones["apple"]
-    assert S.classify_final(ax, ay, 0.01, G.PILE_CENTRE, zones) == "pad:apple"
+    ax, ay, _ = zones["apple-1"]
+    assert S.classify_final(ax, ay, 0.01, G.PILE_CENTRE, zones) == "pad:apple-1"
     pc = G.PILE_CENTRE
     assert S.classify_final(pc[0], pc[1], 0.004, pc, zones) == "left"
     assert S.classify_final(0.9, -0.1, 0.004, pc, zones) == "stray"
     assert S.classify_final(0.9, -0.1, -2.0, pc, zones) == "fell"
     assert S.classify_final(0.3, 0.0, 0.2, pc, zones) == "held"
-    assert S.classify_final(0.30, -0.30, 0.004, (0.30, -0.30), zones) == "left"      # an off-camera phone never taken
-    assert S.classify_final(0.8, -0.1, 0.004, (0.30, -0.30), zones) == "stray"       # moved far and left outside the pile
-    assert S.classify_final(ax, ay, 0.17, pc, zones) == "pad:apple"          # a tall stack on a pad is still the pad
+    assert S.classify_final(0.21, -0.21, 0.004, (0.21, -0.21), zones) == "left"      # an off-camera phone never taken
+    assert S.classify_final(0.8, -0.1, 0.004, (0.21, -0.21), zones) == "stray"       # moved far and left outside the pile
+    assert S.classify_final(ax, ay, 0.17, pc, zones) == "pad:apple-1"          # a tall stack on a pad is still the pad
 
 
 def test_summarize_outcome_counts_what_an_operator_has_to_handle():
@@ -343,7 +343,7 @@ def test_summarize_outcome_counts_what_an_operator_has_to_handle():
     causes = S.failure_causes(rows, s, ["extra"])
     assert "grip 1" in causes and "wrong pad 1" in causes and "skipped (covered)" in causes and causes.endswith("extra")
     line = S.result_line("x", 100, s, 1.5, causes)
-    assert line.startswith("RESULT scenario: x seed 100: picks_ok 2/3, skipped 1, unknown 1, wrong_pad 1, drops 2, strays 1, operator_items 5, cycle_s 13.0, wall_min 1.5, failures: ")
+    assert line.startswith("RESULT scenario: x seed 100: picks_ok 2/3, skipped 1, unknown 1, rejected 0, wrong_pad 1, drops 2, strays 1, operator_items 5, cycle_s 13.0, wall_min 1.5, failures: ")
 
 
 def test_parse_pick_line_reads_the_loops_own_lines():
@@ -361,12 +361,12 @@ def test_parse_pick_line_reads_the_loops_own_lines():
 
 def test_row_text_has_the_table_columns():
     d = {"scenario": "dim", "seed": 100, "n_phones": 10, "wall_min": 7.25, "failure_causes": "none",
-         "summary": {"picks_ok": 9, "picks_attempted": 10, "skipped": 1, "unknown": 2, "wrong_pad": 0, "drops": 0, "strays": 0, "operator_items": 3, "cycle_s": 12.34}}
+         "summary": {"picks_ok": 9, "picks_attempted": 10, "skipped": 1, "unknown": 2, "rejected": 4, "wrong_pad": 0, "drops": 0, "strays": 0, "operator_items": 3, "cycle_s": 12.34}}
     row = S.row_text(d, "scenario-dim-100.log")
-    assert row == "| dim | 100 | 10 | 9/10 | 1 | 2 | 0 | 0 | 0 | 3 | 12.3 | 7.2 | none | scenario-dim-100.log |"
-    assert row.count("|") == 15
+    assert row == "| dim | 100 | 10 | 9/10 | 1 | 2 | 4 | 0 | 0 | 0 | 3 | 12.3 | 7.2 | none | scenario-dim-100.log |"
+    assert row.count("|") == 16
     skip = S.row_text({"scenario": "drop_30", "seed": 100, "skipped_reason": "no knob"}, "l.log")
-    assert skip.count("|") == 15 and "skipped: no knob" in skip
+    assert skip.count("|") == 16 and "skipped: no knob" in skip
 
 
 def test_sim_arm_seal_leak_draws_only_for_a_grip_that_holds_something():
@@ -495,3 +495,30 @@ def test_thin_model_is_registered_and_thin():
     thin = [p for p in L.phones if p.tag == "thin"]
     assert thin and all(abs(P.get_model(p.model).size_m[2] - 0.0035) < 1e-9 for p in thin)
     assert P.get_model("iphone_6_thin").brand == "apple"
+
+
+def test_reject_area_counts_as_handled_clutter_and_stuck_pairs_but_a_lone_phone_there_is_an_operator_item():
+    zones = G.pad_layout()
+    rx, ry, _ = zones[G.REJECT_ZONE]
+    rows = [S.PickRow(1, "/World/phones/phone_08", "m", "reject", "ok", 12.0), S.PickRow(2, "/World/phones/phone_09", "m", "reject", "ok", 12.0)]
+    near = G.reject_spot(2)
+    assert S.pad_of(near[0], near[1], zones) == G.REJECT_ZONE
+    finals = {"/World/phones/phone_08": {"state": "pad:reject", "brand": "apple", "model": "a"},      # half of a welded pair
+              "/World/phones/phone_09": {"state": "pad:reject", "brand": "apple", "model": "b"},      # the other half
+              "/World/phones/phone_03": {"state": "pad:reject", "brand": "apple", "model": "c"},      # a lone phone: not handled
+              "/World/phones/phone_01": {"state": "pad:apple", "brand": "apple", "model": "d"}}
+    cl = {"charger": {"state": "pad:reject"}, "coin": {"state": "pad:other"}, "coil": {"state": "left"}}
+    s = S.summarize_outcome(rows, finals, zones, clutter_finals=cl, welded=["phone_08", "phone_09"])
+    assert s["rejected"] == 3 and s["rejected_objects"] == 1 and s["rejected_unit_phones"] == 2
+    assert s["phone_in_reject"] == 1 and s["placed"] == 1 and s["wrong_pad"] == 0 and s["unknown"] == 0
+    assert s["operator_items"] == 1 + 1                      # the lone phone, the coin on a brand pad; the charger and the pair are handled
+    assert "lone phone in reject 1" in S.failure_causes(rows, s)
+
+
+def test_welded_names_lists_both_phones_of_each_pair():
+    lay = S.stuck_pair(8, 100, [m.name for m in S.C.CATALOGUE][:4]) if hasattr(S, "C") else None
+    if lay is None:
+        from cell import catalogue as C
+        lay = S.stuck_pair(8, 100, [m.name for m in C.CATALOGUE][:4])
+    names = S.welded_names(lay)
+    assert len(names) == 4 and all(n.startswith("phone_") for n in names)

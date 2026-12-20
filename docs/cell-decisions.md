@@ -292,3 +292,44 @@ it also blocks room light; brackets that point the bars up and slightly
 inward; no bar visible from the table. Evidence: light-v3 (flat at 1.80 m,
 table mean 183, std 9, no saturation). The owner says: sheet material and
 how it is tensioned.
+
+### 29. Reject area (owner, 2026-12-19)
+Decision: a seventh zone `reject`, a holding place for things that are not a
+sortable phone: an object the loop gripped that is not a phone (the clutter
+case: charger, box, case, coil) and a unit the after-lift check refuses as not
+one phone (a stuck pair or stack). It is not the unknown pad, which stays for
+phones whose brand could not be read, and nothing goes from reject to a brand
+pad (the classifier and the six brands are untouched). Layout: azimuth 174 deg
+at 0.65 m, 0.22 x 0.16 m, long side radial; 78 mm from the apple pad (the 60 mm
+rule), 0.47 m from the station, corners at 0.76 m inside the 0.80 m tool-down
+reach, wholly inside cam2's footprint (it straddles the 0 mm seam). Routing:
+a refused unit goes there directly (one set-back first if the thickness
+refusal is within 1 mm of the limit, which may be one thick phone read thick);
+a gripped non-phone is lifted and carried there when the gripper reports a hold
+and the after-lift check still sees it, else released and marked a stray, which
+the clean-up tries once more before listing it for the operator; the clean-up
+follows the same rules. Set-downs are flat at the zone centre on a growing 3 x 3
+offset grid (9 objects, then the area is full and the rest is the operator's).
+Accounting: placed + rejected + operator + unaccounted = N plus non-phone
+objects. Evidence: results/area-11-edge-cases.md, "Reject area" (before and after
+rows for clutter, stuck_pair, stuck_stack; recording scn-clutter-reject).
+Reversal: remove the zone from `pad_layout()` (the loop falls back to release
+in place and set-back then unknown pad); no other file depends on it.
+
+### 30. Three pads per brand and the stack cap (owner, 2026-12-19)
+Decision: three pads per brand, 18 brand pads plus the reject area, all under
+cam2 and inside the 0.80 m tool-down reach; `SortSettings.max_stack` is 8 per
+pad, so 24 per brand before the brand goes to the operator. Pads are named
+`apple-1` to `apple-3` (`cell.geometry.brand_of_pad`); the loop fills a brand's
+pads in order and moves on when the current one is at the cap; with all three
+full the phone is listed for the operator ("pads full" caption and console
+count). Layout: twelve pads on an outer arc at 0.70 m (two per brand), six on an
+inner arc at 0.46 m (one per brand, the middle open for the station), 0.17 x
+0.09 m, long side radial, at least 50 mm apart (61 mm measured), station
+unchanged. The reject area moved to the west end of the outer arc. Evidence:
+layout-v1.png and `RESULT pads` lines of layout-v1.py; results/area-11-edge-cases.md
+"Reject area". Reversal: `pad_layout()` in cell/geometry.py is the only source;
+`legacy_pad_layout()` keeps one pad per brand under the plain names. Cost of
+three pads: the off-camera scenario's two spots moved to the middle (0.21, -0.21)
+because the inner pads cover the old ones; the reject area is 55 mm, not 60 mm, from
+its neighbour pad.

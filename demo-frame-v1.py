@@ -26,7 +26,7 @@ def key_points():
                     pts.append((cx + a * sx / 2 * c - b * sy / 2 * s, cy + a * sx / 2 * s + b * sy / 2 * c, z))
     rect(G.PILE_CENTRE[0], G.PILE_CENTRE[1], G.PILE_SIZE, G.PILE_SIZE, 0.0, (0.0, 0.06))
     for name, (x, y, yaw) in G.pad_layout().items():
-        rect(x, y, G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], yaw, (0.0, 0.03))
+        rect(x, y, G.zone_size(name)[0], G.zone_size(name)[1], yaw, (0.0, 0.03))
     rect(G.STATION[0], G.STATION[1], G.STATION_ENVELOPE[0], G.STATION_ENVELOPE[1], 0.0, (0.0, G.STATION_ENVELOPE[2]))
     for z in (0.0, 0.45, 0.80):                                  # the arm: base column, and the elbow's high point
         for a in range(0, 360, 45):

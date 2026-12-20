@@ -150,7 +150,7 @@ if scn.lamp:
     S.add_lamp(stage, **scn.lamp)
 zones = G.pad_layout()
 for name, (zx, zy, zyaw) in zones.items():
-    B.box(stage, f"/World/zones/{name}", (G.DROP_ZONE_SIZE[0], G.DROP_ZONE_SIZE[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
+    B.box(stage, B.zone_path(name), (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
 B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
@@ -247,6 +247,8 @@ settings = SortSettings(max_picks=2 * N_PHONES + 6,
                         slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
                         transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
                         station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
+HOLD_WATCH = os.environ.get("HOLD_WATCH", "1") != "0"      # 0: the old behaviour (the hold is read after each segment, no locator, no early exit)
+settings.hold_watch = settings.locate_drops = settings.cleanup_early_exit = HOLD_WATCH
 for k, v in scn.settings.items():
     if not hasattr(settings, k):
         raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
@@ -614,7 +616,7 @@ for spec in layout.clutter:
         tr = UsdGeom.Xformable(p).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
         cl_finals[spec.kind] = {"state": S.classify_final(tr[0], tr[1], tr[2], (spec.x, spec.y), zones), "xyz": (round(tr[0], 3), round(tr[1], 3), round(tr[2], 3))}
 clutter_gripped = sum(1 for o in held_ever if o.startswith(S.CLUTTER_PREFIX))
-summ = S.summarize_outcome(rows, finals, zones, held_ever=held_ever, clutter_finals=cl_finals, clutter_gripped=clutter_gripped)
+summ = S.summarize_outcome(rows, finals, zones, held_ever=held_ever, clutter_finals=cl_finals, clutter_gripped=clutter_gripped, welded=S.welded_names(layout))
 pad_stacks = {}
 for path, f in finals.items():
     if f["state"].startswith("pad:"):
@@ -632,7 +634,7 @@ if results is not None:
         if t is None and aimed is not None:
             cand, dist = loop.nearest_truth(*aimed)
             t = truth_before.get(cand.path) if cand is not None and dist < 0.05 else None
-        verdict = "skipped" if r.skipped else "unknown" if r.zone == G.UNKNOWN_ZONE else "?" if t is None else (
+        verdict = "skipped" if r.skipped else "rejected" if r.zone == G.REJECT_ZONE else "unknown" if r.zone == G.UNKNOWN_ZONE else "?" if t is None else (
             "right" if r.zone == (t.brand if t.brand in zones else "other") else "wrong")
         records.append({"pick": i + 1, "held": held, "truth_model": t.model if t else None, "truth_brand": t.brand if t else None,
                         "face": None if t is None else ("up" if t.face_up else "down"), "views": r.brand_views, "confidence": r.brand_confidence,
@@ -661,6 +663,27 @@ if lr.get("operator_items"):
     extra.append(f"loop reports {len(lr['operator_items'])} operator item(s)")
 if lr.get("strays_found") or lr.get("cleanup_ran"):
     extra.append(f"clean-up found {lr['strays_found']} strays, re-sorted {lr['strays_sorted']}")
+drop_stats = {}
+if results is not None and (results.drops or drop_events):
+    ds = list(results.drops)
+    delays = []                                   # simulated seconds from the hold being lost to the loop knowing about it
+    for e, d in zip(sorted((e for e in drop_events if e.get("t_lost") is not None), key=lambda e: e["t_lost"]), sorted(ds, key=lambda d: d["t"])):
+        delays.append(round((d["t"] - e["t_lost"]) if d.get("detect") == "step" else (e["t_move_end"] - e["t_lost"]), 3))
+    dr_pred_err = []
+    for d in ds:
+        if d.get("seen_at") is None:
+            continue
+        near = [e for e in drop_events if e.get("rest")]
+        if near:
+            e = min(near, key=lambda e: math.hypot(e["rest"][0] / 1000 - d["seen_at"][0], e["rest"][1] / 1000 - d["seen_at"][1]))
+            dr_pred_err.append(round(1000 * math.hypot(e["rest"][0] / 1000 - d["seen_at"][0], e["rest"][1] / 1000 - d["seen_at"][1])))
+    drop_stats = {"hold_watch": HOLD_WATCH, "drops_injected": len(drop_events), "drops_seen_by_loop": len(ds),
+                  "detected_by_step": sum(1 for d in ds if d.get("detect") == "step"), "detected_by_segment": sum(1 for d in ds if d.get("detect") == "segment"),
+                  "detect_delay_s": delays, "mean_detect_delay_s": (round(sum(delays) / len(delays), 3) if delays else None),
+                  "seen_by_wrist_at_loss": sum(1 for d in ds if d.get("seen_at")), "seen_vs_rest_mm": dr_pred_err,
+                  "found_at_predicted_spot": getattr(results, "drops_found_predicted", 0), "found_by_full_scan": getattr(results, "drops_found_full", 0),
+                  "cleanup_s": (lr.get("cleanup_log") or {}).get("total_s"), "full_scan_skipped": (lr.get("cleanup_log") or {}).get("full_scan_skipped")}
+    print(f"RESULT drops: {drop_stats}", flush=True)
 cov = S.cover_stats(rows, all_lines)
 view_stats["gpu_mb_end"] = gpu_mb()
 view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
@@ -711,7 +734,7 @@ print(S.result_line(SCENARIO, SEED, summ, wall_min, causes), flush=True)
 write_row({"memory": memwatch.samples if memwatch is not None else None, "summary": summ, "failure_causes": causes, "wall_min": wall_min, "sim_s": sim_s, "cut_short": cut_short, "exception": exc,
            "stopped": stopped, "pad_stacks": pad_stacks, "finals": finals, "clutter_finals": cl_finals, "records": records,
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
-           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
+           "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats()})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)
