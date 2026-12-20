@@ -261,7 +261,8 @@ class AuditReport:
         head = (f"RESULT audit: {self.run}: {'CLEAN' if not t else 'FLAGGED ' + ', '.join(c.name for c in t)}; "
                 f"{len(self.per_pick)} picks audited, {len(self.flagged_picks())} flagged {self.flagged_picks()[:20]}; source {self.source}"
                 + (f"; stopped: {self.stop_reason}" if self.stop_reason else ""))
-        stop = [f"RESULT audit:   stop: {self.stop_reason} (code {self.stop_code}); the run ended early, not a check"] if self.stop_reason else []
+        code = f" (code {self.stop_code})" if self.stop_code and f"code {self.stop_code}" not in self.stop_reason else ""   # pads full names its code already
+        stop = [f"RESULT audit:   stop: {self.stop_reason}{code}; the run ended early, not a check"] if self.stop_reason else []
         return [head] + stop + [c.line() for c in self.checks.values()]
 
     def to_json(self) -> dict:

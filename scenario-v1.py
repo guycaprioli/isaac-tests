@@ -500,7 +500,7 @@ def log(m):
         pick_lines.append(m)
         if memwatch is not None:
             memwatch.sample(f"pick {len(pick_lines)}")
-    if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
+    if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT STOP", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
                      "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded",
                      "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone")) or VERBOSE:

@@ -1404,7 +1404,7 @@ def test_the_auditor_reports_the_pads_full_stop(tmp_path):
     assert rep.column() == "ok; stopped: pads full for apple (code -915)"
     out = rep.result_lines()
     assert out[0].endswith("; stopped: pads full for apple (code -915)")
-    assert out[1] == "RESULT audit:   stop: pads full for apple (code -915) (code -915); the run ended early, not a check"
+    assert out[1] == "RESULT audit:   stop: pads full for apple (code -915); the run ended early, not a check"
     j = rep.to_json()
     assert j["stop_reason"] == "pads full for apple (code -915)" and j["stop_code"] == -915 and j["clean"]
     # the sim recorder's path: RunState built from the SortResults, kept through save_records / load_records
@@ -1415,3 +1415,6 @@ def test_the_auditor_reports_the_pads_full_stop(tmp_path):
     # an unstopped run: nothing added
     clean = RA.audit_run(RA.RunState(run="y"), [])
     assert clean.column() == "ok" and len(clean.result_lines()) == 1 + len(clean.checks)
+    # a stop reason that does not name its code (an #71 controller stop) gets the code once
+    other = RA.audit_run(RA.RunState(run="z", stop_reason="controller fault at the set-down", stop_code=-912), [])
+    assert other.result_lines()[1] == "RESULT audit:   stop: controller fault at the set-down (code -912); the run ended early, not a check"
