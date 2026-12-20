@@ -112,8 +112,40 @@ skip because that venv has no pxr.
   (-6 above 1300 mm) switches the ceiling off, and the Viam mock helper stubs the two new checks.
 
 ### GPU check (`ceiling-sim-v1.py`, and scenario-v1 with the default ceiling)
-Queued under `scripts/with-gpu-lock.sh --wait-max 21600 issue-66-ceiling` behind the 14:01 UTC baseline recording.
-Results go here when it has run (logs/ceiling-sim-v1.log, logs/ceiling-arm-heap_covered-100.log).
+Ran under `scripts/with-gpu-lock.sh --wait-max 21600 issue-66-ceiling`, 17:12 to 17:27 UTC, after the baseline
+recording. 850 on the stage, SimArm with a 200 mm cup, ceiling left at its default 1.120 m.
+
+`ceiling-sim-v1.py` (logs/ceiling-sim-v1.log): 10 of 11 probes as expected, 2 refusals.
+
+| probe | code | moved | note |
+|---|---|---|---|
+| line to TCP (300, 0, 400) | 0 | 667.6 mm | runs |
+| line to TCP (300, 0, 1130): TCP 10 mm over | **-920** | 0.0 mm, 0 ms | refused, nothing sent |
+| line to TCP (300, 0, 1000) tool down: flange 1200 mm | **-920** | 0.0 mm, 0 ms | refused for the flange, 80 mm over |
+| line to TCP (300, 0, 920) tool down: flange 1120.0 mm, the boundary | 100 | 485.7 mm | passed the check and was sent; the move then timed out at z 881.6 mm, 38 mm short (code 100, wait timeout, a soft code: the 850 near its reach at x 300, not the ceiling) |
+| line back to (300, 0, 400) | 0 | 485.8 mm | runs |
+| joint move to q_low [0,0,-60,0,60,0] | 0 | 126.2 deg | path top link3 898.1 mm |
+| joint move to q_up [0,-10,-90,0,100,0] | 0 | 40.0 deg | path top on the stage: tool 1111.8 mm, **under** the ceiling (see below) |
+| joint move to q_high [0,-20,-80,0,100,0] | 0 | 10.1 deg | path top 1110.2 mm |
+| q_up again, link_watch detection at 1.17 m installed | 0 | 10.1 deg | marked NOT as expected: the probe expected a refusal; the detection agrees with the refusal check (0 of 1 transits cross 1.170 m, top 1.112 m) |
+| q_up, ceiling None | 0 | 0.1 deg | runs |
+| back to q_low from q_up | 0 | 39.9 deg | runs |
+
+- The miss is in the probe, not the check. v1 took its "over the ceiling" joint set from the controller's FK
+  (q_up: flange 1111.8 mm, rpy (0, 0, -180), tool up, so the cup about 1312 mm). On the stage the same joints put
+  the TCP at 1110.1 mm, and the stage FK's highest point over the path is 1111.8 mm, under 1120. So the sim's 850
+  and the controller disagree on that pose (joint zero or tool axis), and v1 never tried a joint move the sim should
+  refuse. The refusal check and the detection agreed on every move. `ceiling-sim-v2.py` picks its joint targets on
+  the stage itself and prints the stage pose at q_up beside the controller's; it is queued behind the GPU lock.
+- Cost of the joint-path check: 2.7 ms per 30-degree joint move (stage FK every 2 degrees).
+
+Scenario heap_covered seed 100, default ceiling (`CEILING_Z_M=1.17 TAG=@arm-ceiling`;
+logs/ceiling-arm-heap_covered-100.log, results/scenarios/heap_covered@arm-ceiling-100.json):
+- **0 ceiling refusals.** The detection checked 105 planned joint transits against 1.170 m: 0 would cross. The highest
+  planned point was link3 at 0.890 m (clean-up scan), 230 mm under the 1.120 m refusal ceiling.
+- picks_ok 20/22, all 20 phones on pads, cycle 13.9 s, wall 7.4 min. Earlier runs of the same scenario and seed on
+  older code also placed 20 of 20 (heap_covered-100.json: 20/23, cycle 14.4 s; heap_covered@a3off-100.json: 20/23,
+  14.1 s). These are not an A/B (different code), only a sign that the default ceiling does not get in the loop's way.
 
 ## Layer 2: Viam
 Versions (viam/VERSIONS.md, checked on agent1 2026-12-20):
@@ -214,9 +246,14 @@ Done:
 - **Tests.** 32 new tests (30 run in the CPU venv); suite 1035 passed, 25 skipped.
 
 Not done:
-- The GPU check is queued behind the baseline recording; its numbers get added to this file.
+- A joint move the sim refuses on the stage: v1's joint target turned out to be under the ceiling in the sim (see the
+  GPU check). `ceiling-sim-v2.py` is queued behind the GPU lock; its numbers get added to this file.
 - The sorting.py hook is written up above for the coordinator.
 - Layer 3, on the bench day.
 
-Next steps start at: the GPU numbers (ceiling-sim-v1 and the heap_covered scenario with the default ceiling: 0 refusals
-expected), then #76.
+GPU (v1): the line refusals work on the stage (TCP 10 mm over and flange 80 mm over, both -920 with 0 mm of
+motion), the routine heap_covered run had 0 refusals (top 0.890 m, 230 mm under), and the joint-path check costs 2.7 ms
+a move. The sim's 850 and the controller put the same joints (q_up) at different heights (TCP 1110 mm on the stage,
+flange 1112 mm with the tool up on the controller); worth a look before sim joint targets are reused on the bench.
+
+Next steps start at: the ceiling-sim-v2 numbers (a joint move over the ceiling on the stage), then #76.
