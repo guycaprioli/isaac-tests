@@ -21,7 +21,7 @@ import numpy as np
 from pxr import Gf
 
 from cell.arm import (CODE_NOT_CONNECTED, CODE_OK, CODE_PARAM_ERROR, CODE_WAIT_FINISH_TIMEOUT, STATE_MOVING,
-                      STATE_SLEEPING, STATE_STOPPED)
+                      STATE_SLEEPING, STATE_STOPPED, N_JOINTS_850, resolve_joint_target, resolve_pose_target)
 from cell.arm_sim import SimArm
 from cell.replay import ReplayBuffer
 from cell import ik
@@ -247,6 +247,9 @@ class MirrorArm(SimArm):
         if roll is None:
             c, cur = self.api.get_position()
             roll, pitch, yaw = cur[3:6]
+        code = self.check_ceiling_poses([[x, y, z, roll, pitch, yaw]], "joint-space transit")
+        if code != CODE_OK:
+            return code
         code, angles = self.api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
         if code != CODE_OK:
             return code
@@ -263,6 +266,14 @@ class MirrorArm(SimArm):
             return code
         t0 = time.time()
         c0, start = self.api.get_position()
+        if self.ceiling_z_m is not None:
+            # issue #66: the resolved target against the ceiling before the controller gets it
+            code, ctarget = resolve_pose_target(start, (x, y, z, roll, pitch, yaw), relative) if c0 == 0 else (c0, None)
+            if code != CODE_OK:
+                return code
+            code = self.check_ceiling_poses([ctarget], "set_position")
+            if code != CODE_OK:
+                return code
         code = self.api.set_position(x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, radius=radius, speed=speed,
                                      mvacc=mvacc, mvtime=mvtime, relative=relative, wait=False, **kwargs)
         if code != CODE_OK:
@@ -307,6 +318,17 @@ class MirrorArm(SimArm):
         code = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian)
         if code != CODE_OK:
             return code
+        if self.ceiling_z_m is not None:
+            # issue #66: the planned joint path (the Isaac twin's links and tool) against the ceiling before sending
+            c, cur = self.api.get_servo_angle()
+            if c != CODE_OK:
+                return c
+            code, target = resolve_joint_target(cur, servo_id, angle, relative, N_JOINTS_850)
+            if code != CODE_OK:
+                return code
+            code = self.check_ceiling_joints(cur[:N_JOINTS_850], target, "set_servo_angle")
+            if code != CODE_OK:
+                return code
         t0 = time.time()
         code = self.api.set_servo_angle(servo_id=servo_id, angle=angle, speed=speed, mvacc=mvacc, mvtime=mvtime,
                                         relative=relative, wait=False, **kwargs)

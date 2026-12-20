@@ -1,0 +1,39 @@
+RESULT viam-ceiling-v1 slab-config: resources ['arm850', 'builtin', 'ceiling', 'cup']; ceiling 1120 mm (static frame in this config: yes)
+RESULT start state: joints [-53.6, 44.9, -232.1, -0.0, 83.0, 90.0] TCP [-403.8, 547.1, 149.6, -180.0, 0.0, -143.6] (codes 0, 0)
+RESULT WorldState: 25 obstacles with the slab, 24 without
+RESULT viam plan slab-config high (flange over the ceiling; joints [0, 0, -100, 0, 100, 0]), no slab in WorldState: flange (294, 0, 1248) rpy (0, 20, -180): REFUSED in 1040 ms: (<Status.UNKNOWN: 2>, 'zero IK solutions produced, goal positions appears to be physically unreachable', None)
+RESULT viam plan slab-config high (flange over the ceiling; joints [0, 0, -100, 0, 100, 0]), slab in WorldState: flange (294, 0, 1248) rpy (0, 20, -180): REFUSED in 1008 ms: (<Status.UNKNOWN: 2>, 'zero IK solutions produced, goal positions appears to be physically unreachable', None)
+RESULT ceiling refused: set_position would take the TCP to z 1436.1 mm, 316.1 mm above the 1120.0 mm ceiling; target [225.9, -0.0, 1436.1, 0.0, 20.0, -180.0]; code -920, nothing sent
+RESULT layer 1 on the same target (TCP z 1436, flange z 1248): ViamArm.check_ceiling_poses -> -920
+RESULT viam plan slab-config high (tool up, cup over the ceiling; joints [0, -10, -90, 0, 100, 0]), no slab in WorldState: flange (513, 0, 1112) rpy (0, 0, -180): REFUSED in 1013 ms: (<Status.UNKNOWN: 2>, 'all IK solutions failed constraints. Failures: { robot constraint: violation between ceiling_origin and cup_origin geometries: 100.00% }, ', None)
+RESULT viam plan slab-config high (tool up, cup over the ceiling; joints [0, -10, -90, 0, 100, 0]), slab in WorldState: flange (513, 0, 1112) rpy (0, 0, -180): REFUSED in 7 ms: (<Status.UNKNOWN: 2>, 'fatal early collision: obstacle constraint: violation between ceiling and cup_origin geometries', None)
+RESULT ceiling refused: set_position would take the TCP to z 1311.8 mm, 191.8 mm above the 1120.0 mm ceiling; target [513.3, 0.0, 1311.8, 0.0, 0.0, -180.0]; code -920, nothing sent
+RESULT layer 1 on the same target (TCP z 1312, flange z 1112): ViamArm.check_ceiling_poses -> -920
+RESULT viam plan slab-config high (high but under the ceiling; joints [0, -20, -80, 0, 100, 0]), no slab in WorldState: flange (676, 0, 920) rpy (0, -20, 180): PLANNED, 2 waypoints, 89 ms
+RESULT viam plan slab-config high (high but under the ceiling; joints [0, -20, -80, 0, 100, 0]), slab in WorldState: flange (676, 0, 920) rpy (0, -20, 180): PLANNED, 2 waypoints, 118 ms
+RESULT layer 1 on the same target (TCP z 1108, flange z 920): ViamArm.check_ceiling_poses -> 0
+RESULT viam plan slab-config routine pile hover, slab in WorldState: TCP (0, 457, 300) flange z 500: PLANNED, 18 waypoints, 2112 ms
+RESULT viam plan slab-config routine pad alpha hover, slab in WorldState: TCP (-639, 233, 300) flange z 500: PLANNED, 2 waypoints, 22 ms
+RESULT viam plan slab-config routine pad bravo hover, slab in WorldState: TCP (-677, -68, 300) flange z 500: PLANNED, 2 waypoints, 21 ms
+RESULT viam plan slab-config routine pad charlie hover, slab in WorldState: TCP (-580, -355, 300) flange z 500: PLANNED, 2 waypoints, 24 ms
+RESULT viam plan slab-config routine pad delta hover, slab in WorldState: TCP (-369, -571, 300) flange z 500: PLANNED, 2 waypoints, 83 ms
+RESULT viam plan slab-config routine pad echo hover, slab in WorldState: TCP (-85, -675, 300) flange z 500: PLANNED, 2 waypoints, 45 ms
+RESULT viam plan slab-config routine pad foxtrot hover, slab in WorldState: TCP (217, -645, 300) flange z 500: PLANNED, 2 waypoints, 47 ms
+RESULT viam plan slab-config routine pad golf hover, slab in WorldState: TCP (475, -487, 300) flange z 500: PLANNED, 2 waypoints, 36 ms
+RESULT viam plan slab-config routine pad hotel hover, slab in WorldState: TCP (639, -233, 300) flange z 500: PLANNED, 2 waypoints, 60 ms
+RESULT viam plan slab-config routine station hover, slab in WorldState: TCP (0, -330, 350) flange z 550: PLANNED, 12 waypoints, 815 ms
+RESULT viam plan slab-config routine straight 150 mm descent from the start, slab in WorldState: TCP (-404, 547, -0) flange z 200: PLANNED, 62 waypoints, 32 ms
+RESULT viam plan slab-config routine pile hover, no slab in WorldState: TCP (0, 457, 300) flange z 500: PLANNED, 18 waypoints, 2098 ms
+RESULT viam plan slab-config routine pad alpha hover, no slab in WorldState: TCP (-639, 233, 300) flange z 500: PLANNED, 2 waypoints, 21 ms
+RESULT viam plan slab-config routine pad bravo hover, no slab in WorldState: TCP (-677, -68, 300) flange z 500: PLANNED, 2 waypoints, 38 ms
+RESULT viam plan slab-config routine pad charlie hover, no slab in WorldState: TCP (-580, -355, 300) flange z 500: PLANNED, 2 waypoints, 23 ms
+RESULT viam plan slab-config routine pad delta hover, no slab in WorldState: TCP (-369, -571, 300) flange z 500: PLANNED, 2 waypoints, 48 ms
+RESULT viam plan slab-config routine pad echo hover, no slab in WorldState: TCP (-85, -675, 300) flange z 500: PLANNED, 2 waypoints, 33 ms
+RESULT viam plan slab-config routine pad foxtrot hover, no slab in WorldState: TCP (217, -645, 300) flange z 500: PLANNED, 2 waypoints, 33 ms
+RESULT viam plan slab-config routine pad golf hover, no slab in WorldState: TCP (475, -487, 300) flange z 500: PLANNED, 2 waypoints, 35 ms
+RESULT viam plan slab-config routine pad hotel hover, no slab in WorldState: TCP (639, -233, 300) flange z 500: PLANNED, 2 waypoints, 81 ms
+RESULT viam plan slab-config routine station hover, no slab in WorldState: TCP (0, -330, 350) flange z 550: PLANNED, 12 waypoints, 833 ms
+RESULT viam plan slab-config routine straight 150 mm descent from the start, no slab in WorldState: TCP (-404, 547, -0) flange z 200: PLANNED, 62 waypoints, 30 ms
+RESULT viam-ceiling-v1 slab-config routine: 22/22 planned
+RESULT motion service attached: 0 planned moves, 0 module moves (do_command plans are not counted: nothing was executed)
+RESULT done.
