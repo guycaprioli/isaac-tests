@@ -524,6 +524,9 @@ def records_from_log(path: str) -> List[dict]:
                 cur.setdefault("phase_peaks_n", {})["descend guarded" if g.get("guarded") else "descend"] = g["peak_n"]
             elif g.get("kind") == "released":
                 cur["release_offset_mm"] = g.get("offset_mm")
+            elif g.get("kind") == "release_uncertain":      # issue #73: the grip read could not confirm the release
+                cur["release_uncertain"] = True
+                cur["log_lines"].append(m[:240])
             continue
         if m.startswith("RESULT   set-down fault"):
             cur["setdown_fault"] = m[len("RESULT   set-down fault: "):]

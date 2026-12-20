@@ -489,7 +489,7 @@ def test_identify_hook_maps_the_held_prim_to_a_detection():
     arm = ready_fake()
     zones = G.drop_zones()
     # The arm reports holding a stage path; the detection is numbered per frame.
-    arm.gripped_object = lambda: "/World/phones/p0"
+    arm.gripped_object = lambda: "/World/phones/p0" if arm.vacuum_on else None   # the cup lets go when the vacuum goes off (issue #73 reads it back)
     det = Detection("cam1:box0", "alpha", 0.5, 0.0, 0.008, 0.004, 0.0, True)
     calls = []
 
