@@ -30,6 +30,12 @@ Footprint = width x height in metres, computed 2 h tan(FOV/2) from the stated FO
 | IDS Ensenso N36 / N46 | active stereo with projected pattern | lens dependent, FOV not found | ns | up to 3 m (N35/N45 sheet) | not found | 2.3 MP (N36/N46); 1.3 MP (N35/N45) | not found | not found | not found (X series from EUR 9,990) | IDS Ensenso SDK, ROS 2, Python | pattern helps; check sheet |
 | Azure Kinect successor | none found; Femto Bolt is the Orbbec-built successor, see above | | | | | | | | | | |
 
+Correction 2026-12-20: the RealSense D455 list price is $419 (D456 $469) on the maker's compare page
+(https://www.realsenseai.com/compare-all-cameras/), not the "$500 to $2k" class guessed above; the Orbbec Gemini 335L
+(95 mm baseline, global-shutter colour) lists at $359. Neither 95 mm camera has been run in the view-fusion sim; the
+quad decision (results/area-3-view-fusion-v2.md) rests on D435 optics only. Owner, 2026-12-20: the overhead camera choice
+is to be made on merit, not on what is in inventory.
+
 ## Findings that change the question
 
 1. The cell's quoted D435 footprint (2.27 x 1.28 m at 1.64 m) matches the D435 colour FOV (69 x 42), not its depth FOV. The datasheet depth FOV is 87 x 58, which gives 3.11 x 1.82 m at 1.64 m. If the sim uses 69 x 42 for depth, it understates the real camera's coverage and overstates its pixel density. Worth checking before comparing. Source: RealSense D400 datasheet Mar 2026 (below).
