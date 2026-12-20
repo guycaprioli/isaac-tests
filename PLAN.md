@@ -29,6 +29,12 @@ sorting), #76 (site review, gates the first real motion), #77 (benchmark scoring
 08:20 UTC: #75 merged too (one capacity check, reservations before the lift, 15 mm re-look bound), so every software
 hold from the review is lifted; what still gates the real arm is the site review (#76) and the bench day.
 
+Pre-hardware engineering documents (owner, 2026-12-20 16:30 UTC): a failure-mode review (FMEA-style, docs/fmea-review-2026-12-20.md,
+branch fmea-review) and an interface control document (docs/icd-cell-v1.md, branch icd-cell) are being written before the bench
+day; the other ten documents an integrator would write (requirements, part study, cycle-time and error budgets, risk assessment
+to ISO 12100/10218/TS 15066, HMI spec, acceptance plan, sim-to-real correlation plan, vision study, maintenance) are on hold in
+issue #101 until the owner releases one.
+
 ## Decisions so far (2026-12-17)
 
 | Topic | Decision |

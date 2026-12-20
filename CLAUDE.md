@@ -154,6 +154,8 @@ list and conventions are in docs/github-work-queue-2026-12-19.md).
   in the PR. The PR closes the issue and carries a RESULT-style summary. CI must
   be green.
 - Results files stay the evidence, PLAN.md the decisions, issues the state.
+- Issues labelled `on-hold` are the owner's: nobody starts one until the owner releases it (#101 lists the held
+  pre-hardware documents).
 - Outside agents (Codex reads AGENTS.md, Gemini CLI reads GEMINI.md, both
   symlinks to this file) take only issues labelled `agent-ok` and never run
   anything that needs the GPU, the cameras or the arm; those run only on agent1
