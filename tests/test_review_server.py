@@ -344,3 +344,72 @@ def test_status_panel_three_columns(rs, monkeypatch, tmp_path):
     monkeypatch.setattr(rs, "PLAN_PATH", str(tmp_path / "absent.json"))
     html = rs.status_panel_html()
     assert "no plan" in html and "next free: unknown" in html and "issue-1-quad" in html
+
+
+# --- the cache must survive failures and keep refreshing while nobody asks ------------------------------
+
+def test_cached_failure_does_not_stop_later_refreshes(rs, capsys):
+    calls = []
+
+    def fn():
+        calls.append(time.time())
+        if len(calls) in (1, 3):
+            raise RuntimeError("unreachable: timed out")
+        return len(calls)
+
+    c = rs.Cached("t", fn, ttl=0.05)
+    c.start_periodic()
+    deadline = time.time() + 3
+    while time.time() < deadline and len(calls) < 5:
+        time.sleep(0.02)
+    assert len(calls) >= 5, "periodic refresh stopped after a failure"
+    v, age, err = c.get()
+    assert v is not None and v >= 2 and age is not None and age < 1
+    assert c.failures == 2 and c.refreshes >= 5
+    assert "refresh failed (RuntimeError: unreachable: timed out)" in capsys.readouterr().err
+    assert c.start_periodic() is c._periodic          # idempotent
+
+
+def test_cached_failure_keeps_old_value_and_reports_error(rs):
+    state = {"ok": True}
+
+    def fn():
+        if not state["ok"]:
+            raise RuntimeError("gh exit 1")
+        return "good"
+
+    c = rs.Cached("t2", fn, ttl=1e9)
+    c.get(force=True); c.wait(5)
+    state["ok"] = False
+    c.get(force=True); c.wait(5)
+    v, age, err = c.get()
+    assert v == "good" and err == "RuntimeError: gh exit 1" and age < 5
+
+
+def test_cached_stuck_refresh_is_given_up(rs):
+    import threading
+    gate = threading.Event()
+    started = []
+
+    def fn():
+        started.append(1)
+        gate.wait(10)
+        return "late"
+
+    c = rs.Cached("t3", fn, ttl=0, stuck_after=0.1)
+    c.get()
+    time.sleep(0.05)
+    c.get()
+    assert len(started) == 1                         # still busy, no second refresh yet
+    time.sleep(0.1)
+    c.get()                                           # busy for longer than stuck_after: re-armed
+    time.sleep(0.05)
+    assert len(started) == 2
+    gate.set()
+
+
+def test_age_html_red_past_five_minutes(rs):
+    assert rs.age_html(40) == "40 s"
+    assert "class='err'" in rs.age_html(400) and "6 min" in rs.age_html(400)
+    assert "class='err'" in rs.age_html(None) and "never" in rs.age_html(None)
+    assert rs.age_html(100, stale_after=50).startswith("<span class='err'")

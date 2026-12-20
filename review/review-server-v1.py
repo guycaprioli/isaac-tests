@@ -418,18 +418,30 @@ def submit_feedback(form):
 # renders with stale or empty data and an age or error note, never waiting on gh or ssh.
 
 class Cached:
-    def __init__(self, name, fn, ttl=60.0):
-        self.name, self.fn, self.ttl = name, fn, ttl
-        self.value, self.error, self.at, self.busy = None, None, 0.0, False
+    """A value refreshed in the background. get() never blocks: it returns the last value, its age and the
+    last error, and starts a refresh when the value is older than ttl. start_periodic() adds a daemon thread
+    that refreshes every ttl seconds whether or not anyone asks, so an idle page does not go stale; a failed
+    refresh keeps the old value, is logged, and never stops the next one. A refresh that has not ended after
+    stuck_after seconds is given up on and a new one may start."""
+
+    def __init__(self, name, fn, ttl=60.0, stuck_after=300.0):
+        self.name, self.fn, self.ttl, self.stuck_after = name, fn, ttl, stuck_after
+        self.value, self.error, self.at, self.busy, self.busy_since = None, None, 0.0, False, 0.0
+        self.refreshes, self.failures = 0, 0
         self._lock = threading.Lock()
         self._done = threading.Event()
+        self._periodic = None
 
     def get(self, force=False):
         """(value, age_s or None, error or None); starts a refresh when stale."""
+        now = time.time()
         with self._lock:
-            start = (force or time.time() - self.at > self.ttl) and not self.busy
+            if self.busy and now - self.busy_since > self.stuck_after:
+                log(f"cache {self.name}: refresh running for {int(now - self.busy_since)} s, giving up on it")
+                self.busy = False
+            start = (force or now - self.at > self.ttl) and not self.busy
             if start:
-                self.busy = True
+                self.busy, self.busy_since = True, now
                 self._done.clear()
         if start:
             threading.Thread(target=self._refresh, daemon=True, name=f"cached-{self.name}").start()
@@ -441,17 +453,46 @@ class Cached:
         return self.get()
 
     def _refresh(self):
+        v, err = None, "refresh did not finish"
         try:
             v, err = self.fn(), None
         except Exception as ex:
-            v, err = None, f"{type(ex).__name__}: {str(ex)[:300]}"
-        with self._lock:
-            if err is None:
-                self.value = v
-            self.error = err
-            self.at = time.time()
-            self.busy = False
-            self._done.set()
+            err = f"{type(ex).__name__}: {str(ex)[:300]}"
+        finally:
+            with self._lock:
+                self.refreshes += 1
+                if err is None:
+                    self.value = v
+                else:
+                    self.failures += 1
+                self.error = err
+                self.at = time.time()
+                self.busy = False
+                self._done.set()
+            if err is not None:
+                log(f"cache {self.name}: refresh failed ({err}); keeping the previous value, next try in {self.ttl:g} s")
+
+    def start_periodic(self):
+        """Refresh every ttl seconds in a daemon thread, independent of requests. Idempotent."""
+        if self._periodic and self._periodic.is_alive():
+            return self._periodic
+        self._periodic = threading.Thread(target=self._loop, daemon=True, name=f"periodic-{self.name}")
+        self._periodic.start()
+        return self._periodic
+
+    def _loop(self):
+        while True:
+            try:
+                self.get(force=not self.busy)
+                self._done.wait(self.stuck_after)
+            except Exception as ex:           # never let the ticker die
+                log(f"cache {self.name}: periodic loop error {ex!r}")
+            time.sleep(self.ttl)
+
+
+def log(msg):
+    """One line to stderr (the journal under systemd)."""
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), msg, file=sys.stderr, flush=True)
 
 
 def gh_json(args, timeout=40):
@@ -478,6 +519,15 @@ def age_text(s):
         return "never"
     s = int(s)
     return f"{s} s" if s < 90 else (f"{s // 60} min" if s < 5400 else f"{s / 3600:.1f} h")
+
+
+STALE_S = 300.0
+
+
+def age_html(s, stale_after=None):
+    """age_text, red when the data is older than stale_after (5 min) or was never fetched."""
+    t = age_text(s)
+    return f"<span class='err' title='older than {int(stale_after or STALE_S)} s'>{t}</span>" if (s is None or s > (stale_after or STALE_S)) else t
 
 
 # --- panel 1: close the loop (issue #58): issues filed from each recording and pick -------------
@@ -552,7 +602,7 @@ def issue_card_html(it, show_picks=False):
 
 def hub_note(age, err, what="gh"):
     """One line under a panel: how old the data is and whether gh failed."""
-    bits = [f"{what} data {age_text(age)} old" if age is not None else f"{what} data loading"]
+    bits = [f"{what} data {age_html(age)} old" if age is not None else f"{what} data loading"]
     if err:
         bits.append(f"<span class='err'>last refresh failed: {e(err)}</span>")
     return "<div class='small muted'>" + "; ".join(bits) + "</div>"
@@ -950,7 +1000,7 @@ def status_panel_html():
         ci_html = f"<a href='{e(ci.get('url', ''))}'><span class='{cls}'>{e(concl)}</span></a> <span class='small muted'>{e((ci.get('displayTitle') or '')[:70])} · {e((ci.get('updatedAt') or '')[:16].replace('T', ' '))} UTC</span>"
     else:
         ci_html = "<span class='err'>gh failed</span>" if s["ci_err"] else "<span class='muted'>loading</span>"
-    vm_note = (f"<span class='err'>{e(s['vm_err'])}</span>; " if s["vm_err"] else "") + f"ssh data {age_text(s['vm_age'])} old"
+    vm_note = (f"<span class='err'>{e(s['vm_err'])}</span>; " if s["vm_err"] else "") + f"ssh data {age_html(s['vm_age'])} old"
     nf = s.get("next_free")
     if nf:
         now = dt.datetime.now(dt.timezone.utc)
@@ -966,7 +1016,7 @@ def status_panel_html():
 <tr><td>cost</td><td colspan='3'><b>${s['usd']:.2f}</b> <span class='small muted'>cloud VM since {VM_START.strftime('%Y-%m-%d %H:%M')} UTC ({s['hours']:.1f} h at ${VM_RATE}/h; bills until the VM is deleted); agent1 is owned hardware</span></td></tr>
 <tr><td>CI main</td><td colspan='3'>{ci_html}</td></tr></table></div>
 {next_line}
-<div class='small muted'>local read live; {vm_note}; plan from {e(os.path.relpath(PLAN_PATH, REPO))}; CI data {age_text(s['ci_age'])} old</div>"""
+<div class='small muted'>local read live; {vm_note}; plan from {e(os.path.relpath(PLAN_PATH, REPO))}; CI data {age_html(s['ci_age'])} old</div>"""
 
 
 def status_html():
@@ -1401,9 +1451,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def warm_caches():
-    """Start the first background refresh of every hub cache so the first page has data."""
+    """Start a periodic refresh of every hub cache (first fetch at once), so the pages always have data
+    at most ttl + fetch time old, whether or not anyone has asked in the meantime."""
     for c in HUB_CACHES:
-        c.get()
+        c.start_periodic()
 
 
 HUB_CACHES = [HUB_ISSUES, NEEDS_OWNER, VM_STATUS, CI_STATUS]

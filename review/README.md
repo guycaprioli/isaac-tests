@@ -44,7 +44,10 @@ that lands in the GitHub work queue.
   newest `logs/*.log` with its last RESULT line, read on every request. Cloud VM
   (38.128.232.153): the same over one ssh per 60 s (`~/.ssh/id_ed25519_do`, BatchMode, 5 s
   connect timeout, 25 s cap), cached; the page shows "unreachable" and the last good data
-  instead of waiting. Below the table: "next free: cloud VM at about <time>", the latest
+  instead of waiting. The gh and ssh caches refresh every 60 s in their own threads whether
+  or not anyone loads a page (before 2026-12-20 a request started the refresh, so the first
+  page after an idle stretch showed hours-old data); a failed refresh keeps the old value and
+  logs one line to the journal, and the footer shows a data age over 5 min in red. Below the table: "next free: cloud VM at about <time>", the latest
   `expected_end_utc` in the plan. Also the VM's cost since its start (constants `VM_START`,
   `VM_RATE` in the server) and the CI state of `main` from `gh run list`, cached 60 s.
 - `/decisions` (count at the top of the index): the open `needs-owner` issues. The `- `
