@@ -391,3 +391,5 @@ other-1, a classifier miss); drop_30 5/12, 5 drops injected, 3 found at predicte
 Not done: the on-edge follow-on; drop_30@nowatch was not rerun after the rebase; the drop record's `detect_delay_s` has negative
 values (-34 to -95 s) in this run, which looks like a timing bug in the scorer or the injection clock, not checked. Next step:
 the stuck_stack scoring of a refused stack, the drop-delay values, then the on-edge work.
+
+Note (2026-12-20, after the rebase onto f2c7913): drop_30@nowatch was not rerun after the rebase (its only row is the old branch's), and `detect_delay_s` in the drop_30 record is negative (-34 to -95 s), a scorer or injection-clock timing bug: issue #86.
