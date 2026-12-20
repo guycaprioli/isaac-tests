@@ -26,7 +26,8 @@ from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
-from cell.arm import CODE_OK, CODE_HAS_ERROR, CODE_PARAM_ERROR, STATE_MOVING, STATE_SLEEPING, tool_down_rpy
+from cell.arm import (Arm, CODE_OK, CODE_HAS_ERROR, CODE_PARAM_ERROR, N_JOINTS_850, STATE_MOVING, STATE_SLEEPING,
+                      check_joint_request, resolve_joint_target, resolve_pose_target, tool_down_rpy)
 from cell.arm_mirror import MirrorArm
 from cell.arm_viam import ViamArm
 
@@ -72,9 +73,13 @@ class _ViamShim:
             if not self._future.done():
                 return True
             exc = self._future.exception()
+            result = None if exc is not None else self._future.result()
             self._future = None
             if exc is not None:
                 self.last_exception = str(exc)
+                self.error_code = CODE_HAS_ERROR
+            elif result is False:              # MotionClient.move returns response.success; None (arm API moves) is success
+                self.last_exception = "motion service move returned success=False"
                 self.error_code = CODE_HAS_ERROR
         return self.varm.is_moving()
 
@@ -108,12 +113,27 @@ class _ViamShim:
     # non-blocking moves
     def set_position(self, x=None, y=None, z=None, roll=None, pitch=None, yaw=None, radius=None, speed=None,
                      mvacc=None, mvtime=None, relative=False, wait=False, **kwargs) -> int:
+        """Submit a TCP move and return at once. Same contract as ViamArm.set_position: omitted
+        relative fields are zero deltas, non-finite fields are refused before the pose is read,
+        and the resolved absolute target is checked (Arm.check_pose_args) before it is submitted.
+        A move whose future ends with False (the motion service's success flag) or an exception
+        sets error_code, which MirrorArm's wait loop returns."""
+        fields = (x, y, z, roll, pitch, yaw)
+        bad, _ = resolve_pose_target([0.0] * 6, fields, relative)
+        if bad == CODE_OK:
+            bad = Arm.check_pose_args(None, None, None, None, None, None, speed, mvacc, kwargs.get("is_radian"))
+        if bad != CODE_OK:
+            self.last_exception = f"set_position refused ({bad}): {fields} relative={relative}"
+            return bad
         c, cur = self.varm.get_position()
         if c != CODE_OK:
             return c
-        vals = [cur[i] if v is None else float(v) for i, v in enumerate((x, y, z, roll, pitch, yaw))]
-        if relative:
-            vals = [a + b for a, b in zip(cur, vals)]
+        bad, vals = resolve_pose_target(cur, fields, relative)
+        if bad == CODE_OK:
+            bad = Arm.check_pose_args(*vals, speed, mvacc, None)
+        if bad != CODE_OK:
+            self.last_exception = f"set_position refused ({bad}): target {vals} from {fields} relative={relative}"
+            return bad
         try:
             # approach, descend, lift and retreat are straight lines through the motion service;
             # a transit (move_joint_space_to_pose_mm) passes transit=True and goes joint-interpolated
@@ -125,13 +145,21 @@ class _ViamShim:
 
     def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
                         wait=False, **kwargs) -> int:
+        """Submit a joint move and return at once: shape and finiteness checked before the angles
+        are read, the resolved absolute target limit-checked before it is submitted."""
+        bad = check_joint_request(servo_id, angle, N_JOINTS_850)
+        if bad != CODE_OK:
+            self.last_exception = f"set_servo_angle refused ({bad}): servo_id={servo_id} angle={angle} relative={relative}"
+            return bad
         c, cur = self.varm.get_servo_angle()
         if c != CODE_OK:
             return c
-        if servo_id is not None and servo_id != 8:
-            target = list(cur); target[servo_id - 1] = (cur[servo_id - 1] if relative else 0.0) + float(angle)
-        else:
-            target = [float(a) + (q if relative else 0.0) for a, q in zip(angle, cur)]
+        bad, target = resolve_joint_target(cur, servo_id, angle, relative, N_JOINTS_850)
+        if bad == CODE_OK:
+            bad = Arm.check_joint_args(None, target, speed, mvacc, None)
+        if bad != CODE_OK:
+            self.last_exception = f"set_servo_angle refused ({bad}): target {target} relative={relative}"
+            return bad
         try:
             self._future = self.varm.submit_joint_move(target, speed, mvacc, direct=bool(kwargs.get("direct", False)))
         except Exception as exc:

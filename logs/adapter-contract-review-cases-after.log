@@ -1,0 +1,18 @@
+_____________________ test_failed_release_no_stack_credit ______________________
+    def test_failed_release_no_stack_credit(arm):
+FAILED docs/review-2026-12-19/verification/cases/test_grip_routing_v1.py::test_unknown_vacuum_state
+FAILED docs/review-2026-12-19/verification/cases/test_grip_routing_v1.py::test_failed_release_no_stack_credit
+FAILED docs/review-2026-12-19/verification/cases/test_grip_routing_v1.py::test_unguarded_rejected_setdown
+FAILED docs/review-2026-12-19/verification/cases/test_grip_routing_v1.py::test_wrist_lost_after_rehover
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_non_arrival_state[reading0]
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_non_arrival_state[reading1]
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_non_arrival_state[reading2]
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_sensor_loss_in_motion
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_guarded_setdown_no_release_on_fault[stall]
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_guarded_setdown_no_release_on_fault[rejected]
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_guarded_setdown_no_release_on_fault[state_read]
+FAILED docs/review-2026-12-19/verification/cases/test_guarded_descent_v1.py::test_stop_failure_prevents_press
+FAILED docs/review-2026-12-19/verification/cases/test_motion_adapters_v1.py::test_no_descent_without_hover[-7]
+FAILED docs/review-2026-12-19/verification/cases/test_motion_adapters_v1.py::test_no_descent_without_hover[-9]
+FAILED docs/review-2026-12-19/verification/cases/test_motion_adapters_v1.py::test_cleanup_stops_on_controller_error
+15 failed, 11 passed, 1 warning in 0.32s
