@@ -269,6 +269,11 @@ only change on the step path is one `is not None` test.
 Done: the auditor, the recorder, `AUDIT=1` on the scenario and the demo recording, the audit column, issue filing
 with dedupe (dry run by default; `AUDIT_ISSUES=1` files), tests, calibration on tight_stack old and guarded and
 high40 old and guarded, all known-bad events of the reference logs flagged, the guarded high40 log clean and the guarded high40 sim run quiet on every set-down.
+No issue was filed: every calibration run used the dry run (the would-be issues are 2.7 to 6.5 kB bodies titled
+`run-audit: scenario-<name>@audit_<variant>-100`); the dedupe query (`gh issue list --label run-audit --state all
+--search '"<run>" in:title'`) was run read-only against the repository and answers `[]`, and creation and dedupe are
+covered by the tests with a fake `gh`. The guarded path is not quiet in tight_stack: the unknown-pad hang (a phone
+40 to 50 mm under the cup meeting the pad before the guarded descent starts) is flagged every time, a true positive.
 Not done: `AUDIT=1` default on (wait for a quiet baseline on two or three more scenarios); the review page reading
 the sidecar (format above); a demo recording with `AUDIT=1` (wired, not run); the optional vision pass over flagged
 frames; the real-arm side (the same checks from the flange F/T and the overhead before/after frames). The high40 old
