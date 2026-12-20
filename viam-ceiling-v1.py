@@ -6,7 +6,9 @@ it"), against the 850 on UFACTORY's Docker controller simulator. Nothing moves.
 
 Cases (the planner is given flange poses; the configs' "cup" frame hangs a 200 mm capsule off the flange):
 - high: three flange poses the controller's own forward kinematics gives for joint sets that lift the wrist (SDK
-  get_forward_kinematics on the Docker controller, TCP offset 0, so reachable by construction): flange at 1248 mm
+  get_forward_kinematics on the Docker controller; correction after the run: that FK carries a 200 mm tool although
+  the SDK's tcp_offset reads 0, so these are the cup's poses for those joints, given here as flange poses; see
+  results/area-4-arm-ceiling.md): flange at 1248 mm
   (above the ceiling), flange at 1112 mm with the tool pointing up (flange under it, the cup over it), flange at 920 mm
   tilted up 20 deg (cup tip about 1108 mm: high but under it). Each with no slab in the WorldState (the control on a
   config without the static ceiling), with the slab in the WorldState (what ViamArm sends with every planned move), and

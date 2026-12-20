@@ -131,13 +131,44 @@ recording. 850 on the stage, SimArm with a 200 mm cup, ceiling left at its defau
 | q_up, ceiling None | 0 | 0.1 deg | runs |
 | back to q_low from q_up | 0 | 39.9 deg | runs |
 
-- The miss is in the probe, not the check. v1 took its "over the ceiling" joint set from the controller's FK
-  (q_up: flange 1111.8 mm, rpy (0, 0, -180), tool up, so the cup about 1312 mm). On the stage the same joints put
-  the TCP at 1110.1 mm, and the stage FK's highest point over the path is 1111.8 mm, under 1120. So the sim's 850
-  and the controller disagree on that pose (joint zero or tool axis), and v1 never tried a joint move the sim should
-  refuse. The refusal check and the detection agreed on every move. `ceiling-sim-v2.py` picks its joint targets on
-  the stage itself and prints the stage pose at q_up beside the controller's; it is queued behind the GPU lock.
+- The miss is in the probe, not the check. v1 read the controller's FK for q_up (1111.8 mm, rpy (0, 0, -180), tool
+  up) as the flange, so it expected the cup near 1312 mm. But **the Docker controller's FK already carries a 200 mm
+  tool**: at all joints zero it gives (150, 0, 38) mm, tool down, against the flange's (150, 0, 238) mm that
+  `SimArm.SDK_ZERO_FLANGE_M` pins, while the SDK's `tcp_offset` attribute reads [0, 0, 0, 0, 0, 0] on the same
+  connection (scratchpad fk_probe, re-run 18:10 UTC, read only). So 1111.8 mm is the cup, not the flange, and q_up
+  never put anything over the ceiling. The stage agrees with the controller within about 2 mm wherever both were
+  read: q_up TCP 1110.1 against 1111.8, q_low 813.6 against 815.9, [0,0,-100,0,10,0] 1073.8 against 1074.9 (v2 log).
+  The refusal check and the detection agreed on every move.
 - Cost of the joint-path check: 2.7 ms per 30-degree joint move (stage FK every 2 degrees).
+
+`ceiling-sim-v2.py` (logs/ceiling-sim-v2.log, 18:04 UTC): 12 of 12 probes as expected, 2 refusals (the same two line
+targets). It looked on the stage for an upright joint set over the ceiling and did not find one: the highest of five
+candidates peaked at 1089.0 mm (tool, [0,0,-100,0,10,0]), so its "over the ceiling" probes ran, as the check should
+let them. It did print the stage pose at q_up, TCP (515.4, 0.0, 1110.1) rpy (0.0, -0.2, -180.0), which is how the
+200 mm in the controller's FK came to light.
+
+`ceiling-sim-v3.py` (logs/ceiling-sim-v3.log): takes [0,0,-100,0,100,0] and [0,10,-120,0,110,0], whose controller FK
+puts the cup at 1248.2 and 1281.8 mm. Ran 18:37 UTC under the GPU lock: **11 of 12 probes as expected, 5 refusals.**
+- The stage puts the tool's highest point at 1253.3 mm and 1294.8 mm at those targets. After the move with the
+  ceiling off, the TCP was at 1282.2 mm against the controller's 1281.8 mm. The tool's top sits a little above the
+  TCP because the cup is tilted.
+- **The joint move to [0,10,-120,0,110,0] is refused: -920, 0.0 mm and 0.0 deg of motion, 5 ms.** RESULT line: "set_servo_angle
+  would take the tool to z 1294.8 mm, 174.8 mm above the 1120.0 mm ceiling at the target; ... code -920, nothing
+  sent".
+- With the link_watch detection at 1.17 m installed: the detection logs the crossing first ("transit 1 would take tool to
+  1.316 m, 146 mm over the 1.170 m ceiling, at 83% of the path"), then the wrapper refuses (-920, no motion). Both
+  layers see the same move.
+- With the ceiling off (None) the move runs (912.5 mm of TCP travel, 59.8 deg), and the detection logs the crossing.
+- **The miss: the move back down to q_low was refused** (-920, "would take the tool to z 1316.0 mm, 196.0 mm above
+  ... at 17% of the joint path"). The arm stood with the tool top at 1294.8 mm. The straight joint path back to q_low
+  climbs to 1316.0 mm (17% along it) before it comes down. Going up, the same path peaked at 83%. So this move does
+  not only come down. It climbs 21 mm first, and the rule refuses any joint path that rises over its start. The
+  probe's expectation ("only down") was wrong, but the result matters. An arm left over the ceiling cannot always come
+  back with one straight joint move. Three ways that are allowed today: a straight line down (its highest point is
+  where it starts, and the target is under the ceiling), a joint move that only lowers (for example j2 or j3 first,
+  which do not raise the hump), or an operator switching the ceiling off. See the hand-over: whether to relax the rule
+  for recovery moves is a decision, not a fix.
+- Cost unchanged: 2.7 ms per 30-degree joint move.
 
 Scenario heap_covered seed 100, default ceiling (`CEILING_Z_M=1.17 TAG=@arm-ceiling`;
 logs/ceiling-arm-heap_covered-100.log, results/scenarios/heap_covered@arm-ceiling-100.json):
@@ -180,11 +211,19 @@ It ran under `scripts/with-controller-lock.sh issue-66-ceiling`. Phase 1 used vi
 `viam/cell-local.json` (static ceiling; 3/3 ready). It was then restarted on `~/viam/config/cell-local-vision.json` as
 before (7/7 ready, 15:07 UTC). Logs: `logs/viam-ceiling-v1-noslab-config.log`, `logs/viam-ceiling-v1-slab-config.log`.
 
-| goal (flange pose from the controller's FK) | no slab (phase 1) | slab in WorldState | static slab in config only | layer 1 on the same target (200 mm cup) |
+| goal (given to the planner as a flange pose; the numbers came from the controller's FK, see the note below) | no slab (phase 1) | slab in WorldState | static slab in config only | layer 1 on the same target (200 mm cup) |
 |---|---|---|---|---|
 | tool up, flange (513, 0, 1112), cup over the ceiling; joints [0, -10, -90, 0, 100, 0] | **planned** (2 waypoints, 60 ms) | **refused** in 7 ms: "fatal early collision: obstacle constraint: violation between ceiling and cup_origin geometries" | **refused**: "all IK solutions failed constraints ... robot constraint: violation between ceiling_origin and cup_origin geometries" | -920 (TCP 1312 mm) |
 | high but under, flange (677, 0, 920) tilted up 20 deg; joints [0, -20, -80, 0, 100, 0] (cup tip about 1108 mm) | planned | planned | planned | 0 |
 | flange over, (294, 0, 1248); joints [0, 0, -100, 0, 100, 0] | "zero IK solutions" (out of the module's model) | same | same | -920 (flange 1248 mm) |
+
+Note on the goals (found after the run, in the GPU check below): the Docker controller's FK carries a 200 mm tool,
+so the three "high" poses are where those joints put the **cup** on the controller, not the flange. The planner was
+given them as flange poses, so they are 200 mm higher (along the tool) than those joints' real flange. That does not
+change what the check shows: the planner's own model reached the tool-up and the high-under goals with no slab (it
+planned them), refused the tool-up one with either slab because the cup collides with it, and still planned the one
+under it. The 1248 mm goal was out of reach because it is 200 mm beyond what those joints reach with the flange.
+The script's docstring and labels say "flange pose from the controller's FK, TCP offset 0"; read "pose" for that.
 
 Routine targets, all **planned** with the slab: the pile hover (0, 457, 300), the eight pad hovers at TCP 300 mm on
 their set-down yaw, the station hover (0, -330, 350), and a straight 150 mm descent under the linear constraint. That is
@@ -210,6 +249,10 @@ and the GPU was taken. The plan-only check exercises the same motion service and
   are checked by neither layer 1 (no FK on the client) nor layer 2. Only layer 3 holds them.
 - A straight line that also turns the tool is checked at its two ends only. The loop's lines keep their orientation.
 - FakeArm, and a RealArm dry run without a stub FK, do not check joint paths (one RESULT note per arm).
+- **Recovery from over the ceiling.** A joint move from over the ceiling is allowed only if it never rises above its
+  start. One straight joint move back to a routine pose can climb first (ceiling-sim-v3: 1294.8 mm to 1316.0 mm) and
+  is then refused. Recovery is a straight line down, a lowering joint move, or the ceiling switched off by an
+  operator.
 - The flange check needs the tool length. RealArm defaults to 0 (TCP only) until a caller passes `tool_length_mm`. The
   UFACTORY F/T sensor sits between the flange and the tool and adds its own height to it.
 
@@ -234,6 +277,10 @@ Two small edits for the coordinator:
   configs assume base z = world z = 0). Also the hose and cable loop above the wrist, with the F/T sensor's height in the
   tool stack. Then re-derive the 50 mm clearance from these and set `RealArm(tool_length_mm=...)`.
 - **Bench config.** Run `viam-ceiling-v1.py` once on `cell-local-real.json`; the slab is already in it.
+- **The controller's active TCP offset.** Read it from the FK at all joints zero (flange (150, 0, 238) mm with none),
+  not from the SDK's `tcp_offset` attribute: on the Docker controller the attribute reads 0 while the FK carries a
+  200 mm tool. `RealArm` reads the controller's FK as the TCP and puts the flange `tool_length_mm` behind it, so
+  `tool_length_mm` must equal the offset the controller has active, or the flange check is off by the difference.
 
 ## Hand-over
 Done:
@@ -246,14 +293,21 @@ Done:
 - **Tests.** 32 new tests (30 run in the CPU venv); suite 1035 passed, 25 skipped.
 
 Not done:
-- A joint move the sim refuses on the stage: v1's joint target turned out to be under the ceiling in the sim (see the
-  GPU check). `ceiling-sim-v2.py` is queued behind the GPU lock; its numbers get added to this file.
+- **Decision for the owner: recovery moves.** ceiling-sim-v3 shows that a straight joint move from over the
+  ceiling back to a routine pose can be refused, because it climbs 21 mm before it comes down. Today's rule refuses
+  any joint path that rises over its start. Either keep it and recover by a straight line down or a lowering joint
+  move (my recommendation: the loop never goes there, so recovery is an operator's job anyway), or allow a small climb
+  when the target is under the ceiling. The second needs its FMEA row first.
 - The sorting.py hook is written up above for the coordinator.
 - Layer 3, on the bench day.
 
 GPU (v1): the line refusals work on the stage (TCP 10 mm over and flange 80 mm over, both -920 with 0 mm of
 motion), the routine heap_covered run had 0 refusals (top 0.890 m, 230 mm under), and the joint-path check costs 2.7 ms
-a move. The sim's 850 and the controller put the same joints (q_up) at different heights (TCP 1110 mm on the stage,
-flange 1112 mm with the tool up on the controller); worth a look before sim joint targets are reused on the bench.
+a move. The Docker controller's FK carries a 200 mm tool while the SDK's `tcp_offset` reads 0; with that read right the
+stage and the controller agree within about 2 mm (see the GPU check and the layer 3 list).
 
-Next steps start at: the ceiling-sim-v2 numbers (a joint move over the ceiling on the stage), then #76.
+GPU (v3): a joint move over the ceiling is refused on the stage (tool 1294.8 mm at the target, -920, no motion), with
+the link_watch detection logging the same crossing beside it. With the ceiling off the move runs. The move back
+down was refused because its path climbs first (above).
+
+Next steps start at: the recovery-move decision above, then #76.
