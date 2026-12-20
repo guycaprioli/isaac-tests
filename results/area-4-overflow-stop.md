@@ -150,7 +150,7 @@ What the rows show:
     prints too.
   - The audit's stop line printed the code twice. It now adds `(code N)` only when the reason does not already contain
     it, and `test_the_auditor_reports_the_pads_full_stop` covers both cases.
-- The four logs and the two audit sidecars are copied to `logs/`. The audit record files are left out (184 and 188 KB).
+- The four logs, the audit sidecars and the audit record files are in `logs/`, and the scene images and scenario JSON are in `results/scenarios/` (`*@issue98-*`).
 
 ## Hand-over
 
