@@ -1,0 +1,1525 @@
+{
+ "run": "scenario-high40@audit_guard-100",
+ "format": "run-audit-v1",
+ "source": "sim",
+ "log": "logs/scenario-high40@audit_guard-100.log",
+ "clean": false,
+ "column": "1 flags: transit_force(1)",
+ "checks": {
+  "phone_penetration": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 3.0,
+   "unit": "mm",
+   "worst": 0.298,
+   "worst_pick": 30,
+   "picks": [],
+   "measured": 34,
+   "detail": []
+  },
+  "table_penetration": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 2.0,
+   "unit": "mm",
+   "worst": 0.013,
+   "worst_pick": 30,
+   "picks": [],
+   "measured": 34,
+   "detail": []
+  },
+  "press_depth": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 3.0,
+   "unit": "mm",
+   "worst": 0.0,
+   "worst_pick": 1,
+   "picks": [],
+   "measured": 17,
+   "detail": []
+  },
+  "release_offset": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 60.0,
+   "unit": "mm",
+   "worst": 13.1,
+   "worst_pick": 53,
+   "picks": [],
+   "measured": 17,
+   "detail": []
+  },
+  "neighbour_shift": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 15.0,
+   "unit": "mm",
+   "worst": 0.774,
+   "worst_pick": 18,
+   "picks": [],
+   "measured": 11,
+   "detail": []
+  },
+  "final_shift": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 25.0,
+   "unit": "mm",
+   "worst": 14.878,
+   "worst_pick": 29,
+   "picks": [],
+   "measured": 17,
+   "detail": []
+  },
+  "topple": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 0,
+   "unit": "phones",
+   "worst": 0.0,
+   "worst_pick": 18,
+   "picks": [],
+   "measured": 6,
+   "detail": []
+  },
+  "setdown_force": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 40.0,
+   "unit": "N",
+   "worst": 2.71,
+   "worst_pick": 6,
+   "picks": [],
+   "measured": 17,
+   "detail": []
+  },
+  "descend_force": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 40.0,
+   "unit": "N",
+   "worst": 9.25,
+   "worst_pick": 5,
+   "picks": [],
+   "measured": 18,
+   "detail": []
+  },
+  "transit_force": {
+   "tripped": true,
+   "count": 1,
+   "threshold": 80.0,
+   "unit": "N",
+   "worst": 94.68,
+   "worst_pick": 33,
+   "picks": [
+    33
+   ],
+   "measured": 163,
+   "detail": [
+    "pick 33: 95 N in phase retreat (limit 80)"
+   ]
+  },
+  "pick_press": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 10.0,
+   "unit": "N",
+   "worst": 9.1,
+   "worst_pick": 5,
+   "picks": [],
+   "measured": 18,
+   "detail": []
+  },
+  "grip_load": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 0.8,
+   "unit": "frac",
+   "worst": 0.173,
+   "worst_pick": 18,
+   "picks": [],
+   "measured": 18,
+   "detail": []
+  },
+  "release_impact": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 30.0,
+   "unit": "N",
+   "worst": 4.06,
+   "worst_pick": 33,
+   "picks": [],
+   "measured": 18,
+   "detail": []
+  },
+  "touchdown_speed": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 800.0,
+   "unit": "mm/s",
+   "worst": 744.0,
+   "worst_pick": 5,
+   "picks": [],
+   "measured": 17,
+   "detail": []
+  },
+  "link_ceiling": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 0,
+   "unit": "crossings",
+   "worst": null,
+   "worst_pick": null,
+   "picks": [],
+   "measured": 64,
+   "detail": []
+  },
+  "controller_error": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 0,
+   "unit": "picks",
+   "worst": null,
+   "worst_pick": null,
+   "picks": [],
+   "measured": 64,
+   "detail": []
+  },
+  "timeout": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 0,
+   "unit": "picks",
+   "worst": null,
+   "worst_pick": null,
+   "picks": [],
+   "measured": 64,
+   "detail": []
+  },
+  "setdown_fault": {
+   "tripped": false,
+   "count": 0,
+   "threshold": 0,
+   "unit": "picks",
+   "worst": null,
+   "worst_pick": null,
+   "picks": [],
+   "measured": 64,
+   "detail": []
+  }
+ },
+ "picks": [
+  {
+   "pick": 1,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -9.65,
+    "release_offset_mm": 6.2,
+    "force_transit_pile_n": 6.81,
+    "force_descend_guarded_n": 0.57,
+    "force_lift_n": 11.31,
+    "force_transit_pad_n": 0.91,
+    "force_setdown_guarded_n": 2.01,
+    "force_retreat_n": 1.89,
+    "pick_press_n": 0.57,
+    "grip_coaxial_n": 2.14,
+    "grip_shear_n": 2.19,
+    "grip_coaxial_frac": 0.054,
+    "grip_shear_frac": 0.11,
+    "grip_accel_load_n": 1.72,
+    "release_impact_n": 0.73,
+    "touchdown_mm_s": 483.6,
+    "final_shift_mm": 0.002
+   },
+   "pad": "unknown",
+   "held": "/World/phones/phone_24",
+   "status": "OK",
+   "sim_t": 19.95,
+   "log_lines": [
+    "RESULT   pick descent: est top 90.3 mm, grip target 92.3, stopped 92.1, no contact, peak 0.5 N, guard peak 0.4 N",
+    "RESULT   set-down at pad unknown: est top 0.0 mm (count, 0 phones), carry 31.7, target tcp 41.7, stopped 41.6, peak 2.1 N, guard peak 0.4 N",
+    "RESULT pick 1: cam1:box9 (?) -> unknown: OK, 14.1 s, station detour 3.5 s, , stack 1"
+   ]
+  },
+  {
+   "pick": 2,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.001,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -25.28,
+    "release_offset_mm": 2.6,
+    "neighbour_shift_mm": 0.001,
+    "force_transit_pile_n": 0.69,
+    "force_descend_guarded_n": 3.53,
+    "force_lift_n": 5.3,
+    "force_transit_pad_n": 0.75,
+    "force_setdown_guarded_n": 2.15,
+    "force_retreat_n": 2.11,
+    "pick_press_n": 3.53,
+    "grip_coaxial_n": 2.52,
+    "grip_shear_n": 2.32,
+    "grip_coaxial_frac": 0.063,
+    "grip_shear_frac": 0.116,
+    "grip_accel_load_n": 2.03,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 632.6,
+    "final_shift_mm": 0.004
+   },
+   "pad": "unknown",
+   "held": "/World/phones/phone_27",
+   "status": "OK",
+   "sim_t": 34.85,
+   "log_lines": [
+    "RESULT   pick descent: est top 76.2 mm, grip target 78.2, stopped 78.0, CONTACT at 79.2 mm (+1.0 vs target, +3.0 vs est top), press 1.2 mm, peak 3.1 N, guard peak 4.0 N",
+    "RESULT   set-down at pad unknown: est top 8.0 mm (record, 1 phones), carry 37.7, target tcp 55.7, stopped 55.5, peak 2.2 N, guard peak 0.4 N",
+    "RESULT pick 2: cam1:box11 (?) -> unknown: OK, 14.6 s, station detour 3.5 s, , stack 2"
+   ]
+  },
+  {
+   "pick": 3,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -13.9,
+    "release_offset_mm": 5.6,
+    "force_transit_pile_n": 0.68,
+    "force_descend_guarded_n": 1.52,
+    "force_lift_n": 3.9,
+    "force_transit_pad_n": 0.34,
+    "force_setdown_guarded_n": 1.05,
+    "force_retreat_n": 2.03,
+    "pick_press_n": 1.5,
+    "grip_coaxial_n": 2.08,
+    "grip_shear_n": 2.25,
+    "grip_coaxial_frac": 0.052,
+    "grip_shear_frac": 0.113,
+    "grip_accel_load_n": 1.57,
+    "release_impact_n": 0.84,
+    "touchdown_mm_s": 502.5,
+    "final_shift_mm": 0.014
+   },
+   "pad": "apple",
+   "held": "/World/phones/phone_16",
+   "status": "OK",
+   "sim_t": 50.78,
+   "log_lines": [
+    "RESULT   pick descent: est top 66.9 mm, grip target 68.9, stopped 68.8, no contact, peak 1.6 N, guard peak 1.6 N",
+    "RESULT   set-down at pad apple: est top 0.0 mm (count, 0 phones), carry 28.6, target tcp 38.6, stopped 38.5, peak 1.9 N, guard peak 0.4 N",
+    "RESULT pick 3: cam1:box7 (?) -> apple: OK, 15.7 s, , stack 1"
+   ]
+  },
+  {
+   "pick": 4,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.68,
+    "force_retreat_n": 0.62
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 4: cam1:box18 (None) -> unknown: SKIPPED at the hover, 5.0 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 5,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -33.01,
+    "release_offset_mm": 6.1,
+    "force_transit_pile_n": 0.8,
+    "force_descend_guarded_n": 9.25,
+    "force_lift_n": 77.62,
+    "force_transit_pad_n": 1.54,
+    "force_setdown_guarded_n": 1.0,
+    "force_retreat_n": 2.2,
+    "pick_press_n": 9.1,
+    "grip_coaxial_n": 2.34,
+    "grip_shear_n": 2.57,
+    "grip_coaxial_frac": 0.058,
+    "grip_shear_frac": 0.129,
+    "grip_accel_load_n": 1.91,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 744.0,
+    "final_shift_mm": 0.001
+   },
+   "pad": "samsung",
+   "held": "/World/phones/phone_31",
+   "status": "OK",
+   "sim_t": 71.08,
+   "log_lines": [
+    "RESULT   pick descent: est top 28.4 mm, grip target 30.4, stopped 32.5, CONTACT at 34.8 mm (+4.3 vs target, +6.3 vs est top), press 2.2 mm, peak 9.1 N, guard peak 10.0 N",
+    "RESULT   set-down at pad samsung: est top 0.0 mm (count, 0 phones), carry 51.3, target tcp 61.3, stopped 61.2, peak 1.9 N, guard peak 0.4 N",
+    "RESULT pick 5: cam1:box6 (?) -> samsung: OK, 14.6 s, , stack 1"
+   ]
+  },
+  {
+   "pick": 6,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -17.26,
+    "release_offset_mm": 3.3,
+    "force_transit_pile_n": 0.67,
+    "force_descend_guarded_n": 6.24,
+    "force_lift_n": 9.7,
+    "force_transit_pad_n": 1.04,
+    "force_setdown_guarded_n": 2.71,
+    "force_retreat_n": 2.62,
+    "pick_press_n": 6.25,
+    "grip_coaxial_n": 3.43,
+    "grip_shear_n": 2.44,
+    "grip_coaxial_frac": 0.086,
+    "grip_shear_frac": 0.122,
+    "grip_accel_load_n": 2.71,
+    "release_impact_n": 0.84,
+    "touchdown_mm_s": 593.8,
+    "final_shift_mm": 0.023
+   },
+   "pad": "other",
+   "held": "/World/phones/phone_32",
+   "status": "OK",
+   "sim_t": 84.75,
+   "log_lines": [
+    "RESULT   pick descent: est top 52.9 mm, grip target 54.9, stopped 54.7, CONTACT at 56.1 mm (+1.2 vs target, +3.2 vs est top), press 1.4 mm, peak 5.8 N, guard peak 6.4 N",
+    "RESULT   set-down at pad other: est top 0.0 mm (count, 0 phones), carry 37.8, target tcp 47.8, stopped 47.7, peak 3.2 N, guard peak 0.4 N",
+    "RESULT pick 6: cam1:box25 (?) -> other: OK, 13.4 s, station detour 3.5 s, , stack 1"
+   ]
+  },
+  {
+   "pick": 7,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -14.76,
+    "release_offset_mm": 4.0,
+    "force_transit_pile_n": 0.67,
+    "force_descend_guarded_n": 6.13,
+    "force_lift_n": 7.93,
+    "force_transit_pad_n": 0.46,
+    "force_setdown_guarded_n": 0.97,
+    "force_retreat_n": 2.03,
+    "pick_press_n": 5.6,
+    "grip_coaxial_n": 2.27,
+    "grip_shear_n": 2.28,
+    "grip_coaxial_frac": 0.057,
+    "grip_shear_frac": 0.114,
+    "grip_accel_load_n": 1.56,
+    "release_impact_n": 1.37,
+    "touchdown_mm_s": 606.6,
+    "final_shift_mm": 0.001
+   },
+   "pad": "google",
+   "held": "/World/phones/phone_21",
+   "status": "OK",
+   "sim_t": 99.38,
+   "log_lines": [
+    "RESULT   pick descent: est top 33.5 mm, grip target 35.5, stopped 35.2, CONTACT at 37.2 mm (+1.6 vs target, +3.6 vs est top), press 1.9 mm, peak 5.8 N, guard peak 6.0 N",
+    "RESULT   set-down at pad google: est top 0.0 mm (count, 0 phones), carry 41.0, target tcp 51.0, stopped 50.9, peak 1.9 N, guard peak 0.4 N",
+    "RESULT pick 7: cam1:box6 (?) -> google: OK, 14.3 s, , stack 1"
+   ]
+  },
+  {
+   "pick": 8,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.68,
+    "force_retreat_n": 0.71
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 8: cam1:box10 (None) -> unknown: SKIPPED at the hover, 9.9 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 9,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -4.2,
+    "release_offset_mm": 0.9,
+    "neighbour_shift_mm": 0.0,
+    "force_transit_pile_n": 0.3,
+    "force_descend_guarded_n": 0.78,
+    "force_lift_n": 20.28,
+    "force_transit_pad_n": 0.96,
+    "force_setdown_guarded_n": 1.14,
+    "force_retreat_n": 2.62,
+    "pick_press_n": 0.53,
+    "grip_coaxial_n": 2.42,
+    "grip_shear_n": 2.61,
+    "grip_coaxial_frac": 0.06,
+    "grip_shear_frac": 0.131,
+    "grip_accel_load_n": 2.27,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 180.1,
+    "final_shift_mm": 0.878
+   },
+   "pad": "other",
+   "held": "/World/phones/phone_39",
+   "status": "OK",
+   "sim_t": 122.4,
+   "log_lines": [
+    "RESULT   pick descent: est top 19.0 mm, grip target 21.0, stopped 20.9, no contact, peak 0.8 N, guard peak 0.4 N",
+    "RESULT   set-down at pad other: est top 8.0 mm (record, 1 phones), carry 9.7, target tcp 27.7, stopped 27.6, peak 2.2 N, guard peak 0.4 N",
+    "RESULT pick 9: cam1:box4 (?) -> other: OK, 12.5 s, , stack 2"
+   ]
+  },
+  {
+   "pick": 10,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.67,
+    "force_retreat_n": 0.49
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 10: cam1:box10 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 11,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.21,
+    "force_retreat_n": 0.5
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 11: cam1:box27 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 12,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.19,
+    "force_retreat_n": 0.29
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 12: cam1:box22 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 13,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.2,
+    "force_retreat_n": 0.31
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 13: cam1:box23 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 14,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.16,
+    "force_retreat_n": 0.27
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 14: cam1:box16 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 15,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.005,
+    "table_penetration_release_mm": 0.001,
+    "press_depth_mm": -10.28,
+    "release_offset_mm": 4.1,
+    "neighbour_shift_mm": 0.001,
+    "force_transit_pile_n": 0.27,
+    "force_descend_guarded_n": 0.76,
+    "force_lift_n": 23.95,
+    "force_transit_pad_n": 1.75,
+    "force_setdown_guarded_n": 2.48,
+    "force_retreat_n": 2.72,
+    "pick_press_n": 0.53,
+    "grip_coaxial_n": 3.26,
+    "grip_shear_n": 2.94,
+    "grip_coaxial_frac": 0.081,
+    "grip_shear_frac": 0.147,
+    "grip_accel_load_n": 2.9,
+    "release_impact_n": 0.84,
+    "touchdown_mm_s": 298.5,
+    "final_shift_mm": 0.781
+   },
+   "pad": "apple",
+   "held": "/World/phones/phone_22",
+   "status": "OK",
+   "sim_t": 169.68,
+   "log_lines": [
+    "RESULT   pick descent: est top 8.3 mm, grip target 10.3, stopped 10.1, no contact, peak 0.7 N, guard peak 0.4 N",
+    "RESULT   set-down at pad apple: est top 8.0 mm (record, 1 phones), carry 9.6, target tcp 27.6, stopped 27.5, peak 3.1 N, guard peak 0.4 N",
+    "RESULT pick 15: cam1:box7 (?) -> apple: OK, 14.2 s, station detour 3.5 s, , stack 2"
+   ]
+  },
+  {
+   "pick": 16,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.67,
+    "force_retreat_n": 0.66
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 16: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 17,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.2,
+    "force_retreat_n": 0.31
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 17: cam1:box23 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 18,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.001,
+    "phone_penetration_release_mm": 0.025,
+    "table_penetration_release_mm": 0.001,
+    "press_depth_mm": -10.64,
+    "release_offset_mm": 4.7,
+    "neighbour_shift_mm": 0.774,
+    "force_transit_pile_n": 0.45,
+    "force_descend_guarded_n": 1.91,
+    "force_lift_n": 5.95,
+    "force_transit_pad_n": 5.05,
+    "force_setdown_guarded_n": 1.06,
+    "force_retreat_n": 2.51,
+    "pick_press_n": 2.16,
+    "grip_coaxial_n": 6.49,
+    "grip_shear_n": 3.45,
+    "grip_coaxial_frac": 0.162,
+    "grip_shear_frac": 0.173,
+    "grip_accel_load_n": 2.63,
+    "release_impact_n": 1.44,
+    "touchdown_mm_s": 324.2,
+    "final_shift_mm": 0.03
+   },
+   "pad": "apple",
+   "held": "/World/phones/phone_38",
+   "status": "OK",
+   "sim_t": 197.47,
+   "log_lines": [
+    "RESULT   pick descent: est top 7.7 mm, grip target 9.7, stopped 9.5, no contact, peak 0.9 N, guard peak 0.4 N",
+    "RESULT   set-down at pad apple: est top 16.0 mm (record, 2 phones), carry 9.6, target tcp 35.6, stopped 35.5, peak 2.0 N, guard peak 0.4 N",
+    "RESULT pick 18: cam1:box3 (?) -> apple: OK, 14.0 s, , stack 3"
+   ]
+  },
+  {
+   "pick": 19,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.67,
+    "force_retreat_n": 0.44
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 19: cam1:box22 (None) -> unknown: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 20,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.68,
+    "force_retreat_n": 0.51
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 20: cam1:box9 (None) -> unknown: SKIPPED at the hover, 9.8 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 21,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.19,
+    "force_retreat_n": 0.3
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 21: cam1:box16 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 22,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.16,
+    "force_retreat_n": 0.28
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 22: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 23,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.24,
+    "force_retreat_n": 0.34
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 23: cam1:box7 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 24,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.25,
+    "force_retreat_n": 0.33
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 24: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 25,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.19,
+    "force_retreat_n": 0.35
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 25: cam1:box18 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 26,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.16,
+    "force_retreat_n": 0.31
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 26: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 27,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.25,
+    "force_retreat_n": 0.32
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 27: cam1:box13 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 28,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.13,
+    "force_retreat_n": 0.28
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 28: cam1:box27 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 29,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.036,
+    "table_penetration_release_mm": 0.009,
+    "press_depth_mm": -3.72,
+    "release_offset_mm": 6.2,
+    "neighbour_shift_mm": 0.026,
+    "force_transit_pile_n": 0.34,
+    "force_descend_guarded_n": 1.04,
+    "force_lift_n": 9.32,
+    "force_transit_pad_n": 1.79,
+    "force_setdown_guarded_n": 2.5,
+    "force_retreat_n": 2.3,
+    "pick_press_n": 1.24,
+    "grip_coaxial_n": 3.69,
+    "grip_shear_n": 2.73,
+    "grip_coaxial_frac": 0.092,
+    "grip_shear_frac": 0.137,
+    "grip_accel_load_n": 2.28,
+    "release_impact_n": 1.51,
+    "touchdown_mm_s": 306.1,
+    "final_shift_mm": 14.878
+   },
+   "pad": "other",
+   "held": "/World/phones/phone_30",
+   "status": "OK",
+   "sim_t": 282.63,
+   "log_lines": [
+    "RESULT   pick descent: est top 39.9 mm, grip target 41.9, stopped 41.8, no contact, peak 0.8 N, guard peak 0.4 N",
+    "RESULT   set-down at pad other: est top 16.0 mm (record, 2 phones), carry 20.4, target tcp 46.4, stopped 46.3, peak 3.0 N, guard peak 0.4 N",
+    "RESULT pick 29: cam1:box3 (?) -> other: OK, 16.0 s, station detour 3.4 s, , stack 3"
+   ]
+  },
+  {
+   "pick": 30,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.01,
+    "phone_penetration_release_mm": 0.298,
+    "table_penetration_release_mm": 0.013,
+    "press_depth_mm": -16.25,
+    "release_offset_mm": 5.4,
+    "neighbour_shift_mm": 0.075,
+    "force_transit_pile_n": 0.69,
+    "force_descend_guarded_n": 8.44,
+    "force_lift_n": 26.96,
+    "force_transit_pad_n": 1.41,
+    "force_setdown_guarded_n": 1.04,
+    "force_retreat_n": 2.36,
+    "pick_press_n": 8.44,
+    "grip_coaxial_n": 2.42,
+    "grip_shear_n": 2.56,
+    "grip_coaxial_frac": 0.06,
+    "grip_shear_frac": 0.128,
+    "grip_accel_load_n": 2.07,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 552.3,
+    "final_shift_mm": 13.064
+   },
+   "pad": "other",
+   "held": "/World/phones/phone_17",
+   "status": "OK",
+   "sim_t": 293.97,
+   "log_lines": [
+    "RESULT   pick descent: est top 24.2 mm, grip target 26.2, stopped 26.4, CONTACT at 28.2 mm (+2.1 vs target, +4.1 vs est top), press 1.8 mm, peak 9.0 N, guard peak 10.0 N",
+    "RESULT   set-down at pad other: est top 24.0 mm (record, 3 phones), carry 40.4, target tcp 74.4, stopped 74.3, peak 2.0 N, guard peak 0.4 N",
+    "RESULT pick 30: cam1:box5 (?) -> other: OK, 11.0 s, , stack 4"
+   ]
+  },
+  {
+   "pick": 31,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.66,
+    "force_retreat_n": 0.64
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 31: cam1:box5 (None) -> unknown: SKIPPED at the hover, 5.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 32,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.001,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -12.66,
+    "release_offset_mm": 1.4,
+    "neighbour_shift_mm": 0.001,
+    "force_transit_pile_n": 0.16,
+    "force_descend_guarded_n": 3.6,
+    "force_lift_n": 18.02,
+    "force_transit_pad_n": 1.67,
+    "force_setdown_guarded_n": 2.44,
+    "force_retreat_n": 2.23,
+    "pick_press_n": 3.45,
+    "grip_coaxial_n": 5.5,
+    "grip_shear_n": 2.54,
+    "grip_coaxial_frac": 0.138,
+    "grip_shear_frac": 0.127,
+    "grip_accel_load_n": 2.06,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 537.2,
+    "final_shift_mm": 0.004
+   },
+   "pad": "google",
+   "held": "/World/phones/phone_12",
+   "status": "OK",
+   "sim_t": 313.32,
+   "log_lines": [
+    "RESULT   pick descent: est top 50.6 mm, grip target 52.6, stopped 52.6, CONTACT at 53.5 mm (+0.9 vs target, +2.9 vs est top), press 0.9 mm, peak 3.7 N, guard peak 3.6 N",
+    "RESULT   set-down at pad google: est top 8.0 mm (record, 1 phones), carry 40.0, target tcp 58.0, stopped 57.8, peak 2.9 N, guard peak 0.4 N",
+    "RESULT pick 32: cam1:box13 (?) -> google: OK, 13.4 s, station detour 3.5 s, , stack 2"
+   ]
+  },
+  {
+   "pick": 33,
+   "flags": [
+    "transit_force"
+   ],
+   "values": {
+    "force_transit_pile_n": 0.66,
+    "force_descend_guarded_n": 2.6,
+    "force_lift_n": 5.53,
+    "force_retreat_n": 94.68,
+    "pick_press_n": 2.6,
+    "grip_coaxial_n": 2.94,
+    "grip_shear_n": 2.18,
+    "grip_coaxial_frac": 0.073,
+    "grip_shear_frac": 0.109,
+    "grip_accel_load_n": 2.36,
+    "release_impact_n": 4.06
+   },
+   "pad": "set back in the pile",
+   "status": "NOT ONE PHONE",
+   "log_lines": [
+    "RESULT   pick descent: est top 46.4 mm, grip target 48.4, stopped 48.3, no contact, peak 2.1 N, guard peak 2.4 N",
+    "RESULT   early contact at the pile set-back: stopped 17.0 mm above the planned release height (contact tcp 40.4 mm, planned 23.4), 14.4 N over the carried load",
+    "RESULT pick 33: cam1:box11 (?) -> set back in the pile: NOT ONE PHONE, 12.3 s, not one phone (the coplanar neighbour came up with it): set back down at (0.135, 0.457)"
+   ]
+  },
+  {
+   "pick": 34,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -18.52,
+    "release_offset_mm": 1.3,
+    "force_transit_pile_n": 0.28,
+    "force_descend_guarded_n": 3.62,
+    "force_lift_n": 5.71,
+    "force_transit_pad_n": 0.67,
+    "force_setdown_guarded_n": 1.22,
+    "force_retreat_n": 2.77,
+    "pick_press_n": 3.43,
+    "grip_coaxial_n": 2.44,
+    "grip_shear_n": 2.74,
+    "grip_coaxial_frac": 0.061,
+    "grip_shear_frac": 0.137,
+    "grip_accel_load_n": 2.41,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 549.7,
+    "final_shift_mm": 0.003
+   },
+   "pad": "motorola",
+   "held": "/World/phones/phone_11",
+   "status": "OK",
+   "sim_t": 337.75,
+   "log_lines": [
+    "RESULT   pick descent: est top 44.6 mm, grip target 46.6, stopped 46.6, CONTACT at 46.6 mm (-0.0 vs target, +2.0 vs est top), press 0.0 mm, peak 3.9 N, guard peak 4.0 N",
+    "RESULT   set-down at pad motorola: est top 0.0 mm (count, 0 phones), carry 31.0, target tcp 41.0, stopped 40.8, peak 2.3 N, guard peak 0.4 N",
+    "RESULT pick 34: cam1:box5 (?) -> motorola: OK, 11.7 s, , stack 1"
+   ]
+  },
+  {
+   "pick": 35,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.66,
+    "force_retreat_n": 0.38
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 35: cam1:box12 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 36,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.21,
+    "force_retreat_n": 0.51
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 36: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 37,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.19,
+    "force_retreat_n": 0.45
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 37: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 38,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.21,
+    "force_retreat_n": 0.32
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 38: cam1:box21 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 39,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.17,
+    "force_retreat_n": 0.34
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 39: cam1:box12 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 40,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -11.61,
+    "release_offset_mm": 6.5,
+    "neighbour_shift_mm": 0.001,
+    "force_transit_pile_n": 0.21,
+    "force_descend_guarded_n": 7.2,
+    "force_lift_n": 12.09,
+    "force_transit_pad_n": 1.17,
+    "force_setdown_guarded_n": 2.49,
+    "force_retreat_n": 2.31,
+    "pick_press_n": 6.99,
+    "grip_coaxial_n": 5.1,
+    "grip_shear_n": 1.91,
+    "grip_coaxial_frac": 0.128,
+    "grip_shear_frac": 0.096,
+    "grip_accel_load_n": 2.16,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 589.9,
+    "final_shift_mm": 0.013
+   },
+   "pad": "motorola",
+   "held": "/World/phones/phone_09",
+   "status": "OK",
+   "sim_t": 385.37,
+   "log_lines": [
+    "RESULT   pick descent: est top 33.1 mm, grip target 35.1, stopped 36.6, CONTACT at 38.9 mm (+3.7 vs target, +5.7 vs est top), press 2.2 mm, peak 6.5 N, guard peak 6.8 N",
+    "RESULT   set-down at pad motorola: est top 8.0 mm (record, 1 phones), carry 38.7, target tcp 56.7, stopped 56.6, peak 3.0 N, guard peak 0.4 N",
+    "RESULT pick 40: cam1:box14 (?) -> motorola: OK, 13.8 s, station detour 3.5 s, , stack 2"
+   ]
+  },
+  {
+   "pick": 41,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.67,
+    "force_retreat_n": 0.45
+   },
+   "pad": "other",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 41: cam1:box29 (None) -> other: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 42,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.21,
+    "force_retreat_n": 0.48
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 42: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 43,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.14,
+    "force_retreat_n": 0.27
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 43: cam1:box18 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 44,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.17,
+    "force_retreat_n": 0.27
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 44: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 45,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.19,
+    "force_retreat_n": 0.29
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 45: cam1:box24 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 46,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.0,
+    "table_penetration_release_mm": 0.0,
+    "press_depth_mm": -9.53,
+    "release_offset_mm": 2.5,
+    "neighbour_shift_mm": 0.001,
+    "force_transit_pile_n": 0.34,
+    "force_descend_guarded_n": 1.04,
+    "force_lift_n": 23.5,
+    "force_transit_pad_n": 1.7,
+    "force_setdown_guarded_n": 1.0,
+    "force_retreat_n": 2.21,
+    "pick_press_n": 0.71,
+    "grip_coaxial_n": 2.42,
+    "grip_shear_n": 2.67,
+    "grip_coaxial_frac": 0.06,
+    "grip_shear_frac": 0.134,
+    "grip_accel_load_n": 1.95,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 253.7,
+    "final_shift_mm": 0.002
+   },
+   "pad": "samsung",
+   "held": "/World/phones/phone_15",
+   "status": "OK",
+   "sim_t": 431.32,
+   "log_lines": [
+    "RESULT   pick descent: est top 15.2 mm, grip target 17.2, stopped 17.1, no contact, peak 0.9 N, guard peak 0.4 N",
+    "RESULT   set-down at pad samsung: est top 8.0 mm (record, 1 phones), carry 9.8, target tcp 27.8, stopped 27.7, peak 1.9 N, guard peak 0.4 N",
+    "RESULT pick 46: cam1:box4 (?) -> samsung: OK, 12.3 s, , stack 2"
+   ]
+  },
+  {
+   "pick": 47,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.67,
+    "force_retreat_n": 0.46
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 47: cam1:box21 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 48,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.2,
+    "force_retreat_n": 0.46
+   },
+   "pad": "other",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 48: cam1:box29 (None) -> other: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 49,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.2,
+    "force_retreat_n": 0.45
+   },
+   "pad": "other",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 49: cam1:box30 (None) -> other: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 50,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.19,
+    "force_retreat_n": 0.29
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 50: cam1:box25 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 51,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.6,
+    "force_retreat_n": 0.34
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 51: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 52,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.14,
+    "force_retreat_n": 0.27
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 52: cam1:box18 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 53,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.008,
+    "phone_penetration_release_mm": 0.165,
+    "table_penetration_release_mm": 0.001,
+    "press_depth_mm": -18.93,
+    "release_offset_mm": 13.1,
+    "neighbour_shift_mm": 0.173,
+    "force_transit_pile_n": 0.27,
+    "force_descend_guarded_n": 5.01,
+    "force_lift_n": 29.92,
+    "force_transit_pad_n": 1.03,
+    "force_setdown_guarded_n": 2.52,
+    "force_retreat_n": 2.3,
+    "pick_press_n": 4.74,
+    "grip_coaxial_n": 3.02,
+    "grip_shear_n": 2.29,
+    "grip_coaxial_frac": 0.075,
+    "grip_shear_frac": 0.115,
+    "grip_accel_load_n": 2.28,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 512.8,
+    "final_shift_mm": 6.045
+   },
+   "pad": "other",
+   "held": "/World/phones/phone_08",
+   "status": "OK",
+   "sim_t": 485.32,
+   "log_lines": [
+    "RESULT   pick descent: est top 20.8 mm, grip target 22.8, stopped 22.6, CONTACT at 24.9 mm (+2.2 vs target, +4.2 vs est top), press 2.3 mm, peak 4.4 N, guard peak 5.2 N",
+    "RESULT   set-down at pad other: est top 32.0 mm (record, 4 phones), carry 41.5, target tcp 83.5, stopped 83.3, peak 2.9 N, guard peak 0.4 N",
+    "RESULT pick 53: cam1:box8 (?) -> other: OK, 13.7 s, station detour 3.4 s, , stack 5"
+   ]
+  },
+  {
+   "pick": 54,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.69,
+    "force_retreat_n": 0.33
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 54: cam1:box16 (None) -> unknown: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 55,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.16,
+    "force_retreat_n": 0.34
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 55: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 56,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.2,
+    "force_retreat_n": 0.48
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 56: cam1:box22 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 57,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.21,
+    "force_retreat_n": 0.32
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 57: cam1:box19 (None) -> unknown: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 58,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.26,
+    "force_retreat_n": 0.34
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 58: cam1:box14 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 59,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.24,
+    "force_retreat_n": 0.69
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 59: cam1:box10 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 60,
+   "flags": [],
+   "values": {
+    "phone_penetration_stop_mm": 0.0,
+    "table_penetration_stop_mm": 0.0,
+    "phone_penetration_release_mm": 0.024,
+    "table_penetration_release_mm": 0.005,
+    "press_depth_mm": -9.18,
+    "release_offset_mm": 2.2,
+    "neighbour_shift_mm": 0.013,
+    "force_transit_pile_n": 0.33,
+    "force_descend_guarded_n": 0.97,
+    "force_lift_n": 21.65,
+    "force_transit_pad_n": 1.35,
+    "force_setdown_guarded_n": 2.31,
+    "force_retreat_n": 2.02,
+    "pick_press_n": 0.66,
+    "grip_coaxial_n": 2.63,
+    "grip_shear_n": 2.38,
+    "grip_coaxial_frac": 0.066,
+    "grip_shear_frac": 0.119,
+    "grip_accel_load_n": 1.82,
+    "release_impact_n": 0.83,
+    "touchdown_mm_s": 252.9,
+    "final_shift_mm": 0.0
+   },
+   "pad": "motorola",
+   "held": "/World/phones/phone_10",
+   "status": "OK",
+   "sim_t": 539.67,
+   "log_lines": [
+    "RESULT   pick descent: est top 7.1 mm, grip target 9.1, stopped 8.9, no contact, peak 0.9 N, guard peak 0.4 N",
+    "RESULT   set-down at pad motorola: est top 16.0 mm (record, 2 phones), carry 9.7, target tcp 35.7, stopped 35.5, peak 2.7 N, guard peak 0.4 N",
+    "RESULT pick 60: cam1:box5 (?) -> motorola: OK, 14.2 s, station detour 3.4 s, , stack 3"
+   ]
+  },
+  {
+   "pick": 61,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.67,
+    "force_retreat_n": 0.45
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 61: cam1:box18 (None) -> unknown: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 62,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.14,
+    "force_retreat_n": 0.27
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 62: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 63,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.16,
+    "force_retreat_n": 0.27
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 63: cam1:box12 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  },
+  {
+   "pick": 64,
+   "flags": [],
+   "values": {
+    "force_transit_pile_n": 0.2,
+    "force_retreat_n": 0.29
+   },
+   "pad": "unknown",
+   "status": "SKIPPED at the hover",
+   "log_lines": [
+    "RESULT pick 64: cam1:box21 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+   ]
+  }
+ ],
+ "pads": {
+  "apple": {
+   "counted": 3,
+   "on_pad": 3,
+   "on_edge": []
+  },
+  "samsung": {
+   "counted": 2,
+   "on_pad": 2,
+   "on_edge": []
+  },
+  "google": {
+   "counted": 2,
+   "on_pad": 2,
+   "on_edge": []
+  },
+  "motorola": {
+   "counted": 3,
+   "on_pad": 3,
+   "on_edge": []
+  },
+  "other": {
+   "counted": 5,
+   "on_pad": 5,
+   "on_edge": []
+  },
+  "unknown": {
+   "counted": 2,
+   "on_pad": 2,
+   "on_edge": []
+  }
+ },
+ "settings": {
+  "phone_penetration_mm": 3.0,
+  "table_penetration_mm": 2.0,
+  "press_depth_mm": 3.0,
+  "press_force_min_n": 15.0,
+  "release_offset_mm": 60.0,
+  "neighbour_shift_mm": 15.0,
+  "final_shift_mm": 25.0,
+  "topple_tilt_deg": 30.0,
+  "pad_shortfall": 1,
+  "force_spike_steps": 2,
+  "phase_force_n": {
+   "setdown": 40.0,
+   "setdown guarded": 40.0,
+   "descend": 40.0,
+   "descend blended": 40.0,
+   "descend guarded": 40.0
+  },
+  "phase_force_default_n": 80.0,
+  "pick_press_n": 10.0,
+  "grip_load_frac": 0.8,
+  "grip_clear_m": 0.01,
+  "cup_coaxial_n": 40.0,
+  "cup_shear_n": 20.0,
+  "release_impact_n": 30.0,
+  "touchdown_mm_s": 800.0,
+  "release_window_s": 0.5,
+  "link_ceiling_crossings": 0,
+  "controller_errors": 0,
+  "timeouts": 0,
+  "setdown_faults": 0
+ }
+}

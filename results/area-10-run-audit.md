@@ -187,7 +187,39 @@ positive until a trace is saved (the raw records of this run predate `.audit-rec
 10.5 to 14 N at the pick: over the owner's 10 N, the old path's normal pick. Pick 67's 49 N release impact is the cup
 still pressed on the stack (104 N set-down) when the vacuum let go.
 
-high40 guarded: see below the hand-over.
+high40, guarded (final code). The GPU ran out of memory at 12.1 min (the card shared with other sessions; issue
+#4's leak), the renderer returned empty frames and the loop raised `IndexError`; the scenario caught it and the audit
+still ran: 64 picks audited, 17 phones placed, 23 left in the pile. The first attempt at 00:09 died the same way in
+the clean-up pass at 16.9 min with a crash that took the process down before the audit (78 picks; its log was
+overwritten by the rerun), which is why the scenario now writes a checkpoint audit when the clean-up starts.
+
+```
+RESULT audit: scenario-high40@audit_guard-100: FLAGGED transit_force; 64 picks audited, 1 flagged [33]; source sim
+RESULT audit:   phone_penetration: ok, 0 over 3 mm, worst 0.3 mm (pick 30), n 34
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.0 mm (pick 30), n 34
+RESULT audit:   press_depth: ok, 0 over 3 mm, worst 0.0 mm (pick 1), n 17
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 13.1 mm (pick 53), n 17
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 0.8 mm (pick 18), n 11
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 14.9 mm (pick 29), n 17
+RESULT audit:   topple: ok, 0 over 0 phones, worst 0.0 phones (pick 18), n 6
+RESULT audit:   setdown_force: ok, 0 over 40 N, worst 2.7 N (pick 6), n 17
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 9.2 N (pick 5), n 18
+RESULT audit:   transit_force: TRIP, 1 over 80 N, worst 94.7 N (pick 33), n 163, picks 33
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 9.1 N (pick 5), n 18
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 18), n 18
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 4.1 N (pick 33), n 18
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 744.0 mm/s (pick 5), n 17
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 64
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 64
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 64
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 64
+```
+
+Quiet on every set-down (worst 2.7 N, no press, no penetration over 0.3 mm, offsets up to 13 mm). The one flag,
+pick 33, is not a pad set-down: a two-phone unit ("the coplanar neighbour came up with it") set back into the pile,
+where the guard stopped 17 mm early at 14.4 N and the release and retreat then read 94.7 N for two or more steps.
+Not confirmed either way without a trace; listed as worth a look rather than a false positive (`setdown_force` does
+not see pile set-backs, so this is the only check that would).
 
 ## False positives found and fixed during calibration
 
@@ -236,7 +268,7 @@ only change on the step path is one `is not None` test.
 
 Done: the auditor, the recorder, `AUDIT=1` on the scenario and the demo recording, the audit column, issue filing
 with dedupe (dry run by default; `AUDIT_ISSUES=1` files), tests, calibration on tight_stack old and guarded and
-high40 old (high40 guarded below), all known-bad events of the reference logs flagged, the guarded high40 log clean.
+high40 old and guarded, all known-bad events of the reference logs flagged, the guarded high40 log clean and the guarded high40 sim run quiet on every set-down.
 Not done: `AUDIT=1` default on (wait for a quiet baseline on two or three more scenarios); the review page reading
 the sidecar (format above); a demo recording with `AUDIT=1` (wired, not run); the optional vision pass over flagged
 frames; the real-arm side (the same checks from the flange F/T and the overhead before/after frames). The high40 old

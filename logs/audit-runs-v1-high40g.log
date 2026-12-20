@@ -1,0 +1,3 @@
+== 2026-12-20T00:26:43+00:00 high40 guard -> logs/scenario-high40@audit_guard-100.log
+   exit 0; RESULT audit: scenario-high40@audit_guard-100: FLAGGED transit_force; 64 picks audited, 1 flagged [33]; source sim
+== done 2026-12-20T01:45:15+00:00
