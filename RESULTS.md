@@ -85,3 +85,4 @@ its logs), `results/view-fusion/` and `results/view-fusion-v2/` (per-seed scores
 `results/logs/` (the two sort-bench drop-run logs of area-4-drop-recovery) and
 `results/area-6-hardware/` (the first real D435's colour, depth and intrinsics).
 - results/area-10-baseline-recordings.md: six baseline recordings on the post-#21 tree (issue #90), tree-tagged, with audit sidecars.
+- docs/ufactory-vision-comparison-v1.md: UFACTORY ufactory_vision code (commit 1048eb1) against our pick method, settings table with file:line citations, seven items to adopt or check (issue #144; follow-ups #145, #146, #147).
