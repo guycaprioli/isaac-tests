@@ -912,6 +912,8 @@ def loop_report(results) -> dict:
             "operator_items": list(getattr(results, "operator_items", []) or []),
             "cleanup_log": dict(getattr(results, "cleanup_log", {}) or {}), "accounting": dict(getattr(results, "accounting", {}) or {}),
             "pad_full": len(getattr(results, "pad_full", []) or []),
+            "stop_reason": str(getattr(results, "stop_reason", "") or ""), "stop_code": int(getattr(results, "stop_code", 0) or 0),
+            "pads_full_stop": dict(getattr(results, "pads_full_stop", {}) or {}),
             "rejected": [dict(e) for e in (getattr(results, "rejected", []) or [])],
             "on_top": {"looks": int(getattr(results, "on_top_looks", 0) or 0), "marked": int(getattr(results, "on_top_marked", 0) or 0),
                        "errors": int(getattr(results, "on_top_errors", 0) or 0)}}
