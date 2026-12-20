@@ -54,6 +54,14 @@ over the table by hand or on a stand; its real work waits for the arm.
 3. Mark the 850's bolt pattern round the centre mark now if the base plate
    drawing is to hand; otherwise just the centre and the x direction.
 
+## 2b. Fiducials on the table (owner decision 2026-12-20, issue #142)
+
+Before the cameras go up, glue the printed AprilTags (family, size and positions from issue #142, once decided)
+to the table: the corners and the pad-side edge, none under the pile patch, the pads or the station. Measure each
+tag's centre from the base mark with the tape (+-2 mm) and write the positions in results/area-6-cameras.md. Every
+overhead camera must see at least three tags; the table-frame calibration in step 7 is then checked against the
+tag solve, and the same tags give the runtime drift check later.
+
 ## 3. Mounting the cameras
 
 1. Positions from `OVERHEAD_CAMERAS`: cam1 at (0, +0.457, 1.640) m, cam2 at
