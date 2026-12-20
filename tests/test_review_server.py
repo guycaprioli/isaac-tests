@@ -413,3 +413,33 @@ def test_age_html_red_past_five_minutes(rs):
     assert "class='err'" in rs.age_html(400) and "6 min" in rs.age_html(400)
     assert "class='err'" in rs.age_html(None) and "never" in rs.age_html(None)
     assert rs.age_html(100, stale_after=50).startswith("<span class='err'")
+
+
+# --- site menu ------------------------------------------------------------------------------------------
+
+def test_site_nav_on_every_page(rs, monkeypatch, tmp_path):
+    nav = rs.site_nav("status", decisions_open=5)
+    assert nav.count("<a ") == 4 and "class='cur' href='/status'" in nav and "aria-current='page'" in nav
+    assert "href='/'" in nav and "href='/decisions'>Decisions <span class='badge'>5</span>" in nav and "href='/feedback'" in nav
+    assert nav.count("class='planned'") == 2 and "Scenarios <small>planned</small>" in nav and "Compare <small>planned</small>" in nav
+    assert "badge" not in rs.site_nav("recordings", decisions_open=None)      # no count yet: no badge
+    assert "badge" not in rs.site_nav("recordings", decisions_open=0)
+    # the wrapper puts the bar before the body and drops the back link on the index only
+    issue = {"number": 1, "title": "pick a pad", "body": "Options\n- a\n- b", "url": "https://x/1", "labels": ["needs-owner"], "updated": "2026-12-19", "options": ["a", "b"], "reply": None}
+    monkeypatch.setattr(rs, "NEEDS_OWNER", rs.Cached("no", lambda: [issue, dict(issue, number=2)], ttl=1e9))
+    rs.NEEDS_OWNER.wait(5)
+    idx = rs.page("t", "<h1>BODY</h1>", current="recordings")
+    assert idx.index("<nav class='site'>") < idx.index("<h1>BODY</h1>") and "All recordings" not in idx and "<span class='badge'>2</span>" in idx
+    other = rs.page("t", "<h1>BODY</h1>", current="feedback")
+    assert "&#8592; All recordings" in other and "class='cur' href='/feedback'" in other
+    assert "nav.site{display:flex;flex-wrap:wrap" in rs.CSS and "<script" not in rs.site_nav()
+    # the real pages mark themselves
+    monkeypatch.setattr(rs, "VM_STATUS", rs.Cached("vm", lambda: None, ttl=1e9))
+    monkeypatch.setattr(rs, "CI_STATUS", rs.Cached("ci", lambda: {}, ttl=1e9))
+    monkeypatch.setattr(rs, "LOCKS_DIR", str(tmp_path / "nolocks"))
+    monkeypatch.setattr(rs, "REPO", str(tmp_path))
+    (tmp_path / "logs").mkdir()
+    assert "class='cur' href='/status'" in rs.status_html()
+    assert "class='cur' href='/decisions'" in rs.decisions_html()
+    monkeypatch.setattr(rs, "FEEDBACK", str(tmp_path / "none.jsonl"))
+    assert "class='cur' href='/feedback'" in rs.feedback_html()

@@ -34,6 +34,9 @@ that lands in the GitHub work queue.
   shows that pick's `RESULT try 20:` .. `RESULT pick 20:` block from
   `logs/demo-record-<name>.log` (green border: OK, amber: skipped or failed).
   `?t=<s>&pick=<n>` in the URL opens at that time and pick.
+- Every page starts with the same menu bar: Recordings, Status, Decisions (open count as a
+  badge), Feedback log, and the planned panels Scenarios and Compare greyed out; the current
+  page is underlined. Plain HTML and CSS, wraps on a phone width.
 - `/scenario/<log>`: the RESULT lines of one scenario run, with a feedback box.
 - `/feedback`: the local feedback log.
 - `/status` (also at the top of the index): live status, one row per resource with three

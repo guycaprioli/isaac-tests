@@ -693,7 +693,7 @@ def decisions_html():
     body = f"""<h1>Decisions waiting <span class='small muted'>({len(issues or [])} open issues labelled {DECISION_LABEL})</span></h1>
 <div class='small muted'>A tap posts your answer as a comment on the issue through gh and removes the {DECISION_LABEL} label; nothing else starts. Buttons come from the '- ' lines under an Options or Choices heading in the issue; the box takes anything else.</div>
 <div class='cards' style='grid-template-columns:1fr'>{''.join(cards) or "<div class='muted'>nothing waiting</div>"}</div>{hub_note(age, err)}"""
-    return page("Decisions waiting", body, head="<meta http-equiv='refresh' content='120'>")
+    return page("Decisions waiting", body, head="<meta http-equiv='refresh' content='120'>", current="decisions")
 
 
 def decisions_panel():
@@ -738,7 +738,7 @@ def submit_decision(form):
 
 def decided_html(res):
     if res.get("error"):
-        return page("Not sent", f"<h1 class='err'>Not sent</h1><div>{e(res['error'])}</div><div><a href='/decisions'>&#8592; decisions</a></div>")
+        return page("Not sent", f"<h1 class='err'>Not sent</h1><div>{e(res['error'])}</div><div><a href='/decisions'>&#8592; decisions</a></div>", current="decisions")
     sent = bool(res.get("comment_url"))
     body = f"""<h1>{'Answer posted' if sent else 'Answer not posted'}</h1><div class='card'>
 <div>Issue <a href='{e(res['url'])}'><b>#{e(res['issue'])}</b></a></div><blockquote>{e(res['answer'])}</blockquote>
@@ -746,7 +746,7 @@ def decided_html(res):
 <div class='small'>{DECISION_LABEL} label {'removed' if res.get('label_removed') else '<span class=warn>still on the issue</span>'}</div>
 {('<div class="err small">' + e('; '.join(res['errors'])) + '</div>') if res.get('errors') else ''}
 <div style='margin-top:12px;display:flex;gap:16px'><a href='/decisions' style='font-weight:600'>&#8592; decisions</a> <a href='/'>&#8592; all recordings</a></div></div>"""
-    return page("Answer posted" if sent else "Answer not posted", body)
+    return page("Answer posted" if sent else "Answer not posted", body, current="decisions")
 
 
 # --- panel 4 of the plan (issue #61): live status: local card, cloud VM, cost, CI ---------------
@@ -1025,12 +1025,17 @@ def status_html():
     except Exception as ex:
         panel = f"<div class='err'>status panel failed: {e(repr(ex))}</div>"
     return page("Live status", f"<h1>Live status</h1>{panel}<div class='small muted' style='margin-top:8px'>refreshes every 60 s</div>",
-                head="<meta http-equiv='refresh' content='60'>")
+                head="<meta http-equiv='refresh' content='60'>", current="status")
 
 
 # --- HTML ---------------------------------------------------------------------------------------
 
 CSS = """
+nav.site{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px 0;border-bottom:1px solid #30363d;margin-bottom:8px;font-size:1rem}
+nav.site a{color:#c9d1d9;padding:4px 0;border-bottom:2px solid transparent}nav.site a:hover{text-decoration:none;color:#e6edf3}
+nav.site a.cur{color:#e6edf3;font-weight:700;border-bottom-color:#58a6ff}
+nav.site .planned{color:#6e7681;cursor:default}nav.site .planned small{font-size:.7rem;border:1px solid #30363d;border-radius:8px;padding:0 5px;margin-left:2px}
+nav.site .badge{display:inline-block;min-width:1em;background:#1f6feb;color:#fff;border-radius:9px;font-size:.75rem;padding:0 6px;margin-left:3px;font-weight:600;vertical-align:1px}
 button.opt{background:#21262d;color:#e6edf3;border:1px solid #58a6ff;border-radius:6px;padding:8px 12px;margin:4px 6px 0 0;cursor:pointer;font-size:.95rem}
 .opts{display:flex;flex-wrap:wrap}input[type=text]{background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:6px;padding:8px;font-size:1rem}
 .lab{display:inline-block;background:#30363d;border-radius:10px;padding:0 7px;font-size:.75rem;margin-right:3px}
@@ -1059,10 +1064,44 @@ label.sev{margin-right:14px}input[type=submit]{background:#238636;color:#fff;bor
 """
 
 
-def page(title, body, head=""):
+# --- site menu: the same bar on every page, current page highlighted; plain HTML and CSS -----------
+
+NAV_ITEMS = (("recordings", "Recordings", "/"), ("status", "Status", "/status"), ("decisions", "Decisions", "/decisions"),
+             ("feedback", "Feedback log", "/feedback"))
+NAV_PLANNED = ("Scenarios", "Compare")          # panels still to come: greyed out, no link
+
+
+def site_nav(current=None, decisions_open=None):
+    """<nav class='site'>: one link per page, the current one marked, the open decision count as a badge
+    (none when the cache has nothing yet), then the planned panels greyed out. Wraps on a phone width."""
+    items = []
+    for key, label, href in NAV_ITEMS:
+        badge = f" <span class='badge'>{int(decisions_open)}</span>" if key == "decisions" and decisions_open else ""
+        if key == current:
+            items.append(f"<a class='cur' href='{href}' aria-current='page'>{label}{badge}</a>")
+        else:
+            items.append(f"<a href='{href}'>{label}{badge}</a>")
+    for label in NAV_PLANNED:
+        items.append(f"<span class='planned' title='not built yet'>{label} <small>planned</small></span>")
+    return "<nav class='site'>" + "".join(items) + "<span class='small muted' style='margin-left:auto'>tailnet only, no login</span></nav>"
+
+
+def decisions_open_count():
+    """Open needs-owner issues from the cache, without blocking; None when nothing is loaded yet."""
+    try:
+        issues, _age, _err = NEEDS_OWNER.get()
+    except Exception:
+        return None
+    return len(issues) if issues is not None else None
+
+
+def page(title, body, head="", current=None):
+    back = ("" if current == "recordings" else
+            '<div class="row" style="margin:8px 0 10px;gap:14px;font-size:1rem"><a href="/" style="font-weight:600">&#8592; All recordings</a> <a href="/feedback" class="small muted">feedback log</a></div>')
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{CSS}</style>{head}</head><body>
-<div class="row" style="margin:8px 0 10px;gap:14px;font-size:1rem"><a href="/" style="font-weight:600">&#8592; All recordings</a> <a href="/feedback" class="small muted">feedback log</a> <span class="small muted">tailnet only, no login</span></div>
+{site_nav(current, decisions_open_count())}
+{back}
 {body}</body></html>"""
 
 
@@ -1108,7 +1147,7 @@ def index_html():
 <h2>Recordings</h2><div class="cards">{''.join(cards) or '<div class="muted">none: demo-record-v1.py writes demo/phone-sort-*.json</div>'}</div>
 <h2>Scenario runs (logs/scenario-*.log)</h2><div style="overflow:auto"><table><tr><th>log</th><th>when</th><th>RESULT scenario</th></tr>{run_rows}</table></div>
 <h2>results/area-11-edge-cases.md</h2>{''.join(tables) or '<div class="muted">no scenario tables found</div>'}"""
-    return page("Isaac cell: sorting recordings", body)
+    return page("Isaac cell: sorting recordings", body, current="recordings")
 
 
 def index_panels_html():
@@ -1213,7 +1252,7 @@ document.getElementById('fb').onsubmit=()=>{{document.getElementById('fb_t').val
 const q=new URLSearchParams(location.search);if(q.get('pick'))show(Number(q.get('pick')));
 if(q.get('t'))v.addEventListener('loadedmetadata',()=>{{v.currentTime=Number(q.get('t'));}},{{once:true}});
 </script>"""
-    return page(f"{r['name']}: recording", body)
+    return page(f"{r['name']}: recording", body, current="recordings")
 
 
 def scenario_html(name, path):
@@ -1232,7 +1271,7 @@ def scenario_html(name, path):
 <pre style="max-height:60vh">{e(chr(10).join(lines))}</pre>
 {feedback_form(name, pick_options=False, with_time=False)}
 <h2>Earlier feedback on this run</h2><ul>{prev_html or '<li class="muted small">none yet</li>'}</ul>"""
-    return page(f"{name}: scenario run", body)
+    return page(f"{name}: scenario run", body, current="recordings")
 
 
 def feedback_html():
@@ -1244,7 +1283,7 @@ def feedback_html():
         f"<td>{('<a href=\"/files/' + e(urllib.parse.quote(f['grab'])) + '\">frame</a>') if f.get('grab') else ''}</td><td class='err small'>{e('; '.join(f.get('errors') or []))}</td></tr>" for f in reversed(items))
     body = f"""<h1>Feedback log <span class="muted small">review/feedback.jsonl, {len(items)} entries</span></h1>
 <div style="overflow:auto"><table><tr><th>when</th><th>recording</th><th>pick</th><th>time</th><th>severity</th><th>observation</th><th>issue</th><th>frame</th><th>errors</th></tr>{rows}</table></div>"""
-    return page("Feedback log", body)
+    return page("Feedback log", body, current="feedback")
 
 
 def submitted_html(entry):
@@ -1261,7 +1300,7 @@ def submitted_html(entry):
 {('<div><img src="/files/' + e(urllib.parse.quote(entry['grab'])) + '" style="max-width:100%;margin-top:8px;border-radius:6px" alt="frame grab"><div class="small muted">' + e(entry['grab']) + '</div></div>') if entry.get('grab') else ''}
 {('<div class="err small">' + e('; '.join(entry['errors'])) + '</div>') if entry.get('errors') else ''}
 <div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap"><a href="{e(back)}" style="font-weight:600">&#8592; back to this recording</a> <a href="/" style="font-weight:600">&#8592; all recordings</a> <a href="/feedback" class="small muted">feedback log</a></div></div>"""
-    return page("Feedback sent" if issue else "Feedback recorded", body)
+    return page("Feedback sent" if issue else "Feedback recorded", body, current="feedback")
 
 
 # --- HTTP -----------------------------------------------------------------------------------------
