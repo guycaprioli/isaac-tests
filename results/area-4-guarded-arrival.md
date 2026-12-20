@@ -106,6 +106,22 @@ CPU suite, `~/env_mujoco/bin/python -m pytest -q -x tests`: 911 passed, 23 skipp
 - Staleness is checked by sample presence only. A sensor that keeps returning the same old value with code 0
   is not caught. The real UFACTORY sensor's sample counter could close this on bench day.
 
+## GPU check (coordinator, 2026-12-20 06:00 to 06:23 UTC, local RTX 5060 Ti)
+
+`SCENARIO=tight_stack SEED=100 HEADLESS=1 FT=1 CUP_CONTACT=1` with GUARDED=1 then GUARDED=0 on this branch
+(`logs/scenario-tight_stack@guardarrive1-100.log`, `logs/scenario-tight_stack@guardarrive0-100.log`).
+
+| run | picks ok | skipped | drops | strays | operator items | cycle s | wall min | stop reason | guard outcomes other than arrived/contact |
+|---|---|---|---|---|---|---|---|---|---|
+| guarded on | 12/13 | 13 | 0 | 0 | 2 | 13.4 | 5.2 | none | 0 (26 guarded descents, no early contact) |
+| guarded off | 11/13 | 7 | 2 | 2 | 3 | 13.5 | 4.9 | none | n/a (unguarded path, unchanged by this issue) |
+
+No STOP_FAILED, INTERRUPTED, STALLED or LOST_FEEDBACK outcome in the sim at the default tolerances (arrive 5 mm,
+stop verified within 0.5 s, 0.1 mm between polls, 3 mm drift), so the tolerances are not too tight for the sim.
+The guarded run matches the A6000 row for this seed in area-4-force-setdown.md (13 picks, 11 set-downs on e32ccc4).
+The two drops in the unguarded run are on the path this issue did not touch (tilted picks on the tight stack, #21);
+the same seed gave 12 picks and 0 drops on e32ccc4 before #21, so that is a #21 question, not a #72 one.
+
 ## Hand-over
 
 Done: `cell/guarded.py` returns a terminal outcome (ARRIVED, CONTACT, TIMEOUT, LOST_FEEDBACK, STALLED,
