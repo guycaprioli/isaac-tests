@@ -27,8 +27,9 @@ arrival. Every guarded descent ends in exactly one Outcome, decided from live re
 * STALLED: the controller says moving but the TCP has not moved `stall_mm` in `stall_s` (away from the target).
 * INTERRUPTED: the controller reads paused or stopped before arrival, or reads not moving short of the target once
   the start-up grace is over (the move was accepted but did not run to its end).
-* STOP_FAILED: set_state(4) or set_state(0) returned an error, or the arm still moved (state moving, or the TCP
-  moved more than `still_mm` between two reads one poll apart) after the stop.
+* STOP_FAILED: set_state(4) or set_state(0) returned an error, or the arm did not come to rest after the stop
+  (stop_verified: within 0.5 s the state reads not moving and two reads one poll apart agree within 0.1 mm, and the
+  TCP is within 3 mm of where the stop was sent).
 * NO_BASELINE: the zero failed or no finite force sample came back before the descent: refused, nothing moved.
 * REJECTED: the move command itself returned non-zero (`code`; the caller classifies it, cell.motion_outcome).
 
@@ -175,9 +176,11 @@ def _state(arm) -> Optional[int]:
     return st if c == CODE_OK and isinstance(st, int) else None
 
 
-def stop_verified(arm, poll_s: float = 0.005, still_mm: float = 0.05) -> bool:
-    """The SDK stop (set_state(4), then set_state(0) for the next command), verified: both calls return 0, the
-    controller then reads not moving and two live position reads one poll apart differ by at most `still_mm`."""
+def stop_verified(arm, poll_s: float = 0.005, still_mm: float = 0.1, settle_s: float = 0.5, drift_mm: float = 3.0) -> bool:
+    """The SDK stop (set_state(4), then set_state(0) for the next command), verified: both calls return 0, and within
+    `settle_s` the controller reads not moving while two live position reads one poll apart differ by at most
+    `still_mm` (the arm decelerates over a few ms on the controller, a physics step or two in the sim), at most
+    `drift_mm` from where the stop was sent (an arm that runs on and only then halts did not stop)."""
     try:
         if arm.set_state(4) != CODE_OK:
             return False
@@ -185,12 +188,23 @@ def stop_verified(arm, poll_s: float = 0.005, still_mm: float = 0.05) -> bool:
             return False
     except Exception:
         return False
-    p0 = _xyz(arm)
-    tick(arm, poll_s)
-    st, p1 = _state(arm), _xyz(arm)
-    if st is None or st == STATE_MOVING or p0 is None or p1 is None:
+    p_stop = _xyz(arm)
+    if p_stop is None:
         return False
-    return math.dist(p0, p1) <= still_mm
+    t_end = clock(arm) + settle_s
+    prev = p_stop
+    while True:
+        tick(arm, poll_s)
+        st, p = _state(arm), _xyz(arm)
+        if st is None or p is None:
+            return False
+        if math.dist(p, p_stop) > drift_mm:
+            return False
+        if st != STATE_MOVING and math.dist(p, prev) <= still_mm:
+            return True
+        if clock(arm) > t_end:
+            return False
+        prev = p
 
 
 def arm_answers(arm) -> bool:
