@@ -20,7 +20,7 @@ review allowance, defer production integration) are a question to the owner (#78
 #79 (layout and capacity profile), #80 (scorer truth separate from deployable inputs), #81 (batch result and inventory),
 #82 (station policy on real devices); B1 (#70) started 2026-12-20 00:10 UTC as the first change. Owner, 2026-12-20 00:50 UTC: the one-batch milestone is NOT adopted (phases 1 to 3 stand);
 the accuracy objective (99 % preference vs the reviewer's 97 % with Other as a route) is decided after the bench day;
-the remaining review fixes (#71-#75) start after #21 merges, one writer in the sorting loop at a time. All of its verification
+the remaining review fixes (#71-#75) start after #21 merges, one writer in the sorting loop at a time. The single-brand acceptance lot is 24 phones per brand (three pads of eight); overflow is a separate challenge (#79). Repository size stays as is (frames committed at full resolution). All of its verification
 files reproduce on this tree (docs/review-2026-12-19/verification/OUTPUTS.md).
 
 ## Decisions so far (2026-12-17)
