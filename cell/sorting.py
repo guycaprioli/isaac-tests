@@ -1484,12 +1484,17 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
          press_mm=(gp.press_mm if gp is not None else 0.0), peak_n=pk_pick, guard_peak_n=(gp.peak_n if gp is not None else None), path=det.path,
          trace=(gp.trace[-8:] if gp is not None else None))
     if (errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm) or (tilted and errs[-1][2] is not None and errs[-1][2] > 2.0):
+        bad = errs[-1]              # the descent's own figures: the move back to the hover appends to errs after this
         if tilted:
             back_to_hover()
         else:
             mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False, escalate="the arm is below the hover")
+        # either figure can be missing (the tilted path reports no angle, a planner refusal no position): never format None
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
-                          f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes, zone_name)
+                          "could not reach the pick pose: "
+                          + (f"{bad[1]:.0f} mm" if bad[1] is not None else "? mm")
+                          + ", " + (f"{bad[2]:.1f} deg" if bad[2] is not None else "? deg")
+                          + f" off (code {bad[0]})", codes, zone_name)
     grip = grasp()
     held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):

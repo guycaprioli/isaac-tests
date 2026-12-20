@@ -1225,3 +1225,29 @@ def test_residual_tilt_sets_the_carry_sag():
     assert abs(run(20.0) - level) < 1e-6                     # fully aligned: carried level
     sag5 = held_sag_m(Detection("p", "bravo", 0, 0, 0, 0, 0, True, tilt_deg=5.0)) * 1000
     assert abs(run(25.0) - level - sag5) < 0.01
+
+
+class UnreachableDescentArm(FakeArm):
+    """A fake whose pick descent (the 2nd set_position) answers code 100 with a position error and no angle figure,
+    as the sim's planner reports an unreachable pose without a residual (the cloud suite's `sixty` crash, 2026-12-20)."""
+    def __init__(self):
+        super().__init__()
+        self.n, self.moves = 0, []
+
+    def set_position(self, *a, **kw):
+        self.n += 1
+        code = super().set_position(*a, **kw)
+        if self.n == 2:
+            self.moves.append({"pos_err_mm": 30.0, "ang_err_deg": None, "code": 100})
+            return 100
+        self.moves.append({"pos_err_mm": 0.5, "ang_err_deg": 0.0, "code": code})
+        return code
+
+
+def test_unreachable_pick_pose_without_an_angle_figure_is_reported_not_a_crash():
+    arm = UnreachableDescentArm()
+    arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0); arm.object_under_cup = True
+    det = Detection("/World/phones/p0", "echo", 0.5, 0.0, 0.008, 0.004, 0.0, True)
+    res = pick_and_place(arm, det, G.drop_zones()["echo"], 0.0, SortSettings())
+    assert not res.ok and "could not reach the pick pose" in res.note and "? deg" in res.note, res.note
+    assert not any(c[0] == "set_vacuum_gripper" and c[1].get("on") for c in arm.calls)
