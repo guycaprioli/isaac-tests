@@ -329,6 +329,36 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | high40@ft_old@hs-canada-1 | 101 | 40 | 38/43 | 40 | 0 | 0 | 2 | 0 | 0 | 6 | 12.4 | 20.0 | approach 1; other 4; skipped (covered) 1; wrong pad 2; lone phone in reject 6; loop reports 2 operator item(s); clean-up found 4 strays, re-sorted 0; picks under another phone 29 of 79 while a free one was there; covered skips 40 of 83 hovers, fallback rounds 0 | scenario-high40@ft_old@hs-canada-1-101.log |
 | high40@ft_guard@hs-canada-1 | 102 | 40 | 42/50 | 11 | 1 | 0 | 0 | 0 | 0 | 13 | 12.4 | 18.4 | other 6; set-down 2; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 12; loop reports 1 operator item(s); clean-up found 13 strays, re-sorted 5; picks under another phone 11 of 48 while a free one was there; covered skips 9 of 61 hovers, fallback rounds 0 | scenario-high40@ft_guard@hs-canada-1-102.log |
 | high40@ft_old@hs-canada-1 | 102 | 40 | 40/46 | 12 | 1 | 0 | 1 | 3 | 3 | 10 | 12.6 | 15.8 | other 6; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; strays 3; left 1; lone phone in reject 5; loop reports 3 operator item(s); clean-up found 14 strays, re-sorted 4; picks under another phone 17 of 44 while a free one was there; covered skips 9 of 58 hovers, fallback rounds 0 | scenario-high40@ft_old@hs-canada-1-102.log |
+| screens_up@post21-101@hs-canada-1 | 101 | 10 | 10/11 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 13.6 | 3.7 | other 1; skipped (covered) 1; lone phone in reject 2; clean-up found 1 strays, re-sorted 0; picks under another phone 4 of 13 while a free one was there; covered skips 3 of 14 hovers, fallback rounds 0 | scenario-screens_up@post21-101@hs-canada-1-101.log |
+| controller_error@post21-101@hs-canada-1 | 101 | 6 | 1/3 | 1 | 0 | 0 | 0 | 1 | 1 | 5 | 10.6 | 0.9 | controller error 1; other 1; skipped (covered) 1; strays 1; left 4; loop stopped on controller error 31; covered skips 1 of 4 hovers, fallback rounds 0 | scenario-controller_error@post21-101@hs-canada-1-101.log |
+| backs_up@post21-101@hs-canada-1 | 101 | 10 | 12/15 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 11.1 | 4.8 | other 3; skipped (covered) 1; lone phone in reject 1; loop reports 1 operator item(s); clean-up found 4 strays, re-sorted 2; picks under another phone 1 of 13 while a free one was there; covered skips 2 of 17 hovers, fallback rounds 0 | scenario-backs_up@post21-101@hs-canada-1-101.log |
+| stuck_pair@post21-101@hs-canada-1 | 101 | 8 | 5/7 | 0 | 0 | 4 | 0 | 1 | 1 | 1 | 14.1 | 2.2 | other 2; strays 1; loop reports 1 operator item(s); clean-up found 1 strays, re-sorted 0 | scenario-stuck_pair@post21-101@hs-canada-1-101.log |
+| on_edge@post21-101@hs-canada-1 | 101 | 12 | 12/13 | 9 | 0 | 0 | 0 | 0 | 0 | 2 | 13.7 | 5.1 | other 1; skipped (covered) 1; lone phone in reject 2; clean-up found 1 strays, re-sorted 0; picks under another phone 11 of 21 while a free one was there; covered skips 9 of 22 hovers, fallback rounds 0 | scenario-on_edge@post21-101@hs-canada-1-101.log |
+| heap_covered@post21-101@hs-canada-1 | 101 | 20 | 17/21 | 1 | 0 | 0 | 1 | 0 | 0 | 2 | 13.8 | 7.6 | other 4; skipped (covered) 1; wrong pad 1; lone phone in reject 2; loop reports 1 operator item(s); clean-up found 1 strays, re-sorted 0; picks under another phone 2 of 21 while a free one was there; covered skips 1 of 22 hovers, fallback rounds 0 | scenario-heap_covered@post21-101@hs-canada-1-101.log |
+| tight_stack@post21-101@hs-canada-1 | 101 | 12 | 11/11 | 9 | 2 | 0 | 0 | 0 | 0 | 4 | 14.0 | 4.6 | skipped (covered) 1; lone phone in reject 2; picks under another phone 9 of 20 while a free one was there; covered skips 9 of 20 hovers, fallback rounds 0 | scenario-tight_stack@post21-101@hs-canada-1-101.log |
+| dumped_spill@post21-101@hs-canada-1 | 101 | 40 | 32/38 | 15 | 0 | 0 | 0 | 3 | 3 | 12 | 13.3 | 16.2 | approach 1; other 5; skipped (covered) 1; skipped (not seen) 1; strays 3; left 5; lone phone in reject 4; loop reports 8 operator item(s); clean-up found 12 strays, re-sorted 1; picks under another phone 9 of 45 while a free one was there; covered skips 11 of 53 hovers, fallback rounds 0 | scenario-dumped_spill@post21-101@hs-canada-1-101.log |
+| reach_edge@post21-101@hs-canada-1 | 101 | 13 | 5/10 | 18 | 0 | 0 | 0 | 0 | 0 | 8 | 11.3 | 4.5 | other 5; skipped (not seen) 1; left 5; lone phone in reject 3; loop reports 11 operator item(s); clean-up found 13 strays, re-sorted 0 | scenario-reach_edge@post21-101@hs-canada-1-101.log |
+| pads_full@post21-101@hs-canada-1 | 101 | 24 | 24/24 | 39 | 2 | 0 | 0 | 0 | 0 | 2 | 14.0 | 14.6 | skipped (covered) 1; skipped (not seen) 1; loop reports 1 operator item(s); clean-up found 9 strays, re-sorted 7; picks under another phone 35 of 54 while a free one was there; covered skips 35 of 63 hovers, fallback rounds 0 | scenario-pads_full@post21-101@hs-canada-1-101.log |
+| off_camera@post21-101@hs-canada-1 | 101 | 8 | 7/9 | 2 | 0 | 0 | 1 | 0 | 0 | 2 | 12.4 | 3.5 | other 2; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; lone phone in reject 2; loop reports 1 operator item(s); clean-up found 4 strays, re-sorted 0; covered skips 1 of 11 hovers, fallback rounds 0 | scenario-off_camera@post21-101@hs-canada-1-101.log |
+| sixty@post21-101@hs-canada-1 | 101 | 60 | 13/13 | 11 | 1 | 0 | 0 | 0 | 0 | 51 | 14.4 | 9.0 | skipped 1; left 47; lone phone in reject 3; EXCEPTION (TypeError: unsupported format string passed to NoneType.__format__); picks under another phone 5 of 25 while a free one was there | scenario-sixty@post21-101@hs-canada-1-101.log |
+| clutter@post21-101@hs-canada-1 | 101 | 10 | 12/12 | 9 | 0 | 3 | 0 | 0 | 0 | 4 | 12.6 | 5.7 | skipped (covered) 1; left 3; non-phone objects moved 1; gripped 3 non-phone object(s); loop reports 3 operator item(s); clean-up found 6 strays, re-sorted 2; picks under another phone 4 of 13 while a free one was there; covered skips 9 of 21 hovers, fallback rounds 0 | scenario-clutter@post21-101@hs-canada-1-101.log |
+| on_end@post21-101@hs-canada-1 | 101 | 10 | 9/9 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 12.9 | 2.7 | skipped (covered) 1; left 1; lone phone in reject 2; picks under another phone 4 of 10 while a free one was there; covered skips 1 of 10 hovers, fallback rounds 0 | scenario-on_end@post21-101@hs-canada-1-101.log |
+| dark_backs@post21-101@hs-canada-1 | 101 | 8 | 8/9 | 1 | 7 | 0 | 0 | 0 | 0 | 8 | 14.6 | 3.0 | other 1; skipped (covered) 1; lone phone in reject 1; covered skips 1 of 10 hovers, fallback rounds 0 | scenario-dark_backs@post21-101@hs-canada-1-101.log |
+| two_piles@post21-101@hs-canada-1 | 101 | 12 | 11/13 | 2 | 1 | 0 | 0 | 1 | 1 | 3 | 14.1 | 5.1 | other 2; skipped (covered) 1; skipped (not seen) 1; strays 1; lone phone in reject 1; loop reports 1 operator item(s); clean-up found 2 strays, re-sorted 0; covered skips 1 of 15 hovers, fallback rounds 0 | scenario-two_piles@post21-101@hs-canada-1-101.log |
+| glare@post21-101@hs-canada-1 | 101 | 10 | 10/11 | 6 | 4 | 0 | 0 | 0 | 0 | 4 | 14.7 | 5.3 | other 1; skipped (covered) 1; skipped (not seen) 1; clean-up found 6 strays, re-sorted 2; picks under another phone 1 of 11 while a free one was there; covered skips 2 of 17 hovers, fallback rounds 0 | scenario-glare@post21-101@hs-canada-1-101.log |
+| under_station@post21-101@hs-canada-1 | 101 | 8 | 7/8 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 12.9 | 3.6 | other 1; skipped (covered) 1; skipped (not seen) 1; left 1; lone phone in reject 1; clean-up found 2 strays, re-sorted 0; covered skips 2 of 11 hovers, fallback rounds 0 | scenario-under_station@post21-101@hs-canada-1-101.log |
+| dim@post21-101@hs-canada-1 | 101 | 10 | 12/13 | 1 | 1 | 0 | 0 | 0 | 0 | 2 | 13.1 | 4.9 | other 1; skipped (not seen) 1; lone phone in reject 1; clean-up found 4 strays, re-sorted 2 | scenario-dim@post21-101@hs-canada-1-101.log |
+| pads_preloaded@post21-101@hs-canada-1 | 101 | 10 | 9/11 | 3 | 0 | 0 | 0 | 1 | 1 | 2 | 12.5 | 4.5 | other 2; skipped (covered) 1; skipped (not seen) 1; strays 1; lone phone in reject 1; loop reports 1 operator item(s); clean-up found 5 strays, re-sorted 2; covered skips 2 of 14 hovers, fallback rounds 0 | scenario-pads_preloaded@post21-101@hs-canada-1-101.log |
+| noise_x2@post21-101@hs-canada-1 | 101 | 10 | 10/11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13.4 | 3.5 | other 1 | scenario-noise_x2@post21-101@hs-canada-1-101.log |
+| wrong_on_pad@post21-101@hs-canada-1 | 101 | 10 | 10/11 | 3 | 0 | 0 | 0 | 1 | 1 | 1 | 12.6 | 4.4 | other 1; skipped (covered) 1; strays 1; loop reports 1 operator item(s); clean-up found 3 strays, re-sorted 2; covered skips 3 of 14 hovers, fallback rounds 0 | scenario-wrong_on_pad@post21-101@hs-canada-1-101.log |
+| noise_x4@post21-101@hs-canada-1 | 101 | 10 | 9/12 | 8 | 0 | 0 | 0 | 2 | 2 | 5 | 13.1 | 5.2 | other 3; skipped (covered) 1; skipped (not seen) 1; strays 2; lone phone in reject 3; loop reports 1 operator item(s); clean-up found 8 strays, re-sorted 0; picks under another phone 3 of 12 while a free one was there; covered skips 2 of 20 hovers, fallback rounds 0 | scenario-noise_x4@post21-101@hs-canada-1-101.log |
+| extreme_yaw@post21-101@hs-canada-1 | 101 | 9 | 9/10 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 13.1 | 3.0 | other 1; lone phone in reject 2; clean-up found 1 strays, re-sorted 0 | scenario-extreme_yaw@post21-101@hs-canada-1-101.log |
+| calib_off@post21-101@hs-canada-1 | 101 | 10 | 10/11 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 13.7 | 3.8 | other 1; skipped (covered) 1; picks under another phone 3 of 13 while a free one was there; covered skips 2 of 13 hovers, fallback rounds 0 | scenario-calib_off@post21-101@hs-canada-1-101.log |
+| thin@post21-101@hs-canada-1 | 101 | 10 | 7/9 | 7 | 0 | 0 | 0 | 1 | 1 | 3 | 12.9 | 4.2 | other 2; skipped (not seen) 1; strays 1; left 2; loop reports 3 operator item(s); clean-up found 5 strays, re-sorted 0 | scenario-thin@post21-101@hs-canada-1-101.log |
+| drop_30@post21-101@hs-canada-1 | 101 | 10 | 8/18 | 4 | 1 | 0 | 1 | 0 | 0 | 3 | 13.2 | 6.4 | other 10; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; lone phone in reject 2; drops injected 9; loop reports 1 operator item(s); clean-up found 6 strays, re-sorted 1; picks under another phone 4 of 16 while a free one was there; covered skips 2 of 22 hovers, fallback rounds 0 | scenario-drop_30@post21-101@hs-canada-1-101.log |
+| stuck_stack@post21-101@hs-canada-1 | 101 | 8 | 7/10 | 1 | 0 | 2 | 0 | 0 | 0 | 1 | 12.6 | 3.2 | other 3; skipped (covered) 1; lone phone in reject 1; clean-up found 1 strays, re-sorted 0; covered skips 1 of 11 hovers, fallback rounds 0 | scenario-stuck_stack@post21-101@hs-canada-1-101.log |
+| suction_leak@post21-101@hs-canada-1 | 101 | 10 | 9/13 | 3 | 0 | 0 | 0 | 1 | 1 | 2 | 14.0 | 4.8 | grip 2; other 2; skipped (covered) 1; skipped (not seen) 1; strays 1; lone phone in reject 1; seal leaks injected 7; clean-up found 4 strays, re-sorted 2; covered skips 2 of 16 hovers, fallback rounds 0 | scenario-suction_leak@post21-101@hs-canada-1-101.log |
+| glare_hard@post21-101@hs-canada-1 | 101 | 10 | 10/12 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 14.4 | 4.8 | other 2; skipped (not seen) 1; lone phone in reject 1; clean-up found 6 strays, re-sorted 3; picks under another phone 1 of 8 while a free one was there | scenario-glare_hard@post21-101@hs-canada-1-101.log |
 
 ## Recorded trials (2026-12-19)
 
@@ -441,3 +471,68 @@ values (-34 to -95 s) in this run, which looks like a timing bug in the scorer o
 the stuck_stack scoring of a refused stack, the drop-delay values, then the on-edge work.
 
 Note (2026-12-20, after the rebase onto f2c7913): drop_30@nowatch was not rerun after the rebase (its only row is the old branch's), and `detect_delay_s` in the drop_30 record is negative (-34 to -95 s), a scorer or injection-clock timing bug: issue #86.
+
+## Rerun of the #36 suite on 2d2bf84 against 6ff0b5a (2026-12-20, A6000)
+
+Same VM, same 30 scenarios, seed 101, same `TIMEOUT` (default 1500 s), same `scripts/scenarios.sh` through
+`cloud/hs-lane/run-queue.sh`; 6ff0b5a rows are the earlier @hs-canada-1 rows (22:26 to 01:19 UTC), 2d2bf84 rows are
+tagged `@post21-101@hs-canada-1` (05:25 to 08:07 UTC; VM `git rev-parse HEAD` confirmed 2d2bf84 before the first run).
+2d2bf84 holds the surface-aligned pick on by default (#21), the adapters (#74), the reject area with 18 pads and cap 8
+and the fill-in-order pad choice (#2); 6ff0b5a holds none of the reject-area work, so the two trees differ in more than
+#21. All 30 runs exited 0 and no run hit the wall budget; one run (`sixty`) crashed, see below.
+
+Columns: good picks = `picks_ok` (the numerator of picks ok); placed = phones on a pad by truth at the end;
+accounted = placed + units rejected + lone phones in the reject area (6ff0b5a has no reject area, so there accounted
+equals placed); stop reason is derived from the run JSON: all attempted (the loop ran to its end, with the phones left
+over), the controller-error stop, the wall budget, or an exception. Phones in the reject area count as good picks but
+not as placed, which is why placed alone falls on the newer tree.
+
+| scenario | N | good picks 6ff0b5a | good picks 2d2bf84 | placed 6ff0b5a | placed 2d2bf84 | accounted 6ff0b5a | accounted 2d2bf84 | stop reason 6ff0b5a | stop reason 2d2bf84 | wall min 6ff0b5a | wall min 2d2bf84 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| screens_up | 10 | 10 | 10 | 10 | 8 | 10 | 10 | all attempted | all attempted | 3.7 | 3.7 |
+| backs_up | 10 | 10 | 12 | 10 | 9 | 10 | 10 | all attempted | all attempted | 3.0 | 4.8 |
+| on_edge | 12 | 12 | 12 | 12 | 10 | 12 | 12 | all attempted | all attempted | 5.0 | 5.1 |
+| tight_stack | 12 | 12 | 11 | 12 | 10 | 12 | 12 | all attempted | all attempted | 5.0 | 4.6 |
+| reach_edge | 13 | 7 | 5 | 7 | 5 | 7 | 8 | all attempted, 6 left | all attempted, 5 left | 4.0 | 4.5 |
+| off_camera | 8 | 7 | 7 | 7 | 6 | 7 | 8 | all attempted | all attempted | 3.6 | 3.5 |
+| clutter | 10 | 7 | 12 | 6 | 7 | 6 | 10 | all attempted, 4 left | all attempted, 3 left | 6.0 | 5.7 |
+| dark_backs | 8 | 8 | 8 | 8 | 7 | 8 | 8 | all attempted | all attempted | 3.4 | 3.0 |
+| glare | 10 | 10 | 10 | 10 | 10 | 10 | 10 | all attempted | all attempted | 5.1 | 5.3 |
+| dim | 10 | 10 | 12 | 10 | 9 | 10 | 10 | all attempted | all attempted | 3.7 | 4.9 |
+| noise_x2 | 10 | 10 | 10 | 10 | 10 | 10 | 10 | all attempted | all attempted | 3.8 | 3.5 |
+| noise_x4 | 10 | 10 | 9 | 10 | 5 | 10 | 8 | all attempted | all attempted | 5.3 | 5.2 |
+| calib_off | 10 | 10 | 10 | 10 | 10 | 10 | 10 | all attempted | all attempted | 3.7 | 3.8 |
+| drop_30 | 10 | 6 | 8 | 7 | 8 | 7 | 10 | all attempted | all attempted | 5.0 | 6.4 |
+| suction_leak | 10 | 10 | 9 | 10 | 8 | 10 | 9 | all attempted | all attempted | 3.9 | 4.8 |
+| controller_error | 6 | 2 | 1 | 2 | 1 | 2 | 1 | loop stopped on controller error 31 | loop stopped on controller error 31 | 1.1 | 0.9 |
+| stuck_pair | 8 | 6 | 5 | 8 | 3 | 8 | 7 | all attempted | all attempted | 3.8 | 2.2 |
+| heap_covered | 20 | 20 | 17 | 20 | 18 | 20 | 20 | all attempted | all attempted | 8.2 | 7.6 |
+| dumped_spill | 40 | 36 | 32 | 35 | 28 | 35 | 32 | all attempted, 5 left | all attempted, 5 left | 15.1 | 16.2 |
+| pads_full | 24 | 22 | 24 | 22 | 24 | 22 | 24 | all attempted, 2 left | all attempted | 15.5 | 14.6 |
+| sixty | 60 | 29 | 13 | 28 | 10 | 28 | 13 | wall budget | exception (TypeError at cell/sorting.py:1081) | 23.1 | 9.0 |
+| on_end | 10 | 10 | 9 | 9 | 7 | 9 | 9 | all attempted, 1 left | all attempted, 1 left | 4.6 | 2.7 |
+| two_piles | 12 | 12 | 11 | 12 | 10 | 12 | 11 | all attempted | all attempted | 4.5 | 5.1 |
+| under_station | 8 | 7 | 7 | 7 | 6 | 7 | 7 | all attempted, 1 left | all attempted, 1 left | 3.1 | 3.6 |
+| pads_preloaded | 10 | 10 | 9 | 10 | 8 | 10 | 9 | all attempted | all attempted | 3.8 | 4.5 |
+| wrong_on_pad | 10 | 11 | 10 | 10 | 9 | 10 | 9 | all attempted | all attempted | 4.2 | 4.4 |
+| extreme_yaw | 9 | 9 | 9 | 9 | 7 | 9 | 9 | all attempted | all attempted | 3.1 | 3.0 |
+| thin | 10 | 8 | 7 | 8 | 7 | 8 | 7 | all attempted, 2 left | all attempted, 2 left | 4.1 | 4.2 |
+| stuck_stack | 8 | 7 | 7 | 8 | 5 | 8 | 8 | all attempted | all attempted | 2.7 | 3.2 |
+| glare_hard | 10 | 10 | 10 | 10 | 9 | 10 | 10 | all attempted | all attempted | 4.6 | 4.8 |
+| total | | 338 | 316 | | | 337 | 321 | | | | |
+
+Worse by 2 or more (good picks or accounted): reach_edge (good picks 7 to 5, accounted 7 to 8); noise_x4 (good picks 10 to 9, accounted 10 to 8); heap_covered (good picks 20 to 17, accounted 20 to 20); dumped_spill (good picks 36 to 32, accounted 35 to 32); sixty (good picks 29 to 13, accounted 28 to 13).
+
+Reading: over the 30 scenarios the good picks fall from 338 to 316 (22 fewer) and accounted from 337 to 321 (16 fewer);
+`sixty` alone accounts for 16 of the 22 and all 16, because it crashed after 13 picks: `TypeError: unsupported format
+string passed to NoneType.__format__` at `cell/sorting.py:1081` in `_pick_and_place`, the "could not reach the pick pose"
+message formats `errs[-1][1]` (millimetres) with `:.0f`, and that value is None when the failed pose has no error
+figures (`logs/scenario-sixty@post21-101@hs-canada-1-101.log`; the run ended with 47 phones left, row failure cause
+"EXCEPTION"). Without `sixty` the totals are 309 to 303 good picks and 309 to 308 accounted, so the other 29 scenarios
+are within a pick of each other overall. Per scenario, the ones that got worse by 2 or more: heap_covered (good picks
+20 to 17, accounted 20 to 20), dumped_spill (36 to 32, accounted 35 to 32), noise_x4 (10 to 9, accounted 10 to 8),
+reach_edge (7 to 5 good picks, accounted 7 to 8), and `sixty`. Better by 2 or more on good picks: clutter (7 to 12 of
+12 attempts) and backs_up (10 to 12); pads_full 22 to 24 of 24, all attempted. The wall minutes are within about a
+minute of each other except `sixty` (crash) and `drop_30` (5.0 to 6.4). One seed per scenario, as in the first rerun;
+a per-scenario change of 1 to 2 picks is inside what the seed repeats showed (`high40`, seeds 101 to 103: 3 to 12 picks
+apart), so read only the crash and the larger moves as findings.
