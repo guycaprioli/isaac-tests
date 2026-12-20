@@ -4,7 +4,7 @@ Everything sort-v5.py and sort-bench-v1.py (PERCEPTION=detector) put round
 cell.perception_detector.DetectorPerception, in one place:
 
 - the detector worker (cell.detector_worker in the gputest venv, over pipes),
-- the overhead frames with optional D435 noise (RigFrames), the detections kept to the
+- the overhead frames with optional overhead-camera noise (D435 or D455, G.OVERHEAD_CAMERA_MODEL; RigFrames), the detections kept to the
   pickup area, the brand classifier on the box crops,
 - the wrist camera at the hover (WristDepthRefiner with optional D405 noise, the covered
   check and, with wrist_split, the split of the face under the cup from a coplanar touching
@@ -45,7 +45,7 @@ class DetectorLoop:
         self.arm, self.truth, self.classifier, self.log = arm, truth, classifier, log
         self.noise, self.moved_mm, self.wrist_split = noise, moved_mm, wrist_split
         self.boxes = SubprocessBoxes(weights if os.path.isabs(weights) else os.path.join(HERE, weights), conf=conf, imgsz=1280, device=device).start()
-        self.frames = RigFrames(stage, rig, step, depth_noise="D435" if noise else "none", seed=seed)
+        self.frames = RigFrames(stage, rig, step, depth_noise=G.overhead_depth_profile() if noise else "none", seed=seed)
         cx, cy = pile_centre
         self.pile_centre = tuple(pile_centre)
         self.prescan = None                              # a cell.topness.WristPrescan once use_prescan wired it
@@ -185,7 +185,7 @@ class DetectorLoop:
 
     def describe(self) -> str:
         return (f"detector {os.path.relpath(self.boxes.weights, HERE)} conf {self.boxes.conf} on {self.boxes.worker_device}; "
-                f"depth noise {'D435 overhead, D405 wrist (overhead mask ' + self.perception.noisy_mask + ', policy locate)' if self.noise else 'none'}; "
+                f"depth noise {G.overhead_depth_profile() + ' overhead, D405 wrist (overhead mask ' + self.perception.noisy_mask + ', policy locate)' if self.noise else 'none'}; "
                 f"wrist split {'on' if self.wrist_split else 'off'}")
 
     def stats(self) -> str:

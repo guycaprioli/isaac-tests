@@ -3,7 +3,7 @@
 SCENARIO=<name> picks it (cell/scenarios.py SCENARIOS lists all 21: screens_up backs_up on_edge tight_stack
 reach_edge off_camera clutter dark_backs glare dim noise_x2 noise_x4 calib_off drop_30 suction_leak
 controller_error stuck_pair heap_covered dumped_spill pads_full sixty). Every scenario runs sort-bench-v1's PERCEPTION=detector
-ZONES=brand configuration (pads from cell.geometry.pad_layout, pile under cam1): catalogue phones, the YOLO detector on the overhead with D435 depth noise,
+ZONES=brand configuration (pads from cell.geometry.pad_layout, pile under cam1): catalogue phones, the YOLO detector on the overhead with the overhead camera's depth noise (OVERHEAD_CAMERA_MODEL=D435|D455, cell/geometry.py),
 the wrist refiner at D405 noise, the brand classifier (CLASSIFIER, default runs/classify-v2), the
 under-view station, brand pads plus the unknown bin. No ground truth reaches the loop; truth is read
 from the stage only to score the end state. What a scenario changes is data in cell/scenarios.py: the
@@ -158,7 +158,12 @@ zones = G.pad_layout()
 for name, (zx, zy, zyaw) in zones.items():
     B.box(stage, B.zone_path(name), (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
-B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+_fw, _fh = G.footprint(G.OVERHEAD_HFOV_DEG, cz)
+print(f"RESULT overhead camera model: {G.OVERHEAD_CAMERA_MODEL} ({G.OVERHEAD_HFOV_DEG:g} deg, depth profile {G.overhead_depth_profile()}) at {cz:.2f} m: "
+      f"{G.PILE_CAMERA} footprint x {cx - _fw / 2:+.3f}..{cx + _fw / 2:+.3f}, y {cy - _fh / 2:+.3f}..{cy + _fh / 2:+.3f} m ({_fw:.2f} x {_fh:.2f}); "
+      f"pads in view: {sum(1 for _n, (_zx, _zy, _) in zones.items() if G.in_camera_view(_zx, _zy, G.PILE_CAMERA))} of {len(zones)}", flush=True)
+row["overhead_camera"] = G.OVERHEAD_CAMERA_MODEL
 cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
 st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
 cams[B.STATION_CAMERA_NAME] = st["camera"]
@@ -243,7 +248,7 @@ if scn.calib:
     az = float(np.random.default_rng([SEED, 5]).uniform(0, 360))
     bad = S.perturb_matrix(true_m, scn.calib["trans_mm"], scn.calib["rot_deg"], az)
     dt, da = S.pose_error(true_m, bad)
-    loop.frames.model = CameraModel.from_matrix(bad, G.D435_HFOV_DEG)       # the perception's model; the render is untouched
+    loop.frames.model = CameraModel.from_matrix(bad, G.OVERHEAD_HFOV_DEG)       # the perception's model; the render is untouched
     calib_note = f"; overhead pose used by perception off by {dt:.1f} mm and {da:.2f} deg (azimuth {az:.0f} deg)"
     print(f"RESULT calibration error: {dt:.1f} mm, {da:.2f} deg at azimuth {az:.0f}", flush=True)
 
@@ -562,7 +567,7 @@ def top_face_visibility():
     out = {}
     now = [t for t in truth.find_phones() if math.hypot(t.x - G.PILE_CENTRE[0], t.y - G.PILE_CENTRE[1]) < 0.3 and t.z_centre < 0.2]
     centres = np.array([[t.x, t.y, t.z_top] for t in now])
-    models = {G.PILE_CAMERA: CameraModel(stage, cams[G.PILE_CAMERA], G.D435_HFOV_DEG)}
+    models = {G.PILE_CAMERA: CameraModel(stage, cams[G.PILE_CAMERA], G.OVERHEAD_HFOV_DEG)}
     models.update(obl_models)
     for state in ("parked", "over_pile"):
         if state == "over_pile":

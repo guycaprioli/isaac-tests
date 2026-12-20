@@ -63,7 +63,7 @@ for name, (xy, colour, yaw, glossy) in PHONES.items():
 
 cams = {}
 for name, pos in G.OVERHEAD_CAMERAS.items():
-    cams[name] = B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
+    cams[name] = B.camera(stage, f"/World/{name}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
 cams["oblique"] = B.camera(stage, "/World/view_oblique", 70.0, B.look_at((-3.6, -3.0, 2.8), (0, 0, 0.5)))
 cams["side"] = B.camera(stage, "/World/view_side", 70.0, B.look_at((-5.0, 0.0, 0.9), (0, 0, 0.6)))
 views = {}

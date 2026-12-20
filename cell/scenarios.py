@@ -42,8 +42,15 @@ except ImportError:                     # the planning helpers also run where px
 # --- Constants ---------------------------------------------------------------------
 REACH_NEAR_M = 0.14                  # tool 0.20 m, tool down, results of reach-v2.py: nearest pickable point
 REACH_FAR_M = 0.84                   # and the farthest
-CAM1_Y_RANGE = (G.OVERHEAD_CAMERAS["cam1"][1] - G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)[1] / 2,
-                G.OVERHEAD_CAMERAS["cam1"][1] + G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)[1] / 2)   # about (-0.18, 1.10)
+def cam1_y_range(model=None):
+    """The y range on the tabletop that cam1 sees straight down, for an overhead camera of `model` (default
+    G.OVERHEAD_CAMERA_MODEL): (-0.18, 1.10) for a D435 at 1.64 m, (-0.42, 1.33) for a D455."""
+    cy = G.OVERHEAD_CAMERAS["cam1"][1]
+    h = G.footprint(G.overhead_hfov_deg(model), G.OVERHEAD_CAMERA_Z)[1]
+    return (cy - h / 2, cy + h / 2)
+
+
+CAM1_Y_RANGE = cam1_y_range()        # of the model chosen at import (OVERHEAD_CAMERA_MODEL)
 CLEARANCE_DROP_M = 0.03              # phones start this high, as random_pile
 Z_STEP_M = 0.012                     # each later phone starts this much higher
 LEFT_RADIUS_M = G.PILE_SIZE          # a phone still within this of the pile centre has been left in the pile
@@ -193,7 +200,7 @@ def tight_stack(n, seed, models) -> Layout:
 
 # Where the reach-edge phones go: (radius from the arm base, azimuth) in metres and degrees, at least 0.17 m
 # apart, on the north table under cam1 (layout of 2026-12-18: pile and cam1 at azimuth 90 deg, pads on the south
-# half under cam2). Every phone is inside cam1's straight-down footprint (y from -0.18 to 1.10 m, x +-1.14 m),
+# half under cam2). Every phone is inside cam1's straight-down footprint (a D435: y from -0.18 to 1.10 m, x +-1.14 m; a D455 is wider),
 # so the overhead sees them; the loop's pile filter is widened for this scenario (wide_keep).
 REACH_SPOTS = [
     (0.78, 12.0, "inside reach"), (0.90, 31.0, "outside reach"), (0.78, 50.0, "inside reach"),
@@ -221,23 +228,33 @@ def reach_edge(n, seed, models) -> Layout:
     return Layout(specs, notes=f"{sum(1 for s in specs if 'outside' in s.tag or 'beyond' in s.tag)} placed outside the reach")
 
 
-# Only cam1 is simulated by the benchmark, and in the real cell cam1 (y from -0.18 to 1.10 m) and cam2 (y from
+# Only cam1 is simulated by the benchmark, and in the real cell cam1 (a D435: y from -0.18 to 1.10 m) and cam2 (y from
 # -1.10 to 0.18 m) together cover every point inside the arm's reach, so nothing inside reach is outside both
-# cameras. These spots are outside cam1's footprint and inside reach, on the south side but clear of the pads
+# cameras (a D455 pair overlaps by 0.84 m and each alone covers the whole 2.4 x 1.8 m table in x and 1.75 m in y). These spots are outside cam1's footprint and inside reach, on the south side but clear of the pads
 # (arc radius 0.65 m, 200 to 340 deg) and the station (0, -0.33): the loop's overhead never sees them. In the
 # real cell cam2 would; here they test what the loop does with a phone its one camera cannot see.
-OFF_CAMERA_SPOTS = [(0.21, -0.21), (-0.21, -0.21)]    # 0.09 m or more from every pad and the station box (the 18 pads of 2026-12-19 leave only the middle free: centres just south of cam1's footprint edge, y = -0.182)
+OFF_CAMERA_SPOTS = [(0.21, -0.21), (-0.21, -0.21)]    # D435: 0.09 m or more from every pad and the station box (the 18 pads of 2026-12-19 leave only the middle free: centres just south of cam1's footprint edge, y = -0.182)
+# A D455 at 1.64 m sees down to y = -0.418, so those two spots are in view. The free ground south of it that is clear of
+# the pads (0.09 m or more) and the station box is the strip between the station and the inner pads: 0.05 m past the edge.
+OFF_CAMERA_SPOTS_D455 = [(0.14, -0.52), (-0.14, -0.52)]
+OFF_CAMERA_SPOTS_BY_MODEL = {"D435": OFF_CAMERA_SPOTS, "D455": OFF_CAMERA_SPOTS_D455}
+
+
+def off_camera_spots(model=None):
+    """The spots outside cam1's footprint for an overhead camera of `model` (default G.OVERHEAD_CAMERA_MODEL)."""
+    return OFF_CAMERA_SPOTS_BY_MODEL[G.OVERHEAD_CAMERA_MODEL if model is None else model.upper()]
 
 
 def off_camera(n, seed, models) -> Layout:
-    """n - 2 phones in the standard pile and two below cam1's footprint (south of y = -0.18), inside reach."""
-    n_off = min(len(OFF_CAMERA_SPOTS), n)
+    """n - 2 phones in the standard pile and two below cam1's footprint (a D435: south of y = -0.18; a D455: y = -0.42), inside reach."""
+    spots = off_camera_spots()
+    n_off = min(len(spots), n)
     specs = pile_specs(n - n_off, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
     aux = _aux(seed)
     ms = [P.get_model(m) for m in models]
     for k in range(n_off):
-        x = OFF_CAMERA_SPOTS[k][0] + float(aux.uniform(-0.015, 0.015))
-        y = OFF_CAMERA_SPOTS[k][1] + float(aux.uniform(-0.015, 0.015))
+        x = spots[k][0] + float(aux.uniform(-0.015, 0.015))
+        y = spots[k][1] + float(aux.uniform(-0.015, 0.015))
         model = ms[_randint(aux, 0, len(ms) - 1)]
         roll = 0.0 if aux.uniform() < 0.5 else 180.0
         specs.append(PhoneSpec(f"phone_{n - n_off + k:02d}", model.name, _randint(aux, 0, 2), x, y,
@@ -646,10 +663,12 @@ def pose_error(M0, M1) -> Tuple[float, float]:
     return float(dt), float(ang)
 
 
-def scale_noise_profiles(factor: float, names=("D435", "D405")) -> Callable[[], None]:
+def scale_noise_profiles(factor: float, names=None) -> Callable[[], None]:
     """Multiply the RealSense noise model's sigma (a and b, cell.depth_noise) by `factor` for the named profiles,
-    in place, since the loop picks its profile by name. Returns the function that puts the originals back."""
+    in place, since the loop picks its profile by name. `names` defaults to the overhead camera's profile
+    (G.OVERHEAD_CAMERA_MODEL: D435 or D455) and the wrist's D405. Returns the function that puts the originals back."""
     from cell import depth_noise as DN
+    names = (G.overhead_depth_profile(), "D405") if names is None else names
     saved = {n: copy.deepcopy(DN.PROFILES[n]) for n in names}
     for n in names:
         DN.PROFILES[n]["a"] *= factor
@@ -708,7 +727,7 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
        "pick from the top down; covered phones held until uncovered", layout=tight_stack, default_n=12, settle_s=5.0),
     _s("reach_edge", "phones along the reach boundary, some just outside it and one beside the frame upright",
        "pick the reachable ones; leave the unreachable ones after two misses and report them", layout=reach_edge, default_n=13, keep="wide"),
-    _s("off_camera", "two phones outside cam1's footprint (south of y = -0.18) but inside reach, clear of the pads; only cam1 is simulated, cam2 would see them in the real cell",
+    _s("off_camera", "two phones outside cam1's footprint (D435: south of y = -0.18; D455: south of y = -0.42) but inside reach, clear of the pads; only cam1 is simulated, cam2 would see them in the real cell",
        "never seen by the overhead; picked only if a wrist scan at the end finds them, else left and reported", layout=off_camera, default_n=8),
     _s("clutter", "non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin",
        "detector rejects most; a gripped object that is not a phone is carried to the reject area when the hold is sound (else released and listed for the operator)", layout=clutter),
@@ -717,7 +736,7 @@ SCENARIOS: Dict[str, Scenario] = {s.name: s for s in [
     _s("glare", "the even light replaced by one strong directional lamp: screens reflect it",
        "detector and classifier hold up or the phones fall to the unknown bin; no wrong pads", even_light=False, lamp={"intensity": 5000.0, "tilt_deg": 6.0}),
     _s("dim", "dome light at a quarter intensity", "same picks as the baseline, perhaps more unknown", dome_intensity=250.0),
-    _s("noise_x2", "RealSense depth noise doubled (D435 and D405)", "wrist and overhead heights degrade; more skips or grip misses", noise_factor=2.0),
+    _s("noise_x2", "RealSense depth noise doubled (the overhead camera's profile, D435 or D455, and the D405)", "wrist and overhead heights degrade; more skips or grip misses", noise_factor=2.0),
     _s("noise_x4", "RealSense depth noise four times", "where the depth chain breaks down", noise_factor=4.0),
     _s("calib_off", "overhead camera pose used by perception off by 5 mm and 1 deg from the render",
        "wrist refinement at the hover pulls the pick back onto the phone; lands within the cup's tolerance", calib={"trans_mm": 5.0, "rot_deg": 1.0}),

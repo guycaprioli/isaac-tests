@@ -62,7 +62,7 @@ for _ in range(60):
     app.update()
 B.build_cell(stage)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
-B.camera(stage, "/World/over", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+B.camera(stage, "/World/over", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 CAMS = os.environ.get("CAMS", "over").split(",")   # the cameras captured after each move, in turn
 N_PHONES = int(os.environ.get("PHONES", "0"))       # >0: the heap_covered pile of that many catalogue phones under cam1
 if N_PHONES:

@@ -60,7 +60,7 @@ bars = [f"{cell['root']}/{n}" for n in cell["lights"] if n != "dome"]
 dome = UsdLux.DomeLight(stage.GetPrimAtPath(f"{cell['root']}/dome_light"))
 table_tops = [UsdGeom.Gprim(stage.GetPrimAtPath(f"{cell['root']}/table{i}_top")) for i in (1, 2)]
 cx, cy, cz = G.OVERHEAD_CAMERAS["cam1"]
-_, cam1_op = B.camera(stage, "/World/cam1", G.D435_HFOV_DEG)
+_, cam1_op = B.camera(stage, "/World/cam1", G.OVERHEAD_HFOV_DEG)
 _, hand_op = B.camera(stage, "/World/handcam", G.D405_HFOV_DEG)
 rig_specs = {"cam1": "/World/cam1", "hand": "/World/handcam"}
 station = None
@@ -73,7 +73,7 @@ for _ in range(5):
     app.update()
 truth = GroundTruthPerception(stage)
 W, H = G.CAMERA_RES
-f_cam1 = (W / 2) / math.tan(math.radians(G.D435_HFOV_DEG) / 2)
+f_cam1 = (W / 2) / math.tan(math.radians(G.OVERHEAD_HFOV_DEG) / 2)
 f_hand = (W / 2) / math.tan(math.radians(G.D405_HFOV_DEG) / 2)
 f_station = (W / 2) / math.tan(math.radians(G.STATION_CAMERA_HFOV_DEG) / 2)
 CAM_PATHS = {"cam1": "/World/cam1", "hand": "/World/handcam", "station": station["camera"] if station else None}

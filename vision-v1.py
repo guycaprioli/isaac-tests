@@ -42,7 +42,7 @@ for _ in range(60):
     app.update()
 B.build_cell(stage)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
-B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()},
                   annotators=("rgb", "distance_to_image_plane", "instance_segmentation", "semantic_segmentation"))
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)

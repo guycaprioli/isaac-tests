@@ -39,11 +39,11 @@ UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 UsdGeom.SetStageMetersPerUnit(stage, 1.0)
 B.build_cell(stage, collide=True)
 cx, cy, cz = G.OVERHEAD_CAMERAS["cam1"]
-B.camera(stage, "/World/cam1", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+B.camera(stage, "/World/cam1", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 # a D405 stand-in 0.30 m over the pile, looking straight down (the arm-mounted one needs the arm)
 B.camera(stage, "/World/wristcam", G.D405_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.30)))
 PATHS = {"cam1": "/World/cam1", "wrist": "/World/wristcam"}
-FOV = {"cam1": G.D435_HFOV_DEG, "wrist": G.D405_HFOV_DEG}
+FOV = {"cam1": G.OVERHEAD_HFOV_DEG, "wrist": G.D405_HFOV_DEG}
 STATION = os.environ.get("STATION", "1") == "1"
 if STATION:
     st = B.station(stage)

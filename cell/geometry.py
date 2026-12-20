@@ -6,6 +6,7 @@ the seam, tabletop at z = 0, x along the seam, y across it, z up. This is also
 the arm's base frame. Change a number here and every script follows.
 """
 import math
+import os
 
 IN = 0.0254
 
@@ -73,6 +74,36 @@ D435_DEPTH_VFOV_DEG = 58.0
 # The 16:9 Isaac prim renders 77 x 48.2 deg (vfov_deg(77)), not 52.7.
 OAKDPRO_DEPTH_HFOV_DEG = 77.0
 OAKDPRO_DEPTH_VFOV_DEG = 52.7
+# RealSense D455 / D456 (owner's decision 2026-12-20, PLAN.md Overhead layout, issue #150): the overhead pair is D455s at
+# 1.64 m. The sim renders one 16:9 pinhole per camera, so the field of view used is the depth stream's 87 x 58 deg (the
+# one the point clouds come from; the Isaac prim at 87 deg renders 87 x 56.2 deg, as the D435's native depth); the colour
+# stream is 90 x 65 deg (D455_COLOUR_HFOV_DEG, not used by the sim). A model until a unit is measured (docs/camera-day.md 5b).
+D455_HFOV_DEG = 87.0
+D455_COLOUR_HFOV_DEG = 90.0
+D455_DEPTH_VFOV_DEG = 58.0
+# Which camera the overhead pair (cam1, cam2) is. OVERHEAD_CAMERA_MODEL picks its field of view and its depth-noise
+# profile (cell.depth_noise.PROFILES key of the same name) everywhere the sim reads them for an overhead camera; the
+# wrist D405 and the station camera are not affected. Environment variable of the same name overrides it per run.
+OVERHEAD_CAMERA_FOVS = {"D435": D435_HFOV_DEG, "D455": D455_HFOV_DEG}
+OVERHEAD_CAMERA_MODEL = os.environ.get("OVERHEAD_CAMERA_MODEL", "D435").strip().upper()
+if OVERHEAD_CAMERA_MODEL not in OVERHEAD_CAMERA_FOVS:
+    raise ValueError(f"OVERHEAD_CAMERA_MODEL={OVERHEAD_CAMERA_MODEL!r}: choose one of {', '.join(OVERHEAD_CAMERA_FOVS)}")
+
+
+def overhead_hfov_deg(model=None):
+    """Horizontal field of view (deg) the sim gives an overhead camera of `model` (default: OVERHEAD_CAMERA_MODEL)."""
+    return OVERHEAD_CAMERA_FOVS[OVERHEAD_CAMERA_MODEL if model is None else model.upper()]
+
+
+def overhead_depth_profile(model=None):
+    """The cell.depth_noise profile of an overhead camera of `model` (the model's own name)."""
+    m = OVERHEAD_CAMERA_MODEL if model is None else model.upper()
+    if m not in OVERHEAD_CAMERA_FOVS:
+        raise KeyError(m)
+    return m
+
+
+OVERHEAD_HFOV_DEG = overhead_hfov_deg()        # fixed at import from the environment: a default-argument friendly value
 CAMERA_RES = (1280, 720)
 WRIST_CAMERA_OFFSET = (0.06, 0.0, 0.0)   # from the flange, in the levelled camera's frame
 
@@ -84,9 +115,10 @@ def focal_length_mm(hfov_deg, horizontal_aperture_mm=20.955):
 
 def in_camera_view(x, y, camera="cam1", margin=0.0, hfov_deg=None, height=None):
     """Whether the table point (x, y) is inside the straight-down footprint of an overhead camera, shrunk by
-    `margin` metres on every side (the footprint is 2.27 x 1.28 m for a D435 at 1.64 m, x along the table)."""
+    `margin` metres on every side (the footprint is 2.27 x 1.28 m for a D435 at 1.64 m, 3.11 x 1.75 m for a D455; x along the table;
+    the model is OVERHEAD_CAMERA_MODEL unless hfov_deg is given)."""
     cx, cy, cz = OVERHEAD_CAMERAS[camera]
-    w, h = footprint(D435_HFOV_DEG if hfov_deg is None else hfov_deg, cz if height is None else height)
+    w, h = footprint(overhead_hfov_deg() if hfov_deg is None else hfov_deg, cz if height is None else height)
     return abs(x - cx) <= w / 2 - margin and abs(y - cy) <= h / 2 - margin
 
 
@@ -168,7 +200,7 @@ def summary():
         f"columns at x=+-{COLUMN_X:.3f} y=+-{COLUMN_Y:.3f}, {COLUMN_HEIGHT:.3f} m tall",
         f"top ring {TOP_RING_Z:.3f} m, lower ring {LOWER_RING_Z:.3f} m above the tabletop",
         f"camera pipes at y=+-{CAMERA_PIPE_Y:.3f}, axis {CAMERA_PIPE_Z:.3f} m; cameras at z={OVERHEAD_CAMERA_Z:.3f} m",
-        f"D435 {D435_HFOV_DEG} x {vfov_deg(D435_HFOV_DEG):.1f} deg, D405 {D405_HFOV_DEG} x {vfov_deg(D405_HFOV_DEG):.1f} deg",
+        f"overhead {OVERHEAD_CAMERA_MODEL} {overhead_hfov_deg()} x {vfov_deg(overhead_hfov_deg()):.1f} deg, D435 {D435_HFOV_DEG} x {vfov_deg(D435_HFOV_DEG):.1f} deg, D405 {D405_HFOV_DEG} x {vfov_deg(D405_HFOV_DEG):.1f} deg",
     ]
     return lines
 

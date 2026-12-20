@@ -32,7 +32,7 @@ def gap(A, B):
 
 def footprint_rect(name):
     cx, cy, cz = G.OVERHEAD_CAMERAS[name]
-    w, h = G.footprint(G.D435_HFOV_DEG, cz)          # on the tabletop plane, z = 0
+    w, h = G.footprint(G.OVERHEAD_HFOV_DEG, cz)          # on the tabletop plane, z = 0
     return cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
 
 

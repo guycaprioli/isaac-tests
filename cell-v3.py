@@ -53,7 +53,7 @@ cams = {}
 cams["top"] = B.camera(stage, "/World/view_top", 70.0, B.look_at((0, 0, 3.4), (0, 0, 0), up=(0, 1, 0)))
 cams["side"] = B.camera(stage, "/World/view_side", 70.0, B.look_at((-4.0, -1.5, 1.2), (0.3, 0, 0.4)))
 for name, pos in G.OVERHEAD_CAMERAS.items():
-    cams[name] = B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
+    cams[name] = B.camera(stage, f"/World/{name}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
 cams["wrist"] = B.camera(stage, str(eef.GetPath()) + "/wrist_cam", G.D405_HFOV_DEG, Gf.Matrix4d(1.0))
 views = {}
 for name, (cam, op) in cams.items():

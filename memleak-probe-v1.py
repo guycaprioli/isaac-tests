@@ -37,7 +37,7 @@ for _ in range(10):
     app.update()
 B.build_cell(stage)
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
-B.camera(stage, "/World/over", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+B.camera(stage, "/World/over", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 B.camera(stage, "/World/wrist", G.D405_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.4)))
 st = B.station(stage)
 cams = {"over": "/World/over", "wrist": "/World/wrist", "station": st["camera"]}
