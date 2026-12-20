@@ -6,6 +6,10 @@ covers the tree at that commit plus the two open PRs that change interfaces: guy
 pads full at pick time) and guycaprioli/isaac-tests#100 (the arm ceiling, refusal code -920, Viam `ceiling` frame). Rows
 that exist only in a PR say so.
 
+**Follow-on, 2026-12-20 ~21:00 UTC:** the owner chose a pair of RealSense D455 overhead cameras at 1.64 m with no
+ceiling over the arm. This replaces the quad of four D435s at 1.2 m. The rows below still describe the D435 tree. Section
+10 lists the rows the decision changes; they get rewritten in v2.
+
 Nothing in this document has run on a real 850, a real F/T sensor or the real vacuum gripper. "Real path" means the code
 that would drive the hardware today: `cell/arm_real.py` (xArm Python SDK 1.18.16 against the UFACTORY controller, tested
 only against UFACTORY's Docker controller simulator, firmware 2.4.0), the RealSense cameras through `capture-v1.py` or
@@ -245,6 +249,9 @@ Studio), overload ±150 %, 600 g with adapter (docs/force-sensor-2026-12-19.md).
 | FT-12 | Implausible-trip check | loop | `implausible_trip_mm` 10 mm, `ft_capacity_n` 400 N | per trip | n/a | trip within 10 mm of the planned contact | a trip far above the planned contact is logged `implausible` | `cell/sorting.py` `put_down` | B |
 
 ### 3.6 Cameras
+
+> Overhead hardware changed after v1 to two D455s (section 10). CAM-01..05, CAM-10..12, CAM-17 and CAM-18 still give
+> D435 values.
 
 Sim: overhead `cam1` D435 field (69.4° HFOV colour, depth aligned to colour) at (0, 0.457, 1.64) m, looking down; wrist
 D405 field (87°) on link 6 offset (0.06, 0, 0) m along the tool axis; station D405 field (87°) at (0, −0.33, 0.02) m
@@ -537,3 +544,52 @@ External:
 - Viam camera API (`captured_at`, intrinsics): https://docs.viam.com/dev/reference/apis/components/camera/
 - Viam vision service API: https://docs.viam.com/dev/reference/apis/services/vision/
 - Viam frame system (mm, orientation types): https://docs.viam.com/motion-planning/frame-system/overview/
+
+## 10. Follow-on: overhead cameras are a D455 pair (owner decision 2026-12-20, after v1)
+
+This section is a note, not a rework. The decision came after the tables were written. The owner chose two RealSense
+D455s looking straight down at 1.64 m: cam1 over the pile at (0, 0.457) and cam2 over the pads at (0, −0.457). Nothing is
+mounted over the arm. The triggered wrist pre-scan covers the hover views the overhead cannot see past the arm. The wrist
+camera stays a D405. This supersedes the quad of four D435s at 1.2 m from 2026-12-19. The D435s stand in until the D455s
+arrive.
+
+Where it is recorded: PLAN.md, the Cameras and Overhead layout rows (commit cdaa0fe on `fix/wrist-cam-tilt`), and
+docs/camera-day.md. The evidence is the "D455 profile" section of results/area-3-view-fusion-v2.md (guycaprioli/isaac-tests#151,
+issue #150). That profile is a model built from the baseline, not a measurement. Bench day step 5b measures one D455
+beside the D435s.
+
+D455 interface facts below are as the decision gives them. I have not checked them against Intel's datasheet:
+
+| Item | D455 |
+|---|---|
+| Link | USB 3.2 Gen 1, Type-C |
+| Depth stream | 1280 × 720, up to 90 fps |
+| Colour stream | 1280 × 800, global shutter |
+| Field of view | depth 87 × 58°, colour 90 × 65° |
+| Baseline | 95 mm (the D435's is 50 mm) |
+| Minimum depth | 0.52 m (the D435's is 0.28 m at 1280 × 720) |
+| Extras | wired inter-camera sync connector, IMU |
+| SDK | librealsense and the Viam `viam:camera:realsense` module, the same as the D405 |
+
+The decision puts three USB 3 streams on one host: two D455s at 1.64 m plus the wrist D405.
+
+### Rows this changes (for v2)
+
+| Row | What v1 says | What changes |
+|---|---|---|
+| CAM-01 | Overhead colour 1280 × 720 (D435) | The real colour stream is 1280 × 800 with a global shutter. The sim still renders a D435 field at 1280 × 720. The detector's input aspect and the sim camera model are undefined for the D455 until the sim camera is swapped. |
+| CAM-02 | D435 depth, min-Z 280 mm, depth scale measured 1.000 mm | The D455's minimum depth is 0.52 m, which is fine at 1.64 m over the table. Its depth scale is not measured (bench). |
+| CAM-03 | cam1 intrinsics measured on the D435 (fx 910.69 …) | Those files belong to the D435s. D455 intrinsics are undefined until a camera arrives. CAL-05 (nothing loads intrinsics) still applies. |
+| CAM-04, CAL-03 | Overhead hand-eye for one camera | There are two overhead cameras, both at 1.64 m. Agreeing their extrinsics where the views overlap is a new acceptance item. The value is undefined. |
+| CAM-05 | cam2 frames are not instantiated in the sort scripts | cam2 is now the pad camera by decision. The gap stays: no sort script reads it. |
+| CAM-10 | Serials: two D435s | The D455 serials are unknown until delivery. The wrist serial is still blank. |
+| CAM-11 | D435 stream modes | Replace with the D455 modes above. The USB 2 fallback (6 fps depth) still applies if a cable or port drops to USB 2. |
+| CAM-12 | Sim noise σ(z) = a + b·z², D435 coefficients | There are no D455 coefficients in `cell/depth_noise.py`. The area-3 profile scales noise by baseline, but the code has no D455 entry. |
+| CAM-17, CAM-18 | No timestamp, no stale-frame check | Unchanged. The sync connector could align the two overhead clocks, but whether it is wired is undefined. |
+| new: CAM-19 (proposed) | none | USB topology: which host controller carries each of the three cameras, and the bandwidth left at the chosen modes. This is undefined and a bench check. It is not counted in section 1. |
+| ARM-19, COD-29, VMO-04, VMO-05 | Ceiling 1.12 m = the quad's 1.17 m underside − 0.05 (PR #100) | Nothing is mounted over the arm now. PLAN calls the ceiling layers "belt-and-braces rather than a requirement". The 1.12 m value has lost its basis: keep it, raise it to just under the D455 mounts (PLAN: underside 1.50 m or higher), or drop it. That choice is the owner's or the PR #100 author's. This ICD does not decide it. |
+| ARM-18 | Reduced-mode boundary z −50..1300 mm | Not affected by the cameras. Listed because #76 treats it as layer 3 of the ceiling. |
+| §2 matrix, §4 diagram | "D435 ×2" | Read as "D455 ×2 (D435s until delivered)". |
+
+The counts in section 1 are left at v1. In v2 the rows above get rewritten and recounted.
+
