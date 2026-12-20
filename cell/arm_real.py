@@ -17,6 +17,7 @@ from typing import Any, List, Optional, Tuple
 
 from cell.arm import (Arm, CODE_OK, CODE_NOT_CONNECTED, CODE_NOT_READY, N_JOINTS_850,
                       check_joint_request, resolve_joint_target, resolve_pose_target)
+from cell.arm import DEFAULT_CEILING_Z_M  # noqa: F401  (the ceiling's default, issue #66; re-exported for callers)
 from cell.arm_fake import FakeArm
 
 log = logging.getLogger("cell.arm_real")
@@ -28,18 +29,27 @@ class RealArm(Arm):
     auto_recover_allowed = False
 
     def __init__(self, port: Optional[str] = None, dry_run: bool = False, is_radian: bool = False,
-                 do_not_open: bool = False, **kwargs):
-        """``port``: the controller's IP. ``dry_run``: log instead of send.
+                 do_not_open: bool = False, tool_length_mm: float = 0.0, **kwargs):
+        """``port``: the controller's IP. ``dry_run``: log instead of send. ``tool_length_mm``: the
+        flange-to-TCP distance along the tool axis (the controller's TCP offset), so the ceiling check
+        (issue #66) also holds the flange under the ceiling; 0 checks the TCP alone.
         Other keyword arguments go to ``XArmAPI``."""
         if is_radian:
             raise ValueError("Arm works in degrees; is_radian must be False")
         self.port = port
         self.dry_run = dry_run
+        self.tool_length_mm = float(tool_length_mm)
+        # On hardware a joint move whose path height cannot be computed (the controller's FK did not answer) is
+        # refused rather than let through; a dry run notes it once instead.
+        self.ceiling_fail_closed = not dry_run
+        self._resolved_pose = None
+        self._resolved_cur_joints = None
         self.calls: List[Tuple[str, dict]] = []
         self._api = None
         self._shadow: Optional[FakeArm] = None
         if dry_run:
             self._shadow = FakeArm(port=port or "dry-run", do_not_open=do_not_open)
+            self._shadow.ceiling_z_m = None      # the wrapper checks the ceiling; the stand-in controller does not refuse twice
             log.info("RealArm dry run: no commands will be sent (port=%s)", port)
         else:
             from xarm.wrapper import XArmAPI   # imported here so dry runs need no SDK
@@ -102,11 +112,14 @@ class RealArm(Arm):
         """Absolute: the given fields are range-checked as they are. Relative (issue #74): the
         deltas must be finite numbers (omitted ones are zero), then the current pose is read and the
         resolved absolute target is range-checked; the SDK still gets the relative request as
-        asked. Nothing reaches the SDK when a check fails."""
+        asked. Nothing reaches the SDK when a check fails, the ceiling (issue #66) included."""
+        self._resolved_pose = None
         if not relative:
             code = self.check_pose_args(x, y, z, roll, pitch, yaw, speed, mvacc, is_radian)
         else:
             code = self._check_relative_pose((x, y, z, roll, pitch, yaw), speed, mvacc, is_radian)
+        if code == CODE_OK:
+            code = self._ceiling_pose((x, y, z, roll, pitch, yaw), relative)
         if code != CODE_OK:
             log.error("set_position refused with code %d: x=%s y=%s z=%s roll=%s pitch=%s yaw=%s speed=%s mvacc=%s",
                       code, x, y, z, roll, pitch, yaw, speed, mvacc)
@@ -131,7 +144,71 @@ class RealArm(Arm):
         if c != CODE_OK:
             return c
         code, target = resolve_pose_target(cur, fields, True)
+        self._resolved_pose = target if code == CODE_OK else None
         return code if code != CODE_OK else self.check_pose_args(*target, speed, mvacc, is_radian)
+
+    # ----- the z ceiling (issue #66 layer 1) -----------------------------------
+    def _ceiling_pose(self, fields, relative) -> int:
+        """The resolved absolute TCP target against the ceiling, before the SDK gets the request. A relative target was
+        resolved by _check_relative_pose; an absolute one with every field given needs no read, otherwise the current
+        pose fills the omitted fields (the SDK keeps them)."""
+        if self.ceiling_z_m is None:
+            return CODE_OK
+        if relative:
+            target, self._resolved_pose = self._resolved_pose, None
+            if target is None:
+                return CODE_NOT_READY
+        elif all(v is not None for v in fields):
+            target = [float(v) for v in fields]
+        else:
+            try:
+                c, cur = self.get_position()
+            except (TypeError, ValueError):
+                return CODE_NOT_READY
+            if c != CODE_OK:
+                return c
+            code, target = resolve_pose_target(cur, fields, False)
+            if code != CODE_OK:
+                return code
+        return self.check_ceiling_poses([target], "set_position")
+
+    def _ceiling_joints(self, servo_id, angle, relative) -> int:
+        """The joint path from the present angles to the resolved target against the ceiling (the controller's FK)."""
+        if self.ceiling_z_m is None:
+            return CODE_OK
+        if not self.ceiling_can_check_joints() and not self.ceiling_fail_closed:
+            return self.check_ceiling_joints(None, [0.0] * N_JOINTS_850, "set_servo_angle")     # notes once, passes
+        cur, self._resolved_cur_joints = self._resolved_cur_joints, None
+        if cur is None:
+            try:
+                c, cur = self.get_servo_angle()
+            except (TypeError, ValueError):
+                return CODE_NOT_READY
+            if c != CODE_OK:
+                return c
+        code, target = resolve_joint_target(cur, servo_id, angle, relative, N_JOINTS_850)
+        if code != CODE_OK:
+            return code
+        return self.check_ceiling_joints(list(cur)[:N_JOINTS_850], target, "set_servo_angle")
+
+    def ceiling_can_check_joints(self) -> bool:
+        if self.dry_run:
+            return self._shadow is not None and self._shadow.fk_fn is not None
+        return self._api is not None and hasattr(self._api, "get_forward_kinematics")
+
+    def _fk_pose(self, q_deg):
+        """The controller's forward kinematics (SDK get_forward_kinematics, a read): TCP pose, or None on an error code."""
+        if self.dry_run:
+            return self._shadow.fk_fn(q_deg)
+        code, pose = self._api.get_forward_kinematics(list(q_deg), input_is_radian=False, return_is_radian=False)
+        return list(pose)[:6] if code == CODE_OK else None
+
+    def joint_path_top_mm(self, q0_deg, q1_deg):
+        """The TCP and flange heights along the straight joint path, from the controller's FK every 5 degrees of the
+        largest joint's travel (a round trip each; 2 degrees on a dry run's stub). TCP only: the links in between are
+        bounded by the Viam slab (layer 2) and the controller's own boundary (layer 3, bench day #76)."""
+        return self.sampled_path_top_mm(self._fk_pose, q0_deg, q1_deg, self.ceiling_tool_length_mm(),
+                                        step_deg=2.0 if self.dry_run else 5.0)
 
     # ----- joint motion ------------------------------------------------------
     def set_servo_angle(self, servo_id=None, angle=None, speed=None, mvacc=None, mvtime=None, relative=False,
@@ -139,11 +216,15 @@ class RealArm(Arm):
         """Absolute: shape, finiteness and limits of the request. Relative (issue #74): shape and
         finiteness of the deltas themselves (a NaN or inf is refused before anything is read or
         sent), then the current angles are read and the resolved absolute target is limit-checked;
-        the SDK still gets the relative request as asked."""
+        the SDK still gets the relative request as asked. The ceiling (issue #66) is checked on the
+        joint path to the resolved target last."""
+        self._resolved_cur_joints = None
         if not relative:
             code = self.check_joint_args(servo_id, angle, speed, mvacc, is_radian, N_JOINTS_850)
         else:
             code = self._check_relative_joints(servo_id, angle, speed, mvacc, is_radian)
+        if code == CODE_OK:
+            code = self._ceiling_joints(servo_id, angle, relative)
         if code != CODE_OK:
             log.error("set_servo_angle refused with code %d: servo_id=%s angle=%s speed=%s mvacc=%s",
                       code, servo_id, angle, speed, mvacc)
@@ -168,6 +249,7 @@ class RealArm(Arm):
         if c != CODE_OK:
             return c
         code, target = resolve_joint_target(cur, servo_id, angle, True, N_JOINTS_850)
+        self._resolved_cur_joints = list(cur) if code == CODE_OK else None
         return code if code != CODE_OK else self.check_joint_args(None, target, speed, mvacc, is_radian, N_JOINTS_850)
 
     # ----- end effectors -----------------------------------------------------
@@ -210,6 +292,9 @@ class RealArm(Arm):
         if self.dry_run or self._api is None:
             return self.move_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
         roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else self._api.get_position()[1][3:6]
+        code = self.check_ceiling_poses([[x, y, z, roll, pitch, yaw]], "joint-space transit")
+        if code != CODE_OK:
+            return code
         code, angles = self._api.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
         if code != CODE_OK:
             return code
