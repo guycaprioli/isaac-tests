@@ -10,3 +10,18 @@ uploaded by the owner and kept as received.
   controls pass and 24 fail on purpose: each failure is a safeguard the reviewer expects. It is kept out of
   `tests/` so CI stays green; a fix PR moves the cases it makes pass into `tests/`. Run from the repo root:
   `python -m pytest -q -p no:cacheprovider docs/review-2026-12-19/test_review_v1.py`.
+
+## Hand-off edition (uploaded 2026-12-20)
+
+`../external-review-2026-12-19-handoff.md` is the full hand-off: management brief, plan amendment, task register
+A1 to E2, software contracts and the eight verification files, which are extracted unchanged under `verification/`
+(`cases/` holds the 26 regression proposals split by theme; the four scripts are diagnostics over saved runs).
+`Phone-Sorting-Cell-Technical-Review.pdf` and `.docx` are the formatted management edition of the same review.
+`verification/OUTPUTS.md` is what every file printed on the tree it was first run against here; at that revision the
+cases give 24 failed, 2 passed, as the hand-off predicts. Run from the repo root:
+`python -m pytest -q -p no:cacheprovider docs/review-2026-12-19/verification/cases` and
+`python -I docs/review-2026-12-19/verification/<script>`.
+
+Register to board: A1 owner decisions, A2 layout and capacity, B1 #70, B2 #74, B3 #71, B4 #73, B5 #72, C1 #10 (bench
+day), C2 station policy on real devices, C3 #21 note, D1 scorer truth vs deployable inputs, D2 #75, D3+D5 batch
+result and inventory, D4 #77, E1/E2 #76. The new issue numbers are in the PLAN.md section "External code review".
