@@ -687,6 +687,9 @@ if exc:
     extra.append(f"EXCEPTION ({exc})")
 if stopped:
     extra.append(f"loop stopped on controller error {next(r.error_code for r in results if r.stopped)}")
+elif results is not None and getattr(results, "stop_reason", ""):     # a stop with no pick in progress (issue #98: pads full)
+    _pf = getattr(results, "pads_full_stop", {}) or {}
+    extra.append(f"loop stopped: {results.stop_reason}" + (f", {_pf['left']} phone(s) left in the {_pf['where']}" if _pf else ""))
 if clutter_gripped:
     extra.append(f"gripped {clutter_gripped} non-phone object(s)")
 if leaks:

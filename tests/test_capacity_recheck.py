@@ -220,12 +220,14 @@ def apples(n):
 
 
 @pytest.mark.parametrize("zones", [ZONES, G.legacy_pad_layout()], ids=["three-pads", "legacy"])
-def test_every_pad_and_unknown_full_means_no_pick_and_a_pad_full_record(arm, zones):
+def test_every_pad_and_unknown_full_means_no_pick_and_a_pads_full_stop(arm, zones):
+    """issue #98 (owner, 2026-12-20): every pad of a known brand full stops the run before the pick, one operator item."""
     stacks = {k: 2 for k in zones}
     res = sort_pile(arm, Pile(arm, apples(1)), zones, SortSettings(max_stack=2, max_picks=3, expected_phones=1, cleanup=False),
                     stacks=stacks, zone_of=lambda d: d.brand, log=lambda m: None, live=lambda p: None)
     assert vacuum_calls(arm) == [] and not [c for c in arm.calls if c[0] == "set_position"]   # no motion at all
-    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "apple"
+    assert res.stop_reason == "pads full for apple (code -915)" and res.stop_code == SO.CODE_PADS_FULL
+    assert res.pad_full == [] and len(res.operator_items) == 1 and "pads full for apple" in res.operator_items[0]
     assert res.accounting["operator"] == 1 and res.accounting["unaccounted"] == 0
     assert res.reservations == [] and res.reserved == {}
 
@@ -269,7 +271,8 @@ def test_the_pile_and_the_clean_up_ask_the_same_function(arm, monkeypatch):
     res, logs = run(w, per, zones, expected_phones=3, max_stack=2)
     assert sorted(on_pad(w, zones)) == ["/World/phones/p0", "/World/phones/p2"]   # the cap is two: the stray is not stacked on top
     assert any("clean-up: pads full for alpha" in m for m in logs)
-    assert len(res.pad_full) == 1 and sum("pads full for alpha" in o for o in res.operator_items) == 1
+    assert res.stop_reason == "pads full for alpha (code -915)"          # issue #98: the clean-up stops the same way
+    assert res.pad_full == [] and sum("pads full for alpha" in o for o in res.operator_items) == 1
     assert not any("not picked up" in o for o in res.operator_items)
     assert res.accounting["placed"] == 2 and res.accounting["unaccounted"] == 0 and res.accounting["over"] == 0
     assert len(calls) >= 4                            # three pile picks and the clean-up's stray

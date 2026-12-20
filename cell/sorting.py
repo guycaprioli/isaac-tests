@@ -98,10 +98,10 @@ class SortSettings:
     # for a pad whose centre is this far inside the pile camera's footprint; None checks every pad (the old rule).
     verify_view_margin_m: Optional[float] = 0.14
     # A pad's stack cap (overnight campaign, pads_full). Phones stack on a pad one on the other and nothing else
-    # limits the height. A warning is logged when a stack gets within two of the cap; at the cap the loop stops
-    # picking phones for that pad (they stay where they are, are counted as operator items "pad full") and carries
-    # on with the other pads. 0 turns the cap off. The 12 is a default pending the owner's decision: 12 phones are
-    # about 0.1 m, inside the 0.15 m hover clearance; the arm's reach in z and the stack's stability are untested.
+    # limits the height. A warning is logged when a stack gets within two of the cap; when every pad of a known brand
+    # is at the cap and the next phone to pick is of that brand, the run stops for the operator (issue #98, owner
+    # 2026-12-20 14:50 UTC: CODE_PADS_FULL, no new pick, phones of other brands are not sorted first). 0 turns the
+    # cap off. 12 phones are about 0.1 m, inside the 0.15 m hover clearance; the stack's stability is untested past 8.
     max_stack: int = 8             # per pad; three pads per brand, so 24 per brand before the operator (owner, 2026-12-19)
     max_picks: int = 60
     max_misses: int = 2                # give up on a phone after this many failed attempts
@@ -482,7 +482,7 @@ class SortResults(list):
         self.strays_sorted = 0
         self.operator_items: List[str] = []      # what the operator collects by hand
         self.cleanup_log: dict = {}              # poses, frames, detections, time
-        self.pad_full: List[dict] = []           # phones left in the pile because their pad hit max_stack
+        self.pad_full: List[dict] = []           # phones left because no pad below max_stack: the unknown bin, a wrist re-route (a known brand at pick time stops the run, pads_full_stop)
         self.on_top_marked, self.on_top_errors, self.on_top_looks = 0, 0, 0   # the neighbour-on-top preference: phones marked, errors, covered skips examined
         self.accounting: dict = {}               # N, placed, operator, unaccounted, over (when expected_phones is set)
         self.unit_trips: List[dict] = []         # one per failed one-phone test (cell.unit_check): where, which trip, why
@@ -497,6 +497,7 @@ class SortResults(list):
         self.nonphone_operator = 0               # operator items that are non-phone objects (not among the N phones)
         self.stop_reason = ""                    # why the run ended early (issue #71): a fault or an escalated refusal; "" when it ran out of phones
         self.stop_code = 0                       # the command code behind stop_reason
+        self.pads_full_stop: dict = {}           # issue #98: the stop at a known brand's full pads (brand, path, phones left, where: pile or clean-up)
         self.release_uncertain: List[dict] = []  # issue #73: releases the grip read could not confirm (pad, pick, where): operator items
         self.pads_uncertain: Dict[str, int] = {} # issue #73: per pad, phones that may lie on it beyond its count and record (see _pick_and_place)
         self.reserved: Dict[str, int] = {}       # issue #75: zone -> slots held by the phone in flight (cell.capacity); empty between picks
@@ -518,8 +519,8 @@ def pad_for(brand, zones, stacks, cap) -> Optional[str]:
 def pick_destination(brand, zones, stacks, s, reserved=None) -> "CAP.Destination":
     """Where the loop sends a phone of `brand` it is about to pick (issue #75; the pile and the clean-up ask the same): the
     brand's first pad below the cap; with every pad of the brand full, in a plain one-pad layout an unknown pad below the cap
-    (the old pick-time diversion), in the three-pad layout nothing (pads full: the phone stays for the operator, PLAN.md;
-    the overflow policy is #79). `reserved`: slots held by phones in flight."""
+    (the old pick-time diversion, a test fixture), in the three-pad layout nothing: pads full, and for a known brand
+    the run stops for the operator (issue #98, CODE_PADS_FULL). `reserved`: slots held by phones in flight."""
     pads = pads_of(brand, zones)
     legacy = bool(pads) and pads[0] == brand and brand != G.UNKNOWN_ZONE
     return CAP.destination_for(brand, zones, stacks, s, reserved, fallback=legacy)
@@ -540,6 +541,27 @@ CODE_GRIP_UNKNOWN = -911          # the grip state could not be read after the l
 CODE_RELEASE_FAILED = -912        # the vacuum-off (or jaw open) did not let go: the phone is on the cup over the pad
 CODE_SETDOWN_UNVERIFIED = -913    # the final set-down did not arrive (no ok code, not within setdown_arrived_mm): no release
 CODE_NO_DESTINATION = -914        # issue #75: a held phone has no pad below its cap, no fallback and no reject-area room
+CODE_PADS_FULL = -915             # issue #98: every pad of a known brand is at the cap when its next phone is to be picked:
+                                  # the run stops before the pick (nothing held, no vacuum call), the operator empties or swaps pads
+
+
+def pads_full_stops(brand) -> bool:
+    """Whether a phone of `brand` with no pad below the cap stops the run (issue #98, owner 2026-12-20 14:50 UTC): a
+    known brand does; the unknown bin does not (its full pads keep the old rule: the phone is left, an operator item)."""
+    return bool(brand) and brand != G.UNKNOWN_ZONE
+
+
+def pads_full_reason(brand) -> str:
+    """SortResults.stop_reason of the pads-full stop."""
+    return f"pads full for {brand} (code {CODE_PADS_FULL})"
+
+
+def pads_full_item(brand, n_pads, total, cap, left, where="the pile") -> str:
+    """The one operator item of the pads-full stop: the brand, its pads, and the phones left (`left`: brand -> count)."""
+    n_left = sum(left.values())
+    per = ", ".join(f"{n} {b}" for b, n in sorted(left.items(), key=lambda kv: (-kv[1], kv[0])))
+    return (f"pads full for {brand}: run stopped ({n_pads} pad(s), {total} phones, limit {cap} each); {n_left} phone(s) left in "
+            f"{where}" + (f" ({per})" if per else "") + f": empty or swap the {brand} pads and restart")
 
 
 def _finite(v) -> bool:
@@ -2308,6 +2330,27 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             ledger.miss(det, s.max_misses)
             continue
         dest = pick_destination(brand, zones, stacks, s, results.reserved)   # issue #75: the one capacity check (cell.capacity)
+        if not dest.ok and pads_full_stops(brand):
+            # issue #98 (owner, 2026-12-20 14:50 UTC): a capacity problem, not a scheduling one. The run stops here, at the
+            # first phone of the full brand that would have been picked: no new pick, other brands are not sorted first.
+            # Nothing is held (the last pick ended), so no vacuum call and no move: the arm stays at its hover or park.
+            pads = pads_of(brand, zones)
+            total = sum(stacks.get(p, 0) for p in pads)
+            left: Dict[str, int] = {}
+            for d in perception.find_phones():
+                if not in_a_zone(d):
+                    b = zone_of(d)
+                    left[b] = left.get(b, 0) + 1
+            if not left:
+                left = {brand: 1}
+            results.pads_full_stop = {"brand": brand, "path": det.path, "x": det.x, "y": det.y, "pads": len(pads), "stack": total,
+                                      "left": sum(left.values()), "left_by_brand": left, "where": "pile"}
+            results.operator_items.append(pads_full_item(brand, len(pads), total, s.max_stack, left))
+            log(f"RESULT STOP: pads full for {brand} ({len(pads)} pad(s), {total} phones, limit {s.max_stack} each) at {det.path}; "
+                f"{sum(left.values())} phone(s) left on the table {left}; no pick, nothing held: the operator empties or swaps the pads")
+            stop_run(pads_full_reason(brand), CODE_PADS_FULL)
+            stopped = True
+            break
         if not dest.ok:
             pads = pads_of(brand, zones)
             total = sum(stacks.get(p, 0) for p in pads)
@@ -2391,6 +2434,10 @@ def _accounting(results, s, log):
                           "operator_not_seen": sum(1 for o in results.operator_items if o == "not seen"),
                           "rejected": rej_count, "rejected_phones": rej_phones, "rejected_objects": rej_objects, "non_phone_objects": non_phone}
     tail = (f"; OVER by {-left}: more items than phones, some counted twice" if left < 0 else "; reconciles" if left == 0 else "; still in the pile or lost")
+    pf = getattr(results, "pads_full_stop", None)
+    if pf:                                     # issue #98: the stop's one operator item stands for every phone it left
+        results.accounting["left_at_stop"] = pf["left"]
+        tail += f"; stopped: pads full for {pf['brand']}, {pf['left']} phone(s) left in the {pf['where']}"
     if not results.rejected and not results.nonphone_operator:
         log(f"RESULT accounting: N {s.expected_phones} = placed {placed} + operator {operator} (not seen {results.accounting['operator_not_seen']}) + unaccounted {max(0, left)}" + tail)
     else:
@@ -2543,7 +2590,9 @@ def _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt,
     # (d) every stray is picked like a pile phone, (e) what cannot be is for the operator
     operator = []
     sorted_n, phantoms = 0, 0
-    for d in sorted(strays, key=lambda d: (d.x, d.y)):
+    left_at_stop = 0                              # issue #98: strays not tried after the pads-full stop (listed in its one item)
+    ordered = sorted(strays, key=lambda d: (d.x, d.y))
+    for i_d, d in enumerate(ordered):
         r = math.hypot(d.x, d.y)
         if r > s.stray_reach_m or r < CL.SCAN_MIN_RADIUS_M:
             operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm out of reach ({r * 1000:.0f} mm from the base)")
@@ -2553,6 +2602,25 @@ def _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt,
             operator.append(f"({d.x * 1000:.0f}, {d.y * 1000:.0f}) mm no pad for {brand}")
             continue
         dest = pick_destination(brand, zones, stacks, s, results.reserved)   # issue #75: the same check as the pile's
+        if not dest.ok and pads_full_stops(brand):
+            # issue #98: the clean-up follows the pile's rule: the pass stops at the first stray of a full brand, no new pick.
+            pads = pads_of(brand, zones)
+            total = sum(stacks.get(p, 0) for p in pads)
+            rest = ordered[i_d:]
+            left: Dict[str, int] = {}
+            for o in rest:
+                b = zone_of(o)
+                left[b] = left.get(b, 0) + 1
+            left_at_stop = len(rest)
+            results.pads_full_stop = {"brand": brand, "path": d.path, "x": d.x, "y": d.y, "pads": len(pads), "stack": total,
+                                      "left": left_at_stop, "left_by_brand": left, "where": "clean-up"}
+            operator.append(pads_full_item(brand, len(pads), total, s.max_stack, left, where="the clean-up's strays"))
+            log(f"RESULT STOP: clean-up: pads full for {brand} ({len(pads)} pad(s), {total} phones, limit {s.max_stack} each) at the stray "
+                f"({d.x:.3f}, {d.y:.3f}); {left_at_stop} stray(s) left {left}; no pick, nothing held")
+            if not results.stop_reason:
+                results.stop_reason, results.stop_code = pads_full_reason(brand), CODE_PADS_FULL
+                log(f"RESULT stop reason: {results.stop_reason}")
+            break
         if not dest.ok:
             total = sum(stacks.get(p, 0) for p in pads_of(brand, zones))
             results.pad_full.append({"path": d.path, "zone": brand, "x": d.x, "y": d.y, "stack": total})
@@ -2586,7 +2654,7 @@ def _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt,
     # a dropped phone never found again
     if s.expected_phones is not None:
         accounted = (sum(1 for r in results if r.ok and not r.rejected) + _rejected_phones(results) + len(operator)
-                     + len(results.pad_full) + len(results.unit_routed))
+                     + len(results.pad_full) + len(results.unit_routed) + max(0, left_at_stop - 1))   # the stop's item covers its strays
         extra_objects = sum(1 for e in results.rejected if e["kind"] == "non-phone") + results.nonphone_operator
         unseen = max(0, s.expected_phones + extra_objects - sum(1 for e in results.rejected if e["kind"] == "non-phone") - accounted)
     else:

@@ -320,14 +320,17 @@ def test_accounting_counts_a_phone_never_seen_as_operator_not_seen():
     assert a["placed"] == 3 and a["N"] == 4 and a["placed"] + a["operator"] + a["unaccounted"] == 4
 
 
-def test_a_full_pad_stops_taking_phones_and_the_rest_go_to_the_operator():
+def test_a_full_pad_stops_the_run_for_the_operator():
+    """issue #98 (owner, 2026-12-20): the third phone finds its pad at the cap: the run stops, one operator item for both."""
     arm, per, zones = world(n_pile=4)
     res, logs = run(arm, per, zones, expected_phones=4, max_stack=2)
     assert len(on_pad(arm, zones)) == 2                              # the cap is two
-    assert len(res.pad_full) == 2 and any("pads full for alpha" in l for l in logs)
+    assert res.stop_reason == "pads full for alpha (code -915)" and any("STOP: pads full for alpha" in l for l in logs)
     assert any("warning: pad alpha holds 2" in l for l in logs)
-    assert sum("full" in o for o in res.operator_items) == 2
-    assert res.accounting["placed"] == 2 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0
+    assert len(res.operator_items) == 1 and "2 phone(s) left in the pile" in res.operator_items[0]
+    assert not res.cleanup_ran                                       # a stop: no clean-up, no new pick
+    a = res.accounting
+    assert a["placed"] == 2 and a["operator"] == 1 and a["unaccounted"] == 1 and a["left_at_stop"] == 2
 
 
 def test_cleanup_runs_when_fewer_phones_were_placed_than_expected():

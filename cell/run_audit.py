@@ -227,6 +227,8 @@ class RunState:
     log_path: str = ""
     table_z: float = 0.0
     source: str = "sim"                    # "sim" (cell/audit_sim.py) or "log" (records_from_log: no geometry, no traces)
+    stop_reason: str = ""                  # SortResults.stop_reason (issue #71; #98 pads full): why the run ended early, "" when it ran out
+    stop_code: int = 0                     # SortResults.stop_code (CODE_PADS_FULL -915, CODE_NO_DESTINATION -914, a controller code)
 
 
 @dataclass
@@ -238,6 +240,8 @@ class AuditReport:
     source: str = "sim"
     log_path: str = ""
     pad_detail: Dict[str, dict] = field(default_factory=dict)
+    stop_reason: str = ""                  # the run's stop (RunState.stop_reason): reported, not a check (a stop is the loop's decision)
+    stop_code: int = 0
 
     @property
     def tripped(self) -> List[Check]:
@@ -249,19 +253,20 @@ class AuditReport:
     def column(self) -> str:
         """The scenario-row cell: 'ok' or 'N flags: check(count) ...'."""
         t = self.tripped
-        if not t:
-            return "ok"
-        return f"{len(t)} flags: " + " ".join(f"{c.name}({c.count})" for c in t)
+        col = "ok" if not t else f"{len(t)} flags: " + " ".join(f"{c.name}({c.count})" for c in t)
+        return col + (f"; stopped: {self.stop_reason}" if self.stop_reason else "")
 
     def result_lines(self) -> List[str]:
         t = self.tripped
         head = (f"RESULT audit: {self.run}: {'CLEAN' if not t else 'FLAGGED ' + ', '.join(c.name for c in t)}; "
-                f"{len(self.per_pick)} picks audited, {len(self.flagged_picks())} flagged {self.flagged_picks()[:20]}; source {self.source}")
-        return [head] + [c.line() for c in self.checks.values()]
+                f"{len(self.per_pick)} picks audited, {len(self.flagged_picks())} flagged {self.flagged_picks()[:20]}; source {self.source}"
+                + (f"; stopped: {self.stop_reason}" if self.stop_reason else ""))
+        stop = [f"RESULT audit:   stop: {self.stop_reason} (code {self.stop_code}); the run ended early, not a check"] if self.stop_reason else []
+        return [head] + stop + [c.line() for c in self.checks.values()]
 
     def to_json(self) -> dict:
         return {"run": self.run, "format": "run-audit-v1", "source": self.source, "log": self.log_path,
-                "clean": not self.tripped, "column": self.column(),
+                "clean": not self.tripped, "column": self.column(), "stop_reason": self.stop_reason, "stop_code": self.stop_code,
                 "checks": {k: {"tripped": c.tripped, "count": c.count, "threshold": c.threshold, "unit": c.unit,
                                "worst": None if c.worst is None else round(c.worst, 3), "worst_pick": c.worst_pick,
                                "picks": c.picks, "measured": c.measured, "detail": c.detail[:20]} for k, c in self.checks.items()},
@@ -453,7 +458,8 @@ def audit_run(state: RunState, records: Sequence[dict], settings: Optional[Audit
         ft = _frame_times(p, state.marks, state.video_fps)
         if ft is not None:
             r["frame_s"] = ft
-    return AuditReport(state.run, C, per_pick, asdict(s), source=state.source, log_path=state.log_path, pad_detail=pad_detail)
+    return AuditReport(state.run, C, per_pick, asdict(s), source=state.source, log_path=state.log_path, pad_detail=pad_detail,
+                       stop_reason=state.stop_reason or "", stop_code=int(state.stop_code or 0))
 
 
 # --- raw records on disk (re-audit with other thresholds, no GPU) -----------------------------------------------------
@@ -563,7 +569,26 @@ def records_from_log(path: str) -> List[dict]:
 def state_from_log(path: str, run: Optional[str] = None) -> RunState:
     import os
     name = run or os.path.basename(path).rsplit(".log", 1)[0]
-    return RunState(run=name, log_path=path, source="log")
+    reason, code = stop_from_log(path)
+    return RunState(run=name, log_path=path, source="log", stop_reason=reason, stop_code=code)
+
+
+STOP_RE = re.compile(r"RESULT stop reason: (.+)$")
+
+
+def stop_from_log(path: str) -> Tuple[str, int]:
+    """(stop_reason, code) from the loop's `RESULT stop reason: ...` line (cell/sorting.py stop_run; the first one is the
+    run's, as SortResults keeps it), ("", 0) when the run was not stopped."""
+    for line in open(path, errors="replace"):
+        i = line.find("RESULT stop reason: ")
+        if i < 0:
+            continue
+        m = STOP_RE.match(line[i:].rstrip("\n"))
+        if m:
+            reason = m.group(1).strip()
+            c = re.search(r"code (-?\d+)", reason)
+            return reason, int(c.group(1)) if c else 0
+    return "", 0
 
 
 def load_marks(json_path: str) -> Tuple[Dict[str, int], Optional[float]]:
