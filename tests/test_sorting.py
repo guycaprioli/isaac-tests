@@ -964,10 +964,11 @@ def test_placement_read_back_still_runs_for_a_pad_in_the_cameras_view():
 
 
 def test_in_camera_view_geometry():
-    assert G.in_camera_view(0.0, 0.457, "cam1") and not G.in_camera_view(0.0, -0.3, "cam1")
+    d435 = G.D435_HFOV_DEG                                   # the D455 pair's footprint is tested in test_overhead_camera_model.py
+    assert G.in_camera_view(0.0, 0.457, "cam1", hfov_deg=d435) and not G.in_camera_view(0.0, -0.3, "cam1", hfov_deg=d435)
     apple = G.legacy_pad_layout()["apple"]
-    assert not G.in_camera_view(apple[0], apple[1], "cam1", 0.14)
-    assert G.in_camera_view(0.0, 0.0, "cam1") and not G.in_camera_view(0.0, 0.0, "cam1", 0.25)
+    assert not G.in_camera_view(apple[0], apple[1], "cam1", 0.14, hfov_deg=d435)
+    assert G.in_camera_view(0.0, 0.0, "cam1", hfov_deg=d435) and not G.in_camera_view(0.0, 0.0, "cam1", 0.25, hfov_deg=d435)
 
 
 def test_hold_follows_the_overhead_position_not_the_wrist_shifted_one():
@@ -1026,7 +1027,8 @@ def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop()
     dets = [Detection(f"/World/phones/p{i}", "iphone_6", 0.05 * (i % 4), 0.4, 0.008, 0.004, 0.0, True, brand="apple", brand_confidence=0.99)
             for i in range(5)]
     per = ScriptedPerception(dets, zones, arm, zone_of=partial(brand_zone_of, threshold=T))
-    res = sort_pile(arm, per, zones, SortSettings(max_stack=2), log=lambda m: None, zone_of=partial(brand_zone_of, threshold=T))
+    # margin 10 m: no pad counts as in cam1's view, so no read-back (this test is about the pad cap; a D455 cam1 sees the legacy unknown pad and would read the scripted detections back)
+    res = sort_pile(arm, per, zones, SortSettings(max_stack=2, verify_view_margin_m=10.0), log=lambda m: None, zone_of=partial(brand_zone_of, threshold=T))
     placed = [r.zone for r in res if r.ok]
     assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth stops the run
     assert res.stop_reason == "pads full for apple (code -915)" and res.pad_full == []
