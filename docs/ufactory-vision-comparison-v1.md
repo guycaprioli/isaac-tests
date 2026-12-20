@@ -97,6 +97,45 @@ from this branch (`fix/wrist-cam-tilt` at `76bbb29`), the FMEA from branch `fmea
    (`robot_grasp.py:110,276`). We have no minimum-range gate on wrist depth; D8 in the FMEA (#114) covers the
    hover height, not the gate. Lands in #109 (valid-pixel fraction), as one more validity test.
 
+## Would their RealSense path run on a D455? (issue #150)
+
+On the wrist, yes, after changing configuration only. Mounted overhead as in #150, no. Nothing in the camera code is
+tied to the D435 model:
+- **No model or serial check.** `camera/rs_camera.py:8-12` enables 640x480 z16 depth and bgr8 colour at 30 fps
+  and starts the pipeline. There is no `enable_device`, device query or product-line filter, so it opens any D400
+  camera that offers those streams; the D455 lists both. The D555 example differs from the D435 one only in
+  `CAM_HEIGHT` 360 and its own calibration vector (`run_rs_d555_grasp.py:17,29`; the detect pose is z 420).
+- **Intrinsics come from the device.** They are read when the camera opens (`rs_camera.py:24-30`,
+  `run_rs_d435_grasp.py:70-76`) and used through `depth_cam_k` (`ggcnn_torch.py:106-109`). The comment that calls
+  them "magic numbers" (`ggcnn_torch.py:189`) is out of date.
+- **No `set_option` anywhere.** Visual preset, emitter or projector power, exposure and depth units are all left
+  at the firmware defaults.
+- **The depth scale is fixed in code.** It is 0.001 (`rs_camera.py:39`) rather than read with
+  `get_depth_scale()`. That is right for the D400 default unit of 1 mm, which the D455 shares, and wrong if the unit
+  is ever changed.
+
+What a D455 on the wrist needs, all of it configuration in the example script:
+1. **`EULER_EEF_TO_COLOR_OPT`** (`run_rs_d435_grasp.py:28`): a hand-eye calibration of the new mount. The D555 has
+   its own (77.6, 10.6, 37.5 mm; `run_rs_d555_grasp.py:29`).
+2. **`MIN_RESULT_Z_MM`**: this is the D435 assumption. Detections closer than it are dropped, under the comment
+   "Min effective range of the realsense" (`robot_grasp.py:276`). It defaults to 200 mm (`robot_grasp.py:110`); the
+   xArm D435 example sets 250 (`run_rs_d435_grasp.py:96`) and the Lite 6 D435 example keeps the default.
+   - D455 minimum range: 0.6 m in `docs/camera-options-2026-12-19.md:9`, against about 0.28 m for the D435, both at
+     1280x720. Minimum range scales with focal length in pixels, so at their 640x480 the D455 needs roughly 0.3 m.
+     That is an estimate, not a measurement.
+   - So set 300 mm or more and check it on the bench.
+   - Trade-off: the camera stops updating the target about 50 mm higher than with the 250 mm gate, so more of the
+     descent runs on the last target.
+3. **Resolution**: 640x480 is a D455 mode, so `CAM_WIDTH` and `CAM_HEIGHT` can stay as they are.
+
+Two changes are code, not configuration, and both apply to our pair:
+- With two cameras on one host, `pipeline.start` opens whichever is enumerated first. Selecting by serial needs
+  `config.enable_device(serial)` in `rs_camera.py`, which takes no serial argument today.
+- Their transform multiplies the live flange pose by a camera-to-flange vector (`robot_grasp.py:281`). A camera
+  fixed overhead at 1.64 m needs a fixed base-to-camera matrix in place of that product.
+
+We use their code as a reference and do not run it, so none of this blocks #150.
+
 ## Not applicable (do not adopt)
 
 - GG-CNN parallel-jaw grasp maps for a suction cup: a Cornell antipodal score does not rank flat-face seal points
@@ -109,6 +148,6 @@ from this branch (`fix/wrist-cam-tilt` at `76bbb29`), the FMEA from branch `fmea
 
 ## Hand-over
 
-Done: code read (grasp, camera, examples; 2,114 lines), table and seven items, three new issues filed (#145, #146, #147). Not done:
+Done: code read (grasp, camera, examples; 2,114 lines), table and seven items, three new issues filed (#145, #146, #147); D455 check added for #150 (wrist: configuration only; overhead pair: serial selection and a fixed camera transform are code). Not done:
 nothing here was run; their success rates are unpublished, so no pick-rate comparison is possible. Items 4 to 7
 land in existing issues. The next step is the D10 FMEA row for #145.
