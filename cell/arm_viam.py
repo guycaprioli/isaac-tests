@@ -23,6 +23,15 @@ Mapping onto the Viam arm API:
 
 The SDK is async; every call here runs on a private event loop in a
 background thread, so the sorting loop stays synchronous.
+
+Verification status (issue #74): motion through this class has run only
+against UFACTORY's Docker controller simulator, never a real 850, so it is
+opt-in: nothing in ``cell`` selects it, only scripts that construct it by
+name, and the camera/data role of Viam does not need it. Live obstacles
+(``live_obstacles``) stay off by default. Relative moves follow the adapter
+contract in docs/sdk-vs-viam.md (omitted relative fields are zero, an explicit
+False from the motion service is a failure, non-finite input is refused before
+dispatch) and are covered with mocked clients only.
 """
 from __future__ import annotations
 

@@ -79,3 +79,22 @@ must pass an obstacle (the SDK path has no planner); a requirement to run the lo
 second machine (gRPC is there, the SDK's TCP is not meant to be shared); or the real
 controller refusing the SDK's blended lines or mode-0 moves at the swept speeds while the
 module's streaming passes (not expected, the opposite was measured here).
+
+## Adapter contract (issue #74, 2026-12-20)
+
+`RealArm`, `ViamArm` and the mirror's `_ViamShim` answer motion calls the same way. A relative
+`set_position` treats an omitted field as a zero delta and adds a given one to the current value
+once (before the fix the two Viam adapters added the current pose twice: z=-5 from
+[400, 20, 100, 180, 0, 10] went to [800, 40, 95, 360, 0, 20]); an absolute call keeps omitted
+fields where they are. A NaN, inf, None-in-a-list or wrongly shaped request is refused with
+`CODE_PARAM_ERROR` before the current pose or angles are read and before anything is sent; the
+resolved absolute target is then range-checked (`CODE_TCP_LIMIT`, `CODE_JOINT_LIMIT`) before
+dispatch. `RealArm` still sends the relative request as asked once it has passed. An explicit
+`False` from `MotionClient.move` (viam-sdk 0.86.1 returns `response.success`) is a failure,
+`CODE_HAS_ERROR` on `ViamArm` and `error_code` on the shim; `None` (the arm API's moves) is
+success. The helpers are `cell.arm.resolve_pose_target`, `resolve_joint_target` and
+`check_joint_request`; the cases are in `tests/test_arm_adapters_relative.py`
+(results/area-5-adapter-contract.md). Relative moves through Viam are checked with mocked clients
+only; no caller in the repo uses them. Motion through Viam stays opt-in: nothing selects
+`ViamArm` or `ViamMirrorArm` except scripts that construct one by name, and live obstacles stay off
+by default; the camera and data role needs neither.
