@@ -229,6 +229,58 @@ its extrinsic calibration error on top (not modelled), which a table-plane fit p
 - Keep the wrist pre-scan whatever is chosen: no overhead set matched its recall (0.73) or its 0.4 mm height error,
   and every overhead set still judges some covered phones free.
 
+## D455 profile: the same renders under a 95 mm baseline (2026-12-20, issue #150)
+
+Why: the owner asked for the overhead camera to be chosen on merit, not on inventory, and no 95 mm-baseline camera
+(RealSense D455/D456, Orbbec Gemini 335L) had been run; the quad decision above rests on D435 optics only, and
+docs/camera-options-2026-12-19.md had the D455 mispriced (list $419, corrected in b82c05d).
+
+Method: the D455 has the D435's depth FOV (87 x 58 deg) and resolution (1280x720), so the six stored exact-depth
+scenes (`runs/view-fusion-v2/seed11..16.npz`, the same scenes as every table above) stand; only the noise profile
+changes. `cell/depth_noise.py` gains `D455`: the D435 profile with the range-squared term scaled by the baseline,
+b = 0.004 x 50/95 = 0.0021 /m, so 6.2 mm at 1.64 m against the D435's 11 mm (the OAKDPRO profile is built the same
+way with 50/75). `PROFILE_MAP=D435=D455 RESULTS_TAG=d455 ANALYSE=... python view-fusion-v2.py` re-runs the analysis
+with every D435-profiled camera read as a D455 (the wrist D405 and the OAK cameras unchanged), 10 noise draws per set
+per scene as before, 90 s per scene on the CPU, no GPU. Logs `logs/view-fusion-v2-d455-seed11.log` .. `-seed16.log`,
+summary `logs/view-fusion-v2-d455-seeds.log`, per-scene json `results/view-fusion-v2-d455/seedN.json`, figure
+`figures/view-fusion-v2-d455.png`. A model from the baseline, not a measurement of a D455.
+
+Mean over the six scenes of each scene's 10-draw mean, D435 profile (the tables above) -> D455 profile:
+
+| set | P@5 parked | P@5 hover | first pick parked | first pick hover | recall parked | height err median parked (mm) |
+|---|---|---|---|---|---|---|
+| (a) down 69 at 1.64 | 0.58 -> 0.82 | 0.68 -> 0.72 | 0.60 -> 0.95 | 0.85 -> 0.82 | 0.17 -> 0.41 | 3.8 -> 2.5 |
+| (a87) down 87 at 1.64 | 0.62 -> 0.66 | 0.60 -> 0.66 | 0.65 -> 0.73 | 0.72 -> 0.75 | 0.11 -> 0.22 | 4.0 -> 2.7 |
+| (h120) down 87 at 1.2 | 0.85 -> 0.92 | 0.71 -> 0.81 | 0.93 -> 0.97 | 0.78 -> 0.87 | 0.51 -> 0.67 | 2.4 -> 1.6 |
+| (q164) quad at 1.64 | 0.59 -> 0.73 | 0.62 -> 0.66 | 0.65 -> 0.92 | 0.57 -> 0.90 | 0.07 -> 0.32 | 3.1 -> 2.0 |
+| (q120) quad at 1.2 | 0.85 -> 0.97 | 0.84 -> 0.93 | 0.95 -> 0.90 | 0.92 -> 0.95 | 0.45 -> 0.64 | 1.9 -> 1.3 |
+| (e) down 69 at 1.64 + wrist pre-scan | 0.95 -> 0.96 | 0.92 -> 0.94 | 1.00 -> 0.95 | 0.93 -> 0.93 | 0.73 -> 0.72 | 0.4 -> 0.4 |
+
+Scene-to-scene sd on P@5 is 0.09 to 0.19 for the single-camera sets and 0.04 to 0.15 for the quads (summary log), so a
+difference under about 0.1 is inside the spread. Quad merge spread with noise, parked, median / p90: q164 9.0 / 19.5 ->
+6.1 / 12.8 mm; q120 4.1 / 9.7 -> 2.6 / 6.3 mm. Free-face coverage, table and strip coverage do not change (geometry).
+
+Reading:
+- One 95 mm camera over the pile at 1.64 m, 69.4 deg (the aligned-depth view the detector uses), ranks the parked
+  pile like a D435 lowered to 1.2 m: P@5 0.82 +- 0.13 against 0.85 +- 0.14, first pick 0.95 against 0.93, recall 0.41
+  against 0.51. The baseline buys, for the parked case, what lowering bought, with the ceiling left free.
+- At the hover a single overhead camera is limited by the arm, whatever its baseline: free-face coverage 0.75 and P@5
+  0.72 (D455 at 1.64) against 0.71 (D435 at 1.2); the D435 quad at 1.2 m holds 0.84 because its corner cameras see past
+  the arm. That gap is geometry, and in the (e) set the wrist pre-scan closes it (0.94 at the hover) with any overhead.
+- The D455 quad at 1.2 m is the best overhead set in this model, 0.97 parked / 0.93 hover, within a scene-sd of the
+  wrist pre-scan, but it keeps the 1.17 m ceiling. The D455 quad at 1.64 m (ceiling free, full table coverage) reaches
+  only 0.73 / 0.66: the corner cameras sit 1.7 to 1.9 m from the pile and stay too noisy even with the merge spread
+  cut from 9.0 to 6.1 mm.
+- At 87 deg the single-camera gain is small (0.62 -> 0.66). This is the independent-pixel caveat in Method (the wider
+  FOV spreads the same pixels over more table, and the model gives it more noise per cell); treat (a) as the realistic
+  single-camera number and (a87) as its pessimistic bound.
+- The D455 and the Gemini 335L share the 95 mm baseline, so the model cannot separate them, and it says nothing about
+  dark glass, where the two projectors and exposure controls differ.
+
+What it leaves to measure: the bench day with the D435s at 1.2 and 1.64 m checks the range-squared term; one 95 mm
+unit alongside them checks the baseline term before a pair is bought. The camera choice is the owner's; no layout
+was changed here.
+
 ## Limits
 
 Six scenes of one pile kind, the method's constants as in v1 (set on seed 11 and a synthetic stack, held fixed).
