@@ -276,7 +276,8 @@ covered by the tests with a fake `gh`. The guarded path is not quiet in tight_st
 40 to 50 mm under the cup meeting the pad before the guarded descent starts) is flagged every time, a true positive.
 Not done: `AUDIT=1` default on (wait for a quiet baseline on two or three more scenarios); the review page reading
 the sidecar (format above); a demo recording with `AUDIT=1` (wired, not run); the optional vision pass over flagged
-frames; the real-arm side (the same checks from the flange F/T and the overhead before/after frames). The high40 old
+frames (issue #56 piloted a vision-LLM review on whole recordings and shelved it for sim, results/area-10-vlm-review.md; the
+sidecar's `frame_s` would narrow it to flagged picks); the real-arm side (the same checks from the flange F/T and the overhead before/after frames). The high40 old
 run flagged 21 of 73 picks with phones pressed up to 18.7 mm into each other: that is the owner's pick-55 behaviour
 measured, and the place to start is the old path's carry estimate (`press_depth` up to 53.6 mm with 338 N).
 Next step: run `scripts/audit-runs-v1.sh` on the 21 scenarios' baseline with AUDIT=1 and set the default once the
