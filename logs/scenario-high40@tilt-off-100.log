@@ -1,0 +1,941 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797731111.532551 1450712 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797731111.532598 1450712 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD129 (VK_ERROR_INCOMPATIBLE_DRIVER)
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
+2026-12-20T01:45:11Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261220_014511.log
+[0.043s] [ext: omni.assets.plugins-0.0.0] startup
+[0.044s] [ext: omni.blobkey-1.1.2] startup
+[0.044s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.135s] [ext: omni.client.lib-1.1.1] startup
+[0.144s] [ext: omni.client-1.3.0] startup
+[0.147s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.148s] [ext: omni.grpc.lib-1.0.1] startup
+[0.153s] [ext: omni.metrics.core-0.0.3] startup
+[0.153s] [ext: omni.datastore-0.0.0] startup
+[0.154s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.157s] [ext: omni.hsscclient-1.1.4] startup
+[0.158s] [ext: omni.stats-1.0.1] startup
+[0.158s] [ext: omni.ujitso.default-1.0.0] startup
+[0.162s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.319s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.320s] [ext: omni.kit.renderer.init-1.0.1] startup
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 116171
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-20T01:45:12Z [924ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-20T01:45:12Z [933ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[1.081s] [ext: omni.kit.pipapi-0.0.0] startup
+[1.082s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.122s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.123s] [ext: omni.kit.test-2.2.3] startup
+[1.162s] [ext: omni.materialx.libs-1.0.9] startup
+[1.168s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.169s] [ext: omni.usd.config-1.0.8] startup
+[1.171s] [ext: omni.usd.libs-1.0.3] startup
+[1.230s] [ext: omni.iray.libs-0.0.1] startup
+[1.233s] [ext: omni.mdl-57.0.6] startup
+[1.267s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.268s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.340s] [ext: omni.appwindow-1.2.2] startup
+[1.342s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.385s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.386s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.560s] [ext: omni.ui-3.3.10] startup
+[1.567s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.568s] [ext: carb.audio-0.1.0] startup
+[1.571s] [ext: omni.uiaudio-1.0.0] startup
+[1.571s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.571s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.573s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.575s] [ext: omni.usd_resolver-1.0.0] startup
+[1.577s] [ext: omni.usd.core-1.10.42] startup
+[1.579s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.579s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.580s] [ext: isaacsim.common-6.2.0] startup
+[1.580s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.590s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.592s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.595s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.596s] [ext: omni.activity.core-1.0.4] startup
+[1.597s] [ext: omni.cubric-0.1.0] startup
+[1.597s] [ext: omni.graph.exec-0.9.6] startup
+[1.597s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.599s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.615s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.618s] [ext: omni.inspect-1.0.2] startup
+[1.619s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.621s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.621s] [ext: omni.kit.commands-1.6.2] startup
+[1.623s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.624s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.625s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.627s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.630s] [ext: omni.timeline-1.1.2] startup
+[1.631s] [ext: omni.usd-1.19.11] startup
+[1.654s] [ext: omni.graph.core-3.1.8] startup
+[1.656s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.657s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.658s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.658s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.661s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.661s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.661s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.662s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.662s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.663s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-20T01:45:13Z [1,649ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-20T01:45:13Z [1,650ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/issue-21-run/scenario-v1.py(53): <module>
+
+2026-12-20T01:45:13Z [1,650ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.694s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.696s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.696s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.697s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.697s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.697s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.698s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.702s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.705s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.706s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.725s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.727s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.728s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.728s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.733s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.738s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.739s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.739s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.740s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.742s] [ext: omni.warp.core-1.17.0] startup
+[1.837s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.838s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.840s] [ext: omni.physics-110.4.4] startup
+[1.842s] [ext: omni.physx.gpu-110.4.4] startup
+[1.842s] [ext: omni.physx.foundation-110.4.4] startup
+[1.843s] [ext: omni.usdphysics-110.4.4] startup
+[1.844s] [ext: omni.physx.cooking-110.4.4] startup
+[1.845s] [ext: omni.physx-110.4.4] startup
+[1.852s] [ext: omni.physics.physx-110.4.4] startup
+[1.853s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.854s] [ext: omni.physics.tensors-110.4.4] startup
+[1.857s] [ext: omni.physx.tensors-110.4.4] startup
+[1.861s] [ext: omni.usdex.libs-3.0.0] startup
+[1.867s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.875s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.877s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[1.999s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[2.000s] [ext: omni.kit.clipboard-1.1.1] startup
+[2.001s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[2.002s] [ext: omni.kit.context_menu-1.10.0] startup
+[2.003s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[2.004s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[2.005s] [ext: omni.kit.search_core-1.0.8] startup
+[2.005s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[2.005s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[2.006s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[2.008s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[2.008s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[2.010s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[2.010s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[2.010s] [ext: omni.ui.scene-2.1.1] startup
+[2.014s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[2.022s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[2.023s] [ext: omni.kit.material.library-3.1.8] startup
+[2.026s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[2.028s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.069s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.079s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.084s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.091s] [ext: isaacsim.core.version-2.2.1] startup
+[2.092s] [ext: isaacsim.app.about-2.3.2] startup
+[2.095s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.097s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.127s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.128s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.133s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.139s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.140s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.143s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.144s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.145s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.146s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.719s] [ext: isaacsim.core.api-5.3.2] startup
+[2.723s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.724s] [ext: omni.graph.tools-1.81.0] startup
+[2.737s] [ext: omni.graph-1.142.6] startup
+[2.758s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.769s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.771s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.771s] [ext: omni.index.libs-392300.2120.0] startup
+[2.771s] [ext: omni.index-1.0.1] startup
+[2.772s] [ext: omni.ujitso.client-0.0.0] startup
+[2.772s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.772s] [ext: omni.volume-0.5.2] startup
+[2.777s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-20T01:45:14Z [2,771ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.799s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.801s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.804s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.805s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.806s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.808s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.811s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.811s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.823s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.824s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.826s] [ext: omni.graph.action_core-1.1.9] startup
+[2.827s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.829s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.846s] [ext: omni.graph.action-2.10.2] startup
+[2.847s] [ext: omni.graph.image.core-0.6.1] startup
+[2.848s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.848s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.852s] [ext: omni.graph.nodes-2.12.1] startup
+[2.856s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.857s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.858s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.859s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.860s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.860s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.861s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.862s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.868s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.868s] [ext: omni.kit.window.file-2.0.17] startup
+[2.870s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.876s] [ext: omni.kit.window.property-1.15.2] startup
+[2.884s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.890s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.897s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.898s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.899s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.902s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.909s] [ext: omni.syntheticdata-0.6.17] startup
+[2.929s] [ext: omni.replicator.nv-1.1.7] startup
+[2.933s] [ext: omni.videoencoding-0.2.1] startup
+[2.935s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-20T01:45:14Z [2,923ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-20T01:45:14Z [2,969ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.065s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.087s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.088s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.089s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.100s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.104s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.107s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.109s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.109s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.112s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.114s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.115s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.118s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.119s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.121s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.121s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.123s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.125s] [ext: omni.kit.search.files-1.0.4] startup
+[3.125s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.126s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.132s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.189s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.191s] [ext: omni.kit.selection-0.1.6] startup
+[3.192s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.197s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.202s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.204s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.205s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.207s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.209s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.212s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.223s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.271s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.286s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.300s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.308s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.316s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.335s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.337s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.351s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.357s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.361s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.362s] [ext: omni.rtx.spg-0.4.0] startup
+[3.366s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.370s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.385s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.391s] [ext: omni.sensors.net-1.4.0] startup
+[3.393s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.403s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.405s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.407s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.409s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.411s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.414s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.550s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.555s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.559s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.565s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.572s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.572s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.579s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.597s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.600s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.601s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.603s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.607s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.610s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.611s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.615s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.616s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.616s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.616s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.618s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.620s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.621s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.623s] [ext: omni.kit.property.light-1.0.16] startup
+[3.648s] [ext: omni.kit.property.material-1.15.1] startup
+[3.652s] [ext: omni.kit.property.render-1.2.2] startup
+[3.652s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.655s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.656s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.657s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-20T01:45:15Z [3,641ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-20T01:45:15Z [3,641ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/issue-21-run/scenario-v1.py(53): <module>
+
+2026-12-20T01:45:15Z [3,641ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.836s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.839s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.842s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.844s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.846s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.848s] [ext: omni.kit.window.console-1.1.12] startup
+[3.851s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.853s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.854s] [ext: omni.ocio-0.1.1] startup
+[3.855s] [ext: omni.physx.commands-110.4.4] startup
+[3.857s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.865s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.868s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.870s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.875s] [ext: semantics.schema.editor-2.0.2] startup
+[3.877s] [ext: semantics.schema.property-2.0.2] startup
+[3.878s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.879s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.880s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.881s] Simulation App Starting
+2026-12-20T01:45:15Z [3,869ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.832s] Simulation App Startup Complete
+[4.838s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+RESULT tilt: approach off, stiff seal on (full 4.763641690726177 / none 10.388857815469612 deg)
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-20 01:45:23][base.py:449] - - API -> motion_enable -> code=3
+RESULT IK oracle: attached
+RESULT scenario setup: high40 seed 100, 40 phones; 40 phones in a mound (the owner's piled-high recording): the pick order matters; expect: free phones on top first; picks under another phone while a free one is available stay near zero
+RESULT layout: zones brand ['apple-1', 'apple-2', 'apple-3', 'samsung-1', 'samsung-2', 'samsung-3', 'google-1', 'google-2', 'google-3', 'motorola-1', 'motorola-2', 'motorola-3', 'other-1', 'other-2', 'other-3', 'unknown-1', 'unknown-2', 'unknown-3', 'reject']; phones catalogue; threshold 0.950; perception detector: detector ../../../runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/runs/classify-v2; station on, rule fused; git d835265
+RESULT start: 40 phones, 0 non-phone objects; 40 phones in a mound (pile kind high, patch 0.18 m); by brand {'other': 8, 'samsung': 8, 'motorola': 8, 'google': 8, 'apple': 8}; 15 face up, 2 tilted over 45 deg
+RESULT first frame: 17 detections for 40 phones, 16 within 50 mm of a phone; centre 10.2 mm mean (max 41.5), top height 10.1 mm, yaw 37.2 deg; 25 of 25 boxes on noisy depth; detector 537 ms
+RESULT try 1: cam1:box9 (None -> unknown-1) at (-0.006, 0.506) top 82.2 mm (max 117.9), yaw 92, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 1.62 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.048, 0.423); pick re-centred on the piece under the aim at (-0.009, 0.509), 4 mm from the overhead's
+RESULT   wrist refine: centre (-0.009, 0.509), top 90.3 mm, tilt 14.2 deg, yaw 41
+RESULT   unit check: tool turned to yaw -88 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 0.90 s
+RESULT   phase lift 0.90 s
+RESULT pick 1: cam1:box9 (?) -> unknown-1: FAILED, 6.4 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1480490832523509, 0.0), (0, 0.167227916488104, 0.0), (0, 0.1657504616936511, 0.0), (0, 0.13768048915947545, 0.0)], stack 0
+RESULT try 2: cam1:box18 (None -> unknown-1) at (0.075, 0.435) top 72.5 mm (max 110.8), yaw 110, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 2.63 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.110, 0.482); pick re-centred on the piece under the aim at (0.048, 0.430), 28 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 28 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.049, 0.428), top 67.2 mm, tilt 12.7 deg, yaw 167
+RESULT   phase descend 1.18 s
+RESULT   phase lift 1.20 s
+RESULT pick 2: cam1:box18 (?) -> unknown-1: FAILED, 6.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1286211193668929, 0.0), (0, 0.16522977777461914, 0.0), (0, 0.1600569346051554, 0.0), (0, 0.12958175328218924, 0.0)], stack 0
+RESULT try 3: cam1:box11 (None -> unknown-1) at (0.005, 0.517) top 71.2 mm (max 104.2), yaw 178, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 1.15 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.006, 0.567); pick re-centred on the piece under the aim at (-0.001, 0.502), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (-0.001, 0.506), top 74.9 mm, tilt 0.2 deg, yaw 43
+RESULT   re-routed after the wrist view: unknown-1 -> samsung-1
+RESULT   phase descend 1.10 s
+RESULT   after grip: holding /World/phones/phone_24, phone z 69.7 mm, tcp [-1.2, 506.8, 77.8], seal residual 0.1 deg
+RESULT   phase lift 1.07 s
+RESULT   after lift: holding /World/phones/phone_24, phone z 142.8 mm, tcp [-1.2, 506.8, 150.9], hang 4.1 mm
+RESULT   unit check: face 124 x 66 mm, thickness 5.6 mm, neighbour came up no: one phone
+RESULT   phase transit pad 2.12 s
+RESULT   phase setdown 1.83 s
+RESULT   set-down at pad samsung-1: est top 0.0 mm (count, 0 phones), carry 12.1, target tcp 16.1, stopped 16.2
+RESULT pick 3: cam1:box11 (?) -> samsung-1: OK, 9.2 s, , stack 1
+RESULT try 4: cam1:box20 (None -> unknown-1) at (-0.105, 0.492) top 71.0 mm (max 98.0), yaw 93, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.52 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.086, 0.572); pick re-centred on the piece under the aim at (-0.109, 0.496), 6 mm from the overhead's
+RESULT pick 4: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT try 5: cam1:box9 (None -> apple-1) at (0.039, 0.438) top 63.5 mm (max 91.7), yaw 0, tilt 0 deg, face ?, 18 candidates
+RESULT   phase transit pile 3.20 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.044, 0.514); pick re-centred on the piece under the aim at (0.046, 0.454), 17 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 17 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.043, 0.431), top 69.8 mm, tilt 17.4 deg, yaw 9
+RESULT   phase descend 1.20 s
+RESULT   phase lift 1.17 s
+RESULT pick 5: cam1:box9 (?) -> apple-1: FAILED, 6.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.15282828227266393, 0.0), (0, 0.15936728803992012, 0.0), (0, 0.16029592284955765, 0.0), (0, 0.1295740099439639, 0.0)], stack 0
+RESULT try 6: cam1:box5 (None -> other-1) at (-0.296, 0.526) top 17.4 mm (max 48.7), yaw 91, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 1.03 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.229, 0.512); pick re-centred on the piece under the aim at (-0.299, 0.528), 4 mm from the overhead's
+RESULT   wrist refine: centre (-0.299, 0.528), top 19.0 mm, tilt 0.0 deg, yaw 114
+RESULT   phase descend 1.78 s
+RESULT   after grip: holding /World/phones/phone_39, phone z 14.4 mm, tcp [-299.5, 529.7, 24.3], seal residual 0.7 deg
+RESULT   phase lift 1.77 s
+RESULT   after lift: holding /World/phones/phone_39, phone z 141.1 mm, tcp [-299.0, 529.0, 151.4], hang 6.3 mm
+RESULT   unit check: face 128 x 70 mm, thickness 10.4 mm, neighbour came up no: one phone
+RESULT   phase transit pad 2.62 s
+RESULT   phase setdown 1.80 s
+RESULT   set-down at pad other-1: est top 0.0 mm (count, 0 phones), carry 14.3, target tcp 18.3, stopped 18.2
+RESULT pick 6: cam1:box5 (?) -> other-1: OK, 10.5 s, , stack 1
+RESULT try 7: cam1:box8 (None -> apple-1) at (0.038, 0.439) top 63.7 mm (max 90.6), yaw 1, tilt 0 deg, face ?, 19 candidates
+RESULT   phase transit pile 2.03 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.046, 0.516); pick re-centred on the piece under the aim at (0.042, 0.442), 5 mm from the overhead's
+RESULT   wrist refine: centre (0.042, 0.442), top 66.8 mm, tilt 17.5 deg, yaw 161
+RESULT   phase descend 1.17 s
+RESULT   phase lift 1.20 s
+RESULT pick 7: cam1:box8 (?) -> apple-1: FAILED, 5.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.17126062822396376, 0.0), (0, 0.16484878512867168, 0.0), (0, 0.1308745123572123, 0.0)], stack 0
+RESULT try 8: cam1:box11 (None -> unknown-1) at (-0.166, 0.517) top 56.6 mm (max 87.5), yaw 93, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 1.27 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.199, 0.570); pick re-centred on the piece under the aim at (-0.162, 0.520), 5 mm from the overhead's
+RESULT pick 8: cam1:box11 (None) -> unknown-1: SKIPPED at the hover, 4.2 s, covered (wrist view at the hover)
+RESULT try 9: cam1:box22 (None -> unknown-1) at (-0.122, 0.494) top 61.0 mm (max 88.6), yaw 149, tilt 0 deg, face ?, 19 candidates
+RESULT   phase transit pile 2.88 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.139, 0.517); pick re-centred on the piece under the aim at (-0.117, 0.497), 6 mm from the overhead's
+RESULT   covered phone at (-0.122, 0.494): 1 neighbour(s) on top of it, taken first
+RESULT pick 9: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT try 10: cam1:box17 (None -> unknown-1) at (-0.075, 0.485) top 57.1 mm (max 86.0), yaw 90, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.97 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.116, 0.496); pick re-centred on the piece under the aim at (-0.079, 0.484), 4 mm from the overhead's
+RESULT   covered phone at (-0.075, 0.485): 3 neighbour(s) on top of it, taken first
+RESULT pick 10: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT try 11: cam1:box24 (None -> unknown-1) at (-0.017, 0.437) top 56.7 mm (max 86.6), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.017, 0.471); pick re-centred on the piece under the aim at (0.041, 0.437), 58 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 58 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.036, 0.447), top 63.5 mm, tilt 16.9 deg, yaw 157
+RESULT   re-routed after the wrist view: unknown-1 -> apple-1
+RESULT   phase descend 1.25 s
+RESULT   phase lift 1.23 s
+RESULT pick 11: cam1:box24 (?) -> apple-1: FAILED, 6.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.13857828245870563, 0.0), (0, 0.16376051019836094, 0.0), (0, 0.16687646544942747, 0.0), (0, 0.12752988771876875, 0.0)], stack 0
+RESULT try 12: cam1:box5 (None -> google-1) at (0.202, 0.533) top 13.3 mm (max 52.1), yaw 85, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.164, 0.638); pick re-centred on the piece under the aim at (0.206, 0.536), 5 mm from the overhead's
+RESULT   wrist refine: centre (0.206, 0.536), top 8.6 mm, tilt 0.1 deg, yaw 133
+RESULT   phase descend 1.92 s
+RESULT   after grip: holding /World/phones/phone_21, phone z 4.5 mm, tcp [207.1, 537.5, 13.7], seal residual 0.3 deg
+RESULT   phase lift 1.90 s
+RESULT   after lift: holding /World/phones/phone_21, phone z 141.2 mm, tcp [206.7, 536.5, 151.2], hang 6.0 mm
+RESULT   unit check: face 137 x 68 mm, thickness 7.8 mm, neighbour came up no: one phone
+RESULT   phase transit pad 2.87 s
+RESULT   phase setdown 1.80 s
+RESULT   set-down at pad google-1: est top 0.0 mm (count, 0 phones), carry 14.0, target tcp 18.0, stopped 18.1
+RESULT pick 12: cam1:box5 (?) -> google-1: OK, 13.1 s, , stack 1
+RESULT try 13: cam1:box15 (None -> unknown-1) at (0.037, 0.349) top 20.7 mm (max 76.8), yaw 1, tilt 0 deg, face ?, 23 candidates
+RESULT   phase transit pile 6.70 s
+RESULT   wrist: phone moved 21 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 13: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 10.2 s, covered (wrist view at the hover)
+RESULT try 14: cam1:box24 (None -> unknown-1) at (0.013, 0.587) top 58.8 mm (max 90.7), yaw 179, tilt 0 deg, face ?, 21 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (0.014, 0.615), 28 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 28 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 14: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT try 15: cam1:box32 (None -> unknown-1) at (0.048, 0.609) top 59.9 mm (max 89.6), yaw 1, tilt 0 deg, face ?, 21 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.022, 0.581); pick re-centred on the piece under the aim at (0.073, 0.595), 29 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 29 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.044, 0.592), top 61.6 mm, tilt 0.5 deg, yaw 43
+RESULT   phase descend 1.35 s
+RESULT   phase lift 1.27 s
+RESULT pick 15: cam1:box32 (?) -> unknown-1: FAILED, 6.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.2531847321318708, 0.0), (0, 1.3451906782855296, 0.0), (0, 1.361235584183749, 0.0), (0, 1.22843684350957, 0.0)], stack 0
+RESULT try 16: cam1:box20 (None -> unknown-1) at (0.101, 0.625) top 46.7 mm (max 78.9), yaw 103, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 1.90 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.110, 0.687); pick re-centred on the piece under the aim at (0.064, 0.645), 42 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 42 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.064, 0.645), top 52.2 mm, tilt 19.6 deg, yaw 161
+RESULT   phase descend 1.40 s
+RESULT   phase lift 1.38 s
+RESULT pick 16: cam1:box20 (?) -> unknown-1: FAILED, 5.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.525354064743282, 0.0), (0, 1.6741134372289965, 0.0), (0, 1.6701734240454282, 0.0), (0, 1.5249881713348115, 0.0)], stack 0
+RESULT try 17: cam1:box13 (None -> unknown-1) at (-0.075, 0.481) top 55.0 mm (max 85.8), yaw 90, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 0.62 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.140, 0.498); pick re-centred on the piece under the aim at (-0.079, 0.485), 5 mm from the overhead's
+RESULT   covered phone at (-0.075, 0.481): 1 neighbour(s) on top of it, taken first
+RESULT pick 17: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 3.7 s, covered (wrist view at the hover)
+RESULT try 18: cam1:box20 (None -> unknown-1) at (-0.148, 0.498) top 49.7 mm (max 88.7), yaw 178, tilt 0 deg, face ?, 19 candidates
+RESULT   phase transit pile 2.83 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.170, 0.548); pick re-centred on the piece under the aim at (-0.138, 0.499), 9 mm from the overhead's
+RESULT   covered phone at (-0.148, 0.498): 1 neighbour(s) on top of it, taken first
+RESULT pick 18: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT try 19: cam1:box11 (None -> unknown-1) at (0.030, 0.524) top 55.2 mm (max 88.7), yaw 0, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.17 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.015, 0.563); pick re-centred on the piece under the aim at (0.069, 0.510), 42 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 42 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.081, 0.509), top 56.5 mm, tilt 22.1 deg, yaw 90
+RESULT   phase descend 1.35 s
+RESULT   phase lift 1.32 s
+RESULT pick 19: cam1:box11 (?) -> unknown-1: FAILED, 7.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.14324811062101497, 0.0), (0, 0.9909695714126603, 0.0), (0, 0.9878960843343829, 0.0), (0, 0.13024324160233242, 0.0)], stack 0
+RESULT try 20: cam1:box5 (None -> unknown-1) at (-0.073, 0.703) top 32.9 mm (max 72.8), yaw 92, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 1.38 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.018, 0.615); pick re-centred on the piece under the aim at (-0.076, 0.708), 6 mm from the overhead's
+RESULT   wrist refine: centre (-0.076, 0.708), top 37.9 mm, tilt 9.8 deg, yaw 47
+RESULT   unit check: tool turned to yaw -88 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.58 s
+RESULT   phase lift 1.55 s
+RESULT pick 20: cam1:box5 (?) -> unknown-1: FAILED, 7.5 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.8946967793188234, 0.0), (0, 2.0682592120321766, 0.0), (0, 2.0646411441930237, 0.0), (0, 1.8913036978006181, 0.0)], stack 0
+RESULT try 21: cam1:box11 (None -> unknown-1) at (0.051, 0.531) top 51.3 mm (max 83.8), yaw 14, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.00 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.021, 0.567); pick re-centred on the piece under the aim at (0.073, 0.513), 29 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 29 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (0.051, 0.531): 1 neighbour(s) on top of it, taken first
+RESULT pick 21: cam1:box11 (None) -> unknown-1: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT try 22: cam1:box15 (None -> unknown-1) at (-0.025, 0.399) top 48.1 mm (max 89.7), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 6.15 s
+RESULT   wrist: phone moved 27 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.028, 0.443), top 59.3 mm, tilt 16.9 deg, yaw 177
+RESULT   unit check: tool turned to yaw -179 so the wrist camera is over the neighbour after the lift
+RESULT   re-routed after the wrist view: unknown-1 -> apple-1
+RESULT   phase descend 1.28 s
+RESULT   phase lift 1.28 s
+RESULT pick 22: cam1:box15 (?) -> apple-1: FAILED, 12.1 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1567308219901213, 0.0), (0, 0.1404555047169725, 0.0), (0, 0.16642377401443542, 0.0), (0, 0.16838622451028304, 0.0), (0, 0.12560605996677376, 0.0)], stack 0
+RESULT try 23: cam1:box19 (None -> unknown-1) at (0.027, 0.676) top 30.3 mm (max 61.8), yaw 178, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 0.83 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.103, 0.723); pick re-centred on the piece under the aim at (0.029, 0.669), 8 mm from the overhead's
+RESULT pick 23: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 4.0 s, covered (wrist view at the hover)
+RESULT try 24: cam1:box16 (None -> unknown-1) at (-0.026, 0.399) top 50.9 mm (max 86.4), yaw 1, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist: phone moved 27 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.027, 0.444), top 58.9 mm, tilt 16.7 deg, yaw 177
+RESULT   re-routed after the wrist view: unknown-1 -> apple-1
+RESULT   phase descend 1.30 s
+RESULT   phase lift 1.30 s
+RESULT pick 24: cam1:box16 (?) -> apple-1: FAILED, 12.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.15399127798673218, 0.0), (100, 8.47527877263314, 93.62098575537264), (0, 0.16039744460836314, 0.0), (0, 0.1677197446566711, 0.0), (0, 0.13112942571568142, 0.0)], stack 0
+RESULT try 25: cam1:box25 (None -> unknown-1) at (-0.029, 0.521) top 57.1 mm (max 85.0), yaw 0, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 0.32 s
+RESULT   covered phone at (-0.029, 0.521): 1 neighbour(s) on top of it, taken first
+RESULT pick 25: cam1:box25 (None) -> unknown-1: SKIPPED at the hover, 3.5 s, covered (wrist view at the hover)
+RESULT try 26: cam1:box29 (None -> unknown-1) at (-0.022, 0.427) top 57.5 mm (max 88.0), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.001, 0.492); pick re-centred on the piece under the aim at (0.025, 0.447), 51 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 51 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.029, 0.443), top 59.9 mm, tilt 17.1 deg, yaw 10
+RESULT   re-routed after the wrist view: unknown-1 -> apple-1
+RESULT   phase descend 1.30 s
+RESULT   phase lift 1.28 s
+RESULT pick 26: cam1:box29 (?) -> apple-1: FAILED, 12.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.14536564639631075, 0.0), (100, 8.500831204112727, 93.56465051818202), (0, 0.1598695589654749, 0.0), (0, 0.16678307959767, 0.0), (0, 0.12924719843333615, 0.0)], stack 0
+RESULT try 27: cam1:box23 (None -> unknown-1) at (-0.290, 0.503) top 20.2 mm (max 55.5), yaw 88, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 1.00 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.219, 0.536); pick re-centred on the piece under the aim at (-0.281, 0.579), 76 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 76 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (-0.281, 0.580), top 19.3 mm, tilt 7.7 deg, yaw 73
+RESULT   re-routed after the wrist view: unknown-1 -> other-1
+RESULT   phase descend 1.80 s
+RESULT   phase lift 1.78 s
+RESULT pick 27: cam1:box23 (?) -> other-1: FAILED, 11.2 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.5122016049800338, 0.0), (100, 9.067129406541039, 151.7783526344179), (0, 1.6921218395954232, 0.0), (0, 1.6951318739957144, 0.0), (0, 1.495989100379344, 0.0)], stack 1
+RESULT try 28: cam1:box11 (None -> apple-1) at (0.041, 0.765) top 16.3 mm (max 48.8), yaw 180, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.024, 0.697); pick re-centred on the piece under the aim at (0.040, 0.763), 2 mm from the overhead's
+RESULT   wrist refine: centre (0.040, 0.763), top 19.5 mm, tilt 10.0 deg, yaw 130
+RESULT   phase descend 1.75 s
+RESULT   phase lift 1.77 s
+RESULT pick 28: cam1:box11 (?) -> apple-1: FAILED, 7.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 2.397143299882349, 0.0), (0, 2.388694288105153, 0.0), (0, 2.1781432740526165, 0.0)], stack 0
+RESULT try 29: cam1:box12 (None -> unknown-1) at (0.109, 0.766) top 7.7 mm (max 38.1), yaw 158, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 0.38 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.038, 0.698); pick re-centred on the piece under the aim at (0.041, 0.766), 67 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 67 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.033, 0.779), top 16.7 mm, tilt 9.3 deg, yaw 124
+RESULT   phase descend 1.87 s
+RESULT   phase lift 1.80 s
+RESULT pick 29: cam1:box12 (?) -> unknown-1: FAILED, 5.4 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 2.2228878624830957, 0.0), (0, 2.5485129313291215, 0.0), (0, 2.5268434653770124, 0.0), (0, 2.2870243281588336, 0.0)], stack 0
+RESULT try 30: cam1:box17 (None -> unknown-1) at (0.152, 0.677) top 12.6 mm (max 43.1), yaw 85, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 1.15 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.063, 0.602); pick re-centred on the piece under the aim at (0.131, 0.692), 25 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 25 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (0.152, 0.677): 1 neighbour(s) on top of it, taken first
+RESULT pick 30: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 7.9 s, covered (wrist view at the hover)
+RESULT try 31: cam1:box4 (None -> unknown-1) at (-0.086, 0.724) top 26.0 mm (max 69.4), yaw 94, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist refine: centre (-0.086, 0.724), top 31.7 mm, tilt 16.2 deg, yaw 53
+RESULT   phase descend 1.60 s
+RESULT   phase lift 1.63 s
+RESULT pick 31: cam1:box4 (?) -> unknown-1: FAILED, 6.9 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 2.165641978101141, 0.0), (0, 2.173927248040167, 0.0), (0, 1.98690729244468, 0.0)], stack 0
+RESULT try 32: cam1:box3 (None -> unknown-1) at (-0.221, 0.535) top 28.8 mm (max 62.9), yaw 91, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 0.67 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.299, 0.456); pick re-centred on the piece under the aim at (-0.224, 0.539), 5 mm from the overhead's
+RESULT   covered phone at (-0.221, 0.535): 2 neighbour(s) on top of it, taken first
+RESULT pick 32: cam1:box3 (None) -> unknown-1: SKIPPED at the hover, 3.5 s, covered (wrist view at the hover)
+RESULT try 33: cam1:box25 (None -> unknown-1) at (-0.179, 0.578) top 34.8 mm (max 65.2), yaw 91, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.82 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.172, 0.686); pick re-centred on the piece under the aim at (-0.222, 0.536), 60 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 60 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.179, 0.578): 1 neighbour(s) on top of it, taken first
+RESULT pick 33: cam1:box25 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT camera rig: auto mode leaves the render products running from capture 140 on (GPU 8226 MiB >= 8156 MiB; results/area-9-gpu-leak.md)
+RESULT try 34: cam1:box21 (None -> other-1) at (-0.147, 0.496) top 53.1 mm (max 90.1), yaw 179, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 2.83 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.103, 0.592); pick re-centred on the piece under the aim at (-0.139, 0.497), 9 mm from the overhead's
+RESULT   covered phone at (-0.147, 0.496): 1 neighbour(s) on top of it, taken first
+RESULT pick 34: cam1:box21 (None) -> other-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT try 35: cam1:box28 (None -> unknown-1) at (-0.040, 0.579) top 35.8 mm (max 75.5), yaw 92, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.008, 0.494); pick re-centred on the piece under the aim at (-0.043, 0.600), 21 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 21 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.040, 0.579): 5 neighbour(s) on top of it, taken first
+RESULT pick 35: cam1:box28 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT try 36: cam1:box19 (None -> unknown-1) at (-0.103, 0.592) top 35.5 mm (max 70.3), yaw 95, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.184, 0.620); pick re-centred on the piece under the aim at (-0.104, 0.600), 8 mm from the overhead's
+RESULT   covered phone at (-0.103, 0.592): 2 neighbour(s) on top of it, taken first
+RESULT pick 36: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT try 37: cam1:box11 (None -> unknown-1) at (0.009, 0.654) top 31.9 mm (max 64.0), yaw 178, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (0.004, 0.644), 11 mm from the overhead's
+RESULT   covered phone at (0.009, 0.654): 2 neighbour(s) on top of it, taken first
+RESULT pick 37: cam1:box11 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT try 38: cam1:box14 (None -> apple-1) at (0.043, 0.770) top 20.8 mm (max 51.3), yaw 1, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.051, 0.783); pick re-centred on the piece under the aim at (0.043, 0.759), 11 mm from the overhead's
+RESULT   wrist refine: centre (0.043, 0.759), top 20.2 mm, tilt 9.4 deg, yaw 2
+RESULT   phase descend 1.75 s
+RESULT   after grip: holding /World/phones/phone_27, phone z 19.7 mm, tcp [43.3, 761.2, 26.6], seal residual 8.0 deg
+RESULT   phase lift 1.73 s
+RESULT   after lift: holding /World/phones/phone_27, phone z 146.1 mm, tcp [43.1, 760.0, 152.9], hang 2.8 mm, tilt 9.4 deg: low corner 13.7 mm under the centre
+RESULT   unit check: face 113 x 81 mm, thickness 7.5 mm, neighbour came up no: one phone
+RESULT   phase transit pad 1.80 s
+RESULT   phase setdown 1.68 s
+RESULT   set-down at pad apple-1: est top 0.0 mm (count, 0 phones), carry 24.5, target tcp 28.5, stopped 28.4
+RESULT pick 38: cam1:box14 (?) -> apple-1: OK, 11.5 s, , stack 1
+RESULT try 39: cam1:box15 (None -> unknown-1) at (-0.080, 0.483) top 55.0 mm (max 87.7), yaw 91, tilt 0 deg, face ?, 18 candidates
+RESULT   phase transit pile 1.58 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.140, 0.497); pick re-centred on the piece under the aim at (-0.081, 0.483), 2 mm from the overhead's
+RESULT   covered phone at (-0.080, 0.483): 1 neighbour(s) on top of it, taken first
+RESULT pick 39: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 4.7 s, covered (wrist view at the hover)
+RESULT try 40: cam1:box21 (None -> other-1) at (-0.150, 0.496) top 46.7 mm (max 80.9), yaw 179, tilt 0 deg, face ?, 18 candidates
+RESULT   phase transit pile 2.83 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.104, 0.593); pick re-centred on the piece under the aim at (-0.142, 0.500), 8 mm from the overhead's
+RESULT   covered phone at (-0.150, 0.496): 1 neighbour(s) on top of it, taken first
+RESULT pick 40: cam1:box21 (None) -> other-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT try 41: cam1:box14 (None -> apple-1) at (0.029, 0.447) top 62.0 mm (max 94.8), yaw 0, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 3.17 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.010, 0.487); pick re-centred on the piece under the aim at (0.028, 0.444), 3 mm from the overhead's
+RESULT   wrist refine: centre (0.028, 0.444), top 58.7 mm, tilt 16.8 deg, yaw 7
+RESULT   unit check: tool turned to yaw -180 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.28 s
+RESULT   phase lift 1.30 s
+RESULT pick 41: cam1:box14 (?) -> apple-1: FAILED, 8.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1399142659852862, 0.0), (0, 0.1726328147037253, 0.0), (0, 0.1682399920958965, 0.0), (0, 0.13105112985447262, 0.0)], stack 1
+RESULT try 42: cam1:box25 (None -> unknown-1) at (-0.028, 0.521) top 59.7 mm (max 89.4), yaw 180, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 0.32 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.102, 0.592); pick re-centred on the piece under the aim at (-0.046, 0.525), 18 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 18 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 42: cam1:box25 (None) -> unknown-1: SKIPPED at the hover, 3.9 s, covered (wrist view at the hover)
+RESULT try 43: cam1:box14 (None -> apple-1) at (0.029, 0.448) top 60.5 mm (max 89.5), yaw 0, tilt 0 deg, face ?, 18 candidates
+RESULT   phase transit pile 3.17 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.009, 0.416); pick re-centred on the piece under the aim at (0.027, 0.451), 4 mm from the overhead's
+RESULT   wrist refine: centre (0.027, 0.451), top 56.7 mm, tilt 16.5 deg, yaw 161
+RESULT   unit check: tool turned to yaw -180 so the wrist camera is over the neighbour after the lift
+RESULT   re-routed after the wrist view: apple-1 -> unknown-1
+RESULT   phase descend 1.32 s
+RESULT   phase lift 1.32 s
+RESULT pick 43: cam1:box14 (?) -> unknown-1: FAILED, 8.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.14174313504662658, 0.0), (0, 0.16785204493148054, 0.0), (0, 0.17146670052240084, 0.0), (0, 0.12828749549003354, 0.0)], stack 0
+RESULT try 44: cam1:box13 (None -> unknown-1) at (0.036, 0.542) top 53.3 mm (max 82.4), yaw 176, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 0.37 s
+RESULT   wrist: phone moved 32 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 44: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 4.0 s, covered (wrist view at the hover)
+RESULT try 45: cam1:box22 (None -> other-1) at (-0.149, 0.496) top 45.1 mm (max 85.4), yaw 179, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 2.83 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.103, 0.594); pick re-centred on the piece under the aim at (-0.141, 0.499), 9 mm from the overhead's
+RESULT   covered phone at (-0.149, 0.496): 1 neighbour(s) on top of it, taken first
+RESULT pick 45: cam1:box22 (None) -> other-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT try 46: cam1:box17 (None -> unknown-1) at (-0.023, 0.397) top 53.5 mm (max 90.0), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.066, 0.423); pick re-centred on the piece under the aim at (0.009, 0.395), 33 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 33 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.025, 0.390), top 62.9 mm, tilt 14.2 deg, yaw 6
+RESULT   phase descend 1.25 s
+RESULT   phase lift 1.23 s
+RESULT pick 46: cam1:box17 (?) -> unknown-1: FAILED, 6.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.6659369554686998, 0.0), (0, 0.14926520288812792, 0.0), (0, 0.14491009435099902, 0.0), (0, 0.6535403072805392, 0.0)], stack 0
+RESULT try 47: cam1:box12 (None -> unknown-1) at (0.068, 0.595) top 36.8 mm (max 68.8), yaw 2, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 0.70 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.136, 0.650); pick re-centred on the piece under the aim at (0.072, 0.582), 13 mm from the overhead's
+RESULT   covered phone at (0.068, 0.595): 1 neighbour(s) on top of it, taken first
+RESULT pick 47: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 7.1 s, covered (wrist view at the hover)
+RESULT try 48: cam1:box27 (None -> unknown-1) at (-0.049, 0.580) top 37.5 mm (max 78.9), yaw 91, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.043, 0.601), 22 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 22 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.049, 0.580): 2 neighbour(s) on top of it, taken first
+RESULT pick 48: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT try 49: cam1:box17 (None -> unknown-1) at (-0.081, 0.483) top 58.8 mm (max 89.1), yaw 91, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.142, 0.495); pick re-centred on the piece under the aim at (-0.082, 0.484), 1 mm from the overhead's
+RESULT pick 49: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT try 50: cam1:box15 (None -> apple-1) at (0.028, 0.451) top 52.9 mm (max 84.0), yaw 0, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.012, 0.423); pick re-centred on the piece under the aim at (0.027, 0.465), 14 mm from the overhead's
+RESULT   wrist refine: centre (0.027, 0.465), top 53.5 mm, tilt 13.9 deg, yaw 155
+RESULT   unit check: tool turned to yaw -180 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.35 s
+RESULT   phase lift 1.37 s
+RESULT pick 50: cam1:box15 (?) -> apple-1: FAILED, 8.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.14402666597069247, 0.0), (0, 0.17705371947475998, 0.0), (0, 0.17618805555610134, 0.0), (0, 0.13635710406897042, 0.0)], stack 1
+RESULT try 51: cam1:box31 (None -> unknown-1) at (0.032, 0.556) top 48.1 mm (max 80.2), yaw 5, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (0.066, 0.594), 51 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 51 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (0.032, 0.556): 1 neighbour(s) on top of it, taken first
+RESULT pick 51: cam1:box31 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT try 52: cam1:box29 (None -> unknown-1) at (-0.178, 0.578) top 36.4 mm (max 65.4), yaw 91, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 2.82 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.173, 0.686); pick re-centred on the piece under the aim at (-0.220, 0.537), 59 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 59 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.178, 0.578): 1 neighbour(s) on top of it, taken first
+RESULT pick 52: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT try 53: cam1:box20 (None -> unknown-1) at (-0.103, 0.591) top 33.3 mm (max 72.9), yaw 99, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.185, 0.621); pick re-centred on the piece under the aim at (-0.101, 0.597), 7 mm from the overhead's
+RESULT   covered phone at (-0.103, 0.591): 1 neighbour(s) on top of it, taken first
+RESULT pick 53: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT try 54: cam1:box5 (None -> other-1) at (-0.285, 0.581) top 17.7 mm (max 47.2), yaw 92, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 2.67 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.220, 0.536); pick re-centred on the piece under the aim at (-0.289, 0.583), 4 mm from the overhead's
+RESULT   wrist refine: centre (-0.289, 0.583), top 17.6 mm, tilt 6.5 deg, yaw 69
+RESULT   unit check: tool turned to yaw -88 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.83 s
+RESULT   after grip: holding /World/phones/phone_34, phone z 16.3 mm, tcp [-289.8, 585.7, 23.2], seal residual 5.9 deg
+RESULT   phase lift 1.77 s
+RESULT   after lift: holding /World/phones/phone_34, phone z 145.0 mm, tcp [-288.9, 584.2, 151.8], hang 2.8 mm, tilt 6.5 deg: low corner 9.4 mm under the centre
+RESULT   unit check: face 158 x 74 mm, thickness 5.1 mm, neighbour came up no: one phone
+RESULT   phase transit pad 3.65 s
+RESULT   phase setdown 1.62 s
+RESULT   set-down at pad other-1: est top 8.0 mm (count, 1 phones), carry 20.2, target tcp 32.2, stopped 31.7
+RESULT pick 54: cam1:box5 (?) -> other-1: OK, 15.4 s, , stack 2
+RESULT try 55: cam1:box16 (None -> unknown-1) at (-0.084, 0.483) top 56.6 mm (max 89.4), yaw 91, tilt 0 deg, face ?, 18 candidates
+RESULT   phase transit pile 2.28 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.138, 0.496); pick re-centred on the piece under the aim at (-0.083, 0.483), 1 mm from the overhead's
+RESULT pick 55: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT try 56: cam1:box12 (None -> unknown-1) at (0.036, 0.530) top 53.4 mm (max 86.5), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.17 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.007, 0.587); pick re-centred on the piece under the aim at (0.074, 0.514), 42 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 42 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.084, 0.519), top 56.4 mm, tilt 21.1 deg, yaw 113
+RESULT   unit check: tool turned to yaw -179 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.33 s
+RESULT   phase lift 1.33 s
+RESULT pick 56: cam1:box12 (?) -> unknown-1: FAILED, 9.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.13563543335629927, 0.0), (0, 0.1468578201262924, 0.0), (0, 1.0351684207269918, 0.0), (0, 1.0329520073151948, 0.0), (0, 0.9158403421803696, 0.0)], stack 0
+RESULT try 57: cam1:box26 (None -> unknown-1) at (0.013, 0.430) top 50.8 mm (max 79.2), yaw 20, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 2.90 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (0.025, 0.462), 33 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 33 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.026, 0.452), top 56.2 mm, tilt 14.7 deg, yaw 174
+RESULT   unit check: tool turned to yaw -160 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.32 s
+RESULT   phase lift 1.33 s
+RESULT pick 57: cam1:box26 (?) -> unknown-1: FAILED, 9.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1549018018853238, 0.0), (0, 0.14153139964471392, 0.0), (0, 0.1730601154016006, 0.0), (0, 0.16481757846960046, 0.0), (0, 0.1341571874302343, 0.0)], stack 0
+RESULT try 58: cam1:box5 (None -> unknown-1) at (-0.293, 0.499) top 6.8 mm (max 39.8), yaw 91, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 2.50 s
+RESULT pick 58: cam1:box5 (None) -> unknown-1: SKIPPED at the hover, 5.2 s, covered (wrist view at the hover)
+RESULT try 59: cam1:box5 (None -> unknown-1) at (-0.292, 0.499) top 12.8 mm (max 43.3), yaw 91, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 2.60 s
+RESULT pick 59: cam1:box5 (None) -> unknown-1: SKIPPED at the hover, 5.3 s, covered (wrist view at the hover)
+RESULT try 60: cam1:box30 (None -> unknown-1) at (0.009, 0.554) top 52.1 mm (max 82.3), yaw 179, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.12 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.106, 0.595); pick re-centred on the piece under the aim at (0.033, 0.531), 34 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 34 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (0.009, 0.554): 1 neighbour(s) on top of it, taken first
+RESULT pick 60: cam1:box30 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT try 61: cam1:box11 (None -> unknown-1) at (0.069, 0.603) top 35.7 mm (max 69.3), yaw 4, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.135, 0.651); pick re-centred on the piece under the aim at (0.073, 0.587), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (0.069, 0.603): 1 neighbour(s) on top of it, taken first
+RESULT pick 61: cam1:box11 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT try 62: cam1:box22 (None -> other-1) at (-0.147, 0.494) top 47.3 mm (max 84.3), yaw 177, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 2.83 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.105, 0.595); pick re-centred on the piece under the aim at (-0.142, 0.497), 6 mm from the overhead's
+RESULT   covered phone at (-0.147, 0.494): 1 neighbour(s) on top of it, taken first
+RESULT pick 62: cam1:box22 (None) -> other-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT try 63: cam1:box19 (None -> unknown-1) at (-0.103, 0.591) top 34.4 mm (max 79.0), yaw 98, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.185, 0.574); pick re-centred on the piece under the aim at (-0.104, 0.600), 8 mm from the overhead's
+RESULT   covered phone at (-0.103, 0.591): 2 neighbour(s) on top of it, taken first
+RESULT pick 63: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT try 64: cam1:box32 (None -> unknown-1) at (-0.039, 0.577) top 36.0 mm (max 78.4), yaw 91, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.029, 0.490); pick re-centred on the piece under the aim at (-0.042, 0.602), 25 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 25 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.039, 0.577): 4 neighbour(s) on top of it, taken first
+RESULT pick 64: cam1:box32 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT try 65: cam1:box23 (None -> unknown-1) at (-0.185, 0.573) top 34.7 mm (max 63.8), yaw 91, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 2.82 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.160, 0.597); pick re-centred on the piece under the aim at (-0.178, 0.606), 34 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 34 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.185, 0.573): 1 neighbour(s) on top of it, taken first
+RESULT pick 65: cam1:box23 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT try 66: cam1:box6 (None -> apple-1) at (-0.223, 0.542) top 27.2 mm (max 59.6), yaw 92, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.73 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.179, 0.538); pick re-centred on the piece under the aim at (-0.229, 0.545), 6 mm from the overhead's
+RESULT   wrist refine: centre (-0.229, 0.545), top 27.4 mm, tilt 20.8 deg, yaw 66
+RESULT   phase descend 1.67 s
+RESULT   phase lift 1.70 s
+RESULT pick 66: cam1:box6 (?) -> apple-1: FAILED, 6.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.396740611987826, 0.0), (0, 1.3950008006049932, 0.0), (0, 1.2235028524907468, 0.0)], stack 1
+RESULT try 67: cam1:box27 (None -> unknown-1) at (0.065, 0.518) top 59.1 mm (max 91.5), yaw 1, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 1.13 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.023, 0.563); pick re-centred on the piece under the aim at (0.081, 0.520), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.085, 0.518), top 56.3 mm, tilt 20.9 deg, yaw 88
+RESULT   unit check: tool turned to yaw -179 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.33 s
+RESULT   phase lift 1.32 s
+RESULT pick 67: cam1:box27 (?) -> unknown-1: FAILED, 7.1 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.9306038399274706, 0.0), (0, 0.1472486432700527, 0.0), (0, 1.0304621989367648, 0.0), (0, 1.0276722139775456, 0.0), (0, 0.12862682096101516, 0.0)], stack 0
+RESULT try 68: cam1:box9 (None -> other-1) at (0.009, 0.660) top 27.9 mm (max 59.6), yaw 178, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 0.55 s
+RESULT   covered phone at (0.009, 0.660): 2 neighbour(s) on top of it, taken first
+RESULT pick 68: cam1:box9 (None) -> other-1: SKIPPED at the hover, 3.8 s, covered (wrist view at the hover)
+RESULT try 69: cam1:box16 (None -> unknown-1) at (0.112, 0.472) top 33.2 mm (max 74.4), yaw 96, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 2.88 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.040, 0.541); pick re-centred on the piece under the aim at (0.129, 0.480), 18 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 18 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (0.112, 0.472): 2 neighbour(s) on top of it, taken first
+RESULT pick 69: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT try 70: cam1:box16 (None -> unknown-1) at (-0.085, 0.483) top 46.4 mm (max 79.3), yaw 91, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 2.93 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.141, 0.497); pick re-centred on the piece under the aim at (-0.084, 0.483), 1 mm from the overhead's
+RESULT   covered phone at (-0.085, 0.483): 2 neighbour(s) on top of it, taken first
+RESULT pick 70: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT try 71: cam1:box32 (None -> unknown-1) at (-0.023, 0.520) top 57.7 mm (max 87.5), yaw 179, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.024, 0.455); pick re-centred on the piece under the aim at (-0.040, 0.531), 20 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 20 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   covered phone at (-0.023, 0.520): 2 neighbour(s) on top of it, taken first
+RESULT pick 71: cam1:box32 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT try 72: cam1:box32 (None -> unknown-1) at (0.063, 0.518) top 53.1 mm (max 85.8), yaw 0, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.007, 0.585); pick re-centred on the piece under the aim at (0.089, 0.526), 28 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 28 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist refine: centre (0.090, 0.524), top 53.0 mm, tilt 21.1 deg, yaw 81
+RESULT   phase descend 1.38 s
+RESULT   phase lift 1.38 s
+RESULT pick 72: cam1:box32 (?) -> unknown-1: FAILED, 6.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.9676399329126885, 0.0), (0, 1.0658511236316257, 0.0), (0, 1.0615879701217226, 0.0), (0, 0.9454125606981048, 0.0)], stack 0
+RESULT try 73: cam1:box11 (None -> apple-1) at (0.011, 0.458) top 50.3 mm (max 83.3), yaw 25, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 0.37 s
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.011, 0.494); pick re-centred on the piece under the aim at (0.025, 0.456), 14 mm from the overhead's
+RESULT   wrist refine: centre (0.025, 0.456), top 55.6 mm, tilt 14.9 deg, yaw 179
+RESULT   unit check: tool turned to yaw -155 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.33 s
+RESULT   phase lift 1.33 s
+RESULT pick 73: cam1:box11 (?) -> apple-1: FAILED, 6.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.14261649092044565, 0.0), (0, 0.16858064647292412, 0.0), (0, 0.16587476211743282, 0.0), (0, 0.13069114595524625, 0.0)], stack 1
+RESULT cut short: wall budget 1380 s used; scoring what is on the table
+RESULT view: {'view': 'down', 'rounds': 0, 'extra_sim_s': 0.0, 'extra_wall_s': 0.0, 'gpu_mb_max': 8864, 'gpu_mb_start': 1498, 'gpu_mb_end': 8864}
+RESULT summary: no picks returned (wall budget 1380 s used); 531 s simulated
+RESULT pads: by truth 5 placed on a pad, 0 on unknown [], 0 on a wrong pad []; pad stacks {'google-1': {'n': 1, 'max_z_m': 0.004}, 'samsung-1': {'n': 1, 'max_z_m': 0.004}, 'apple-1': {'n': 1, 'max_z_m': 0.005}, 'other-1': {'n': 2, 'max_z_m': 0.015}}
+RESULT where phones ended: 40 phones: pad 5, in the pile patch 35 (23 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'left': 35, 'pad': 5}; left ['phone_00', 'phone_01', 'phone_02', 'phone_03', 'phone_04', 'phone_05', 'phone_06', 'phone_07', 'phone_08', 'phone_09', 'phone_10', 'phone_11', 'phone_12', 'phone_13', 'phone_14', 'phone_15', 'phone_16', 'phone_17', 'phone_18', 'phone_19', 'phone_20', 'phone_22', 'phone_23', 'phone_25', 'phone_26', 'phone_28', 'phone_29', 'phone_30', 'phone_31', 'phone_32', 'phone_33', 'phone_35', 'phone_36', 'phone_37', 'phone_38']; clutter {}
+RESULT seals: grips 57, sealed 5, timed out 52, leaks 0, on a non-phone 0
+RESULT loop report: {}; cover {'covered_skips': 0, 'hovers': 73, 'fallback_rounds': 0, 'choices_scored': 73, 'under_another': 55, 'under_another_any': 55}
+RESULT perception: 189 overhead frames, 189 detector calls at 37 ms, 5688 boxes on noisy depth, 1525 detections dropped outside the pile; wrist captures 117, split looks 107 (92 applied, 323 ms each); events {'wrist_looks': 107, 'not_seen': 0, 'moved': 45, 'wrist_covered': 67, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 92, 'seam_straddle': 1}
+RESULT scenario: high40 seed 100: picks_ok 5/31, skipped 42, unknown 0, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 35, cycle_s 11.9, wall_min 23.4, failures: failed 26; skipped 1; left 35; CUT SHORT (wall budget 1380 s used); picks under another phone 55 of 73 while a free one was there
+RESULT done.
+2026-12-20T01:45:17Z [6,170ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_3159422166893766056/link5
+
+2026-12-20T01:45:17Z [6,172ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-20T01:45:29Z [18,241ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-20T01:45:34Z [23,115ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 552 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=552
+[1408.926s] Simulation App Shutting Down

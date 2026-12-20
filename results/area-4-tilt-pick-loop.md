@@ -79,6 +79,8 @@ is the wrist refine's at the hover.
 | high30 aligned (cut short) | same | **19** | 20 / 23 | 38 | 22 (19) | 0 | 0 | 12 | 11 | **0 (0 %)** | 1 | 0 | 14.3 / 14.1 | 0 | 2 | 568 | 22.5 |
 | high30 vertical (cut short) | before the reject-zone merge (3970ff3) | 4 | 4 / 47 | 20 | 0 | 0 | 0 | 38 | 0 | - | 38 | 1 | 11.9 / 11.4 | 0 | 82 | 534 | 23.2 |
 | high30 aligned | same | **29 of 30** | 29 / 31 | 19 | 21 (19) | 1 | 0 | 8 | 8 | **0 (0 %)** | 0 | 0 | 14.2 / 13.8 | 0 | 0 | 573 | 21.9 |
+| high40 vertical (cut short) | d835265 | 5 | 5 / 31 | 42 | 0 | 0 | 0 | 22 | 0 | - | 22 | 0 | 11.9 / 11.5 | 0 | 52 | 531 | 23.4 |
+| high40 aligned (cut short) | d835265 | **24** | 25 / 27 | 32 | 21 (20) | 0 | 0 | 19 | 19 | 1 (5 %): the unit check's set-back of a two-phone unit, not a seal loss | 0 | 0 | 14.2 / 14.2 | 0 | 0 | 592 | 23.5 |
 | on_edge vertical | d835265 | 6 | 9 / 18 | 8 | 0 | 0 | 0 | 6 | 0 | - | 6 | 0 | 13.7 / 14.5 | 0 | 10 | 282 | 5.9 |
 | on_edge aligned | d835265 | **10 of 12** | 11 / 12 | 8 | 4 (4) | 0 | 0 | 1 | 1 | 0 (0 %) | 0 | 0 | 13.3 / 13.2 | 0 | 0 | 241 | 4.9 |
 
@@ -113,7 +115,11 @@ What the numbers say:
   aligned run spent its time on 38 covered skips (the ranking, not the pick). "lone phone in reject" (2 and 4
   on d835265) is the reject-zone merge's scoring of phones lying in the reject area, in both arms.
 
-Not run: high40 seed 100 at 40 phones (queued behind other GPU work when this was written; see the hand-over).
+high40 seed 100 (40 phones, WALL_BUDGET_S 1380, d835265): vertical 5 placed, aligned 24 (both cut short; the
+aligned run left 14 phones, with 32 covered skips). The aligned run carried 19 picks at 10 deg and over, face
+tilts 11 to 21 deg, 18 placed; the 19th was a two-phone unit the one-phone test set back in the pile (pick 16,
+face 21.3 deg, tool 20, residual 1.3). Its one drop (pick 55) was a flat pick (0.3 deg) lost in the pad
+transit. Reorient median 0.50 s, re-level 0.52 s.
 
 ## Hand-over
 
@@ -126,10 +132,9 @@ cup seals by the stiff-cup model (A 4.8, B 10.4 deg, on the tool specs). `SortSe
 `TILT_PICK=0` and `SimArm.tilt_seal=False` / `STIFF_SEAL=0` switch them off. Numbers, stiff seal in both arms:
 high30 seed 100 placed 3 vertical vs 19 aligned (cut short, current tree) and 4 vs 29 of 30 (pre-merge tree);
 on_edge 6 vs 10 of 12; carried picks at 10 deg and over failed or dropped 0 of 11 and 0 of 8 aligned (target
-under 37.5 %); about +1 s per tilted pick; no code-100 picks and no set-down faults aligned. Not done: high40
-at 40 phones; the nudge has never run in the sim (no on_edge phone reached the defer threshold, and the cup30
+under 37.5 %); about +1 s per tilted pick; no code-100 picks and no set-down faults aligned. high40 seed 100: 5 vs 24
+placed (cut short), 0 seal losses in 19 carried picks at 10 deg+. Not done: the nudge has never run in the sim (no on_edge phone reached the defer threshold, and the cup30
 stalk passes through phones unless `cup_contact` is on); the nudge is unguarded (cell.guarded is vertical only);
 the gripper-body clearance to neighbours at 20 deg is geometry only. Unverified on hardware: A and B (bench),
 the controller's speed on the reorientation near the wrist singularity (SimArm does not apply joint speed
-limits). Next: measure A and B on the bench and set them on the tool specs; run high40 seeds 100-101 and the
-on_end scenario; a guarded sideways push for the nudge.
+limits). Next: measure A and B on the bench and set them on the tool specs; run high40 seed 101 and the on_end scenario, with a longer wall budget; a guarded sideways push for the nudge.
