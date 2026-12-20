@@ -628,8 +628,19 @@ class Arm(ABC):
                                   f"joint moves are not checked against the {lim:.1f} mm ceiling here, pose targets are")
             return CODE_OK
         z, part, frac = top
-        if z > lim:
+        if z <= lim:
+            return CODE_OK
+        # Over the ceiling somewhere on the path. Refuse unless the arm is already up there and the move only takes it
+        # down: the target under the ceiling and the path never higher than the start (the line rule: a line's top is
+        # its start or its end), so an arm a person jogged over the ceiling can still be brought down.
+        end = self.joint_path_top_mm(q1, q1)
+        start = self.joint_path_top_mm(q0, q0)
+        if end is not None and end[0] > lim:
+            return self._ceiling_refuse(what, end[1], end[0], q1, where=" at the target")
+        if start is None or z > start[0] + 1.0:
             return self._ceiling_refuse(what, part, z, q1, where=f" at {frac:.0%} of the joint path")
+        self._ceiling_log(f"RESULT ceiling: {what} starts over the {lim:.1f} mm ceiling ({start[1]} at {start[0]:.1f} mm) and only "
+                          f"comes down (path top {z:.1f} mm, target {end[0] if end else float('nan'):.1f} mm): allowed")
         return CODE_OK
 
     # ----- shared checks for backends ---------------------------------------

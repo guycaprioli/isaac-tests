@@ -165,6 +165,29 @@ def test_fake_joint_path_over_the_ceiling_is_refused_though_both_ends_are_below(
     assert a.set_servo_angle(angle=[90, 0, 0, 0, 0, 0], wait=True) == CODE_OK
 
 
+def rise_fk(q):
+    """A test FK: the TCP height is 900 + 10 mm per degree of joint 2."""
+    return [300.0, 0.0, 900.0 + 10.0 * q[1], *DOWN]
+
+
+def test_fake_joint_move_down_from_over_the_ceiling_is_allowed_but_not_up():
+    a = fake()
+    a.fk_fn = rise_fk
+    a.set_ceiling(None)
+    assert a.set_servo_angle(angle=[0, 30, 0, 0, 0, 0], wait=True) == CODE_OK          # 1200 mm, a person's jog
+    a.set_ceiling(DEFAULT_CEILING_Z_M)
+    assert a.set_servo_angle(angle=[0, 35, 0, 0, 0, 0], wait=True) == CODE_CEILING     # higher still
+    assert a.set_servo_angle(angle=[0, 25, 0, 0, 0, 0], wait=True) == CODE_CEILING     # lower, but the target is over (1150)
+    assert a.set_servo_angle(angle=[0, 10, 0, 0, 0, 0], wait=True) == CODE_OK          # down to 1000: allowed, noted
+    assert any("only comes down" in l for l in a.logs)
+    a.fk_fn = hump_fk
+    a.set_ceiling(None)
+    assert a.set_servo_angle(angle=[30, 0, 0, 0, 0, 0], wait=True) == CODE_OK          # 1160 mm, below the hump's top (45 deg)
+    a.set_ceiling(DEFAULT_CEILING_Z_M)
+    assert a.set_servo_angle(angle=[90, 0, 0, 0, 0, 0], wait=True) == CODE_CEILING     # over the top of the hump (1200), then down
+    assert a.set_servo_angle(angle=[0, 0, 0, 0, 0, 0], wait=True) == CODE_OK           # away from it, only down
+
+
 def test_fake_joint_moves_without_fk_pass_with_one_note():
     a = fake()
     assert a.set_servo_angle(angle=[10, 0, 0, 0, 0, 0], wait=True) == CODE_OK
