@@ -363,3 +363,31 @@ Next step: read those rows, extract the reject frame (`ffmpeg`, `demo/scn-clutte
 | stuck_stack | 100 | 8 | 10/11 | 1 | 0 | 2 | 0 | 0 | 0 | 3 | 12.3 | 3.7 | other 1; skipped (covered) 1; lone phone in reject 3; clean-up found 4 strays, re-sorted 1; picks under another phone 2 of 8 while a free one was there; covered skips 1 of 12 hovers, fallback rounds 0 | scenario-stuck_stack-100.log |
 | drop_30@nowatch | 100 | 10 | 8/14 | 0 | 0 | 0 | 1 | 0 | 0 | 1 | 12.4 | 4.2 | other 6; wrong pad 1; lone phone in reject 1; drops injected 6; loop reports 2 operator item(s); clean-up found 3 strays, re-sorted 0 | scenario-drop_30@nowatch-100.log |
 | drop_30 | 100 | 10 | 6/13 | 1 | 0 | 0 | 2 | 0 | 0 | 2 | 12.6 | 4.1 | other 7; skipped (not seen) 1; wrong pad 2; lone phone in reject 2; drops injected 5; loop reports 3 operator item(s); clean-up found 3 strays, re-sorted 0 | scenario-drop_30-100.log |
+| clutter | 100 | 10 | 12/13 | 19 | 0 | 4 | 0 | 1 | 2 | 3 | 13.0 | 8.8 | other 1; skipped (covered) 1; skipped (not seen) 1; strays 2; non-phone objects moved 1; gripped 4 non-phone object(s); loop reports 2 operator item(s); clean-up found 6 strays, re-sorted 1; picks under another phone 8 of 25 while a free one was there; covered skips 16 of 32 hovers, fallback rounds 0 | scenario-clutter-100.log |
+| stuck_pair | 100 | 8 | 6/6 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 12.5 | 1.7 | none | scenario-stuck_pair-100.log |
+| stuck_stack | 100 | 8 | 7/7 | 1 | 0 | 0 | 1 | 0 | 0 | 1 | 12.9 | 2.0 | skipped (covered) 1; wrong pad 1; lone phone in reject 1; picks under another phone 2 of 8 while a free one was there; covered skips 1 of 8 hovers, fallback rounds 0 | scenario-stuck_stack-100.log |
+| drop_30 | 100 | 10 | 5/12 | 2 | 0 | 0 | 2 | 1 | 1 | 2 | 13.1 | 3.7 | other 7; skipped (covered) 1; wrong pad 2; strays 1; lone phone in reject 1; drops injected 5; loop reports 5 operator item(s); clean-up found 3 strays, re-sorted 0; covered skips 2 of 14 hovers, fallback rounds 0 | scenario-drop_30-100.log |
+
+The last four rows above (clutter, stuck_pair, stuck_stack, drop_30 at seed 100, 2026-12-19 21:34 to 2026-12-20 00:09 UTC) are the
+rerun on branch `issue-2-reject-zone` at commit a7aafca: the reject/pads/cap work rebased onto `fix/wrist-cam-tilt` after the
+force-sensor merge (#3), guarded flags off (the default). Chain log `logs/issue-2-chain.log`, run logs `logs/scenario-<name>-100.log`.
+The four rows before them are the same chain on the old branch (`area-4-reject-zone-wip`, commit e87142c, before the rebase).
+
+**Hand-over (issue #2, 2026-12-20).** Done: the stopped agent's work is salvaged onto `issue-2-reject-zone` (10 commits
+cherry-picked onto `fix/wrist-cam-tilt`, plus the uncommitted chain results and the logs moved into `logs/`); its stale edits to
+`cell/locks.py` and `scripts/with-*-lock.sh` and its untracked `scripts/lock-lib.sh`, `with-lock.sh`, `test-locks.sh` were dropped
+(main's FIFO lock queue stands). Conflicts were resolved toward main: `SortSettings` keeps the force fields and adds `reject_area`;
+`pick_and_place` takes both `stack_tops` and `reject_k`/`locate`; the pile set-back keeps the hold-watched transit and then uses
+main's `put_down`; on the force branch's set-down path the reject area is always flat (planned top 0, source `flat`, no stack
+record), so a guarded set-down there never plans on a reject "stack". `cell/pad_height.py` now takes each pad's own footprint from
+`geometry.zone_size` (PAD_SIZE 0.17 x 0.09 m for the 18 pads) and by default watches the 18 brand pads, not the reject area; its tests
+use `legacy_pad_layout()`, plus a new test over the 18-pad layout (all 18 measured within 4 mm at 1.20 m with D435 noise). The empty
+prim path (`Path must be an absolute path: <>`) was already fixed on the old branch (e87142c, `B.zone_path`, a test builds every zone
+plate) and did not recur. Suite: 724 passed, 2 skipped. Rerun numbers (seed 100): clutter 12/13 picks, 4 rejected, 3 operator, 8.8 min;
+stuck_pair 6/6, both pairs (4 phones) in reject, 0 operator, 1.7 min; stuck_stack 7/7, the welded stack refused (face 128 x 92 mm) and
+rejected, accounting reconciles 8 = 6 + 2, but the scorer finds only one phone of it in the reject area (rejected 0, "lone phone in
+reject 1", as in the earlier runs: the weld breaks or half the unit lies outside the 0.15 m radius) and 1 wrong pad (pixel_3 on
+other-1, a classifier miss); drop_30 5/12, 5 drops injected, 3 found at predicted spots, 0 re-sorted, 5 operator items, 3.7 min.
+Not done: the on-edge follow-on; drop_30@nowatch was not rerun after the rebase; the drop record's `detect_delay_s` has negative
+values (-34 to -95 s) in this run, which looks like a timing bug in the scorer or the injection clock, not checked. Next step:
+the stuck_stack scoring of a refused stack, the drop-delay values, then the on-edge work.

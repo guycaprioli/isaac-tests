@@ -2,7 +2,7 @@
  "scenario": "stuck_pair",
  "seed": 100,
  "n_phones": 8,
- "git": "e87142c",
+ "git": "a7aafca",
  "summary_text": "two welded pairs of phones: one rigid footprint 0.15 m wide",
  "expect": "oversize check flags the pair after the lift; the unit goes to the reject area",
  "summary": {
@@ -33,7 +33,7 @@
   "cycle_s": 12.4833333333328
  },
  "failure_causes": "none",
- "wall_min": 1.7876750667889914,
+ "wall_min": 1.6548635562260945,
  "sim_s": 77.03333333333003,
  "cut_short": "",
  "exception": null,
@@ -245,7 +245,7 @@
    "truth_brand": "other",
    "face": "up",
    "views": "cam1+wrist+station",
-   "confidence": 0.9995094165553126,
+   "confidence": 0.999501509898275,
    "brand": "other",
    "detour": true,
    "pad": "other-1",
@@ -411,5 +411,5 @@
  "noise_factor": 1.0,
  "drop_rate": 0.0,
  "seal_fail_rate": 0.0,
- "loop_stats": "15 overhead frames, 15 detector calls at 32 ms, 97 boxes on noisy depth, 35 detections dropped outside the pile; wrist captures 18, split looks 6 (3 applied, 117 ms each); events {'wrist_looks': 6, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 3, 'seam_straddle': 0}"
+ "loop_stats": "15 overhead frames, 15 detector calls at 45 ms, 96 boxes on noisy depth, 35 detections dropped outside the pile; wrist captures 18, split looks 6 (3 applied, 112 ms each); events {'wrist_looks': 6, 'not_seen': 0, 'moved': 0, 'wrist_covered': 0, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 3, 'seam_straddle': 0}"
 }
