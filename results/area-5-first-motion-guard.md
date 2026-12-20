@@ -71,9 +71,9 @@ Freshness is judged from the SDK status code only; the SDK's report timestamps a
 ## Hand-over
 
 Done: real-v1.py's first motion now refuses on any failed or stale read, any non-idle or
-faulted controller and any failed bring-up command (0 motion requests in 21 prerequisite
+faulted controller and any failed bring-up command (0 motion requests in 27 prerequisite
 cases), and never returns automatically after invalid feedback, a new fault or a missed
-settling deadline (1 request in 12 cases); the nominal path sends exactly two joint commands;
+settling deadline (1 request in 11 cases); the nominal path sends exactly two joint commands;
 the dry run exercises the same logic. Not done: a run against the Docker simulator
 (`LIVE=1 SIMULATOR=1`, controller lock) to confirm the nominal path still converges there,
 then the real arm on arm day (docs/arm-day.md section C). The next step starts with that
