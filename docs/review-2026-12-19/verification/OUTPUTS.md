@@ -58,3 +58,8 @@ trig seed OK pad unknown wrong correct rows lines omitted set_backs covered_save
 102 17 17 0 0 17 33 37 4 4 0 16 2.176470588235294
 mean 16 16.333 1.667 0 14.667 35.333 39 3.667 3.667 0 18.667 2.452
 total 48 49 5 0 44 106 117 11 11 0 56
+
+## test_viam_frame_consistency.py (Viam review, 03faae7)
+=========================== short test summary info ============================
+FAILED docs/review-2026-12-19/verification/test_viam_frame_consistency.py::test_combined_vision_response_uses_one_frame
+1 failed, 1 warning in 0.32s

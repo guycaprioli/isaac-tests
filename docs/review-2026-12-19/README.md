@@ -25,3 +25,7 @@ cases give 24 failed, 2 passed, as the hand-off predicts. Run from the repo root
 Register to board: A1 owner decisions, A2 layout and capacity, B1 #70, B2 #74, B3 #71, B4 #73, B5 #72, C1 #10 (bench
 day), C2 station policy on real devices, C3 #21 note, D1 scorer truth vs deployable inputs, D2 #75, D3+D5 batch
 result and inventory, D4 #77, E1/E2 #76. The new issue numbers are in the PLAN.md section "External code review".
+
+## Viam deployment review (pasted 2026-12-20)
+`viam-deployment-review.md` (V1 to V4) and `verification/test_viam_frame_consistency.py`, which fails once at the
+reviewed revision: the combined vision response fetches a second frame for the point clouds (#83). V1/V2/V4 are #84.
