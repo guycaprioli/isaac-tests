@@ -26,6 +26,8 @@ Progress 2026-12-20 (morning): #70, #71, #72, #73 and #74 are merged (ecc1c26, 2
 of the review's 26 verification cases passes on e06d5a7; the force guards remain off by default (owner: until the bench
 day). Still open from the review: #75 (capacity after reclassification, the last software hold before automated
 sorting), #76 (site review, gates the first real motion), #77 (benchmark scoring), #79 to #82 (hand-off register).
+08:20 UTC: #75 merged too (one capacity check, reservations before the lift, 15 mm re-look bound), so every software
+hold from the review is lifted; what still gates the real arm is the site review (#76) and the bench day.
 
 ## Decisions so far (2026-12-17)
 
