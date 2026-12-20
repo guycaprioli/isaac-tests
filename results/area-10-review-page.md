@@ -132,6 +132,23 @@ scripts' owner line `<owner> <time>` without a pid (the local gpu lock had one; 
 Three fixture tests added (tmux section, plan reader and next-free with done/bad entries and an absent file,
 the three-column panel with and without the plan file); 19 pass.
 
+### Stale remote data after an idle stretch (2026-12-20 01:50 UTC)
+
+Report: at 01:50 the footer read "ssh data 3.2 h old; CI data 3.2 h old" and the cloud row still showed
+the 22:38 run. Cause from `journalctl --user -u isaac-review.service`: no request between 22:39:59 and
+01:51:31; the caches refreshed only when a page asked (`Cached.get()` started the thread), so the first
+page after three idle hours showed the old data while the refresh ran behind it. The process had one
+thread (`ps -o nlwp`) and no stuck refresh; a second load 40 s later was fresh. Commit e23cab0:
+`Cached.start_periodic()` runs one daemon ticker per hub cache (every 60 s, first fetch at start-up),
+`_refresh` releases its busy flag in a `finally` and logs a failure to the journal, a refresh running
+longer than 5 min is given up on so a hung ssh cannot block later ones, and the footer ages turn red
+past 5 min (`age_html`). After the restart at 01:53: `/status` 200 in 3 ms, five threads (main plus
+four tickers), cloud row `scenario-drop_30@drop10_n40@hs-canada-1-100` running with the
+`tight_stack@ft_guard` and `tight_stack@ft_old` tickets queued and four lane tmux sessions; 75 s later
+with no request in between the footer read ssh data 42 s old (the ticker had fired once since the restart). Four tests added (a failing fetch does not
+stop later refreshes and is logged, a failure keeps the old value, a stuck refresh is re-armed, the red
+age); 23 pass.
+
 Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safety, matching, the cache,
 options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
 the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on
