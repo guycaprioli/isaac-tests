@@ -1,0 +1,1121 @@
+{
+ "scenario": "high40@n30-tilt-off",
+ "seed": 100,
+ "n_phones": 30,
+ "git": "3970ff3",
+ "summary_text": "40 phones in a mound (the owner's piled-high recording): the pick order matters",
+ "expect": "free phones on top first; picks under another phone while a free one is available stay near zero",
+ "memory": null,
+ "summary": {
+  "picks_ok": 4,
+  "picks_attempted": 46,
+  "skipped": 20,
+  "unknown": 1,
+  "unknown_models": [
+   "oneplus_7t"
+  ],
+  "wrong_pad": 0,
+  "wrong_pad_detail": [],
+  "placed": 4,
+  "left": 26,
+  "left_paths": [
+   "/World/phones/phone_00",
+   "/World/phones/phone_01",
+   "/World/phones/phone_02",
+   "/World/phones/phone_04",
+   "/World/phones/phone_05",
+   "/World/phones/phone_06",
+   "/World/phones/phone_07",
+   "/World/phones/phone_08",
+   "/World/phones/phone_09",
+   "/World/phones/phone_10",
+   "/World/phones/phone_11",
+   "/World/phones/phone_12",
+   "/World/phones/phone_13",
+   "/World/phones/phone_14",
+   "/World/phones/phone_15",
+   "/World/phones/phone_18",
+   "/World/phones/phone_19",
+   "/World/phones/phone_21",
+   "/World/phones/phone_22",
+   "/World/phones/phone_23",
+   "/World/phones/phone_24",
+   "/World/phones/phone_25",
+   "/World/phones/phone_26",
+   "/World/phones/phone_27",
+   "/World/phones/phone_28",
+   "/World/phones/phone_29"
+  ],
+  "drops": 0,
+  "strays": 0,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "left": 26,
+   "pad": 4
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 0,
+  "operator_items": 27,
+  "cycle_s": 11.924999999999999
+ },
+ "failure_causes": "failed 42; skipped 1; left 26; CUT SHORT (wall budget 1320 s used); picks under another phone 40 of 65 while a free one was there",
+ "wall_min": 23.1796070655187,
+ "sim_s": 533.5833333331713,
+ "cut_short": "wall budget 1320 s used",
+ "exception": null,
+ "stopped": false,
+ "pad_stacks": {
+  "motorola": {
+   "n": 1,
+   "max_z_m": 0.006
+  },
+  "apple": {
+   "n": 1,
+   "max_z_m": 0.004
+  },
+  "samsung": {
+   "n": 1,
+   "max_z_m": 0.004
+  },
+  "unknown": {
+   "n": 1,
+   "max_z_m": 0.004
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": false,
+   "xyz": [
+    -0.087,
+    0.518,
+    0.004
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": true,
+   "xyz": [
+    0.007,
+    0.406,
+    0.004
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "left",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": true,
+   "xyz": [
+    0.07,
+    0.488,
+    0.005
+   ]
+  },
+  "/World/phones/phone_03": {
+   "state": "pad:motorola",
+   "brand": "motorola",
+   "model": "moto_g",
+   "face_up": false,
+   "xyz": [
+    0.147,
+    -0.648,
+    0.006
+   ]
+  },
+  "/World/phones/phone_04": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": true,
+   "xyz": [
+    0.008,
+    0.475,
+    0.017
+   ]
+  },
+  "/World/phones/phone_05": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s5",
+   "face_up": true,
+   "xyz": [
+    0.041,
+    0.384,
+    0.012
+   ]
+  },
+  "/World/phones/phone_06": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s20",
+   "face_up": true,
+   "xyz": [
+    -0.046,
+    0.455,
+    0.026
+   ]
+  },
+  "/World/phones/phone_07": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_11",
+   "face_up": false,
+   "xyz": [
+    -0.112,
+    0.378,
+    0.019
+   ]
+  },
+  "/World/phones/phone_08": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_6",
+   "face_up": false,
+   "xyz": [
+    -0.052,
+    0.526,
+    0.016
+   ]
+  },
+  "/World/phones/phone_09": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": true,
+   "xyz": [
+    -0.076,
+    0.612,
+    0.015
+   ]
+  },
+  "/World/phones/phone_10": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": true,
+   "xyz": [
+    0.008,
+    0.651,
+    0.014
+   ]
+  },
+  "/World/phones/phone_11": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s5",
+   "face_up": true,
+   "xyz": [
+    -0.001,
+    0.633,
+    0.029
+   ]
+  },
+  "/World/phones/phone_12": {
+   "state": "left",
+   "brand": "other",
+   "model": "htc_one_m8",
+   "face_up": true,
+   "xyz": [
+    0.003,
+    0.732,
+    0.011
+   ]
+  },
+  "/World/phones/phone_13": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_4a",
+   "face_up": false,
+   "xyz": [
+    0.095,
+    0.574,
+    0.01
+   ]
+  },
+  "/World/phones/phone_14": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": true,
+   "xyz": [
+    -0.062,
+    0.373,
+    0.015
+   ]
+  },
+  "/World/phones/phone_15": {
+   "state": "left",
+   "brand": "other",
+   "model": "htc_one_m8",
+   "face_up": true,
+   "xyz": [
+    -0.048,
+    0.288,
+    0.005
+   ]
+  },
+  "/World/phones/phone_16": {
+   "state": "pad:apple",
+   "brand": "apple",
+   "model": "iphone_11",
+   "face_up": false,
+   "xyz": [
+    -0.614,
+    -0.224,
+    0.004
+   ]
+  },
+  "/World/phones/phone_17": {
+   "state": "pad:samsung",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": false,
+   "xyz": [
+    -0.434,
+    -0.482,
+    0.004
+   ]
+  },
+  "/World/phones/phone_18": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_4",
+   "face_up": false,
+   "xyz": [
+    0.109,
+    0.268,
+    0.005
+   ]
+  },
+  "/World/phones/phone_19": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g5_plus",
+   "face_up": false,
+   "xyz": [
+    0.155,
+    0.294,
+    0.029
+   ]
+  },
+  "/World/phones/phone_20": {
+   "state": "pad:unknown",
+   "brand": "other",
+   "model": "oneplus_7t",
+   "face_up": false,
+   "xyz": [
+    0.587,
+    -0.272,
+    0.004
+   ]
+  },
+  "/World/phones/phone_21": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g",
+   "face_up": true,
+   "xyz": [
+    -0.156,
+    0.369,
+    0.022
+   ]
+  },
+  "/World/phones/phone_22": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": false,
+   "xyz": [
+    -0.067,
+    0.576,
+    0.039
+   ]
+  },
+  "/World/phones/phone_23": {
+   "state": "left",
+   "brand": "other",
+   "model": "oneplus_7t",
+   "face_up": false,
+   "xyz": [
+    0.124,
+    0.398,
+    0.015
+   ]
+  },
+  "/World/phones/phone_24": {
+   "state": "left",
+   "brand": "google",
+   "model": "nexus_5",
+   "face_up": true,
+   "xyz": [
+    -0.13,
+    0.276,
+    0.016
+   ]
+  },
+  "/World/phones/phone_25": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": false,
+   "xyz": [
+    0.166,
+    0.296,
+    0.02
+   ]
+  },
+  "/World/phones/phone_26": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": false,
+   "xyz": [
+    0.135,
+    0.411,
+    0.022
+   ]
+  },
+  "/World/phones/phone_27": {
+   "state": "left",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": false,
+   "xyz": [
+    -0.03,
+    0.229,
+    0.019
+   ]
+  },
+  "/World/phones/phone_28": {
+   "state": "left",
+   "brand": "other",
+   "model": "lumia_920",
+   "face_up": true,
+   "xyz": [
+    0.137,
+    0.191,
+    0.013
+   ]
+  },
+  "/World/phones/phone_29": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s2",
+   "face_up": false,
+   "xyz": [
+    0.01,
+    0.22,
+    0.01
+   ]
+  }
+ },
+ "clutter_finals": {},
+ "records": [],
+ "rows": [
+  {
+   "n": 1,
+   "path": "cam1:box5",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.4,
+   "fault": "skipped",
+   "note": "RESULT pick 1: cam1:box5 (None) -> unknown: SKIPPED at the hover, 4.4 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 2,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "apple",
+   "status": "ok",
+   "cycle_s": 11.7,
+   "fault": "",
+   "note": "RESULT pick 2: cam1:box2 (?) -> apple: OK, 11.7 s, , stack 1"
+  },
+  {
+   "n": 3,
+   "path": "cam1:box4",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.6,
+   "fault": "skipped",
+   "note": "RESULT pick 3: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 4,
+   "path": "cam1:box10",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 8.2,
+   "fault": "failed",
+   "note": "RESULT pick 4: cam1:box10 (?) -> unknown: FAILED, 8.2 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.12720598131443311, 0.0), (0"
+  },
+  {
+   "n": 5,
+   "path": "cam1:box4",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.6,
+   "fault": "skipped",
+   "note": "RESULT pick 5: cam1:box4 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 6,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 6.4,
+   "fault": "failed",
+   "note": "RESULT pick 6: cam1:box5 (?) -> unknown: FAILED, 6.4 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.6150503682190952, 0.0), (0, "
+  },
+  {
+   "n": 7,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "google",
+   "status": "failed",
+   "cycle_s": 6.6,
+   "fault": "failed",
+   "note": "RESULT pick 7: cam1:box3 (?) -> google: FAILED, 6.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.1992908669909854, 0.0), (0, 1"
+  },
+  {
+   "n": 8,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 18.2,
+   "fault": "failed",
+   "note": "RESULT pick 8: cam1:box0 (?) -> unknown: FAILED, 18.2 s, could not reach the pick pose: 24 mm, 191.6 deg off (code 100), stack 0"
+  },
+  {
+   "n": 9,
+   "path": "cam1:box13",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 10.5,
+   "fault": "skipped",
+   "note": "RESULT pick 9: cam1:box13 (None) -> unknown: SKIPPED at the hover, 10.5 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 10,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 6.5,
+   "fault": "failed",
+   "note": "RESULT pick 10: cam1:box1 (?) -> unknown: FAILED, 6.5 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5221847458493631, 0.0), (0,"
+  },
+  {
+   "n": 11,
+   "path": "cam1:box14",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 5.5,
+   "fault": "skipped",
+   "note": "RESULT pick 11: cam1:box14 (None) -> unknown: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 12,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 7.0,
+   "fault": "failed",
+   "note": "RESULT pick 12: cam1:box5 (?) -> unknown: FAILED, 7.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.49945928660510325, 0.0), (0"
+  },
+  {
+   "n": 13,
+   "path": "cam1:box17",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 5.2,
+   "fault": "failed",
+   "note": "RESULT pick 13: cam1:box17 (?) -> unknown: FAILED, 5.2 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1167464343586133, 0.0), (0"
+  },
+  {
+   "n": 14,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "google",
+   "status": "failed",
+   "cycle_s": 5.3,
+   "fault": "failed",
+   "note": "RESULT pick 14: cam1:box2 (?) -> google: FAILED, 5.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.1927143203133665, 0.0), (0, "
+  },
+  {
+   "n": 15,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.0,
+   "fault": "skipped",
+   "note": "RESULT pick 15: cam1:box9 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 16,
+   "path": "cam1:box19",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 7.2,
+   "fault": "failed",
+   "note": "RESULT pick 16: cam1:box19 (?) -> unknown: FAILED, 7.2 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.1093200385731958, 0.0), (0"
+  },
+  {
+   "n": 17,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.1,
+   "fault": "skipped",
+   "note": "RESULT pick 17: cam1:box9 (None) -> unknown: SKIPPED at the hover, 4.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 18,
+   "path": "cam1:box7",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.3,
+   "fault": "skipped",
+   "note": "RESULT pick 18: cam1:box7 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 19,
+   "path": "cam1:box19",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.7,
+   "fault": "skipped",
+   "note": "RESULT pick 19: cam1:box19 (None) -> unknown: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 20,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "google",
+   "status": "failed",
+   "cycle_s": 9.0,
+   "fault": "failed",
+   "note": "RESULT pick 20: cam1:box5 (?) -> google: FAILED, 9.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.1763524475657101, 0.0), (0, "
+  },
+  {
+   "n": 21,
+   "path": "cam1:box11",
+   "model": "?",
+   "zone": "apple",
+   "status": "failed",
+   "cycle_s": 8.6,
+   "fault": "failed",
+   "note": "RESULT pick 21: cam1:box11 (?) -> apple: FAILED, 8.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.3904199169771983, 0.0), (0, "
+  },
+  {
+   "n": 22,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 5.9,
+   "fault": "failed",
+   "note": "RESULT pick 22: cam1:box7 (?) -> unknown: FAILED, 5.9 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.3864938174090374, 0.0), (0,"
+  },
+  {
+   "n": 23,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "google",
+   "status": "failed",
+   "cycle_s": 6.3,
+   "fault": "failed",
+   "note": "RESULT pick 23: cam1:box5 (?) -> google: FAILED, 6.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.314781990012326, 0.0), (0, 1"
+  },
+  {
+   "n": 24,
+   "path": "cam1:box5",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 3.8,
+   "fault": "skipped",
+   "note": "RESULT pick 24: cam1:box5 (None) -> unknown: SKIPPED at the hover, 3.8 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 25,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 6.8,
+   "fault": "failed",
+   "note": "RESULT pick 25: cam1:box2 (?) -> unknown: FAILED, 6.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.42960975024697734, 0.0), (0"
+  },
+  {
+   "n": 26,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 4.7,
+   "fault": "failed",
+   "note": "RESULT pick 26: cam1:box7 (?) -> unknown: FAILED, 4.7 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5185064388643634, 0.0), (0,"
+  },
+  {
+   "n": 27,
+   "path": "cam1:box18",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 5.3,
+   "fault": "failed",
+   "note": "RESULT pick 27: cam1:box18 (?) -> unknown: FAILED, 5.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.39326778738874346, 0.0), ("
+  },
+  {
+   "n": 28,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 4.4,
+   "fault": "failed",
+   "note": "RESULT pick 28: cam1:box7 (?) -> unknown: FAILED, 4.4 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.38486837100259613, 0.0), (0"
+  },
+  {
+   "n": 29,
+   "path": "cam1:box15",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.0,
+   "fault": "skipped",
+   "note": "RESULT pick 29: cam1:box15 (None) -> unknown: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 30,
+   "path": "cam1:box8",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 6.4,
+   "fault": "failed",
+   "note": "RESULT pick 30: cam1:box8 (?) -> unknown: FAILED, 6.4 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5158374514888854, 0.0), (0,"
+  },
+  {
+   "n": 31,
+   "path": "cam1:box16",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.7,
+   "fault": "skipped",
+   "note": "RESULT pick 31: cam1:box16 (None) -> unknown: SKIPPED at the hover, 4.7 s, no detection at the hover (2 looks)"
+  },
+  {
+   "n": 32,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 9.0,
+   "fault": "failed",
+   "note": "RESULT pick 32: cam1:box7 (?) -> unknown: FAILED, 9.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5270669383280284, 0.0), (0,"
+  },
+  {
+   "n": 33,
+   "path": "cam1:box15",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 6.8,
+   "fault": "failed",
+   "note": "RESULT pick 33: cam1:box15 (?) -> unknown: FAILED, 6.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.38762759705076233, 0.0), ("
+  },
+  {
+   "n": 34,
+   "path": "cam1:box21",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.8,
+   "fault": "skipped",
+   "note": "RESULT pick 34: cam1:box21 (None) -> unknown: SKIPPED at the hover, 4.8 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 35,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 9.0,
+   "fault": "failed",
+   "note": "RESULT pick 35: cam1:box7 (?) -> unknown: FAILED, 9.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5276679219592173, 0.0), (0,"
+  },
+  {
+   "n": 36,
+   "path": "cam1:box24",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 9.2,
+   "fault": "failed",
+   "note": "RESULT pick 36: cam1:box24 (?) -> unknown: FAILED, 9.2 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.38394977086396637, 0.0), ("
+  },
+  {
+   "n": 37,
+   "path": "cam1:box17",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 8.0,
+   "fault": "failed",
+   "note": "RESULT pick 37: cam1:box17 (?) -> motorola: FAILED, 8.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1118409314859058, 0.0), ("
+  },
+  {
+   "n": 38,
+   "path": "cam1:box19",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 5.8,
+   "fault": "failed",
+   "note": "RESULT pick 38: cam1:box19 (?) -> unknown: FAILED, 5.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.17349933077514818, 0.0), ("
+  },
+  {
+   "n": 39,
+   "path": "cam1:box15",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.3,
+   "fault": "skipped",
+   "note": "RESULT pick 39: cam1:box15 (None) -> unknown: SKIPPED at the hover, 4.3 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 40,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "samsung",
+   "status": "ok",
+   "cycle_s": 14.9,
+   "fault": "",
+   "note": "RESULT pick 40: cam1:box0 (?) -> samsung: OK, 14.9 s, , stack 1"
+  },
+  {
+   "n": 41,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 5.8,
+   "fault": "failed",
+   "note": "RESULT pick 41: cam1:box7 (?) -> unknown: FAILED, 5.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1614330671687109, 0.0), (0,"
+  },
+  {
+   "n": 42,
+   "path": "cam1:box14",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 4.4,
+   "fault": "failed",
+   "note": "RESULT pick 42: cam1:box14 (?) -> unknown: FAILED, 4.4 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1656643775767671, 0.0), (0"
+  },
+  {
+   "n": 43,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 4.6,
+   "fault": "failed",
+   "note": "RESULT pick 43: cam1:box6 (?) -> unknown: FAILED, 4.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.6284740286547394, 0.0), (0,"
+  },
+  {
+   "n": 44,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 5.3,
+   "fault": "failed",
+   "note": "RESULT pick 44: cam1:box2 (?) -> unknown: FAILED, 5.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1657749744759453, 0.0), (0,"
+  },
+  {
+   "n": 45,
+   "path": "cam1:box14",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 4.5,
+   "fault": "failed",
+   "note": "RESULT pick 45: cam1:box14 (?) -> unknown: FAILED, 4.5 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1735610273263764, 0.0), (0"
+  },
+  {
+   "n": 46,
+   "path": "cam1:box7",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 3.9,
+   "fault": "skipped",
+   "note": "RESULT pick 46: cam1:box7 (None) -> unknown: SKIPPED at the hover, 3.9 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 47,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 9.0,
+   "fault": "failed",
+   "note": "RESULT pick 47: cam1:box6 (?) -> unknown: FAILED, 9.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.13669409148908643, 0.0), (0"
+  },
+  {
+   "n": 48,
+   "path": "cam1:box13",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 9.1,
+   "fault": "failed",
+   "note": "RESULT pick 48: cam1:box13 (?) -> motorola: FAILED, 9.1 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5023479166977917, 0.0), ("
+  },
+  {
+   "n": 49,
+   "path": "cam1:box5",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.8,
+   "fault": "skipped",
+   "note": "RESULT pick 49: cam1:box5 (None) -> unknown: SKIPPED at the hover, 4.8 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 50,
+   "path": "cam1:box11",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 11.0,
+   "fault": "failed",
+   "note": "RESULT pick 50: cam1:box11 (?) -> unknown: FAILED, 11.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.11913771284473804, 0.0), "
+  },
+  {
+   "n": 51,
+   "path": "cam1:box15",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 9.6,
+   "fault": "failed",
+   "note": "RESULT pick 51: cam1:box15 (?) -> unknown: FAILED, 9.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5085547940643024, 0.0), (0"
+  },
+  {
+   "n": 52,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 12.0,
+   "fault": "failed",
+   "note": "RESULT pick 52: cam1:box5 (?) -> unknown: FAILED, 12.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.3623908594638454, 0.0), (1"
+  },
+  {
+   "n": 53,
+   "path": "cam1:box13",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.6,
+   "fault": "skipped",
+   "note": "RESULT pick 53: cam1:box13 (None) -> unknown: SKIPPED at the hover, 4.6 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 54,
+   "path": "cam1:box9",
+   "model": "None",
+   "zone": "google",
+   "status": "skipped",
+   "cycle_s": 6.1,
+   "fault": "skipped",
+   "note": "RESULT pick 54: cam1:box9 (None) -> google: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 55,
+   "path": "cam1:box5",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 6.3,
+   "fault": "skipped",
+   "note": "RESULT pick 55: cam1:box5 (None) -> unknown: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 57,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "google",
+   "status": "failed",
+   "cycle_s": 8.5,
+   "fault": "failed",
+   "note": "RESULT pick 57: cam1:box1 (?) -> google: FAILED, 8.5 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.1738296186056296, 0.0), (0, "
+  },
+  {
+   "n": 58,
+   "path": "cam1:box9",
+   "model": "?",
+   "zone": "motorola",
+   "status": "ok",
+   "cycle_s": 11.2,
+   "fault": "",
+   "note": "RESULT pick 58: cam1:box9 (?) -> motorola: OK, 11.2 s, , stack 1"
+  },
+  {
+   "n": 59,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 6.0,
+   "fault": "failed",
+   "note": "RESULT pick 59: cam1:box0 (?) -> motorola: FAILED, 6.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.5777030262262765, 0.0), (0"
+  },
+  {
+   "n": 60,
+   "path": "cam1:box8",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 6.8,
+   "fault": "failed",
+   "note": "RESULT pick 60: cam1:box8 (?) -> motorola: FAILED, 6.8 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.49005027565672926, 0.0), ("
+  },
+  {
+   "n": 61,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 6.2,
+   "fault": "failed",
+   "note": "RESULT pick 61: cam1:box7 (?) -> unknown: FAILED, 6.2 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1741012075919478, 0.0), (0,"
+  },
+  {
+   "n": 62,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 5.3,
+   "fault": "failed",
+   "note": "RESULT pick 62: cam1:box3 (?) -> motorola: FAILED, 5.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.16601857553684102, 0.0), ("
+  },
+  {
+   "n": 63,
+   "path": "cam1:box11",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 19.6,
+   "fault": "failed",
+   "note": "RESULT pick 63: cam1:box11 (?) -> motorola: FAILED, 19.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.4999676995768225, 0.0), "
+  },
+  {
+   "n": 64,
+   "path": "cam1:box8",
+   "model": "?",
+   "zone": "motorola",
+   "status": "failed",
+   "cycle_s": 7.3,
+   "fault": "failed",
+   "note": "RESULT pick 64: cam1:box8 (?) -> motorola: FAILED, 7.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.49368229098382294, 0.0), ("
+  },
+  {
+   "n": 65,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown",
+   "status": "failed",
+   "cycle_s": 4.5,
+   "fault": "failed",
+   "note": "RESULT pick 65: cam1:box7 (?) -> unknown: FAILED, 4.5 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.17915349574168662, 0.0), (0"
+  },
+  {
+   "n": 66,
+   "path": "cam1:box17",
+   "model": "None",
+   "zone": "unknown",
+   "status": "skipped",
+   "cycle_s": 4.7,
+   "fault": "skipped",
+   "note": "RESULT pick 66: cam1:box17 (None) -> unknown: SKIPPED at the hover, 4.7 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 67,
+   "path": "wrist:box0",
+   "model": "?",
+   "zone": "unknown",
+   "status": "ok",
+   "cycle_s": 9.9,
+   "fault": "",
+   "note": "RESULT pick 67: wrist:box0 (?) -> unknown: OK, 9.9 s, not one phone (face 268 x 92 mm: wider than any phone (76 mm)), second trip: unknown pad, stack 1"
+  }
+ ],
+ "layout_notes": "30 phones in a mound (pile kind high, patch 0.18 m)",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {},
+ "where": {
+  "pad": 4,
+  "pile": 26,
+  "pile_under_another": 17,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [],
+  "off_table": [],
+  "held": []
+ },
+ "cover": {
+  "covered_skips": 0,
+  "hovers": 66,
+  "fallback_rounds": 0,
+  "choices_scored": 65,
+  "under_another": 40,
+  "under_another_any": 40
+ },
+ "view": {
+  "view": "down",
+  "rounds": 0,
+  "extra_sim_s": 0.0,
+  "extra_wall_s": 0.0,
+  "gpu_mb_max": 8871,
+  "gpu_mb_start": 1498,
+  "gpu_mb_end": 8871
+ },
+ "drops_injected": 0,
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "154 overhead frames, 170 detector calls at 33 ms, 2964 boxes on noisy depth, 410 detections dropped outside the pile; wrist captures 119, split looks 93 (76 applied, 275 ms each); events {'wrist_looks': 93, 'not_seen': 2, 'moved': 31, 'wrist_covered': 27, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 76, 'seam_straddle': 2, 'scan_frames': 16}",
+ "tilt_pick": false,
+ "stiff_seal": true,
+ "tilt_unsealed": 82,
+ "setdown_faults": 0
+}
