@@ -428,8 +428,10 @@ def test_site_nav_on_every_page(rs, monkeypatch, tmp_path):
     issue = {"number": 1, "title": "pick a pad", "body": "Options\n- a\n- b", "url": "https://x/1", "labels": ["needs-owner"], "updated": "2026-12-19", "options": ["a", "b"], "reply": None}
     monkeypatch.setattr(rs, "NEEDS_OWNER", rs.Cached("no", lambda: [issue, dict(issue, number=2)], ttl=1e9))
     rs.NEEDS_OWNER.wait(5)
-    idx = rs.page("t", "<h1>BODY</h1>", current="recordings")
+    idx = rs.page("t", "<h1>BODY</h1>", current="recordings", home=True)
     assert idx.index("<nav class='site'>") < idx.index("<h1>BODY</h1>") and "All recordings" not in idx and "<span class='badge'>2</span>" in idx
+    rec = rs.page("t", "<h1>BODY</h1>", current="recordings")          # a recording page: menu key shared, back link kept
+    assert "&#8592; All recordings" in rec and "class='cur' href='/'" in rec
     other = rs.page("t", "<h1>BODY</h1>", current="feedback")
     assert "&#8592; All recordings" in other and "class='cur' href='/feedback'" in other
     assert "nav.site{display:flex;flex-wrap:wrap" in rs.CSS and "<script" not in rs.site_nav()

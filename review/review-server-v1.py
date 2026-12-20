@@ -1095,8 +1095,9 @@ def decisions_open_count():
     return len(issues) if issues is not None else None
 
 
-def page(title, body, head="", current=None):
-    back = ("" if current == "recordings" else
+def page(title, body, head="", current=None, home=False):
+    """current: the menu key to highlight; home: the index itself, the one page without the back row."""
+    back = ("" if home else
             '<div class="row" style="margin:8px 0 10px;gap:14px;font-size:1rem"><a href="/" style="font-weight:600">&#8592; All recordings</a> <a href="/feedback" class="small muted">feedback log</a></div>')
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{CSS}</style>{head}</head><body>
@@ -1147,7 +1148,7 @@ def index_html():
 <h2>Recordings</h2><div class="cards">{''.join(cards) or '<div class="muted">none: demo-record-v1.py writes demo/phone-sort-*.json</div>'}</div>
 <h2>Scenario runs (logs/scenario-*.log)</h2><div style="overflow:auto"><table><tr><th>log</th><th>when</th><th>RESULT scenario</th></tr>{run_rows}</table></div>
 <h2>results/area-11-edge-cases.md</h2>{''.join(tables) or '<div class="muted">no scenario tables found</div>'}"""
-    return page("Isaac cell: sorting recordings", body, current="recordings")
+    return page("Isaac cell: sorting recordings", body, current="recordings", home=True)
 
 
 def index_panels_html():
