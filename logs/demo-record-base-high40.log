@@ -1,0 +1,1892 @@
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by scenario-stuck_stack-100 2026-12-20T02:36:03+00:00; 1 in queue)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797734411.529043 1468845 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797734411.529066 1468845 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD129 (VK_ERROR_INCOMPATIBLE_DRIVER)
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
+2026-12-20T02:40:11Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261220_024011.log
+[0.033s] [ext: omni.assets.plugins-0.0.0] startup
+[0.034s] [ext: omni.blobkey-1.1.2] startup
+[0.034s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.099s] [ext: omni.client.lib-1.1.1] startup
+[0.106s] [ext: omni.client-1.3.0] startup
+[0.108s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.109s] [ext: omni.grpc.lib-1.0.1] startup
+[0.113s] [ext: omni.metrics.core-0.0.3] startup
+[0.113s] [ext: omni.datastore-0.0.0] startup
+[0.113s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.116s] [ext: omni.hsscclient-1.1.4] startup
+[0.116s] [ext: omni.stats-1.0.1] startup
+[0.117s] [ext: omni.ujitso.default-1.0.0] startup
+[0.120s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.247s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.248s] [ext: omni.kit.renderer.init-1.0.1] startup
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 116175
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-20T02:40:12Z [770ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-20T02:40:12Z [779ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[0.896s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.897s] [ext: omni.kit.telemetry-0.5.2] startup
+[0.932s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[0.933s] [ext: omni.kit.test-2.2.3] startup
+[0.967s] [ext: omni.materialx.libs-1.0.9] startup
+[0.972s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[0.972s] [ext: omni.usd.config-1.0.8] startup
+[0.974s] [ext: omni.usd.libs-1.0.3] startup
+[1.032s] [ext: omni.iray.libs-0.0.1] startup
+[1.035s] [ext: omni.mdl-57.0.6] startup
+[1.079s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.081s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.166s] [ext: omni.appwindow-1.2.2] startup
+[1.168s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.211s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.212s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.381s] [ext: omni.ui-3.3.10] startup
+[1.388s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.389s] [ext: carb.audio-0.1.0] startup
+[1.392s] [ext: omni.uiaudio-1.0.0] startup
+[1.392s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.392s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.394s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.396s] [ext: omni.usd_resolver-1.0.0] startup
+[1.398s] [ext: omni.usd.core-1.10.42] startup
+[1.400s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.400s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.401s] [ext: isaacsim.common-6.2.0] startup
+[1.401s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.411s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.413s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.416s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.417s] [ext: omni.activity.core-1.0.4] startup
+[1.418s] [ext: omni.cubric-0.1.0] startup
+[1.418s] [ext: omni.graph.exec-0.9.6] startup
+[1.418s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.420s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.436s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.439s] [ext: omni.inspect-1.0.2] startup
+[1.440s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.441s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.442s] [ext: omni.kit.commands-1.6.2] startup
+[1.444s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.445s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.445s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.447s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.451s] [ext: omni.timeline-1.1.2] startup
+[1.452s] [ext: omni.usd-1.19.11] startup
+[1.475s] [ext: omni.graph.core-3.1.8] startup
+[1.477s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.478s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.478s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.479s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.481s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.482s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.482s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.483s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.483s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.483s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-20T02:40:12Z [1,473ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-20T02:40:12Z [1,473ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/demo-record-v1.py(58): <module>
+
+2026-12-20T02:40:12Z [1,473ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.514s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.516s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.516s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.516s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.517s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.517s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.517s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.522s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.524s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.526s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.545s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.547s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.547s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.548s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.553s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.557s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.558s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.559s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.560s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.561s] [ext: omni.warp.core-1.17.0] startup
+[1.657s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.658s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.659s] [ext: omni.physics-110.4.4] startup
+[1.661s] [ext: omni.physx.gpu-110.4.4] startup
+[1.661s] [ext: omni.physx.foundation-110.4.4] startup
+[1.662s] [ext: omni.usdphysics-110.4.4] startup
+[1.663s] [ext: omni.physx.cooking-110.4.4] startup
+[1.665s] [ext: omni.physx-110.4.4] startup
+[1.671s] [ext: omni.physics.physx-110.4.4] startup
+[1.672s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.673s] [ext: omni.physics.tensors-110.4.4] startup
+[1.676s] [ext: omni.physx.tensors-110.4.4] startup
+[1.680s] [ext: omni.usdex.libs-3.0.0] startup
+[1.686s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.694s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.697s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[1.819s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[1.820s] [ext: omni.kit.clipboard-1.1.1] startup
+[1.821s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[1.822s] [ext: omni.kit.context_menu-1.10.0] startup
+[1.823s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[1.824s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[1.824s] [ext: omni.kit.search_core-1.0.8] startup
+[1.825s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[1.825s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[1.826s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[1.828s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[1.828s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[1.829s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[1.830s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[1.830s] [ext: omni.ui.scene-2.1.1] startup
+[1.834s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[1.842s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[1.843s] [ext: omni.kit.material.library-3.1.8] startup
+[1.846s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[1.847s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[1.889s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[1.899s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[1.904s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[1.911s] [ext: isaacsim.core.version-2.2.1] startup
+[1.912s] [ext: isaacsim.app.about-2.3.2] startup
+[1.915s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[1.918s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[1.946s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[1.948s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[1.953s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[1.960s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[1.961s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[1.963s] [ext: isaacsim.storage.native-1.12.2] startup
+[1.964s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[1.965s] [ext: isaacsim.core.utils-4.1.9] startup
+[1.967s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.531s] [ext: isaacsim.core.api-5.3.2] startup
+[2.534s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.535s] [ext: omni.graph.tools-1.81.0] startup
+[2.548s] [ext: omni.graph-1.142.6] startup
+[2.570s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.581s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.583s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.584s] [ext: omni.index.libs-392300.2120.0] startup
+[2.584s] [ext: omni.index-1.0.1] startup
+[2.584s] [ext: omni.ujitso.client-0.0.0] startup
+[2.584s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.585s] [ext: omni.volume-0.5.2] startup
+[2.589s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-20T02:40:14Z [2,586ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.611s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.613s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.616s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.618s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.618s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.621s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.624s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.624s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.636s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.637s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.639s] [ext: omni.graph.action_core-1.1.9] startup
+[2.640s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.642s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.659s] [ext: omni.graph.action-2.10.2] startup
+[2.660s] [ext: omni.graph.image.core-0.6.1] startup
+[2.660s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.661s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.665s] [ext: omni.graph.nodes-2.12.1] startup
+[2.669s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.669s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.671s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.672s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.672s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.673s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.674s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.675s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.680s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.681s] [ext: omni.kit.window.file-2.0.17] startup
+[2.683s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.689s] [ext: omni.kit.window.property-1.15.2] startup
+[2.697s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.703s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.710s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.710s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.712s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.715s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.722s] [ext: omni.syntheticdata-0.6.17] startup
+[2.741s] [ext: omni.replicator.nv-1.1.7] startup
+[2.745s] [ext: omni.videoencoding-0.2.1] startup
+[2.746s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-20T02:40:14Z [2,738ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-20T02:40:14Z [2,784ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[2.872s] [ext: isaacsim.core.nodes-5.10.15] startup
+[2.895s] [ext: isaacsim.core.throttling-2.3.7] startup
+[2.896s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[2.897s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[2.907s] [ext: omni.kit.window.extensions-1.7.0] startup
+[2.911s] [ext: isaacsim.gui.components-1.8.9] startup
+[2.914s] [ext: isaacsim.examples.base-1.3.4] startup
+[2.916s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[2.916s] [ext: omni.kit.browser.core-2.3.18] startup
+[2.918s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[2.921s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[2.922s] [ext: omni.kit.window.stage-2.6.4] startup
+[2.924s] [ext: omni.kit.menu.stage-1.2.7] startup
+[2.925s] [ext: omni.kit.usd.collect-3.0.7] startup
+[2.927s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[2.928s] [ext: omni.kit.tool.collect-2.3.0] startup
+[2.930s] [ext: isaacsim.examples.browser-0.3.4] startup
+[2.932s] [ext: omni.kit.search.files-1.0.4] startup
+[2.932s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[2.933s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[2.939s] [ext: omni.simready.content.browser-0.3.10] startup
+[2.995s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[2.997s] [ext: omni.kit.selection-0.1.6] startup
+[2.997s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.003s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.008s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.010s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.011s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.013s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.015s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.018s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.028s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.077s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.092s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.106s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.114s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.121s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.141s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.145s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.159s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.165s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.169s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.170s] [ext: omni.rtx.spg-0.4.0] startup
+[3.174s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.179s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.195s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.201s] [ext: omni.sensors.net-1.4.0] startup
+[3.203s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.212s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.215s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.217s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.218s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.221s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.223s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.357s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.362s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.366s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.372s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.380s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.380s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.387s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.407s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.409s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.410s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.413s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.417s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.419s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.421s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.424s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.425s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.426s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.426s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.428s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.430s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.431s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.433s] [ext: omni.kit.property.light-1.0.16] startup
+[3.458s] [ext: omni.kit.property.material-1.15.1] startup
+[3.462s] [ext: omni.kit.property.render-1.2.2] startup
+[3.463s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.466s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.467s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.469s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-20T02:40:14Z [3,455ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-20T02:40:14Z [3,455ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/demo-record-v1.py(58): <module>
+
+2026-12-20T02:40:14Z [3,455ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.649s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.652s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.656s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.657s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.659s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.661s] [ext: omni.kit.window.console-1.1.12] startup
+[3.665s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.667s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.668s] [ext: omni.ocio-0.1.1] startup
+[3.669s] [ext: omni.physx.commands-110.4.4] startup
+[3.671s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.679s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.682s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.684s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.689s] [ext: semantics.schema.editor-2.0.2] startup
+[3.691s] [ext: semantics.schema.property-2.0.2] startup
+[3.692s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.693s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.693s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.695s] Simulation App Starting
+2026-12-20T02:40:15Z [3,686ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.640s] Simulation App Startup Complete
+[4.645s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-20 02:40:23][base.py:449] - - API -> motion_enable -> code=3
+RESULT IK oracle (UFACTORY controller at 127.0.0.1): attached
+RESULT perception: detector, detector runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on
+RESULT start: 40 phones (catalogue, pile default) at (0.0, 0.4572); station on, rule fused; classifier runs/classify-v2 threshold 0.950; capture every 3 steps (20.0 frames per simulated second), warm 2, mode always; showcase eye (0.02, 0.98, 1.5) target (-0.05, 0.13, 0.12) hfov 81.0
+RESULT prescan: on (3 wrist poses before each round)
+RESULT audit recorder: on (F/T passive yes)
+RESULT   prescan round 1: full, reason every_round, 3 of 3 poses at TCP z 250 mm, 98631 points, 5.8 s sim, 21.1 s wall
+RESULT try 1: cam1:box15 (None -> google-1) at (0.077, 0.456) top 80.9 mm (max 108.2), yaw 90, tilt 0 deg, face ?, 21 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 22 candidates, 1 on the face plane, 0 strips merged back, kept piece 76 cm2 138 x 81 mm, clearance to the seam 74 mm, 284 ms
+RESULT   wrist brand: cam1+wrist -> google 1.00 (overhead alone 0.96; shift 3 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.013, 0.509); pick re-centred on the piece under the aim at (0.079, 0.454), 3 mm from the overhead's
+RESULT   wrist refine: centre (0.079, 0.454), top 81.0 mm, tilt 12.0 deg, yaw 111
+RESULT   tilted pick: tilt 12.0 deg toward 14, tool 12.0 deg, residual 0.0 deg, yaw 60 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.38 s
+RESULT   phase descend tilted 1.02 s
+RESULT   pick descent: est top 81.0 mm, grip target 83.0, stopped 83.0, unguarded, peak 0.8 N
+RESULT   after grip: holding /World/phones/phone_21, phone z 77.2 mm, tcp [79.6, 455.3, 83.7], seal residual 0.2 deg
+RESULT   phase lift tilted 1.02 s
+RESULT   phase relevel 0.47 s
+RESULT   after lift: holding /World/phones/phone_21, phone z 140.6 mm, tcp [78.8, 453.4, 148.7], hang 4.2 mm
+RESULT   unit check: face 137 x 68 mm, thickness 6.4 mm, neighbour came up no: one phone
+RESULT   phase transit pad 2.67 s
+RESULT   phase setdown 1.83 s
+RESULT   set-down at pad google-1: est top 0.0 mm (count, 0 phones), carry 12.2, target tcp 16.2, stopped 16.3, peak 1.0 N
+RESULT pick 1: cam1:box15 (?) -> google-1: OK, 11.9 s, , stack 1
+RESULT   prescan round 2: full, reason every_round, 3 of 3 poses at TCP z 231 mm, 105862 points, 6.8 s sim, 25.1 s wall
+RESULT try 2: cam1:box7 (None -> unknown-1) at (-0.014, 0.515) top 77.7 mm (max 110.6), yaw 92, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 31 candidates, 1 on the face plane, 0 strips merged back, kept piece 70 cm2 124 x 66 mm, clearance to the seam 51 mm, 326 ms
+RESULT   wrist brand: cam1+wrist -> samsung 0.89 (overhead alone 0.95; shift 8 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.140, 0.504); pick re-centred on the piece under the aim at (-0.022, 0.519), 8 mm from the overhead's
+RESULT   wrist refine: centre (-0.022, 0.519), top 85.4 mm, tilt 12.3 deg, yaw 47
+RESULT   tilted pick: tilt 12.3 deg toward 177, tool 12.3 deg, residual 0.0 deg, yaw 122 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.43 s
+RESULT   phase descend tilted 0.97 s
+RESULT   pick descent: est top 85.4 mm, grip target 87.4, stopped 88.1, unguarded, peak 0.9 N
+RESULT   after grip: holding /World/phones/phone_24, phone z 81.7 mm, tcp [-22.5, 519.9, 88.5], seal residual 0.2 deg
+RESULT   phase lift tilted 0.98 s
+RESULT   phase relevel 0.52 s
+RESULT   after lift: holding /World/phones/phone_24, phone z 138.9 mm, tcp [-21.8, 517.8, 148.4], hang 5.5 mm
+RESULT   unit check: face 124 x 66 mm, thickness 8.4 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> samsung 0.89 -> unknown-1, detour 4.9 s
+RESULT   phase transit pad 1.48 s
+RESULT   phase setdown 1.82 s
+RESULT   set-down at pad unknown-1: est top 0.0 mm (count, 0 phones), carry 13.5, target tcp 17.5, stopped 17.6, peak 1.2 N
+RESULT pick 2: cam1:box7 (?) -> unknown-1: OK, 15.7 s, station detour 4.9 s, , stack 1
+RESULT   prescan round 3: full, reason every_round, 3 of 3 poses at TCP z 228 mm, 106993 points, 5.9 s sim, 21.7 s wall
+RESULT try 3: cam1:box13 (None -> apple-1) at (0.008, 0.592) top 66.4 mm (max 102.0), yaw 149, tilt 0 deg, face ?, 19 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 30 candidates, 1 on the face plane, 0 strips merged back, kept piece 53 cm2 114 x 70 mm, clearance to the seam 86 mm, 243 ms
+RESULT   wrist brand: cam1+wrist -> apple 0.95 (overhead alone 0.96; shift 2 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.117, 0.597); pick re-centred on the piece under the aim at (0.006, 0.592), 2 mm from the overhead's
+RESULT   wrist refine: centre (0.006, 0.592), top 73.9 mm, tilt 11.7 deg, yaw 120
+RESULT   re-routed after the wrist view: apple-1 -> unknown-1
+RESULT   tilted pick: tilt 11.7 deg toward 104, tool 11.7 deg, residual 0.0 deg, yaw 149 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.38 s
+RESULT   phase descend tilted 1.10 s
+RESULT   pick descent: est top 73.9 mm, grip target 75.9, stopped 77.1, unguarded, peak 1.2 N
+RESULT   after grip: holding /World/phones/phone_27, phone z 66.8 mm, tcp [5.8, 593.5, 77.6], seal residual 0.1 deg
+RESULT   phase lift tilted 1.12 s
+RESULT   phase relevel 0.38 s
+RESULT   after lift: holding /World/phones/phone_27, phone z 137.0 mm, tcp [5.9, 590.5, 147.9], hang 6.8 mm
+RESULT   unit check: face 113 x 58 mm, thickness 11.4 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> apple 0.95 -> unknown-1, detour 7.9 s
+RESULT   phase transit pad 1.47 s
+RESULT   phase setdown 1.70 s
+RESULT   set-down at pad unknown-1: est top 8.0 mm (count, 1 phones), carry 14.8, target tcp 26.8, stopped 26.9, peak 1.0 N
+RESULT pick 3: cam1:box13 (?) -> unknown-1: OK, 18.7 s, station detour 7.9 s, , stack 2
+RESULT   prescan round 4: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 111139 points, 5.9 s sim, 22.0 s wall
+RESULT try 4: cam1:box12 (None -> apple-1) at (0.060, 0.419) top 62.2 mm (max 83.1), yaw 3, tilt 0 deg, face ?, 19 candidates
+RESULT   phase transit pile 2.97 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 20 candidates, 3 on the face plane, 0 strips merged back, kept piece 74 cm2 138 x 75 mm, clearance to the seam 57 mm, 434 ms
+RESULT   wrist brand: cam1+wrist -> apple 0.99 (overhead alone 0.96; shift 4 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.076, 0.503); pick re-centred on the piece under the aim at (0.061, 0.422), 4 mm from the overhead's
+RESULT   wrist refine: centre (0.061, 0.422), top 68.0 mm, tilt 11.3 deg, yaw 151
+RESULT   tilted pick: tilt 11.3 deg toward 97, tool 11.3 deg, residual 0.0 deg, yaw 3 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.33 s
+RESULT   phase descend tilted 1.17 s
+RESULT   pick descent: est top 68.0 mm, grip target 70.0, stopped 70.0, unguarded, peak 0.8 N
+RESULT   after grip: holding /World/phones/phone_16, phone z 64.7 mm, tcp [61.4, 423.6, 70.7], seal residual 0.1 deg
+RESULT   phase lift tilted 1.18 s
+RESULT   phase relevel 0.33 s
+RESULT   after lift: holding /World/phones/phone_16, phone z 140.7 mm, tcp [61.2, 421.5, 148.9], hang 4.2 mm
+RESULT   unit check: face 136 x 66 mm, thickness 6.5 mm, neighbour came up no: one phone
+RESULT   phase transit pad 1.88 s
+RESULT   phase setdown 1.83 s
+RESULT   set-down at pad apple-1: est top 0.0 mm (count, 0 phones), carry 12.2, target tcp 16.2, stopped 16.3, peak 1.0 N
+RESULT pick 4: cam1:box12 (?) -> apple-1: OK, 11.2 s, , stack 1
+RESULT   prescan round 5: full, reason every_round, 3 of 3 poses at TCP z 213 mm, 108741 points, 5.9 s sim, 21.7 s wall
+RESULT try 5: cam1:box23 (None -> unknown-1) at (0.008, 0.422) top 66.7 mm (max 95.7), yaw 0, tilt 0 deg, face ?, 22 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 23 candidates, 3 on the face plane, 0 strips merged back, kept piece 52 cm2 92 x 81 mm, clearance to the seam 62 mm, 753 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 8 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.009, 0.490); pick re-centred on the piece under the aim at (0.015, 0.422), 8 mm from the overhead's
+RESULT   wrist refine: centre (0.015, 0.422), top 66.1 mm, tilt 19.4 deg, yaw 154
+RESULT   unit check: tool turned to yaw -180 so the wrist camera is over the neighbour after the lift
+RESULT   tilted pick: tilt 19.4 deg toward 116, tool 19.4 deg, residual 0.0 deg, yaw -180 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.47 s
+RESULT   phase descend tilted 1.23 s
+RESULT   pick descent: est top 66.1 mm, grip target 68.1, stopped 68.1, unguarded, peak 1.0 N
+RESULT   after grip: holding /World/phones/phone_12, phone z 62.1 mm, tcp [15.0, 423.2, 68.8], seal residual 0.2 deg
+RESULT   phase lift tilted 1.27 s
+RESULT   phase relevel 0.47 s
+RESULT   after lift: holding /World/phones/phone_12, phone z 140.7 mm, tcp [15.3, 420.7, 148.9], hang 4.2 mm
+RESULT   unit check: face 144 x 69 mm, thickness ? mm, neighbour came up no: one phone
+RESULT   station: cam1+station -> google 1.00 -> google-1, detour 4.9 s
+RESULT   phase transit pad 1.18 s
+RESULT   phase setdown 1.73 s
+RESULT   set-down at pad google-1: est top 8.0 mm (count, 1 phones), carry 12.2, target tcp 24.2, stopped 24.3, peak 1.4 N
+RESULT pick 5: cam1:box23 (?) -> google-1: OK, 18.2 s, station detour 4.9 s, , stack 2
+RESULT   prescan round 6: full, reason every_round, 3 of 3 poses at TCP z 217 mm, 107030 points, 9.9 s sim, 36.8 s wall
+RESULT try 6: cam1:box15 (None -> unknown-1) at (-0.043, 0.492) top 66.4 mm (max 103.7), yaw 90, tilt 0 deg, face ?, 22 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 28 candidates, 2 on the face plane, 0 strips merged back, kept piece 54 cm2 119 x 68 mm, clearance to the seam 66 mm, 287 ms
+RESULT   wrist: covered, 1129 of 4718 footprint points above the face, 276 of 2440 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 1.00 (overhead alone 0.94; shift 13 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.004, 0.597); pick re-centred on the piece under the aim at (-0.055, 0.492), 13 mm from the overhead's
+RESULT pick 6: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 7: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 107174 points, 7.5 s sim, 27.0 s wall
+RESULT try 7: cam1:box27 (None -> unknown-1) at (0.038, 0.513) top 53.3 mm (max 96.6), yaw 1, tilt 0 deg, face ?, 21 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 24 candidates, 0 on the face plane, 0 strips merged back, kept piece 55 cm2 97 x 73 mm, clearance to the seam 83 mm, 344 ms
+RESULT   wrist: covered, 765 of 4054 footprint points above the face, 192 of 2703 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.22; shift 44 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.016, 0.543); pick re-centred on the piece under the aim at (0.082, 0.507), 44 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 44 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 17 candidates, 3 on the face plane, 0 strips merged back, kept piece 41 cm2 77 x 69 mm, clearance to the seam 103 mm, 234 ms
+RESULT   wrist: covered, 455 of 3070 footprint points above the face, 152 of 2425 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> screen 0.35 (overhead alone 0.21; shift 17 mm)
+RESULT   covered phone at (0.038, 0.513): 2 neighbour(s) on top of it, taken first
+RESULT pick 7: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   prescan round 8: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 106546 points, 7.5 s sim, 26.9 s wall
+RESULT try 8: cam1:box13 (None -> unknown-1) at (-0.227, 0.462) top 19.4 mm (max 55.6), yaw 85, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.67 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 14 candidates, 3 on the face plane, 0 strips merged back, kept piece 74 cm2 116 x 86 mm, clearance to the seam 43 mm, 82 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 11 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.153, 0.443); pick re-centred on the piece under the aim at (-0.233, 0.472), 11 mm from the overhead's
+RESULT   wrist refine: centre (-0.233, 0.472), top 20.8 mm, tilt 7.6 deg, yaw 53
+RESULT   tilted pick: tilt 7.6 deg toward -107, tool 7.6 deg, residual 0.0 deg, yaw 115 (11 of 12 yaws reachable)
+RESULT   phase reorient 0.35 s
+RESULT   phase descend tilted 1.78 s
+RESULT   pick descent: est top 20.8 mm, grip target 22.8, stopped 23.5, unguarded, peak 0.7 N
+RESULT   after grip: holding /World/phones/phone_22, phone z 18.6 mm, tcp [-233.2, 472.5, 24.6], seal residual 1.2 deg
+RESULT   phase lift tilted 1.75 s
+RESULT   phase relevel 0.37 s
+RESULT   after lift: holding /World/phones/phone_22, phone z 139.0 mm, tcp [-232.0, 470.6, 148.3], hang 5.3 mm
+RESULT   unit check: face 151 x 77 mm, thickness 10.4 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> apple 1.00 -> apple-1, detour 4.5 s
+RESULT   phase transit pad 1.47 s
+RESULT   phase setdown 1.72 s
+RESULT   set-down at pad apple-1: est top 8.0 mm (count, 1 phones), carry 13.3, target tcp 25.3, stopped 25.4, peak 1.2 N
+RESULT pick 8: cam1:box13 (?) -> apple-1: OK, 16.1 s, station detour 4.5 s, , stack 2
+RESULT   prescan round 9: full, reason every_round, 3 of 3 poses at TCP z 219 mm, 102857 points, 6.2 s sim, 23.3 s wall
+RESULT try 9: cam1:box16 (None -> unknown-1) at (-0.045, 0.492) top 70.1 mm (max 104.1), yaw 89, tilt 0 deg, face ?, 21 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 27 candidates, 1 on the face plane, 0 strips merged back, kept piece 51 cm2 120 x 67 mm, clearance to the seam 66 mm, 372 ms
+RESULT   wrist: covered, 1215 of 4617 footprint points above the face, 364 of 2437 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 1.00 (overhead alone 0.94; shift 13 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.007, 0.598); pick re-centred on the piece under the aim at (-0.059, 0.492), 13 mm from the overhead's
+RESULT pick 9: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 10: full, reason every_round, 3 of 3 poses at TCP z 220 mm, 102582 points, 7.5 s sim, 27.0 s wall
+RESULT try 10: cam1:box25 (None -> unknown-1) at (0.104, 0.468) top 23.9 mm (max 67.7), yaw 120, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.90 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 17 candidates, 77 ms)
+RESULT   wrist: covered, 2363 of 5376 footprint points above the face, 1319 of 2245 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.24 (overhead alone 0.22; shift 37 mm)
+RESULT   wrist: phone moved 37 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 21 candidates, 217 ms)
+RESULT   wrist: covered, 1145 of 4297 footprint points above the face, 704 of 2347 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> screen 0.42 (overhead alone 0.24; shift 28 mm)
+RESULT pick 10: cam1:box25 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 11: full, reason every_round, 3 of 3 poses at TCP z 222 mm, 102120 points, 7.5 s sim, 27.0 s wall
+RESULT try 11: cam1:box2 (None -> unknown-1) at (0.049, 0.355) top 15.5 mm (max 49.0), yaw 90, tilt 0 deg, face ?, 19 candidates
+RESULT   phase transit pile 2.98 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 10 candidates, 2 on the face plane, 0 strips merged back, kept piece 85 cm2 141 x 74 mm, clearance to the seam 54 mm, 72 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.018, 0.296); pick re-centred on the piece under the aim at (0.051, 0.360), 6 mm from the overhead's
+RESULT   wrist refine: centre (0.051, 0.360), top 19.0 mm, tilt 8.3 deg, yaw 130
+RESULT   unit check: tool turned to yaw -90 so the wrist camera is over the neighbour after the lift
+RESULT   tilted pick: tilt 8.3 deg toward -59, tool 8.3 deg, residual 0.0 deg, yaw -120 (11 of 12 yaws reachable)
+RESULT   phase reorient 0.38 s
+RESULT   phase descend tilted 1.78 s
+RESULT   pick descent: est top 19.0 mm, grip target 21.0, stopped 20.6, unguarded, peak 1.0 N
+RESULT   after grip: holding /World/phones/phone_03, phone z 13.4 mm, tcp [50.8, 360.0, 21.1], seal residual 0.8 deg
+RESULT   phase lift tilted 1.78 s
+RESULT   phase relevel 0.48 s
+RESULT   after lift: holding /World/phones/phone_03, phone z 141.7 mm, tcp [50.4, 359.3, 149.2], hang 3.5 mm
+RESULT   unit check: face 142 x 69 mm, thickness 6.7 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> google 1.00 -> google-1, detour 4.8 s
+RESULT   phase transit pad 0.78 s
+RESULT   phase setdown 1.63 s
+RESULT   set-down at pad google-1: est top 16.0 mm (count, 2 phones), carry 11.5, target tcp 31.5, stopped 31.6, peak 1.6 N
+RESULT pick 11: cam1:box2 (?) -> google-1: OK, 18.4 s, station detour 4.8 s, , stack 3
+RESULT   prescan round 12: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 94507 points, 6.9 s sim, 25.4 s wall
+RESULT try 12: cam1:box4 (None -> other-1) at (-0.247, 0.371) top 7.3 mm (max 36.0), yaw 180, tilt 0 deg, face ?, 18 candidates
+RESULT   phase transit pile 2.55 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 5 candidates, 3 on the face plane, 0 strips merged back, kept piece 79 cm2 131 x 76 mm, clearance to the seam 47 mm, 48 ms
+RESULT   wrist brand: cam1+wrist -> other 1.00 (overhead alone 0.97; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.341, 0.290); pick re-centred on the piece under the aim at (-0.253, 0.370), 6 mm from the overhead's
+RESULT   wrist refine: centre (-0.253, 0.370), top 10.6 mm, tilt 0.1 deg, yaw 136
+RESULT   phase descend 1.88 s
+RESULT   pick descent: est top 10.6 mm, grip target 12.6, stopped 12.7, unguarded, peak 0.6 N
+RESULT   after grip: holding /World/phones/phone_39, phone z 6.6 mm, tcp [-253.1, 370.8, 14.3], seal residual 0.2 deg
+RESULT   phase lift 1.87 s
+RESULT   after lift: holding /World/phones/phone_39, phone z 142.6 mm, tcp [-253.0, 370.5, 150.7], hang 4.1 mm
+RESULT   unit check: face 129 x 70 mm, thickness 9.3 mm, neighbour came up no: one phone
+RESULT   phase transit pad 3.52 s
+RESULT   phase setdown 1.83 s
+RESULT   set-down at pad other-1: est top 0.0 mm (count, 0 phones), carry 12.1, target tcp 16.1, stopped 16.1, peak 6.5 N
+RESULT pick 12: cam1:box4 (?) -> other-1: OK, 13.2 s, , stack 1
+RESULT   prescan round 13: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 90664 points, 6.5 s sim, 23.5 s wall
+RESULT try 13: cam1:box6 (None -> unknown-1) at (0.051, 0.758) top 11.1 mm (max 38.5), yaw 90, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 13 candidates, 5 on the face plane, 0 strips merged back, kept piece 84 cm2 142 x 79 mm, clearance to the seam 56 mm, 112 ms
+RESULT   wrist brand: cam1+wrist -> apple 0.99 (overhead alone 0.94; shift 1 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.033, 0.768); pick re-centred on the piece under the aim at (0.050, 0.759), 1 mm from the overhead's
+RESULT   wrist refine: centre (0.050, 0.759), top 14.6 mm, tilt 5.7 deg, yaw 105
+RESULT   re-routed after the wrist view: unknown-1 -> apple-1
+RESULT   tilted pick: tilt 5.7 deg toward 44, tool 5.7 deg, residual 0.0 deg, yaw 90 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.30 s
+RESULT   phase descend tilted 1.82 s
+RESULT   pick descent: est top 14.6 mm, grip target 16.6, stopped 18.6, unguarded, peak 1.5 N
+RESULT   after grip: holding /World/phones/phone_38, phone z 11.3 mm, tcp [50.7, 762.1, 22.2], seal residual 0.5 deg
+RESULT   phase lift tilted 1.78 s
+RESULT   phase relevel 0.30 s
+RESULT   after lift: holding /World/phones/phone_38, phone z 133.8 mm, tcp [50.2, 757.5, 146.3], hang 8.5 mm
+RESULT   unit check: face 141 x 70 mm, thickness 5.8 mm, neighbour came up no: one phone
+RESULT   phase transit pad 1.80 s
+RESULT   phase setdown 1.58 s
+RESULT   set-down at pad apple-1: est top 16.0 mm (count, 2 phones), carry 16.5, target tcp 36.5, stopped 36.6, peak 1.0 N
+RESULT pick 13: cam1:box6 (?) -> apple-1: OK, 12.1 s, , stack 3
+RESULT   prescan round 14: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 89283 points, 5.9 s sim, 22.0 s wall
+RESULT try 14: cam1:box8 (None -> unknown-1) at (-0.014, 0.294) top 4.2 mm (max 35.4), yaw 91, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (one phone under the cup; 5 candidates, 50 ms)
+RESULT   wrist brand: cam1+wrist -> samsung 1.00 (overhead alone 0.94; shift 7 mm)
+RESULT   wrist refine: centre (-0.014, 0.294), top 8.0 mm, tilt 0.1 deg, yaw 132
+RESULT   re-routed after the wrist view: unknown-1 -> samsung-1
+RESULT   phase descend 1.90 s
+RESULT   pick descent: est top 8.0 mm, grip target 10.0, stopped 9.7, unguarded, peak 0.3 N
+RESULT   after grip: holding /World/phones/phone_14, phone z 3.7 mm, tcp [-14.2, 294.7, 10.5], seal residual 0.2 deg
+RESULT   phase lift 1.90 s
+RESULT   after lift: holding /World/phones/phone_14, phone z 142.4 mm, tcp [-14.1, 294.4, 150.0], hang 3.6 mm
+RESULT   unit check: face 150 x 68 mm, thickness 7.2 mm, neighbour came up ?: one phone
+RESULT   phase transit pad 2.08 s
+RESULT   phase setdown 1.83 s
+RESULT   set-down at pad samsung-1: est top 0.0 mm (count, 0 phones), carry 11.6, target tcp 15.6, stopped 15.6, peak 1.1 N
+RESULT pick 14: cam1:box8 (?) -> samsung-1: OK, 12.3 s, , stack 1
+RESULT   prescan round 15: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 82024 points, 6.5 s sim, 23.7 s wall
+RESULT try 15: cam1:box23 (None -> unknown-1) at (-0.049, 0.499) top 68.4 mm (max 107.2), yaw 90, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 23 candidates, 0 on the face plane, 0 strips merged back, kept piece 49 cm2 122 x 68 mm, clearance to the seam 72 mm, 271 ms
+RESULT   wrist: covered, 1392 of 4425 footprint points above the face, 650 of 2481 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.99 (overhead alone 0.85; shift 16 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.008, 0.603); pick re-centred on the piece under the aim at (-0.066, 0.498), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 22 candidates, 0 on the face plane, 0 strips merged back, kept piece 51 cm2 123 x 68 mm, clearance to the seam 65 mm, 373 ms
+RESULT   wrist: covered, 1331 of 4597 footprint points above the face, 599 of 2354 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> motorola 1.00 (overhead alone 0.99; shift 1 mm)
+RESULT pick 15: cam1:box23 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 16: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 81951 points, 7.5 s sim, 26.8 s wall
+RESULT try 16: cam1:box24 (None -> unknown-1) at (0.050, 0.513) top 48.0 mm (max 85.3), yaw 0, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 20 candidates, 0 on the face plane, 0 strips merged back, kept piece 52 cm2 87 x 73 mm, clearance to the seam 84 mm, 394 ms
+RESULT   wrist: covered, 618 of 3661 footprint points above the face, 175 of 2724 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.25 (overhead alone 0.25; shift 36 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.014, 0.547); pick re-centred on the piece under the aim at (0.086, 0.509), 36 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 36 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 16 candidates, 339 ms)
+RESULT   wrist: covered, 2090 of 4961 footprint points above the face, 966 of 2060 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> screen 0.37 (overhead alone 0.25; shift 24 mm)
+RESULT pick 16: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   prescan round 17: full, reason every_round, 3 of 3 poses at TCP z 217 mm, 82395 points, 7.5 s sim, 26.8 s wall
+RESULT try 17: cam1:box17 (None -> unknown-1) at (-0.008, 0.593) top 48.6 mm (max 78.0), yaw 180, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 25 candidates, 2 on the face plane, 0 strips merged back, kept piece 43 cm2 85 x 67 mm, clearance to the seam 28 mm, 231 ms
+RESULT   wrist: covered, 203 of 3392 footprint points above the face, 157 of 2626 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.82 (overhead alone 0.85; shift 35 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.025, 0.619); pick re-centred on the piece under the aim at (-0.044, 0.596), 35 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 35 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 26 candidates, 2 on the face plane, 0 strips merged back, kept piece 32 cm2 65 x 50 mm, clearance to the seam 24 mm, 166 ms
+RESULT   wrist: covered, 69 of 1987 footprint points above the face, 54 of 1924 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> other 0.75 (overhead alone 0.82; shift 12 mm)
+RESULT   covered phone at (-0.008, 0.593): 1 neighbour(s) on top of it, taken first
+RESULT pick 17: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT   prescan round 18: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 82140 points, 7.5 s sim, 26.7 s wall
+RESULT try 18: cam1:box10 (None -> unknown-1) at (-0.072, 0.418) top 40.0 mm (max 82.2), yaw 177, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: not applied (one phone under the cup; 14 candidates, 334 ms)
+RESULT   wrist: covered, 422 of 3571 footprint points above the face, 61 of 1988 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.89 (overhead alone 0.87; shift 12 mm)
+RESULT   covered phone at (-0.072, 0.418): 2 neighbour(s) on top of it, taken first
+RESULT pick 18: cam1:box10 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT   prescan round 19: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 82768 points, 7.5 s sim, 26.8 s wall
+RESULT try 19: cam1:box29 (None -> unknown-1) at (0.024, 0.466) top 42.5 mm (max 89.3), yaw 180, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 17 candidates, 3 on the face plane, 0 strips merged back, kept piece 26 cm2 74 x 42 mm, clearance to the seam 41 mm, 304 ms
+RESULT   wrist: covered, 219 of 1502 footprint points above the face, 165 of 1429 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 10 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.049, 0.522); pick re-centred on the piece under the aim at (0.016, 0.459), 10 mm from the overhead's
+RESULT   covered phone at (0.024, 0.466): 3 neighbour(s) on top of it, taken first
+RESULT pick 19: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 20: full, reason every_round, 3 of 3 poses at TCP z 209 mm, 84788 points, 7.5 s sim, 26.8 s wall
+RESULT try 20: cam1:box17 (None -> other-1) at (-0.140, 0.533) top 41.2 mm (max 81.6), yaw 176, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 15 candidates, 1 on the face plane, 0 strips merged back, kept piece 49 cm2 106 x 70 mm, clearance to the seam 47 mm, 152 ms
+RESULT   wrist: covered, 981 of 3632 footprint points above the face, 382 of 2294 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.99 (overhead alone 0.96; shift 9 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.103, 0.619); pick re-centred on the piece under the aim at (-0.147, 0.540), 9 mm from the overhead's
+RESULT   covered phone at (-0.140, 0.533): 1 neighbour(s) on top of it, taken first
+RESULT pick 20: cam1:box17 (None) -> other-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 21: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 82646 points, 7.5 s sim, 26.8 s wall
+RESULT try 21: cam1:box21 (None -> unknown-1) at (0.035, 0.654) top 38.7 mm (max 77.5), yaw 179, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: 4 coplanar neighbour(s) in reach; 19 candidates, 2 on the face plane, 0 strips merged back, kept piece 55 cm2 124 x 65 mm, clearance to the seam 33 mm, 154 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.25 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.038, 0.625); pick re-centred on the piece under the aim at (0.032, 0.661), 7 mm from the overhead's
+RESULT   wrist refine: centre (0.032, 0.661), top 31.6 mm, tilt 32.3 deg, yaw 19
+RESULT   tilt tilted 32 deg toward 96: the tool reaches 20 deg, residual 12 over 8.5: deferred until the pile changes
+RESULT pick 21: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, tilted 32 deg toward 96: the tool reaches 20 deg, residual 12 over 8.5: deferred until the pile changes
+RESULT   prescan round 22: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 82642 points, 7.3 s sim, 26.1 s wall
+RESULT try 22: cam1:box6 (None -> unknown-1) at (-0.173, 0.627) top 30.7 mm (max 67.8), yaw 91, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 2.85 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 14 candidates, 1 on the face plane, 0 strips merged back, kept piece 71 cm2 143 x 72 mm, clearance to the seam 36 mm, 77 ms
+RESULT   wrist: covered, 411 of 4238 footprint points above the face, 268 of 2094 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> apple 0.97 (overhead alone 0.91; shift 4 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.241, 0.590); pick re-centred on the piece under the aim at (-0.175, 0.631), 4 mm from the overhead's
+RESULT   covered phone at (-0.173, 0.627): 1 neighbour(s) on top of it, taken first
+RESULT pick 22: cam1:box6 (None) -> unknown-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   prescan round 23: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 82879 points, 10.5 s sim, 36.5 s wall
+RESULT try 23: cam1:box20 (None -> unknown-1) at (-0.097, 0.616) top 29.4 mm (max 67.3), yaw 92, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.97 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 21 candidates, 2 on the face plane, 0 strips merged back, kept piece 38 cm2 91 x 66 mm, clearance to the seam 27 mm, 174 ms
+RESULT   wrist: covered, 1537 of 3321 footprint points above the face, 827 of 2419 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.99 (overhead alone 0.94; shift 27 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.172, 0.629); pick re-centred on the piece under the aim at (-0.111, 0.638), 27 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 27 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 18 candidates, 3 on the face plane, 0 strips merged back, kept piece 33 cm2 127 x 64 mm, clearance to the seam 38 mm, 134 ms
+RESULT   wrist: covered, 1838 of 3211 footprint points above the face, 584 of 1573 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> google 1.00 (overhead alone 0.99; shift 20 mm)
+RESULT   covered phone at (-0.097, 0.616): 2 neighbour(s) on top of it, taken first
+RESULT pick 23: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 24: full, reason every_round, 3 of 3 poses at TCP z 219 mm, 81927 points, 7.5 s sim, 26.8 s wall
+RESULT try 24: cam1:box11 (None -> unknown-1) at (-0.038, 0.767) top 20.8 mm (max 51.8), yaw 90, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (one phone under the cup; 14 candidates, 82 ms)
+RESULT   wrist: covered, 728 of 6062 footprint points above the face, 223 of 2023 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.89 (overhead alone 0.55; shift 7 mm)
+RESULT   covered phone at (-0.038, 0.767): 1 neighbour(s) on top of it, taken first
+RESULT pick 24: cam1:box11 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 25: full, reason every_round, 3 of 3 poses at TCP z 213 mm, 83580 points, 7.5 s sim, 26.9 s wall
+RESULT try 25: cam1:box12 (None -> unknown-1) at (-0.052, 0.696) top 23.0 mm (max 58.3), yaw 1, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 22 candidates, 6 on the face plane, 0 strips merged back, kept piece 28 cm2 89 x 40 mm, clearance to the seam 23 mm, 119 ms
+RESULT   wrist: covered, 262 of 1767 footprint points above the face, 129 of 1399 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.92 (overhead alone 0.72; shift 21 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.032, 0.655); pick re-centred on the piece under the aim at (-0.063, 0.678), 21 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 21 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 4 coplanar neighbour(s) in reach; 18 candidates, 4 on the face plane, 0 strips merged back, kept piece 38 cm2 76 x 86 mm, clearance to the seam 39 mm, 188 ms
+RESULT   wrist: covered, 852 of 2672 footprint points above the face, 499 of 1810 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> google 0.99 (overhead alone 0.92; shift 19 mm)
+RESULT   covered phone at (-0.052, 0.696): 3 neighbour(s) on top of it, taken first
+RESULT pick 25: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   prescan round 26: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 82193 points, 7.5 s sim, 26.8 s wall
+RESULT try 26: cam1:box22 (None -> unknown-1) at (0.095, 0.468) top 24.1 mm (max 67.6), yaw 178, tilt 0 deg, face ?, 6 candidates
+RESULT   phase transit pile 2.92 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 16 candidates, 3 on the face plane, 0 strips merged back, kept piece 33 cm2 91 x 36 mm, clearance to the seam 80 mm, 284 ms
+RESULT   wrist: covered, 282 of 1682 footprint points above the face, 166 of 1344 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.35 (overhead alone 0.22; shift 39 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.139, 0.502); pick re-centred on the piece under the aim at (0.067, 0.440), 39 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 39 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: oversize face; 10 candidates, 2 on the face plane, 0 strips merged back, kept piece 46 cm2 150 x 42 mm, clearance to the seam inf mm, 51 ms
+RESULT   wrist: covered, 535 of 2265 footprint points above the face, 269 of 878 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> screen 0.39 (overhead alone 0.35; shift 30 mm)
+RESULT   covered phone at (0.095, 0.468): 1 neighbour(s) on top of it, taken first
+RESULT pick 26: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 27: full, reason every_round, 3 of 3 poses at TCP z 212 mm, 83833 points, 7.5 s sim, 26.8 s wall
+RESULT try 27: cam1:box5 (None -> unknown-1) at (-0.233, 0.687) top 22.9 mm (max 54.0), yaw 91, tilt 0 deg, face ?, 4 candidates
+RESULT   phase transit pile 2.80 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 8 candidates, 3 on the face plane, 0 strips merged back, kept piece 87 cm2 138 x 78 mm, clearance to the seam 37 mm, 86 ms
+RESULT   wrist brand: cam1+wrist -> samsung 1.00 (overhead alone 0.94; shift 3 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.169, 0.629); pick re-centred on the piece under the aim at (-0.233, 0.690), 3 mm from the overhead's
+RESULT   wrist refine: centre (-0.233, 0.690), top 17.7 mm, tilt 5.1 deg, yaw 83
+RESULT   unit check: tool turned to yaw -89 so the wrist camera is over the neighbour after the lift
+RESULT   re-routed after the wrist view: unknown-1 -> samsung-1
+RESULT   tilted pick: tilt 5.1 deg toward 83, tool 5.1 deg, residual 0.0 deg, yaw -89 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.28 s
+RESULT   phase descend tilted 1.78 s
+RESULT   pick descent: est top 17.7 mm, grip target 19.7, stopped 21.5, unguarded, peak 1.9 N
+RESULT   after grip: holding /World/phones/phone_31, phone z 16.0 mm, tcp [-233.7, 693.3, 24.4], seal residual 0.5 deg
+RESULT   phase lift tilted 1.77 s
+RESULT   phase relevel 0.28 s
+RESULT   after lift: holding /World/phones/phone_31, phone z 134.8 mm, tcp [-232.5, 689.1, 146.7], hang 7.8 mm
+RESULT   unit check: face 139 x 72 mm, thickness 9.1 mm, neighbour came up no: one phone
+RESULT   phase transit pad 1.82 s
+RESULT   phase setdown 1.68 s
+RESULT   set-down at pad samsung-1: est top 8.0 mm (count, 1 phones), carry 15.8, target tcp 27.8, stopped 27.9, peak 1.0 N
+RESULT pick 27: cam1:box5 (?) -> samsung-1: OK, 14.3 s, , stack 2
+RESULT   prescan round 28: full, reason every_round, 3 of 3 poses at TCP z 217 mm, 82053 points, 6.5 s sim, 23.9 s wall
+RESULT try 28: cam1:box23 (None -> unknown-1) at (-0.049, 0.498) top 64.1 mm (max 97.5), yaw 90, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 23 candidates, 0 on the face plane, 0 strips merged back, kept piece 50 cm2 122 x 68 mm, clearance to the seam 66 mm, 487 ms
+RESULT   wrist: covered, 1389 of 4528 footprint points above the face, 663 of 2538 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.99 (overhead alone 0.89; shift 16 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.008, 0.601); pick re-centred on the piece under the aim at (-0.065, 0.499), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 23 candidates, 0 on the face plane, 0 strips merged back, kept piece 50 cm2 123 x 67 mm, clearance to the seam 66 mm, 186 ms
+RESULT   wrist: covered, 1332 of 4510 footprint points above the face, 599 of 2312 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> motorola 1.00 (overhead alone 0.99; shift 1 mm)
+RESULT pick 28: cam1:box23 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 29: full, reason every_round, 3 of 3 poses at TCP z 214 mm, 82949 points, 7.5 s sim, 26.9 s wall
+RESULT try 29: cam1:box17 (None -> unknown-1) at (-0.008, 0.594) top 51.3 mm (max 81.1), yaw 179, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 24 candidates, 2 on the face plane, 0 strips merged back, kept piece 42 cm2 85 x 65 mm, clearance to the seam 28 mm, 248 ms
+RESULT   wrist: covered, 178 of 3340 footprint points above the face, 141 of 2596 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.91 (overhead alone 0.91; shift 36 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.024, 0.619); pick re-centred on the piece under the aim at (-0.044, 0.596), 36 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 36 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 26 candidates, 4 on the face plane, 0 strips merged back, kept piece 26 cm2 60 x 47 mm, clearance to the seam 22 mm, 190 ms
+RESULT   wrist brand: cam1+wrist+wrist -> other 0.89 (overhead alone 0.91; shift 15 mm)
+RESULT   wrist refine: centre (-0.056, 0.604), top 44.2 mm, tilt 25.8 deg, yaw 93
+RESULT   tilted pick: tilt 25.8 deg toward 95, tool 20.0 deg, residual 5.8 deg, yaw 179 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.67 s
+RESULT   phase descend tilted 1.52 s
+RESULT   pick descent: est top 44.2 mm, grip target 46.2, stopped 47.5, unguarded, peak 1.5 N
+RESULT   after grip: holding /World/phones/phone_17, phone z 39.7 mm, tcp [-56.4, 606.1, 48.9], seal residual 4.9 deg
+RESULT   phase lift tilted 1.53 s
+RESULT   phase relevel 0.63 s
+RESULT   after lift: holding /World/phones/phone_17, phone z 139.2 mm, tcp [-56.0, 602.4, 147.7], hang 4.5 mm
+RESULT   unit check: face 116 x 134 mm, thickness ? mm, neighbour came up no: NOT ONE PHONE (face 134 x 116 mm: wider than any phone (76 mm)), trip 1
+RESULT   unit check: not one phone (face 134 x 116 mm: wider than any phone (76 mm)), trip 1: to the reject area
+RESULT   phase transit pad 1.58 s
+RESULT   phase setdown 1.78 s
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 12.5, target tcp 16.5, stopped 16.6, peak 74.4 N
+RESULT   rejected: a unit of 2 phones set down flat in the reject area at (-0.696, 0.073), 1 there
+RESULT pick 29: cam1:box17 (?) -> reject: OK, 12.9 s, not one phone (face 134 x 116 mm: wider than any phone (76 mm)), to the reject area, stack 0
+RESULT   prescan round 30: full, reason every_round, 3 of 3 poses at TCP z 216 mm, 82088 points, 6.0 s sim, 21.8 s wall
+RESULT try 30: cam1:box22 (None -> unknown-1) at (-0.051, 0.498) top 64.4 mm (max 96.5), yaw 90, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: oversize face; 21 candidates, 0 on the face plane, 0 strips merged back, kept piece 48 cm2 122 x 68 mm, clearance to the seam inf mm, 160 ms
+RESULT   wrist: covered, 1411 of 4488 footprint points above the face, 685 of 2517 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.99 (overhead alone 0.87; shift 16 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.067, 0.500), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 20 candidates, 234 ms)
+RESULT   wrist: covered, 226 of 3036 footprint points above the face, 47 of 2174 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> motorola 0.94 (overhead alone 0.99; shift 8 mm)
+RESULT pick 30: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 31: full, reason every_round, 3 of 3 poses at TCP z 214 mm, 82468 points, 7.5 s sim, 26.8 s wall
+RESULT try 31: cam1:box18 (None -> unknown-1) at (0.049, 0.531) top 47.3 mm (max 83.5), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: not applied (one phone under the cup; 18 candidates, 126 ms)
+RESULT   wrist: covered, 59 of 1996 footprint points above the face, 59 of 1420 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> samsung 0.83 (overhead alone 0.77; shift 31 mm)
+RESULT   wrist: phone moved 31 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 23 candidates, 186 ms)
+RESULT   wrist brand: cam1+wrist+wrist -> samsung 0.89 (overhead alone 0.83; shift 4 mm)
+RESULT   wrist refine: centre (0.017, 0.537), top 64.0 mm, tilt 17.9 deg, yaw 52
+RESULT   tilted pick: tilt 17.9 deg toward 61, tool 17.9 deg, residual 0.0 deg, yaw -29 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.48 s
+RESULT   phase descend tilted 1.27 s
+RESULT   pick descent: est top 64.0 mm, grip target 66.0, stopped 66.9, unguarded, peak 1.2 N
+RESULT   after grip: holding /World/phones/phone_15, phone z 54.1 mm, tcp [17.6, 538.9, 67.4], seal residual 2.1 deg
+RESULT   phase lift tilted 1.27 s
+RESULT   phase relevel 0.50 s
+RESULT   after lift: holding /World/phones/phone_15, phone z 139.0 mm, tcp [17.2, 536.0, 148.2], hang 5.2 mm
+RESULT   unit check: face 128 x 75 mm (clipped), thickness ? mm, neighbour came up ?: one phone
+RESULT   station: cam1+station -> samsung 0.95 -> unknown-1, detour 4.9 s
+RESULT   phase transit pad 1.48 s
+RESULT   phase setdown 1.62 s
+RESULT   set-down at pad unknown-1: est top 16.0 mm (count, 2 phones), carry 13.2, target tcp 33.2, stopped 33.3, peak 1.2 N
+RESULT pick 31: cam1:box11 (?) (aimed at cam1:box18) -> unknown-1: OK, 16.5 s, station detour 4.9 s, , stack 3
+RESULT   prescan round 32: full, reason every_round, 3 of 3 poses at TCP z 217 mm, 81501 points, 7.1 s sim, 26.1 s wall
+RESULT try 32: cam1:box26 (None -> unknown-1) at (-0.052, 0.498) top 63.8 mm (max 96.9), yaw 90, tilt 0 deg, face ?, 17 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: not applied (one phone under the cup; 20 candidates, 221 ms)
+RESULT   wrist: covered, 336 of 3545 footprint points above the face, 182 of 2415 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.81 (overhead alone 0.74; shift 10 mm)
+RESULT pick 32: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 33: full, reason every_round, 3 of 3 poses at TCP z 214 mm, 82609 points, 10.5 s sim, 37.2 s wall
+RESULT try 33: cam1:box17 (None -> other-1) at (-0.138, 0.533) top 39.7 mm (max 84.9), yaw 175, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 17 candidates, 1 on the face plane, 0 strips merged back, kept piece 45 cm2 106 x 69 mm, clearance to the seam 44 mm, 170 ms
+RESULT   wrist: covered, 820 of 3537 footprint points above the face, 289 of 2243 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.99 (overhead alone 0.95; shift 9 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.101, 0.615); pick re-centred on the piece under the aim at (-0.143, 0.541), 9 mm from the overhead's
+RESULT   covered phone at (-0.138, 0.533): 1 neighbour(s) on top of it, taken first
+RESULT pick 33: cam1:box17 (None) -> other-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 34: full, reason every_round, 3 of 3 poses at TCP z 212 mm, 82974 points, 7.5 s sim, 27.2 s wall
+RESULT try 34: cam1:box9 (None -> motorola-1) at (0.050, 0.532) top 42.8 mm (max 79.7), yaw 1, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: not applied (one phone under the cup; 16 candidates, 207 ms)
+RESULT   wrist: covered, 707 of 5846 footprint points above the face, 116 of 2274 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 1.00 (overhead alone 0.96; shift 5 mm)
+RESULT pick 34: cam1:box9 (None) -> motorola-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 35: full, reason every_round, 3 of 3 poses at TCP z 212 mm, 82987 points, 7.5 s sim, 27.2 s wall
+RESULT try 35: cam1:box26 (None -> unknown-1) at (-0.052, 0.498) top 68.3 mm (max 103.0), yaw 90, tilt 0 deg, face ?, 15 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: not applied (one phone under the cup; 19 candidates, 292 ms)
+RESULT   wrist: covered, 311 of 3562 footprint points above the face, 225 of 2360 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.97 (overhead alone 0.88; shift 10 mm)
+RESULT pick 35: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 36: full, reason every_round, 3 of 3 poses at TCP z 218 mm, 81209 points, 7.5 s sim, 27.3 s wall
+RESULT try 36: cam1:box33 (None -> unknown-1) at (0.026, 0.460) top 40.3 mm (max 96.0), yaw 1, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 17 candidates, 3 on the face plane, 0 strips merged back, kept piece 18 cm2 73 x 40 mm, clearance to the seam 45 mm, 404 ms
+RESULT   wrist: covered, 66 of 1486 footprint points above the face, 48 of 1422 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.24 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.050, 0.528); pick re-centred on the piece under the aim at (0.025, 0.454), 7 mm from the overhead's
+RESULT   covered phone at (0.026, 0.460): 1 neighbour(s) on top of it, taken first
+RESULT pick 36: cam1:box33 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 37: full, reason every_round, 3 of 3 poses at TCP z 215 mm, 82311 points, 7.5 s sim, 27.2 s wall
+RESULT try 37: cam1:box12 (None -> unknown-1) at (-0.073, 0.419) top 40.1 mm (max 80.2), yaw 0, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: not applied (one phone under the cup; 18 candidates, 241 ms)
+RESULT   wrist: covered, 504 of 3567 footprint points above the face, 131 of 1347 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.89 (overhead alone 0.89; shift 12 mm)
+RESULT   covered phone at (-0.073, 0.419): 2 neighbour(s) on top of it, taken first
+RESULT pick 37: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT   prescan round 38: full, reason every_round, 3 of 3 poses at TCP z 214 mm, 82343 points, 7.5 s sim, 27.2 s wall
+RESULT try 38: cam1:box33 (None -> unknown-1) at (0.025, 0.461) top 43.9 mm (max 95.4), yaw 0, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 15 candidates, 2 on the face plane, 0 strips merged back, kept piece 18 cm2 71 x 41 mm, clearance to the seam 46 mm, 383 ms
+RESULT   wrist: covered, 71 of 1445 footprint points above the face, 67 of 1406 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.22 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.050, 0.527); pick re-centred on the piece under the aim at (0.022, 0.453), 7 mm from the overhead's
+RESULT   covered phone at (0.025, 0.461): 1 neighbour(s) on top of it, taken first
+RESULT pick 38: cam1:box33 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 39: full, reason every_round, 3 of 3 poses at TCP z 219 mm, 81199 points, 7.5 s sim, 27.2 s wall
+RESULT try 39: cam1:box14 (None -> unknown-1) at (0.080, 0.598) top 26.5 mm (max 59.4), yaw 4, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.98 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 15 candidates, 1 on the face plane, 0 strips merged back, kept piece 90 cm2 147 x 72 mm, clearance to the seam 37 mm, 114 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.120, 0.665); pick re-centred on the piece under the aim at (0.081, 0.604), 7 mm from the overhead's
+RESULT   wrist refine: centre (0.081, 0.604), top 22.4 mm, tilt 24.2 deg, yaw 143
+RESULT   tilted pick: tilt 24.2 deg toward 63, tool 20.0 deg, residual 4.2 deg, yaw -26 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.67 s
+RESULT   phase descend tilted 1.82 s
+RESULT   pick descent: est top 22.4 mm, grip target 24.4, stopped 25.7, unguarded, peak 1.5 N
+RESULT   after grip: holding /World/phones/phone_08, phone z 18.8 mm, tcp [82.0, 607.1, 28.0], seal residual 2.9 deg
+RESULT   phase lift tilted 1.80 s
+RESULT   phase relevel 0.65 s
+RESULT   after lift: holding /World/phones/phone_08, phone z 138.7 mm, tcp [80.9, 603.1, 147.7], hang 5.1 mm, tilt 4.2 deg: low corner 6.1 mm under the centre
+RESULT   unit check: face 146 x 75 mm, thickness 6.0 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> other 1.00 -> other-1, detour 4.8 s
+RESULT   phase transit pad 1.10 s
+RESULT   phase setdown 1.63 s
+RESULT   set-down at pad other-1: est top 8.0 mm (count, 1 phones), carry 19.2, target tcp 31.2, stopped 31.1, peak 8.3 N
+RESULT pick 39: cam1:box14 (?) -> other-1: OK, 17.0 s, station detour 4.8 s, , stack 2
+RESULT   prescan round 40: full, reason every_round, 3 of 3 poses at TCP z 214 mm, 77986 points, 6.3 s sim, 23.2 s wall
+RESULT try 40: cam1:box21 (None -> unknown-1) at (-0.051, 0.481) top 56.8 mm (max 93.8), yaw 88, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: not applied (one phone under the cup; 19 candidates, 266 ms)
+RESULT   wrist: covered, 1372 of 4748 footprint points above the face, 692 of 2805 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.99 (overhead alone 0.88; shift 23 mm)
+RESULT   wrist: phone moved 23 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 20 candidates, 223 ms)
+RESULT   wrist brand: cam1+wrist+wrist -> motorola 0.99 (overhead alone 0.99; shift 14 mm)
+RESULT   wrist refine: centre (-0.055, 0.489), top 74.0 mm, tilt 1.8 deg, yaw 157
+RESULT   re-routed after the wrist view: unknown-1 -> motorola-1
+RESULT   phase descend 1.13 s
+RESULT   pick descent: est top 74.0 mm, grip target 76.0, stopped 76.0, unguarded, peak 0.7 N
+RESULT   phase lift 1.08 s
+RESULT pick 40: cam1:box21 (?) -> motorola-1: FAILED, 6.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1679593734216421, 0.0), (0, 0.16636036401026139, 0.0), (0, 0.16751957722101143, 0.0), (0, 0.13124600492966368, 0.0)], stack 0
+RESULT   prescan round 41: full, reason every_round, 3 of 3 poses at TCP z 207 mm, 84090 points, 5.9 s sim, 22.6 s wall
+RESULT camera rig: auto mode leaves the render products running from capture 317 on (GPU 8201 MiB >= 8156 MiB; results/area-9-gpu-leak.md)
+RESULT try 41: cam1:box20 (None -> unknown-1) at (-0.065, 0.494) top 48.8 mm (max 85.2), yaw 90, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 2.98 s
+RESULT   wrist split: not applied (one phone under the cup; 21 candidates, 237 ms)
+RESULT   wrist: covered, 1267 of 4552 footprint points above the face, 64 of 1835 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.96 (overhead alone 0.89; shift 10 mm)
+RESULT pick 41: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 42: full, reason every_round, 3 of 3 poses at TCP z 199 mm, 87355 points, 7.5 s sim, 67.3 s wall
+RESULT try 42: cam1:box27 (None -> unknown-1) at (0.033, 0.563) top 32.4 mm (max 64.1), yaw 1, tilt 0 deg, face ?, 16 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: 4 coplanar neighbour(s) in reach; 19 candidates, 5 on the face plane, 0 strips merged back, kept piece 52 cm2 118 x 81 mm, clearance to the seam 37 mm, 147 ms
+RESULT   wrist: covered, 618 of 3972 footprint points above the face, 74 of 2025 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.27 (overhead alone 0.20; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.020, 0.511); pick re-centred on the piece under the aim at (0.034, 0.557), 6 mm from the overhead's
+RESULT pick 42: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 43: full, reason every_round, 3 of 3 poses at TCP z 196 mm, 87988 points, 7.5 s sim, 67.2 s wall
+RESULT try 43: cam1:box9 (None -> unknown-1) at (-0.187, 0.662) top 19.5 mm (max 56.1), yaw 92, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 2.85 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 13 candidates, 1 on the face plane, 0 strips merged back, kept piece 77 cm2 141 x 79 mm, clearance to the seam 28 mm, 151 ms
+RESULT   wrist brand: cam1+wrist -> apple 0.98 (overhead alone 0.94; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.251, 0.673); pick re-centred on the piece under the aim at (-0.192, 0.668), 7 mm from the overhead's
+RESULT   wrist refine: centre (-0.192, 0.668), top 19.6 mm, tilt 17.6 deg, yaw 68
+RESULT   re-routed after the wrist view: unknown-1 -> apple-1
+RESULT   tilted pick: tilt 17.6 deg toward 164, tool 17.6 deg, residual 0.0 deg, yaw 92 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.50 s
+RESULT   phase descend tilted 1.83 s
+RESULT   pick descent: est top 19.6 mm, grip target 21.6, stopped 23.2, unguarded, peak 1.5 N
+RESULT   after grip: holding /World/phones/phone_33, phone z 18.6 mm, tcp [-193.5, 670.5, 26.3], seal residual 0.9 deg
+RESULT   phase lift tilted 1.82 s
+RESULT   phase relevel 0.47 s
+RESULT   after lift: holding /World/phones/phone_33, phone z 135.0 mm, tcp [-191.2, 666.6, 147.0], hang 8.0 mm
+RESULT   unit check: face 141 x 70 mm, thickness 4.4 mm, neighbour came up no: one phone
+RESULT   phase transit pad 1.47 s
+RESULT   phase setdown 1.48 s
+RESULT   set-down at pad apple-1: est top 24.0 mm (count, 3 phones), carry 16.0, target tcp 44.0, stopped 44.0, peak 1.0 N
+RESULT pick 43: cam1:box9 (?) -> apple-1: OK, 11.9 s, , stack 4
+RESULT   prescan round 44: full, reason every_round, 3 of 3 poses at TCP z 193 mm, 85950 points, 6.4 s sim, 57.0 s wall
+RESULT try 44: cam1:box9 (None -> unknown-1) at (-0.261, 0.640) top 8.6 mm (max 35.7), yaw 90, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 2.73 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 6 candidates, 2 on the face plane, 0 strips merged back, kept piece 78 cm2 138 x 78 mm, clearance to the seam 60 mm, 50 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.179, 0.572); pick re-centred on the piece under the aim at (-0.267, 0.644), 7 mm from the overhead's
+RESULT   wrist refine: centre (-0.267, 0.644), top 8.6 mm, tilt 0.2 deg, yaw 69
+RESULT   unit check: tool turned to yaw -90 so the wrist camera is over the neighbour after the lift
+RESULT   phase descend 1.95 s
+RESULT   pick descent: est top 8.6 mm, grip target 10.6, stopped 12.3, unguarded, peak 1.8 N
+RESULT   after grip: holding /World/phones/phone_35, phone z 4.5 mm, tcp [-268.2, 645.9, 15.4], seal residual 0.4 deg
+RESULT   phase lift 1.87 s
+RESULT   after lift: holding /World/phones/phone_35, phone z 140.8 mm, tcp [-267.7, 644.5, 152.1], hang 7.4 mm
+RESULT   unit check: face 136 x 69 mm, thickness 7.8 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> google 1.00 -> google-1, detour 4.6 s
+RESULT   phase transit pad 0.70 s
+RESULT   phase setdown 1.50 s
+RESULT   set-down at pad google-1: est top 24.0 mm (count, 3 phones), carry 15.4, target tcp 43.4, stopped 43.5, peak 1.6 N
+RESULT pick 44: cam1:box9 (?) -> google-1: OK, 17.1 s, station detour 4.6 s, , stack 4
+RESULT   prescan round 45: full, reason every_round, 3 of 3 poses at TCP z 192 mm, 85320 points, 6.9 s sim, 61.5 s wall
+RESULT try 45: cam1:box22 (None -> unknown-1) at (0.040, 0.561) top 27.1 mm (max 60.7), yaw 1, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 18 candidates, 5 on the face plane, 0 strips merged back, kept piece 55 cm2 115 x 83 mm, clearance to the seam 46 mm, 140 ms
+RESULT   wrist: covered, 739 of 4105 footprint points above the face, 70 of 2011 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.20; shift 2 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.046, 0.481); pick re-centred on the piece under the aim at (0.042, 0.560), 2 mm from the overhead's
+RESULT pick 45: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 46: full, reason every_round, 3 of 3 poses at TCP z 192 mm, 85257 points, 7.5 s sim, 66.2 s wall
+RESULT try 46: cam1:box18 (None -> unknown-1) at (-0.099, 0.499) top 40.6 mm (max 71.7), yaw 89, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.92 s
+RESULT   wrist split: not applied (one phone under the cup; 17 candidates, 117 ms)
+RESULT   wrist: covered, 430 of 3833 footprint points above the face, 259 of 2473 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.69 (overhead alone 0.43; shift 25 mm)
+RESULT   wrist: phone moved 25 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 18 candidates, 0 on the face plane, 0 strips merged back, kept piece 29 cm2 127 x 34 mm, clearance to the seam 42 mm, 144 ms
+RESULT   wrist: covered, 576 of 2127 footprint points above the face, 310 of 1226 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> other 0.72 (overhead alone 0.69; shift 12 mm)
+RESULT pick 46: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   prescan round 47: full, reason every_round, 3 of 3 poses at TCP z 191 mm, 85661 points, 7.5 s sim, 66.6 s wall
+RESULT try 47: cam1:box15 (None -> unknown-1) at (-0.061, 0.423) top 35.3 mm (max 68.7), yaw 1, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 2.98 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 15 candidates, 3 on the face plane, 0 strips merged back, kept piece 63 cm2 104 x 73 mm, clearance to the seam 57 mm, 110 ms
+RESULT   wrist: covered, 414 of 3556 footprint points above the face, 48 of 2282 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.94 (overhead alone 0.89; shift 14 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.028, 0.520); pick re-centred on the piece under the aim at (-0.047, 0.426), 14 mm from the overhead's
+RESULT   covered phone at (-0.061, 0.423): 2 neighbour(s) on top of it, taken first
+RESULT pick 47: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 48: full, reason every_round, 3 of 3 poses at TCP z 186 mm, 87069 points, 7.5 s sim, 66.4 s wall
+RESULT try 48: cam1:box26 (None -> unknown-1) at (-0.001, 0.468) top 34.1 mm (max 63.3), yaw 1, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 16 candidates, 4 on the face plane, 0 strips merged back, kept piece 27 cm2 76 x 44 mm, clearance to the seam 24 mm, 136 ms
+RESULT   wrist: covered, 80 of 1902 footprint points above the face, 74 of 1749 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.20; shift 12 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.028, 0.522); pick re-centred on the piece under the aim at (0.010, 0.473), 12 mm from the overhead's
+RESULT pick 48: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 49: full, reason every_round, 3 of 3 poses at TCP z 192 mm, 85242 points, 7.5 s sim, 66.5 s wall
+RESULT try 49: cam1:box17 (None -> unknown-1) at (-0.099, 0.497) top 33.6 mm (max 65.5), yaw 89, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 2.92 s
+RESULT   wrist split: not applied (one phone under the cup; 15 candidates, 106 ms)
+RESULT   wrist: covered, 441 of 3872 footprint points above the face, 265 of 2463 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.60 (overhead alone 0.39; shift 25 mm)
+RESULT   wrist: phone moved 25 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 19 candidates, 1 on the face plane, 0 strips merged back, kept piece 30 cm2 127 x 36 mm, clearance to the seam 41 mm, 115 ms
+RESULT   wrist: covered, 658 of 2270 footprint points above the face, 354 of 1305 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> other 0.58 (overhead alone 0.60; shift 12 mm)
+RESULT   covered phone at (-0.099, 0.497): 1 neighbour(s) on top of it, taken first
+RESULT pick 49: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   prescan round 50: full, reason every_round, 3 of 3 poses at TCP z 184 mm, 87869 points, 7.5 s sim, 66.5 s wall
+RESULT try 50: cam1:box28 (None -> unknown-1) at (0.026, 0.684) top 32.9 mm (max 84.8), yaw 177, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 15 candidates, 119 ms)
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.21; shift 53 mm)
+RESULT   wrist: phone moved 53 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 17 candidates, 2 on the face plane, 0 strips merged back, kept piece 44 cm2 117 x 70 mm, clearance to the seam 11 mm, 146 ms
+RESULT   wrist: covered, 1487 of 4336 footprint points above the face, 1063 of 2330 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> screen 0.21 (overhead alone 0.21; shift 62 mm)
+RESULT pick 50: cam1:box28 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT   prescan round 51: full, reason every_round, 3 of 3 poses at TCP z 193 mm, 84942 points, 7.5 s sim, 66.4 s wall
+RESULT try 51: cam1:box24 (None -> unknown-1) at (0.040, 0.561) top 30.6 mm (max 60.5), yaw 1, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 19 candidates, 5 on the face plane, 0 strips merged back, kept piece 56 cm2 114 x 82 mm, clearance to the seam 47 mm, 214 ms
+RESULT   wrist: covered, 761 of 3828 footprint points above the face, 87 of 2018 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 2 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.046, 0.480); pick re-centred on the piece under the aim at (0.043, 0.561), 2 mm from the overhead's
+RESULT pick 51: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 52: full, reason every_round, 3 of 3 poses at TCP z 190 mm, 85970 points, 7.5 s sim, 66.5 s wall
+RESULT try 52: cam1:box22 (None -> unknown-1) at (-0.073, 0.690) top 25.3 mm (max 71.5), yaw 4, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: oversize face; 15 candidates, 2 on the face plane, 0 strips merged back, kept piece 57 cm2 142 x 76 mm, clearance to the seam inf mm, 203 ms
+RESULT   wrist: covered, 1976 of 4949 footprint points above the face, 1316 of 2424 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.48 (overhead alone 0.26; shift 31 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.050, 0.711), 31 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 31 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 12 candidates, 128 ms)
+RESULT   wrist brand: cam1+wrist+wrist -> apple 0.75 (overhead alone 0.48; shift 42 mm)
+RESULT   wrist refine: centre (-0.039, 0.751), top 25.4 mm, tilt 11.8 deg, yaw 86
+RESULT   tilted pick: tilt 11.8 deg toward 76, tool 6.8 deg, residual 5.0 deg, yaw 4 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.58 s
+RESULT   phase descend tilted 1.68 s
+RESULT   pick descent: est top 25.4 mm, grip target 27.4, stopped 29.4, unguarded, peak 1.5 N
+RESULT   after grip: holding /World/phones/phone_25, phone z 26.4 mm, tcp [-39.4, 753.8, 32.5], seal residual 4.8 deg
+RESULT   phase lift tilted 1.67 s
+RESULT   phase relevel 0.40 s
+RESULT   after lift: holding /World/phones/phone_25, phone z 137.2 mm, tcp [-39.4, 749.5, 146.4], hang 5.3 mm, tilt 5.0 deg: low corner 7.3 mm under the centre
+RESULT   unit check: face 136 x 66 mm, thickness 13.1 mm, neighbour came up ?: NOT ONE PHONE (13.1 mm thick: thicker than any phone (11.6 mm)), trip 1
+RESULT   unit check: set back down in the pile at (0.035, 0.327); a second trip sends it to the reject area
+RESULT pick 52: cam1:box22 (?) -> set back in the pile: NOT ONE PHONE, 15.7 s, not one phone (13.1 mm thick: thicker than any phone (11.6 mm)): set back down at (0.035, 0.327)
+RESULT   prescan round 53: full, reason every_round, 3 of 3 poses at TCP z 192 mm, 94221 points, 7.5 s sim, 67.6 s wall
+RESULT try 53: cam1:box7 (None -> apple-1) at (0.041, 0.348) top 9.8 mm (max 44.5), yaw 90, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: not applied (one phone under the cup; 8 candidates, 75 ms)
+RESULT   wrist brand: cam1+wrist -> apple 1.00 (overhead alone 0.96; shift 7 mm)
+RESULT   wrist refine: centre (0.041, 0.348), top 13.0 mm, tilt 5.1 deg, yaw 63
+RESULT   tilted pick: tilt 5.1 deg toward -103, tool 5.1 deg, residual 0.0 deg, yaw 90 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.20 s
+RESULT   phase descend tilted 1.85 s
+RESULT   pick descent: est top 13.0 mm, grip target 15.0, stopped 14.6, unguarded, peak 0.3 N
+RESULT   after grip: holding /World/phones/phone_25, phone z 9.5 mm, tcp [40.6, 347.4, 15.2], seal residual 0.4 deg
+RESULT   phase lift tilted 1.85 s
+RESULT   phase relevel 0.20 s
+RESULT   after lift: holding /World/phones/phone_25, phone z 142.2 mm, tcp [40.6, 346.8, 149.3], hang 3.0 mm
+RESULT   unit check: face 137 x 66 mm, thickness 5.9 mm, neighbour came up ?: one phone
+RESULT   phase transit pad 1.85 s
+RESULT   phase setdown 1.45 s
+RESULT   set-down at pad apple-1: est top 32.0 mm (count, 4 phones), carry 11.0, target tcp 47.0, stopped 47.1, peak 1.0 N
+RESULT pick 53: cam1:box7 (?) -> apple-1: OK, 11.8 s, , stack 5
+RESULT   prescan round 54: full, reason every_round, 3 of 3 poses at TCP z 187 mm, 88009 points, 6.2 s sim, 55.6 s wall
+RESULT try 54: cam1:box18 (None -> unknown-1) at (-0.120, 0.524) top 39.2 mm (max 67.1), yaw 91, tilt 0 deg, face ?, 14 candidates
+RESULT   phase transit pile 2.90 s
+RESULT   wrist split: not applied (one phone under the cup; 14 candidates, 195 ms)
+RESULT   wrist: covered, 218 of 4320 footprint points above the face, 116 of 2244 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.70 (overhead alone 0.77; shift 11 mm)
+RESULT pick 54: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 55: full, reason every_round, 3 of 3 poses at TCP z 189 mm, 87264 points, 7.5 s sim, 66.5 s wall
+RESULT try 55: cam1:box16 (None -> unknown-1) at (-0.063, 0.425) top 28.8 mm (max 58.2), yaw 1, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 2.98 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 15 candidates, 3 on the face plane, 0 strips merged back, kept piece 74 cm2 139 x 78 mm, clearance to the seam 48 mm, 286 ms
+RESULT   wrist brand: cam1+wrist -> google 0.94 (overhead alone 0.93; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.040, 0.518); pick re-centred on the piece under the aim at (-0.062, 0.431), 6 mm from the overhead's
+RESULT   wrist refine: centre (-0.062, 0.431), top 30.8 mm, tilt 8.3 deg, yaw 160
+RESULT   tilted pick: tilt 8.3 deg toward 171, tool 8.3 deg, residual 0.0 deg, yaw 31 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.33 s
+RESULT   phase descend tilted 1.63 s
+RESULT   pick descent: est top 30.8 mm, grip target 32.8, stopped 32.8, unguarded, peak 0.7 N
+RESULT   after grip: holding /World/phones/phone_05, phone z 28.0 mm, tcp [-62.4, 432.3, 34.0], seal residual 0.3 deg
+RESULT   phase lift tilted 1.63 s
+RESULT   phase relevel 0.42 s
+RESULT   after lift: holding /World/phones/phone_05, phone z 140.6 mm, tcp [-61.7, 430.3, 148.9], hang 4.3 mm
+RESULT   unit check: face 143 x 68 mm, thickness 6.9 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> google 0.94 -> unknown-1, detour 4.8 s
+RESULT   phase transit pad 1.48 s
+RESULT   phase setdown 1.53 s
+RESULT   set-down at pad unknown-1: est top 24.0 mm (count, 3 phones), carry 12.3, target tcp 40.3, stopped 40.4, peak 1.3 N
+RESULT pick 55: cam1:box16 (?) -> unknown-1: OK, 16.3 s, station detour 4.8 s, , stack 4
+RESULT   prescan round 56: full, reason every_round, 3 of 3 poses at TCP z 188 mm, 84618 points, 6.6 s sim, 58.7 s wall
+RESULT try 56: cam1:box22 (None -> unknown-1) at (0.043, 0.564) top 25.4 mm (max 55.8), yaw 1, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 16 candidates, 2 on the face plane, 0 strips merged back, kept piece 58 cm2 114 x 80 mm, clearance to the seam 63 mm, 133 ms
+RESULT   wrist: covered, 753 of 3982 footprint points above the face, 113 of 2087 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.20; shift 4 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.088, 0.466); pick re-centred on the piece under the aim at (0.046, 0.565), 4 mm from the overhead's
+RESULT pick 56: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   prescan round 57: full, reason every_round, 3 of 3 poses at TCP z 178 mm, 87688 points, 7.5 s sim, 66.2 s wall
+RESULT try 57: cam1:box13 (None -> unknown-1) at (-0.019, 0.457) top 31.2 mm (max 62.6), yaw 180, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 15 candidates, 5 on the face plane, 0 strips merged back, kept piece 64 cm2 126 x 71 mm, clearance to the seam 30 mm, 299 ms
+RESULT   wrist: covered, 654 of 3665 footprint points above the face, 231 of 2165 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 9 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.040, 0.514); pick re-centred on the piece under the aim at (-0.027, 0.454), 9 mm from the overhead's
+RESULT pick 57: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 58: full, reason every_round, 3 of 3 poses at TCP z 181 mm, 86554 points, 7.5 s sim, 66.5 s wall
+RESULT try 58: cam1:box22 (None -> unknown-1) at (-0.056, 0.504) top 31.2 mm (max 62.6), yaw 180, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: not applied (one phone under the cup; 15 candidates, 127 ms)
+RESULT   wrist: covered, 1185 of 3999 footprint points above the face, 157 of 2075 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> samsung 0.94 (overhead alone 0.93; shift 12 mm)
+RESULT   covered phone at (-0.056, 0.504): 2 neighbour(s) on top of it, taken first
+RESULT pick 58: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 59: full, reason every_round, 3 of 3 poses at TCP z 184 mm, 85850 points, 7.5 s sim, 66.6 s wall
+RESULT try 59: cam1:box6 (None -> google-1) at (-0.100, 0.625) top 22.2 mm (max 56.0), yaw 116, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 15 candidates, 2 on the face plane, 0 strips merged back, kept piece 34 cm2 85 x 62 mm, clearance to the seam 30 mm, 93 ms
+RESULT   wrist: covered, 99 of 2327 footprint points above the face, 68 of 1652 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> google 0.99 (overhead alone 0.96; shift 25 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.130, 0.654); pick re-centred on the piece under the aim at (-0.076, 0.618), 25 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 25 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 18 candidates, 5 on the face plane, 0 strips merged back, kept piece 72 cm2 137 x 70 mm, clearance to the seam 33 mm, 137 ms
+RESULT   wrist: covered, 597 of 4230 footprint points above the face, 289 of 2199 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> google 1.00 (overhead alone 0.99; shift 34 mm)
+RESULT pick 59: cam1:box6 (None) -> google-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   prescan round 60: full, reason every_round, 3 of 3 poses at TCP z 179 mm, 87163 points, 7.5 s sim, 66.6 s wall
+RESULT try 60: cam1:box16 (None -> unknown-1) at (-0.134, 0.523) top 24.1 mm (max 52.3), yaw 90, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 9 candidates, 1 on the face plane, 0 strips merged back, kept piece 47 cm2 118 x 83 mm, clearance to the seam 54 mm, 79 ms
+RESULT   wrist: covered, 959 of 4226 footprint points above the face, 311 of 2025 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.77 (overhead alone 0.79; shift 4 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.104, 0.631); pick re-centred on the piece under the aim at (-0.130, 0.525), 4 mm from the overhead's
+RESULT   covered phone at (-0.134, 0.523): 1 neighbour(s) on top of it, taken first
+RESULT pick 60: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 61: full, reason every_round, 3 of 3 poses at TCP z 178 mm, 87448 points, 7.5 s sim, 66.4 s wall
+RESULT try 61: cam1:box16 (None -> unknown-1) at (-0.133, 0.524) top 29.3 mm (max 58.7), yaw 91, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 12 candidates, 2 on the face plane, 0 strips merged back, kept piece 45 cm2 121 x 84 mm, clearance to the seam 54 mm, 88 ms
+RESULT   wrist: covered, 955 of 4272 footprint points above the face, 294 of 1986 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.80 (overhead alone 0.77; shift 3 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.105, 0.631); pick re-centred on the piece under the aim at (-0.130, 0.524), 3 mm from the overhead's
+RESULT   covered phone at (-0.133, 0.524): 1 neighbour(s) on top of it, taken first
+RESULT pick 61: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 62: full, reason every_round, 3 of 3 poses at TCP z 179 mm, 87077 points, 7.5 s sim, 66.3 s wall
+RESULT try 62: cam1:box12 (None -> motorola-1) at (0.111, 0.604) top 22.4 mm (max 55.4), yaw 7, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 2.93 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 11 candidates, 1 on the face plane, 0 strips merged back, kept piece 112 cm2 157 x 75 mm, clearance to the seam 36 mm, 80 ms
+RESULT   wrist brand: cam1+wrist -> motorola 1.00 (overhead alone 0.95; shift 3 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (0.132, 0.673); pick re-centred on the piece under the aim at (0.112, 0.607), 3 mm from the overhead's
+RESULT   wrist refine: centre (0.112, 0.607), top 23.6 mm, tilt 9.1 deg, yaw 139
+RESULT   tilted pick: tilt 9.1 deg toward 31, tool 9.1 deg, residual 0.0 deg, yaw 7 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.28 s
+RESULT   phase descend tilted 1.73 s
+RESULT   pick descent: est top 23.6 mm, grip target 25.6, stopped 26.9, unguarded, peak 1.2 N
+RESULT   after grip: holding /World/phones/phone_11, phone z 20.3 mm, tcp [113.2, 608.7, 28.4], seal residual 0.9 deg
+RESULT   phase lift tilted 1.73 s
+RESULT   phase relevel 0.28 s
+RESULT   after lift: holding /World/phones/phone_11, phone z 136.9 mm, tcp [112.1, 605.4, 147.6], hang 6.8 mm
+RESULT   unit check: face 158 x 75 mm, thickness 6.4 mm, neighbour came up no: one phone
+RESULT   phase transit pad 2.33 s
+RESULT   phase setdown 1.80 s
+RESULT   set-down at pad motorola-1: est top 0.0 mm (count, 0 phones), carry 14.8, target tcp 18.8, stopped 18.8, peak 1.1 N
+RESULT pick 62: cam1:box12 (?) -> motorola-1: OK, 12.6 s, , stack 1
+RESULT   prescan round 63: full, reason every_round, 3 of 3 poses at TCP z 183 mm, 81175 points, 6.7 s sim, 59.0 s wall
+RESULT try 63: cam1:box12 (None -> unknown-1) at (-0.016, 0.455) top 28.1 mm (max 58.4), yaw 180, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 15 candidates, 3 on the face plane, 0 strips merged back, kept piece 66 cm2 125 x 75 mm, clearance to the seam 33 mm, 176 ms
+RESULT   wrist: covered, 200 of 4053 footprint points above the face, 113 of 2228 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 13 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.037, 0.515); pick re-centred on the piece under the aim at (-0.028, 0.449), 13 mm from the overhead's
+RESULT   covered phone at (-0.016, 0.455): 1 neighbour(s) on top of it, taken first
+RESULT pick 63: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 64: full, reason every_round, 3 of 3 poses at TCP z 178 mm, 82503 points, 7.5 s sim, 66.5 s wall
+RESULT try 64: cam1:box22 (None -> unknown-1) at (-0.057, 0.503) top 24.4 mm (max 57.7), yaw 179, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 13 candidates, 4 on the face plane, 0 strips merged back, kept piece 56 cm2 136 x 68 mm, clearance to the seam 33 mm, 91 ms
+RESULT   wrist: covered, 1145 of 4428 footprint points above the face, 173 of 2103 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> samsung 0.94 (overhead alone 0.93; shift 13 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.026, 0.445); pick re-centred on the piece under the aim at (-0.070, 0.504), 13 mm from the overhead's
+RESULT   covered phone at (-0.057, 0.503): 2 neighbour(s) on top of it, taken first
+RESULT pick 64: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 65: full, reason every_round, 3 of 3 poses at TCP z 183 mm, 81197 points, 7.5 s sim, 66.1 s wall
+RESULT try 65: cam1:box13 (None -> unknown-1) at (-0.015, 0.455) top 26.3 mm (max 58.0), yaw 0, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: 3 coplanar neighbour(s) in reach; 15 candidates, 3 on the face plane, 0 strips merged back, kept piece 62 cm2 126 x 73 mm, clearance to the seam 41 mm, 236 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 16 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.004, 0.504); pick re-centred on the piece under the aim at (-0.023, 0.442), 16 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 15 candidates, 3 on the face plane, 0 strips merged back, kept piece 60 cm2 126 x 77 mm, clearance to the seam 37 mm, 124 ms
+RESULT   wrist brand: cam1+wrist+wrist -> screen 0.20 (overhead alone 0.20; shift 4 mm)
+RESULT   wrist refine: centre (-0.025, 0.445), top 30.8 mm, tilt 12.6 deg, yaw 31
+RESULT   unit check: tool turned to yaw -180 so the wrist camera is over the neighbour after the lift
+RESULT   tilted pick: tilt 12.6 deg toward 140, tool 12.6 deg, residual 0.0 deg, yaw -150 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.32 s
+RESULT   phase descend tilted 1.65 s
+RESULT   pick descent: est top 30.8 mm, grip target 32.8, stopped 32.9, unguarded, peak 1.1 N
+RESULT   after grip: holding /World/phones/phone_04, phone z 25.0 mm, tcp [-25.6, 446.1, 34.0], seal residual 0.5 deg
+RESULT   phase lift tilted 1.65 s
+RESULT   phase relevel 0.40 s
+RESULT   after lift: holding /World/phones/phone_04, phone z 140.7 mm, tcp [-25.0, 443.8, 148.8], hang 4.1 mm
+RESULT   unit check: face 124 x 65 mm, thickness 8.2 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+wrist+station -> samsung 1.00 -> samsung-1, detour 4.9 s
+RESULT   phase transit pad 1.10 s
+RESULT   phase setdown 1.63 s
+RESULT   set-down at pad samsung-1: est top 16.0 mm (count, 2 phones), carry 12.1, target tcp 32.1, stopped 32.2, peak 1.3 N
+RESULT pick 65: cam1:box13 (?) -> samsung-1: OK, 18.9 s, station detour 4.9 s, , stack 3
+RESULT   prescan round 66: full, reason every_round, 3 of 3 poses at TCP z 177 mm, 80541 points, 6.6 s sim, 58.1 s wall
+RESULT try 66: cam1:box12 (None -> unknown-1) at (0.056, 0.571) top 16.1 mm (max 54.5), yaw 1, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 3.02 s
+RESULT   wrist split: 4 coplanar neighbour(s) in reach; 10 candidates, 3 on the face plane, 0 strips merged back, kept piece 90 cm2 148 x 86 mm, clearance to the seam 57 mm, 88 ms
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 1 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.001, 0.460); pick re-centred on the piece under the aim at (0.057, 0.571), 1 mm from the overhead's
+RESULT   wrist refine: centre (0.057, 0.571), top 21.1 mm, tilt 10.3 deg, yaw 30
+RESULT   unit check: tool turned to yaw -179 so the wrist camera is over the neighbour after the lift
+RESULT   tilted pick: tilt 10.3 deg toward 16, tool 10.3 deg, residual 0.0 deg, yaw 151 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.33 s
+RESULT   phase descend tilted 1.77 s
+RESULT   pick descent: est top 21.1 mm, grip target 23.1, stopped 24.1, unguarded, peak 1.4 N
+RESULT   after grip: holding /World/phones/phone_09, phone z 19.2 mm, tcp [57.7, 573.1, 25.6], seal residual 1.0 deg
+RESULT   phase lift tilted 1.77 s
+RESULT   phase relevel 0.38 s
+RESULT   after lift: holding /World/phones/phone_09, phone z 137.7 mm, tcp [56.9, 570.0, 148.0], hang 6.3 mm
+RESULT   unit check: face 149 x 73 mm, thickness 4.6 mm, neighbour came up no: one phone
+RESULT   station: cam1+wrist+station -> motorola 1.00 -> motorola-1, detour 4.8 s
+RESULT   phase transit pad 1.10 s
+RESULT   phase setdown 1.70 s
+RESULT   set-down at pad motorola-1: est top 8.0 mm (count, 1 phones), carry 14.3, target tcp 26.3, stopped 26.4, peak 1.4 N
+RESULT pick 66: cam1:box12 (?) -> motorola-1: OK, 18.8 s, station detour 4.8 s, , stack 2
+RESULT   prescan round 67: full, reason every_round, 3 of 3 poses at TCP z 173 mm, 73566 points, 6.7 s sim, 58.9 s wall
+RESULT try 67: cam1:box21 (None -> unknown-1) at (0.024, 0.685) top 24.7 mm (max 79.2), yaw 177, tilt 0 deg, face ?, 12 candidates
+RESULT   phase transit pile 3.08 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 12 candidates, 64 ms)
+RESULT   wrist brand: cam1+wrist -> screen 0.27 (overhead alone 0.21; shift 3 mm)
+RESULT   wrist refine: centre (0.024, 0.685), top 9.1 mm, tilt 10.9 deg, yaw 110
+RESULT   tilted pick: tilt 10.9 deg toward 9, tool 10.9 deg, residual 0.0 deg, yaw 147 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.35 s
+RESULT   phase descend tilted 1.92 s
+RESULT   pick descent: est top 9.1 mm, grip target 11.1, stopped 12.7, unguarded, peak 1.3 N
+RESULT   phase lift tilted 1.95 s
+RESULT   phase relevel 0.37 s
+RESULT pick 67: cam1:box21 (?) -> unknown-1: FAILED, 8.3 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, None, None), (0, 1.9551894622747272, 0.0), (0, 1.9479365860984548, 0.0), (0, 1.772255236494697, 0.0), (0, None, None)], stack 4
+RESULT   prescan round 68: full, reason every_round, 3 of 3 poses at TCP z 175 mm, 72917 points, 6.8 s sim, 60.5 s wall
+RESULT try 68: cam1:box16 (None -> unknown-1) at (0.000, 0.458) top 23.2 mm (max 51.4), yaw 180, tilt 0 deg, face ?, 13 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: oversize face; 12 candidates, 1 on the face plane, 0 strips merged back, kept piece 70 cm2 130 x 69 mm, clearance to the seam inf mm, 106 ms
+RESULT   wrist: covered, 478 of 3955 footprint points above the face, 301 of 2107 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.25 (overhead alone 0.20; shift 8 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.006, 0.463), 8 mm from the overhead's
+RESULT pick 68: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 69: full, reason every_round, 3 of 3 poses at TCP z 173 mm, 73461 points, 10.5 s sim, 93.8 s wall
+RESULT try 69: cam1:box18 (None -> unknown-1) at (-0.137, 0.530) top 20.6 mm (max 48.9), yaw 90, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 10 candidates, 5 on the face plane, 0 strips merged back, kept piece 45 cm2 125 x 87 mm, clearance to the seam 42 mm, 128 ms
+RESULT   wrist: covered, 904 of 4494 footprint points above the face, 254 of 1930 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.59 (overhead alone 0.48; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.096, 0.530); pick re-centred on the piece under the aim at (-0.132, 0.529), 6 mm from the overhead's
+RESULT   covered phone at (-0.137, 0.530): 1 neighbour(s) on top of it, taken first
+RESULT pick 69: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 70: full, reason every_round, 3 of 3 poses at TCP z 173 mm, 73584 points, 7.5 s sim, 66.9 s wall
+RESULT try 70: cam1:box12 (None -> unknown-1) at (-0.059, 0.504) top 18.0 mm (max 49.3), yaw 180, tilt 0 deg, face ?, 11 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: not applied (one phone under the cup; 13 candidates, 181 ms)
+RESULT   wrist: covered, 1049 of 4554 footprint points above the face, 52 of 1984 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> samsung 0.97 (overhead alone 0.92; shift 9 mm)
+RESULT   covered phone at (-0.059, 0.504): 2 neighbour(s) on top of it, taken first
+RESULT pick 70: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 71: full, reason every_round, 3 of 3 poses at TCP z 177 mm, 72383 points, 7.5 s sim, 66.8 s wall
+RESULT try 71: cam1:box17 (None -> unknown-1) at (-0.005, 0.456) top 22.9 mm (max 54.3), yaw 180, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: oversize face; 11 candidates, 3 on the face plane, 0 strips merged back, kept piece 66 cm2 132 x 68 mm, clearance to the seam inf mm, 105 ms
+RESULT   wrist: covered, 432 of 3775 footprint points above the face, 253 of 1996 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.20; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.009, 0.461), 6 mm from the overhead's
+RESULT pick 71: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 72: full, reason every_round, 3 of 3 poses at TCP z 175 mm, 72955 points, 7.5 s sim, 67.0 s wall
+RESULT try 72: cam1:box19 (None -> unknown-1) at (0.024, 0.686) top 22.1 mm (max 77.1), yaw 178, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 12 candidates, 103 ms)
+RESULT   wrist: covered, 2516 of 8381 footprint points above the face, 106 of 1648 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.25 (overhead alone 0.21; shift 25 mm)
+RESULT   wrist: phone moved 25 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist: nothing at the hover (the face at the hover is the table (0.9 mm))
+RESULT   wrist refine: centre (0.006, 0.668), top 9.1 mm, tilt 7.6 deg, yaw 131
+RESULT   tilted pick: tilt 7.6 deg toward -78, tool 7.6 deg, residual 0.0 deg, yaw 178 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.32 s
+RESULT   phase descend tilted 1.92 s
+RESULT   pick descent: est top 9.1 mm, grip target 11.1, stopped 12.5, unguarded, peak 1.1 N
+RESULT   not a phone: the cup closed on /World/cell/table1_top; lifting it to carry to the reject area
+RESULT   after grip: holding None, phone z 8.9 mm, tcp [6.1, 668.5, 10.7]
+RESULT   phase lift tilted 1.95 s
+RESULT   phase relevel 0.32 s
+RESULT   not a phone (/World/cell/table1_top): the hold was lost on the lift, left where it lies as a stray
+RESULT pick 72: cam1:box19 (?) -> unknown-1: FAILED, 8.8 s, cup closed on /World/cell/table1_top; the hold was not sound after the lift; moves (code, mm, deg) [(0, None, None), (0, 1.610009903274548, 0.0), (0, None, None), (0, 1.712576760199975, 0.0), (0, 1.7308300945262733, 0.0), (0, 1.4153175478683522, 0.0), (0, None, None)], stack 4
+RESULT   prescan round 73: full, reason every_round, 3 of 3 poses at TCP z 177 mm, 72397 points, 7.3 s sim, 63.6 s wall
+RESULT try 73: cam1:box11 (None -> other-1) at (-0.052, 0.722) top 17.9 mm (max 68.5), yaw 7, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (one phone under the cup; 10 candidates, 191 ms)
+RESULT   wrist brand: cam1+wrist -> other 1.00 (overhead alone 0.96; shift 7 mm)
+RESULT   wrist refine: centre (-0.052, 0.722), top 20.8 mm, tilt 8.2 deg, yaw 50
+RESULT   tilted pick: tilt 8.2 deg toward 31, tool 8.2 deg, residual 0.0 deg, yaw 7 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.27 s
+RESULT   phase descend tilted 1.75 s
+RESULT   pick descent: est top 20.8 mm, grip target 22.8, stopped 24.6, unguarded, peak 1.4 N
+RESULT   after grip: holding /World/phones/phone_30, phone z 20.2 mm, tcp [-51.5, 724.1, 27.3], seal residual 0.6 deg
+RESULT   phase lift tilted 1.73 s
+RESULT   phase relevel 0.27 s
+RESULT   after lift: holding /World/phones/phone_30, phone z 135.1 mm, tcp [-51.6, 720.1, 146.7], hang 7.6 mm
+RESULT   unit check: face 148 x 75 mm, thickness 7.6 mm, neighbour came up ?: one phone
+RESULT   phase transit pad 4.02 s
+RESULT   phase setdown 1.57 s
+RESULT   set-down at pad other-1: est top 16.0 mm (count, 2 phones), carry 15.6, target tcp 35.6, stopped 35.7, peak 80.3 N
+RESULT pick 73: cam1:box11 (?) -> other-1: OK, 14.1 s, , stack 3
+RESULT   prescan round 74: full, reason every_round, 3 of 3 poses at TCP z 174 mm, 72273 points, 6.3 s sim, 56.2 s wall
+RESULT try 74: cam1:box15 (None -> unknown-1) at (-0.128, 0.762) top 10.3 mm (max 38.5), yaw 89, tilt 0 deg, face ?, 10 candidates
+RESULT   phase transit pile 2.95 s
+RESULT   wrist split: not applied (one phone under the cup; 6 candidates, 52 ms)
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 3 mm)
+RESULT   wrist refine: centre (-0.128, 0.762), top 14.1 mm, tilt 5.0 deg, yaw 70
+RESULT   tilted pick: tilt 5.0 deg toward 84, tool 5.0 deg, residual 0.0 deg, yaw 89 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.35 s
+RESULT   phase descend tilted 1.82 s
+RESULT   pick descent: est top 14.1 mm, grip target 16.1, stopped 18.3, unguarded, peak 1.6 N
+RESULT   after grip: holding /World/phones/phone_37, phone z 10.6 mm, tcp [-128.4, 764.6, 21.7], seal residual 0.1 deg
+RESULT   phase lift tilted 1.80 s
+RESULT   phase relevel 0.35 s
+RESULT   after lift: holding /World/phones/phone_37, phone z 133.8 mm, tcp [-127.6, 760.1, 146.2], hang 8.4 mm
+RESULT   unit check: face 113 x 58 mm, thickness 7.6 mm, neighbour came up ?: one phone
+RESULT   station: cam1+wrist+station -> apple 1.00 -> apple-1, detour 4.8 s
+RESULT   phase transit pad 1.48 s
+RESULT   phase setdown 1.28 s
+RESULT   set-down at pad apple-1: est top 40.0 mm (count, 5 phones), carry 16.4, target tcp 60.4, stopped 60.5, peak 1.3 N
+RESULT   warning: pad apple-1 holds 6 phones, the limit is 8
+RESULT pick 74: cam1:box15 (?) -> apple-1: OK, 16.2 s, station detour 4.8 s, , stack 6
+RESULT   prescan round 75: full, reason every_round, 3 of 3 poses at TCP z 174 mm, 72398 points, 6.2 s sim, 54.6 s wall
+RESULT try 75: cam1:box15 (None -> unknown-1) at (-0.004, 0.457) top 26.3 mm (max 56.1), yaw 180, tilt 0 deg, face ?, 9 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: oversize face; 12 candidates, 2 on the face plane, 0 strips merged back, kept piece 67 cm2 131 x 68 mm, clearance to the seam inf mm, 112 ms
+RESULT   wrist: covered, 419 of 3807 footprint points above the face, 243 of 2034 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.009, 0.460), 7 mm from the overhead's
+RESULT pick 75: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 76: full, reason every_round, 3 of 3 poses at TCP z 176 mm, 71534 points, 7.5 s sim, 66.8 s wall
+RESULT try 76: cam1:box16 (None -> unknown-1) at (-0.137, 0.530) top 22.6 mm (max 49.8), yaw 90, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 9 candidates, 5 on the face plane, 0 strips merged back, kept piece 42 cm2 126 x 86 mm, clearance to the seam 27 mm, 123 ms
+RESULT   wrist: covered, 751 of 4419 footprint points above the face, 231 of 1946 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> other 0.49 (overhead alone 0.54; shift 6 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.107, 0.491); pick re-centred on the piece under the aim at (-0.131, 0.528), 6 mm from the overhead's
+RESULT   covered phone at (-0.137, 0.530): 1 neighbour(s) on top of it, taken first
+RESULT pick 76: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   prescan round 77: full, reason every_round, 3 of 3 poses at TCP z 177 mm, 71385 points, 7.5 s sim, 66.7 s wall
+RESULT try 77: cam1:box10 (None -> unknown-1) at (-0.059, 0.503) top 19.2 mm (max 50.9), yaw 180, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: not applied (one phone under the cup; 11 candidates, 95 ms)
+RESULT   wrist: covered, 995 of 4494 footprint points above the face, 37 of 1959 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> samsung 0.95 (overhead alone 0.90; shift 9 mm)
+RESULT   covered phone at (-0.059, 0.503): 2 neighbour(s) on top of it, taken first
+RESULT pick 77: cam1:box10 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 78: full, reason every_round, 3 of 3 poses at TCP z 174 mm, 72176 points, 7.5 s sim, 66.5 s wall
+RESULT try 78: cam1:box12 (None -> unknown-1) at (-0.049, 0.592) top 16.0 mm (max 48.8), yaw 86, tilt 0 deg, face ?, 6 candidates
+RESULT   phase transit pile 3.03 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 16 candidates, 4 on the face plane, 0 strips merged back, kept piece 93 cm2 140 x 69 mm, clearance to the seam 38 mm, 187 ms
+RESULT   wrist brand: cam1+wrist -> google 0.97 (overhead alone 0.20; shift 67 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.141, 0.609); pick re-centred on the piece under the aim at (-0.100, 0.635), 67 mm from the overhead's
+RESULT   wrist: the split re-centred the pick 67 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 10 candidates, 2 on the face plane, 0 strips merged back, kept piece 86 cm2 142 x 70 mm, clearance to the seam 55 mm, 63 ms
+RESULT   wrist brand: cam1+wrist+wrist -> google 1.00 (overhead alone 0.97; shift 3 mm)
+RESULT   wrist refine: centre (-0.098, 0.637), top 16.7 mm, tilt 6.5 deg, yaw 134
+RESULT   unit check: tool turned to yaw -94 so the wrist camera is over the neighbour after the lift
+RESULT   re-routed after the wrist view: unknown-1 -> google-1
+RESULT   tilted pick: tilt 6.5 deg toward 120, tool 6.5 deg, residual 0.0 deg, yaw -94 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.28 s
+RESULT   phase descend tilted 1.80 s
+RESULT   pick descent: est top 16.7 mm, grip target 18.7, stopped 20.1, unguarded, peak 1.7 N
+RESULT   after grip: holding /World/phones/phone_20, phone z 16.3 mm, tcp [-98.1, 639.8, 22.7], seal residual 0.3 deg
+RESULT   phase lift tilted 1.78 s
+RESULT   phase relevel 0.28 s
+RESULT   after lift: holding /World/phones/phone_20, phone z 136.3 mm, tcp [-97.5, 636.0, 147.4], hang 7.1 mm
+RESULT   unit check: face 143 x 68 mm, thickness 6.9 mm, neighbour came up no: one phone
+RESULT   phase transit pad 2.37 s
+RESULT   phase setdown 1.40 s
+RESULT   set-down at pad google-1: est top 32.0 mm (count, 4 phones), carry 15.1, target tcp 51.1, stopped 51.2, peak 1.0 N
+RESULT pick 78: cam1:box12 (?) -> google-1: OK, 15.3 s, , stack 5
+RESULT   prescan round 79: full, reason every_round, 3 of 3 poses at TCP z 176 mm, 67209 points, 6.9 s sim, 61.8 s wall
+RESULT try 79: cam1:box16 (None -> unknown-1) at (-0.137, 0.530) top 24.6 mm (max 53.8), yaw 90, tilt 0 deg, face ?, 8 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: not applied (one phone under the cup; 7 candidates, 58 ms)
+RESULT   wrist: covered, 327 of 5085 footprint points above the face, 84 of 2037 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> motorola 0.56 (overhead alone 0.57; shift 15 mm)
+RESULT   wrist: phone moved 15 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: oversize face; 8 candidates, 3 on the face plane, 0 strips merged back, kept piece 44 cm2 133 x 64 mm, clearance to the seam inf mm, 55 ms
+RESULT   wrist: covered, 781 of 3725 footprint points above the face, 406 of 1831 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist+wrist -> motorola 0.59 (overhead alone 0.56; shift 19 mm)
+RESULT pick 79: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 80: full, reason every_round, 3 of 3 poses at TCP z 175 mm, 67652 points, 7.5 s sim, 66.4 s wall
+RESULT try 80: cam1:box13 (None -> unknown-1) at (-0.004, 0.456) top 23.4 mm (max 59.7), yaw 180, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: oversize face; 10 candidates, 2 on the face plane, 0 strips merged back, kept piece 68 cm2 131 x 68 mm, clearance to the seam inf mm, 82 ms
+RESULT   wrist: covered, 425 of 3824 footprint points above the face, 244 of 2038 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.21 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.009, 0.460), 7 mm from the overhead's
+RESULT pick 80: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 81: full, reason every_round, 3 of 3 poses at TCP z 177 mm, 66951 points, 7.5 s sim, 66.6 s wall
+RESULT try 81: cam1:box10 (None -> unknown-1) at (-0.060, 0.503) top 19.4 mm (max 53.5), yaw 179, tilt 0 deg, face ?, 6 candidates
+RESULT   phase transit pile 3.00 s
+RESULT   wrist split: not applied (one phone under the cup; 11 candidates, 121 ms)
+RESULT   wrist: covered, 1017 of 4525 footprint points above the face, 45 of 1970 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> samsung 0.94 (overhead alone 0.90; shift 9 mm)
+RESULT   covered phone at (-0.060, 0.503): 2 neighbour(s) on top of it, taken first
+RESULT pick 81: cam1:box10 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   prescan round 82: full, reason every_round, 3 of 3 poses at TCP z 176 mm, 67334 points, 7.5 s sim, 66.5 s wall
+RESULT try 82: cam1:box7 (None -> other-1) at (-0.206, 0.594) top 14.6 mm (max 48.3), yaw 179, tilt 0 deg, face ?, 5 candidates
+RESULT   phase transit pile 2.78 s
+RESULT   wrist split: not applied (one phone under the cup; 7 candidates, 72 ms)
+RESULT   wrist brand: cam1+wrist -> other 1.00 (overhead alone 0.96; shift 4 mm)
+RESULT   wrist refine: centre (-0.206, 0.594), top 19.6 mm, tilt 8.2 deg, yaw 144
+RESULT   tilted pick: tilt 8.2 deg toward 156, tool 8.2 deg, residual 0.0 deg, yaw 179 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.27 s
+RESULT   phase descend tilted 1.77 s
+RESULT   pick descent: est top 19.6 mm, grip target 21.6, stopped 23.0, unguarded, peak 1.2 N
+RESULT   after grip: holding /World/phones/phone_29, phone z 17.5 mm, tcp [-207.2, 595.9, 25.3], seal residual 0.3 deg
+RESULT   phase lift tilted 1.77 s
+RESULT   phase relevel 0.27 s
+RESULT   after lift: holding /World/phones/phone_29, phone z 137.3 mm, tcp [-205.7, 592.5, 147.6], hang 6.2 mm
+RESULT   unit check: face 145 x 70 mm, thickness 6.9 mm, neighbour came up ?: one phone
+RESULT   phase transit pad 3.77 s
+RESULT   phase setdown 1.48 s
+RESULT   set-down at pad other-1: est top 24.0 mm (count, 3 phones), carry 14.2, target tcp 42.2, stopped 42.6, peak 100.8 N
+RESULT pick 82: cam1:box7 (?) -> other-1: OK, 13.6 s, , stack 4
+RESULT   prescan round 83: full, reason every_round, 3 of 3 poses at TCP z 180 mm, 62281 points, 6.4 s sim, 56.9 s wall
+RESULT try 83: cam1:box13 (None -> unknown-1) at (-0.004, 0.457) top 23.3 mm (max 55.1), yaw 180, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: oversize face; 10 candidates, 2 on the face plane, 0 strips merged back, kept piece 67 cm2 131 x 68 mm, clearance to the seam inf mm, 116 ms
+RESULT   wrist: covered, 408 of 3800 footprint points above the face, 239 of 2033 within 40 mm of the centre
+RESULT   wrist brand: cam1+wrist -> screen 0.22 (overhead alone 0.20; shift 7 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.009, 0.460), 7 mm from the overhead's
+RESULT pick 83: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   prescan round 84: full, reason every_round, 3 of 3 poses at TCP z 173 mm, 64328 points, 7.3 s sim, 64.7 s wall
+RESULT try 84: cam1:box14 (None -> unknown-1) at (0.028, 0.686) top 23.9 mm (max 75.0), yaw 175, tilt 0 deg, face ?, 7 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 8 candidates, 40 ms)
+RESULT   wrist brand: cam1+wrist -> screen 0.27 (overhead alone 0.21; shift 11 mm)
+RESULT   wrist refine: centre (0.037, 0.679), top 6.4 mm, tilt 4.7 deg, yaw 48
+RESULT   tilted pick: tilt 4.7 deg toward 66, tool 4.7 deg, residual 0.0 deg, yaw 175 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.22 s
+RESULT   phase descend tilted 1.92 s
+RESULT   pick descent: est top 6.4 mm, grip target 8.4, stopped 10.0, unguarded, peak 1.3 N
+RESULT   phase lift tilted 1.95 s
+RESULT   phase relevel 0.25 s
+RESULT pick 84: cam1:box14 (?) -> unknown-1: FAILED, 8.0 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, None, None), (0, 1.99949866461584, 0.0), (0, 1.9857785039183944, 0.0), (0, 1.8016000856874657, 0.0), (0, None, None)], stack 4
+RESULT   prescan round 85: full, reason every_round, 3 of 3 poses at TCP z 174 mm, 64213 points, 7.3 s sim, 64.8 s wall
+RESULT try 85: cam1:box12 (None -> motorola-1) at (-0.142, 0.533) top 21.8 mm (max 50.9), yaw 90, tilt 0 deg, face ?, 6 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist split: 1 coplanar neighbour(s) in reach; 6 candidates, 1 on the face plane, 0 strips merged back, kept piece 74 cm2 130 x 79 mm, clearance to the seam 44 mm, 66 ms
+RESULT   wrist brand: cam1+wrist -> motorola 1.00 (overhead alone 0.95; shift 2 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.185, 0.461); pick re-centred on the piece under the aim at (-0.143, 0.535), 2 mm from the overhead's
+RESULT   wrist refine: centre (-0.143, 0.535), top 22.3 mm, tilt 9.5 deg, yaw 113
+RESULT   unit check: tool turned to yaw -90 so the wrist camera is over the neighbour after the lift
+RESULT   tilted pick: tilt 9.5 deg toward 161, tool 9.5 deg, residual 0.0 deg, yaw -90 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.33 s
+RESULT   phase descend tilted 1.75 s
+RESULT   pick descent: est top 22.3 mm, grip target 24.3, stopped 25.3, unguarded, peak 1.4 N
+RESULT   after grip: holding /World/phones/phone_18, phone z 20.7 mm, tcp [-143.7, 537.7, 27.3], seal residual 0.1 deg
+RESULT   phase lift tilted 1.73 s
+RESULT   phase relevel 0.33 s
+RESULT   after lift: holding /World/phones/phone_18, phone z 138.2 mm, tcp [-142.4, 534.2, 148.1], hang 6.0 mm
+RESULT   unit check: face 129 x 68 mm, thickness 7.6 mm, neighbour came up no: one phone
+RESULT   phase transit pad 6.25 s
+RESULT   phase setdown 1.60 s
+RESULT   set-down at pad motorola-1: est top 16.0 mm (count, 2 phones), carry 14.0, target tcp 34.0, stopped 34.1, peak 0.9 N
+RESULT pick 85: cam1:box12 (?) -> motorola-1: OK, 18.7 s, , stack 3
+RESULT   prescan round 86: full, reason every_round, 3 of 3 poses at TCP z 173 mm, 61787 points, 6.7 s sim, 59.3 s wall
+RESULT try 86: cam1:box5 (None -> unknown-1) at (-0.073, 0.589) top 10.8 mm (max 43.9), yaw 179, tilt 0 deg, face ?, 6 candidates
+RESULT   phase transit pile 2.98 s
+RESULT   wrist split: not applied (one phone under the cup; 7 candidates, 77 ms)
+RESULT   wrist brand: cam1+wrist -> screen 0.20 (overhead alone 0.20; shift 6 mm)
+RESULT   wrist refine: centre (-0.073, 0.589), top 13.5 mm, tilt 6.7 deg, yaw 39
+RESULT   tilted pick: tilt 6.7 deg toward 119, tool 6.7 deg, residual 0.0 deg, yaw 179 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.27 s
+RESULT   phase descend tilted 1.85 s
+RESULT   pick descent: est top 13.5 mm, grip target 15.5, stopped 16.7, unguarded, peak 1.1 N
+RESULT   after grip: holding /World/phones/phone_07, phone z 12.3 mm, tcp [-73.7, 590.5, 18.6], seal residual 0.0 deg
+RESULT   phase lift tilted 1.83 s
+RESULT   phase relevel 0.27 s
+RESULT   after lift: holding /World/phones/phone_07, phone z 138.7 mm, tcp [-73.0, 587.3, 147.8], hang 5.1 mm
+RESULT   unit check: face 158 x 75 mm, thickness 5.7 mm, neighbour came up ?: one phone
+RESULT   station: cam1+wrist+station -> motorola 1.00 -> motorola-1, detour 4.8 s
+RESULT   phase transit pad 0.97 s
+RESULT   phase setdown 1.52 s
+RESULT   set-down at pad motorola-1: est top 24.0 mm (count, 3 phones), carry 13.1, target tcp 41.1, stopped 41.2, peak 1.7 N
+RESULT pick 86: cam1:box5 (?) -> motorola-1: OK, 15.9 s, station detour 4.8 s, , stack 4
+RESULT clean-up: starting, 0 dropped phone(s), 27 set-downs recorded
+RESULT   clean-up: pose 1 (-546, -546, 350): 5 detection(s)
+RESULT   clean-up: pose 2 (-546, -195, 350): 9 detection(s)
+RESULT   clean-up: pose 3 (-546, 155, 350): 8 detection(s)
+RESULT   clean-up: pose 4 (-546, 506, 350): 5 detection(s)
+RESULT   clean-up: pose 5 (-182, 506, 350): 8 detection(s)
+RESULT   clean-up: pose 6 (-182, 155, 350): 7 detection(s)
+RESULT   clean-up: pose 7 (-182, -195, 350): 11 detection(s)
+RESULT   clean-up: pose 8 (-182, -546, 350): 7 detection(s)
+RESULT   clean-up: pose 9 (182, -546, 350): 6 detection(s)
+RESULT   clean-up: pose 10 (182, -195, 350): 8 detection(s)
+RESULT   clean-up: pose 11 (182, 155, 350): 6 detection(s)
+RESULT   clean-up: pose 12 (182, 506, 350): 6 detection(s)
+RESULT   clean-up: pose 13 (546, 506, 350): 1 detection(s)
+RESULT   clean-up: pose 14 (546, 155, 350): 3 detection(s)
+RESULT   clean-up: pose 15 (546, -195, 350): 2 detection(s)
+RESULT   clean-up: pose 16 (546, -546, 350): 3 detection(s)
+RESULT   clean-up: ignored 12 detection(s) that are not loose phones: {'in the reject area': 3, 'in the station': 2, 'at the base': 4, 'too flat': 1, 'overhead only, on a pad': 2}
+RESULT clean-up: 95 wrist detections in 16 frames, 20 overhead, 34 after merging (29 seen by the wrist, 5 by the overhead only), 14 are placements, 20 strays
+RESULT   stray: wrist:box0 at (-0.154, 0.444) top 12 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box1 at (-0.005, 0.457) top 25 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box1 at (-0.342, 0.290) top 8 mm, seen by wrist, brand None
+RESULT   stray: wrist:box2 at (-0.064, 0.506) top 18 mm, seen by wrist, brand None
+RESULT   stray: wrist:box1 at (0.392, -0.240) top 40 mm, seen by wrist, brand other
+RESULT   stray: wrist:box3 at (0.097, 0.472) top 16 mm, seen by wrist, brand samsung
+RESULT   stray: wrist:box5 at (0.125, 0.661) top 7 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box4 at (-0.040, 0.425) top 26 mm, seen by wrist, brand None
+RESULT   stray: wrist:box1 at (0.031, 0.679) top 46 mm, seen by wrist, brand other
+RESULT   stray: wrist:box3 at (0.064, 0.422) top 14 mm, seen by wrist, brand None
+RESULT   stray: wrist:box4 at (0.016, 0.421) top 17 mm, seen by wrist, brand None
+RESULT   stray: wrist:box6 at (0.107, 0.428) top 8 mm, seen by wrist, brand None
+RESULT   stray: wrist:box4 at (-0.024, 0.668) top 37 mm, seen by wrist, brand None
+RESULT   stray: wrist:box6 at (-0.138, 0.405) top 12 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box7 at (0.043, 0.528) top 8 mm, seen by wrist, brand screen
+RESULT   stray: cam1:box0 at (-0.187, 0.930) top 6 mm, seen by overhead, brand google
+RESULT   stray: cam1:box2 at (-0.024, 0.917) top 6 mm, seen by overhead, brand other
+RESULT   stray: cam1:box3 at (0.166, 0.975) top 6 mm, seen by overhead, brand screen
+RESULT   stray: cam1:box5 at (0.440, 0.918) top 5 mm, seen by overhead, brand apple
+RESULT   stray: cam1:box7 at (0.265, 0.879) top 7 mm, seen by overhead, brand screen
+RESULT clean-up: re-picking ? / None at (-0.342, 0.290)
+RESULT clean-up try 87: wrist:box1 (None -> unknown-1) at (-0.342, 0.290) top 7.8 mm (max 10.0), yaw 46, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 3.05 s
+RESULT   wrist split: not applied (one phone under the cup; 1 candidates, 26 ms)
+RESULT   wrist brand: wrist -> screen 0.20 (overhead alone ?; shift 2 mm)
+RESULT   wrist refine: centre (-0.342, 0.290), top 7.8 mm, tilt 0.1 deg, yaw 44
+RESULT   phase descend 1.92 s
+RESULT   pick descent: est top 7.8 mm, grip target 9.8, stopped 9.9, unguarded, peak 0.6 N
+RESULT   after grip: holding /World/phones/phone_13, phone z 3.8 mm, tcp [-342.4, 290.9, 11.4], seal residual 0.2 deg
+RESULT   phase lift 1.90 s
+RESULT   after lift: holding /World/phones/phone_13, phone z 142.6 mm, tcp [-342.1, 290.8, 150.7], hang 4.0 mm
+RESULT   unit check: face 143 x 68 mm, thickness 7.1 mm, neighbour came up ?: one phone
+RESULT   station: wrist+station -> google 1.00 -> google-1, detour 4.1 s
+RESULT   phase transit pad 0.87 s
+RESULT   phase setdown 1.33 s
+RESULT   set-down at pad google-1: est top 40.0 mm (count, 5 phones), carry 12.0, target tcp 56.0, stopped 56.1, peak 1.4 N
+RESULT   warning: pad google-1 holds 6 phones, the limit is 8
+RESULT pick 87: wrist:box1 (?) -> google-1: OK, 14.6 s, station detour 4.1 s, , stack 6
+RESULT clean-up: re-picking ? / screen at (-0.154, 0.444)
+RESULT clean-up try 88: wrist:box0 (None -> unknown-1) at (-0.154, 0.444) top 11.6 mm (max 13.7), yaw 114, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: 2 coplanar neighbour(s) in reach; 4 candidates, 2 on the face plane, 0 strips merged back, kept piece 70 cm2 125 x 65 mm, clearance to the seam 32 mm, 36 ms
+RESULT   wrist brand: wrist+wrist -> screen 0.20 (overhead alone 0.20; shift 2 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach at (-0.071, 0.504); pick re-centred on the piece under the aim at (-0.155, 0.445), 2 mm from the overhead's
+RESULT   wrist refine: centre (-0.155, 0.445), top 11.6 mm, tilt 0.0 deg, yaw 115
+RESULT   phase descend 1.87 s
+RESULT   pick descent: est top 11.6 mm, grip target 13.6, stopped 13.7, unguarded, peak 0.6 N
+RESULT   after grip: holding /World/phones/phone_19, phone z 7.5 mm, tcp [-155.3, 446.2, 15.2], seal residual 0.2 deg
+RESULT   phase lift 1.85 s
+RESULT   after lift: holding /World/phones/phone_19, phone z 142.7 mm, tcp [-155.2, 445.9, 150.8], hang 4.0 mm
+RESULT   unit check: face 127 x 65 mm, thickness 10.8 mm, neighbour came up no: one phone
+RESULT   station: wrist+wrist+station -> motorola 1.00 -> motorola-1, detour 4.6 s
+RESULT   phase transit pad 0.70 s
+RESULT   phase setdown 1.42 s
+RESULT   set-down at pad motorola-1: est top 32.0 mm (count, 4 phones), carry 12.0, target tcp 48.0, stopped 47.8, peak 48.8 N
+RESULT pick 88: wrist:box0 (?) -> motorola-1: OK, 14.9 s, station detour 4.6 s, , stack 5
+RESULT clean-up: re-picking ? / screen at (-0.138, 0.405)
+RESULT clean-up try 89: wrist:box6 (None -> unknown-1) at (-0.138, 0.405) top 11.6 mm (max 13.8), yaw 12, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.82 s
+RESULT   wrist: nothing at the hover (the face at the hover is the table (0.0 mm))
+RESULT   wrist: no phone at the hover, re-imaging
+RESULT   wrist: nothing at the hover (the face at the hover is the table (-0.0 mm))
+RESULT pick 89: wrist:box6 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, no detection at the hover (2 looks)
+RESULT   clean-up: nothing at (-0.138, 0.405) under the wrist camera, a false detection (seen by wrist)
+RESULT clean-up: re-picking ? / None at (-0.064, 0.506)
+RESULT clean-up try 90: wrist:box2 (None -> unknown-1) at (-0.064, 0.506) top 18.4 mm (max 28.5), yaw 19, tilt 17 deg, face ?, 20 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: oversize face; 6 candidates, 1 on the face plane, 0 strips merged back, kept piece 79 cm2 142 x 67 mm, clearance to the seam inf mm, 61 ms
+RESULT   wrist brand: wrist -> samsung 0.90 (overhead alone ?; shift 4 mm)
+RESULT   wrist split: a coplanar neighbour under the cup's reach; pick re-centred on the piece under the aim at (-0.061, 0.508), 4 mm from the overhead's
+RESULT   wrist refine: centre (-0.061, 0.508), top 17.7 mm, tilt 15.6 deg, yaw 17
+RESULT   tilted pick: tilt 15.6 deg toward 111, tool 15.6 deg, residual 0.0 deg, yaw 19 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.47 s
+RESULT   phase descend tilted 1.85 s
+RESULT   pick descent: est top 17.7 mm, grip target 19.7, stopped 20.5, unguarded, peak 1.2 N
+RESULT   after grip: holding /World/phones/phone_06, phone z 15.9 mm, tcp [-61.3, 510.8, 22.4], seal residual 0.3 deg
+RESULT   phase lift tilted 1.83 s
+RESULT   phase relevel 0.47 s
+RESULT   after lift: holding /World/phones/phone_06, phone z 138.3 mm, tcp [-60.6, 507.2, 148.4], hang 6.1 mm
+RESULT   unit check: face 146 x 68 mm, thickness 4.2 mm, neighbour came up ?: one phone
+RESULT   station: wrist+station -> samsung 0.86 -> unknown-1, detour 5.0 s
+RESULT   phase transit pad 1.47 s
+RESULT   phase setdown 1.40 s
+RESULT   set-down at pad unknown-1: est top 32.0 mm (count, 4 phones), carry 14.1, target tcp 50.1, stopped 50.2, peak 1.1 N
+RESULT pick 90: wrist:box2 (?) -> unknown-1: OK, 17.0 s, station detour 5.0 s, , stack 5
+RESULT clean-up: re-picking ? / None at (-0.040, 0.425)
+RESULT clean-up try 91: wrist:box4 (None -> unknown-1) at (-0.040, 0.425) top 25.6 mm (max 32.1), yaw 4, tilt 14 deg, face ?, 20 candidates
+RESULT   phase transit pile 1.83 s
+RESULT   wrist split: not applied (one phone under the cup; 4 candidates, 49 ms)
+RESULT   wrist brand: wrist -> screen 0.20 (overhead alone ?; shift 39 mm)
+RESULT   wrist: phone moved 39 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 5 candidates, 63 ms)
+RESULT   wrist brand: wrist+wrist -> screen 0.20 (overhead alone 0.20; shift 8 mm)
+RESULT   wrist refine: centre (-0.014, 0.455), top 25.3 mm, tilt 13.6 deg, yaw 26
+RESULT   tilted pick: tilt 13.6 deg toward 129, tool 13.6 deg, residual 0.0 deg, yaw 4 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.37 s
+RESULT   phase descend tilted 1.73 s
+RESULT   pick descent: est top 25.3 mm, grip target 27.3, stopped 27.3, unguarded, peak 0.9 N
+RESULT   after grip: holding /World/phones/phone_02, phone z 22.6 mm, tcp [-14.6, 456.5, 29.0], seal residual 1.3 deg
+RESULT   phase lift tilted 1.73 s
+RESULT   phase relevel 0.37 s
+RESULT   after lift: holding /World/phones/phone_02, phone z 138.4 mm, tcp [-13.8, 453.9, 148.8], hang 6.4 mm
+RESULT   unit check: face 127 x 65 mm, thickness 8.6 mm, neighbour came up ?: one phone
+RESULT   station: wrist+wrist+station -> google 0.53 -> unknown-1, detour 4.9 s
+RESULT   phase transit pad 1.47 s
+RESULT   phase setdown 1.28 s
+RESULT   set-down at pad unknown-1: est top 40.0 mm (count, 5 phones), carry 14.4, target tcp 58.4, stopped 58.1, peak 37.5 N
+RESULT   warning: pad unknown-1 holds 6 phones, the limit is 8
+RESULT pick 91: wrist:box4 (?) -> unknown-1: OK, 15.6 s, station detour 4.9 s, , stack 6
+RESULT clean-up: re-picking ? / None at (-0.024, 0.668)
+RESULT clean-up try 92: wrist:box4 (None -> unknown-1) at (-0.024, 0.668) top 36.5 mm (max 71.9), yaw 7, tilt 87 deg, face ?, 20 candidates
+RESULT   phase transit pile 4.43 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 3 candidates, 40 ms)
+RESULT   wrist brand: wrist -> screen 0.23 (overhead alone ?; shift 40 mm)
+RESULT   wrist: phone moved 40 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (no piece of phone size under the aim; 3 candidates, 31 ms)
+RESULT   wrist: covered, 88 of 425 footprint points above the face, 60 of 295 within 40 mm of the centre
+RESULT   wrist brand: wrist+wrist -> screen 0.23 (overhead alone 0.23; shift 35 mm)
+RESULT pick 92: wrist:box4 (None) -> unknown-1: SKIPPED at the hover, 8.1 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / screen at (-0.005, 0.457)
+RESULT clean-up try 93: wrist:box1 (None -> unknown-1) at (-0.005, 0.457) top 25.3 mm (max 36.9), yaw 18, tilt 14 deg, face ?, 20 candidates
+RESULT   phase transit pile 3.10 s
+RESULT   wrist split: not applied (one phone under the cup; 4 candidates, 44 ms)
+RESULT   wrist brand: wrist+wrist -> samsung 0.78 (overhead alone 0.20; shift 55 mm)
+RESULT   wrist: phone moved 55 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 4 candidates, 32 ms)
+RESULT   wrist brand: wrist+wrist+wrist -> samsung 0.99 (overhead alone 0.78; shift 27 mm)
+RESULT   wrist refine: centre (0.076, 0.461), top 16.0 mm, tilt 0.1 deg, yaw 47
+RESULT   re-routed after the wrist view: unknown-1 -> samsung-1
+RESULT   phase descend 1.87 s
+RESULT   pick descent: est top 16.0 mm, grip target 18.0, stopped 18.1, unguarded, peak 0.6 N
+RESULT   after grip: holding /World/phones/phone_01, phone z 11.7 mm, tcp [76.1, 461.6, 19.5], seal residual 0.2 deg
+RESULT   phase lift 1.80 s
+RESULT   after lift: holding /World/phones/phone_01, phone z 142.6 mm, tcp [76.1, 461.3, 150.8], hang 4.2 mm
+RESULT   unit check: face 150 x 68 mm, thickness 7.5 mm, neighbour came up ?: one phone
+RESULT   phase transit pad 2.28 s
+RESULT   phase setdown 1.53 s
+RESULT   set-down at pad samsung-1: est top 24.0 mm (count, 3 phones), carry 12.2, target tcp 40.2, stopped 40.3, peak 1.1 N
+RESULT pick 93: wrist:box1 (?) -> samsung-1: OK, 12.6 s, , stack 4
+RESULT clean-up: re-picking ? / None at (0.016, 0.421)
+RESULT clean-up try 94: wrist:box4 (None -> unknown-1) at (0.016, 0.421) top 17.3 mm (max 22.6), yaw 7, tilt 3 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.17 s
+RESULT   wrist: nothing at the hover (the face at the hover is the table (-0.0 mm))
+RESULT   wrist: no phone at the hover, re-imaging
+RESULT   wrist: nothing at the hover (the face at the hover is the table (-0.0 mm))
+RESULT pick 94: wrist:box4 (None) -> unknown-1: SKIPPED at the hover, 5.6 s, no detection at the hover (2 looks)
+RESULT   clean-up: nothing at (0.016, 0.421) under the wrist camera, a false detection (seen by wrist)
+RESULT clean-up: re-picking ? / other at (0.031, 0.679)
+RESULT clean-up try 95: wrist:box1 (None -> unknown-1) at (0.031, 0.679) top 45.8 mm (max 79.3), yaw 11, tilt 86 deg, face ?, 20 candidates
+RESULT   phase transit pile 3.07 s
+RESULT   wrist split: not applied (no piece of phone size under the aim; 2 candidates, 37 ms)
+RESULT   wrist brand: wrist+wrist -> other 0.88 (overhead alone 0.88; shift 28 mm)
+RESULT   wrist: phone moved 28 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (no piece of phone size under the aim; 5 candidates, 46 ms)
+RESULT   wrist brand: wrist+wrist+wrist -> other 0.88 (overhead alone 0.88; shift 15 mm)
+RESULT   wrist refine: centre (0.072, 0.694), top 79.1 mm, tilt 3.7 deg, yaw 11
+RESULT   tilted pick: tilt 3.7 deg toward 157, tool 3.7 deg, residual 0.0 deg, yaw 11 (12 of 12 yaws reachable)
+RESULT   phase reorient 0.18 s
+RESULT   phase descend tilted 1.02 s
+RESULT   pick descent: est top 79.1 mm, grip target 81.1, stopped 82.7, unguarded, peak 1.2 N
+RESULT   phase lift tilted 1.03 s
+RESULT   phase relevel 0.18 s
+RESULT pick 95: wrist:box1 (?) -> unknown-1: FAILED, 6.6 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.7565269450971548, 0.0), (0, None, None), (0, 1.9160209739515248, 0.0), (0, 1.9447334487129022, 0.0), (0, 1.8269972949700337, 0.0), (0, None, None)], stack 6
+RESULT clean-up: re-picking ? / screen at (0.043, 0.528)
+RESULT clean-up try 96: wrist:box7 (None -> unknown-1) at (0.043, 0.528) top 8.2 mm (max 10.5), yaw 144, tilt 1 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.30 s
+RESULT   wrist split: not applied (one phone under the cup; 2 candidates, 44 ms)
+RESULT   wrist brand: wrist+wrist -> screen 0.20 (overhead alone 0.20; shift 31 mm)
+RESULT   wrist: phone moved 31 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   wrist split: not applied (one phone under the cup; 2 candidates, 34 ms)
+RESULT   wrist brand: wrist+wrist+wrist -> screen 0.20 (overhead alone 0.20; shift 15 mm)
+RESULT   wrist refine: centre (0.057, 0.495), top 8.1 mm, tilt 0.1 deg, yaw 139
+RESULT   phase descend 1.95 s
+RESULT   pick descent: est top 8.1 mm, grip target 10.1, stopped 10.2, unguarded, peak 0.7 N
+RESULT   after grip: holding /World/phones/phone_00, phone z 4.0 mm, tcp [57.0, 496.3, 11.9], seal residual 0.2 deg
+RESULT   phase lift 1.90 s
+RESULT   after lift: holding /World/phones/phone_00, phone z 142.8 mm, tcp [56.9, 496.1, 150.9], hang 4.1 mm
+RESULT   unit check: face 158 x 74 mm, thickness 7.2 mm, neighbour came up ?: one phone
+RESULT   station: wrist+wrist+wrist+station -> other 0.98 -> other-1, detour 4.8 s
+RESULT   phase transit pad 1.10 s
+RESULT   phase setdown 1.42 s
+RESULT   set-down at pad other-1: est top 32.0 mm (count, 4 phones), carry 12.1, target tcp 48.1, stopped 48.4, peak 86.9 N
+RESULT pick 96: wrist:box7 (?) -> other-1: OK, 15.4 s, station detour 4.8 s, , stack 5
+RESULT clean-up: re-picking ? / None at (0.064, 0.422)
+RESULT clean-up try 97: wrist:box3 (None -> unknown-1) at (0.064, 0.422) top 14.0 mm (max 18.4), yaw 4, tilt 8 deg, face ?, 20 candidates
+RESULT   phase transit pile 1.98 s
+RESULT   wrist: nothing at the hover (the face at the hover is the table (0.0 mm))
+RESULT   wrist: no phone at the hover, re-imaging
+RESULT   wrist: nothing at the hover (the face at the hover is the table (0.0 mm))
+RESULT pick 97: wrist:box3 (None) -> unknown-1: SKIPPED at the hover, 5.2 s, no detection at the hover (2 looks)
+RESULT   clean-up: nothing at (0.064, 0.422) under the wrist camera, a false detection (seen by wrist)
+RESULT clean-up: re-picking ? / samsung at (0.097, 0.472)
+RESULT clean-up try 98: wrist:box3 (None -> unknown-1) at (0.097, 0.472) top 16.0 mm (max 18.1), yaw 49, tilt 1 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.92 s
+RESULT   wrist: nothing at the hover (the face at the hover is the table (-0.0 mm))
+RESULT   wrist: no phone at the hover, re-imaging
+RESULT   wrist: nothing at the hover (the face at the hover is the table (-0.0 mm))
+RESULT pick 98: wrist:box3 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, no detection at the hover (2 looks)
+RESULT   clean-up: nothing at (0.097, 0.472) under the wrist camera, a false detection (seen by wrist)
+RESULT clean-up: re-picking ? / None at (0.107, 0.428)
+RESULT clean-up try 99: wrist:box6 (None -> unknown-1) at (0.107, 0.428) top 8.1 mm (max 11.3), yaw 32, tilt 2 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.87 s
+RESULT   wrist: nothing at the hover (the face at the hover is the table (0.0 mm))
+RESULT   wrist: no phone at the hover, re-imaging
+RESULT   wrist: nothing at the hover (the face at the hover is the table (-0.0 mm))
+RESULT pick 99: wrist:box6 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, no detection at the hover (2 looks)
+RESULT   clean-up: nothing at (0.107, 0.428) under the wrist camera, a false detection (seen by wrist)
+RESULT clean-up: re-picking ? / screen at (0.125, 0.661)
+RESULT clean-up try 100: wrist:box5 (None -> unknown-1) at (0.125, 0.661) top 7.2 mm (max 9.5), yaw 170, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 2.93 s
+RESULT   wrist split: not applied (one phone under the cup; 1 candidates, 25 ms)
+RESULT   wrist brand: wrist+wrist -> screen 0.20 (overhead alone 0.20; shift 8 mm)
+RESULT   wrist refine: centre (0.119, 0.667), top 7.1 mm, tilt 0.0 deg, yaw 164
+RESULT   phase descend 1.92 s
+RESULT   pick descent: est top 7.1 mm, grip target 9.1, stopped 10.6, unguarded, peak 1.1 N
+RESULT   after grip: holding /World/phones/phone_10, phone z 3.0 mm, tcp [119.3, 669.2, 13.5], seal residual 0.4 deg
+RESULT   phase lift 1.90 s
+RESULT   after lift: holding /World/phones/phone_10, phone z 140.9 mm, tcp [119.0, 667.9, 152.0], hang 7.1 mm
+RESULT   unit check: face 129 x 68 mm, thickness 6.4 mm, neighbour came up ?: one phone
+RESULT   station: wrist+wrist+station -> motorola 1.00 -> motorola-1, detour 4.9 s
+RESULT   phase transit pad 1.33 s
+RESULT   phase setdown 1.28 s
+RESULT   set-down at pad motorola-1: est top 40.0 mm (count, 5 phones), carry 15.1, target tcp 59.1, stopped 58.6, peak 28.0 N
+RESULT   warning: pad motorola-1 holds 6 phones, the limit is 8
+RESULT pick 100: wrist:box5 (?) -> motorola-1: OK, 15.7 s, station detour 4.9 s, , stack 6
+RESULT clean-up: re-picking ? / other at (0.392, -0.240)
+RESULT clean-up try 101: wrist:box1 (None -> other-1) at (0.392, -0.240) top 39.8 mm (max 41.8), yaw 162, tilt 0 deg, face ?, 20 candidates
+RESULT   phase transit pile 0.48 s
+RESULT   wrist split: not applied (one phone under the cup; 7 candidates, 67 ms)
+RESULT   wrist brand: wrist+wrist -> other 0.96 (overhead alone 0.96; shift 14 mm)
+RESULT   wrist refine: centre (0.387, -0.227), top 47.8 mm, tilt 0.1 deg, yaw 157
+RESULT   phase descend 1.42 s
+RESULT   pick descent: est top 47.8 mm, grip target 49.8, stopped 49.9, unguarded, peak 0.6 N
+RESULT   after grip: holding /World/phones/phone_00, phone z 43.0 mm, tcp [387.5, -227.4, 50.9], seal residual 0.3 deg
+RESULT   phase lift 1.42 s
+RESULT   after lift: holding /World/phones/phone_00, phone z 142.6 mm, tcp [387.4, -227.4, 150.7], hang 4.1 mm
+RESULT   unit check: face 158 x 74 mm, thickness 7.8 mm, neighbour came up ?: one phone
+RESULT   phase transit pad 0.23 s
+RESULT   phase setdown 1.33 s
+RESULT   set-down at pad other-1: est top 40.0 mm (count, 5 phones), carry 12.1, target tcp 56.1, stopped 56.2, peak 1.2 N
+RESULT   warning: pad other-1 holds 6 phones, the limit is 8
+RESULT pick 101: wrist:box1 (?) -> other-1: OK, 6.3 s, , stack 6
+RESULT clean-up: 16 poses planned, 16 flown (0 refused), 16 frames, 95 wrist and 20 overhead detections, 20 strays, 8 re-sorted, 5 false detections; scan 27 s, clean-up 185 s
+RESULT operator: 7 phone(s) to collect by hand: (-187, 930) mm out of reach (949 mm from the base); (51, 680) mm not picked up: covered (wrist view at the hover); (-24, 917) mm out of reach (917 mm from the base); (72, 694) mm not picked up: no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 1.7565269450971548, 0.0), (0, None, None), (0, 1.9160209739515248, 0.0), (0, 1.9447334487129022, 0.0), (0, 1.8269972949700337, 0.0), (0, None, None)]; (166, 975) mm out of reach (989 mm from the base); (265, 879) mm out of reach (918 mm from the base); (440, 918) mm out of reach (1018 mm from the base)
+RESULT accounting: placed 34 + rejected 2 (2 phones in refused units, 0 non-phone objects) + operator 7 (not seen 0, non-phone 0) + unaccounted 0 = N 40 + non-phone objects 0; OVER by 3: more items than phones, some counted twice
+RESULT prescan: 86 rounds (0 local), 258 poses flown (0 failed), 7.3 s sim and 46.4 s wall per round
+RESULT summary: 35 of 41 picks succeeded; mean cycle 14.9 s (min 6.3, max 18.9), 241 phones/hour; station detours 19, mean 4.9 s; 60 skipped at the hover (374.7 s); tilted picks 31 (26 OK), deferred 1 (simulated time); stacks {'apple-1': 6, 'apple-2': 0, 'apple-3': 0, 'samsung-1': 4, 'samsung-2': 0, 'samsung-3': 0, 'google-1': 6, 'google-2': 0, 'google-3': 0, 'motorola-1': 6, 'motorola-2': 0, 'motorola-3': 0, 'other-1': 6, 'other-2': 0, 'other-3': 0, 'unknown-1': 6, 'unknown-2': 0, 'unknown-3': 0, 'reject': 0}
+RESULT recording: 32829 frames (2 duplicates, 1 empty reads) over 1641.5 simulated s in 183.7 min wall: real-time factor 0.15; capture mode at the end always
+RESULT pads: 33 placed, 6 unknown, 0 on the wrong pad, 1 phone(s) in the reject area; detours 19; cycle 14.9 s
+RESULT final states: {'pad': 34, 'left': 6}; left ['phone_23', 'phone_26', 'phone_28', 'phone_32', 'phone_34', 'phone_36']; clutter {}
+RESULT scenario: high40 seed 100: picks_ok 35/41, skipped 60, unknown 6, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 13, cycle_s 14.9, wall_min 184.0, failures: grip 4; other 1; skipped (covered) 1; skipped (not seen) 1; wrong object 1; left 6; lone phone in reject 1; loop reports 7 operator item(s); clean-up found 20 strays, re-sorted 8
+RESULT video: /home/guy/code/isaac-tests/demo/phone-sort-base-high40.mp4 1367.9 s (32829 frames at 24 fps, 20 simulated frames per second: 1.20 x simulated time), 243.5 MB, ffmpeg libx264, encoded in 96 s
+RESULT poster: /home/guy/code/isaac-tests/demo/poster-base-high40.jpg from frame 125, 130 kB
+RESULT highlight: /home/guy/code/isaac-tests/demo/phone-sort-highlight-base-high40.mp4 56.8 s, 10.0 MB (first three picks)
+RESULT audit: phone-sort-base-high40: FLAGGED phone_penetration, press_depth, release_offset, final_shift, topple, setdown_force, transit_force, timeout; 101 picks audited, 20 flagged [14, 27, 29, 31, 40, 62, 66, 67, 72, 73, 74, 82, 84, 85, 86, 88, 93, 95, 96, 101]; source sim
+RESULT audit:   phone_penetration: TRIP, 16 over 3 mm, worst 17.8 mm (pick 31), n 70, picks 14,27,31,62,66,85,86,93,96,101
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.5 mm (pick 82), n 70
+RESULT audit:   press_depth: TRIP, 3 over 3 mm, worst 12.3 mm (pick 55), n 35, picks 29,82,96
+RESULT audit:   release_offset: TRIP, 1 over 60 mm, worst 69.2 mm (pick 31), n 35, picks 31
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 2.3 mm (pick 55), n 31
+RESULT audit:   final_shift: TRIP, 1 over 25 mm, worst 31.6 mm (pick 74), n 34, picks 74
+RESULT audit:   topple: TRIP, 1 over 0 phones, worst 1.0 phones (pick 101), n 19, picks 101
+RESULT audit:   setdown_force: TRIP, 5 over 40 N, worst 95.3 N (pick 82), n 35, picks 29,73,82,88,96
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 1.0 N (pick 44), n 41
+RESULT audit:   transit_force: TRIP, 4 over 80 N, worst 355.8 N (pick 72), n 340, picks 14,72,82,96
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 1.4 N (pick 27), n 41
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 13), n 36
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 1.3 N (pick 44), n 41
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 262.8 mm/s (pick 53), n 35
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 101
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 101
+RESULT audit:   timeout: TRIP, 4 over 0 picks, worst 1.0 picks (pick 40), n 101, picks 40,67,84,95
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 101
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-high40.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-high40' (6994 chars)
+RESULT numbers: /home/guy/code/isaac-tests/demo/phone-sort-base-high40.json; frames removed
+RESULT done.
+2026-12-20T02:40:17Z [5,908ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_6226265219269018423/link_base
+
+2026-12-20T02:40:17Z [5,910ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-20T02:40:18Z [7,113ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::settings::ISettings v1.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-20T02:40:18Z [7,128ms] [Warning] [carb] Client omni.hydratexture.plugin has acquired [carb::dictionary::IDictionary v1.2] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+2026-12-20T02:40:29Z [17,920ms] [Warning] [omni.rtx] DLSS increasing input dimensions: Render resolution of (240, 135) is below minimal input resolution of 300.
+2026-12-20T02:40:29Z [18,256ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-20T02:40:37Z [26,533ms] [Warning] [omni.sensors] SyntheticDataStableIdMap: skipped 3 renderer instance(s) without a stable ID. Semantic prim paths are still emitted using path-derived IDs, but non-semantic per-instance mappings are unavailable for this frame.
+2026-12-20T02:40:38Z [26,574ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 580 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=580
+[11144.252s] Simulation App Shutting Down

@@ -84,3 +84,4 @@ two overhead frames per scenario run), `results/baseline/` (the same for the are
 its logs), `results/view-fusion/` and `results/view-fusion-v2/` (per-seed scores, seeds 11 to 16),
 `results/logs/` (the two sort-bench drop-run logs of area-4-drop-recovery) and
 `results/area-6-hardware/` (the first real D435's colour, depth and intrinsics).
+- results/area-10-baseline-recordings.md: six baseline recordings on the post-#21 tree (issue #90), tree-tagged, with audit sidecars.

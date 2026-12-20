@@ -1,0 +1,175 @@
+=== 02:37 high40
+2026-12-20T02:40:12Z [1,473ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_convert
+Traceback (most recent call last):
+2026-12-20T02:40:14Z [3,455ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown 
+Traceback (most recent call last):
+RESULT audit recorder: on (F/T passive yes)
+RESULT recording: 32829 frames (2 duplicates, 1 empty reads) over 1641.5 simulated s in 183.7 min wall: real-time factor 0.15; capture mode at the end always
+RESULT scenario: high40 seed 100: picks_ok 35/41, skipped 60, unknown 6, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 13, cycle_s 14.9, wall_min 184.0, failures: grip 4; other 1; skipped (covered) 1; skippe
+RESULT audit: phone-sort-base-high40: FLAGGED phone_penetration, press_depth, release_offset, final_shift, topple, setdown_force, transit_force, timeout; 101 picks audited, 20 flagged [14, 27, 29, 31, 40, 62, 66, 67, 72,
+RESULT audit:   phone_penetration: TRIP, 16 over 3 mm, worst 17.8 mm (pick 31), n 70, picks 14,27,31,62,66,85,86,93,96,101
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.5 mm (pick 82), n 70
+RESULT audit:   press_depth: TRIP, 3 over 3 mm, worst 12.3 mm (pick 55), n 35, picks 29,82,96
+RESULT audit:   release_offset: TRIP, 1 over 60 mm, worst 69.2 mm (pick 31), n 35, picks 31
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 2.3 mm (pick 55), n 31
+RESULT audit:   final_shift: TRIP, 1 over 25 mm, worst 31.6 mm (pick 74), n 34, picks 74
+RESULT audit:   topple: TRIP, 1 over 0 phones, worst 1.0 phones (pick 101), n 19, picks 101
+RESULT audit:   setdown_force: TRIP, 5 over 40 N, worst 95.3 N (pick 82), n 35, picks 29,73,82,88,96
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 1.0 N (pick 44), n 41
+RESULT audit:   transit_force: TRIP, 4 over 80 N, worst 355.8 N (pick 72), n 340, picks 14,72,82,96
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 1.4 N (pick 27), n 41
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 13), n 36
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 1.3 N (pick 44), n 41
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 262.8 mm/s (pick 53), n 35
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 101
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 101
+RESULT audit:   timeout: TRIP, 4 over 0 picks, worst 1.0 picks (pick 40), n 101, picks 40,67,84,95
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 101
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-high40.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-high40' (6994 chars)
+=== 05:45 clutter
+2026-12-20T05:47:43Z [1,478ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_convert
+Traceback (most recent call last):
+2026-12-20T05:47:45Z [3,507ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown 
+Traceback (most recent call last):
+RESULT audit recorder: on (F/T passive yes)
+RESULT recording: 8127 frames (2 duplicates, 1 empty reads) over 406.4 simulated s in 24.5 min wall: real-time factor 0.28; capture mode at the end always
+RESULT scenario: clutter seed 100: picks_ok 13/13, skipped 8, unknown 0, rejected 3, wrong_pad 0, drops 0, strays 0, operator_items 2, cycle_s 14.7, wall_min 24.8, failures: skipped (covered) 1; lone phone in reject 1; n
+RESULT audit: phone-sort-base-clutter: FLAGGED phone_penetration, table_penetration, topple, setdown_force, transit_force; 21 picks audited, 5 flagged [14, 15, 17, 18, 20]; source sim
+RESULT audit:   phone_penetration: TRIP, 2 over 3 mm, worst 10.0 mm (pick 18), n 26, picks 18
+RESULT audit:   table_penetration: TRIP, 1 over 2 mm, worst 2.3 mm (pick 15), n 26, picks 15
+RESULT audit:   press_depth: ok, 0 over 3 mm, worst 1.0 mm (pick 14), n 13
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 19.4 mm (pick 8), n 13
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 0.0 mm (pick 21), n 6
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 2.4 mm (pick 20), n 10
+RESULT audit:   topple: TRIP, 1 over 0 phones, worst 3.0 phones (pick 20), n 19, picks 20
+RESULT audit:   setdown_force: TRIP, 3 over 40 N, worst 118.2 N (pick 20), n 13, picks 14,17,20
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 0.9 N (pick 1), n 13
+RESULT audit:   transit_force: TRIP, 2 over 80 N, worst 89.5 N (pick 17), n 74, picks 17,20
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 1.0 N (pick 1), n 13
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 17), n 13
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 1.4 N (pick 9), n 13
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 693.8 mm/s (pick 9), n 13
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 21
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 21
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 21
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 21
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-clutter.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-clutter' (4039 chars)
+=== 06:12 stuck_pair
+2026-12-20T06:23:17Z [1,603ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_convert
+Traceback (most recent call last):
+2026-12-20T06:23:19Z [3,615ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown 
+Traceback (most recent call last):
+RESULT audit recorder: on (F/T passive yes)
+RESULT recording: 2703 frames (1 duplicates, 1 empty reads) over 135.2 simulated s in 8.1 min wall: real-time factor 0.28; capture mode at the end always
+RESULT scenario: stuck_pair seed 100: picks_ok 6/6, skipped 0, unknown 0, rejected 4, wrong_pad 0, drops 0, strays 0, operator_items 0, cycle_s 13.7, wall_min 8.4, failures: none
+RESULT audit: phone-sort-base-stuck_pair: FLAGGED phone_penetration, press_depth, neighbour_shift, setdown_force, transit_force; 6 picks audited, 4 flagged [2, 3, 4, 5]; source sim
+RESULT audit:   phone_penetration: TRIP, 6 over 3 mm, worst 9.6 mm (pick 4), n 12, picks 2,3,4
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.0 mm (pick 3), n 12
+RESULT audit:   press_depth: TRIP, 1 over 3 mm, worst 133.8 mm (pick 2), n 6, picks 3
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 2.8 mm (pick 6), n 6
+RESULT audit:   neighbour_shift: TRIP, 2 over 15 mm, worst 130.8 mm (pick 2), n 4, picks 2,3
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 0.0 mm (pick 2), n 6
+RESULT audit:   topple: ok, 0 over 0 phones, worst 0.0 phones, n 19
+RESULT audit:   setdown_force: TRIP, 1 over 40 N, worst 65.9 N (pick 3), n 6, picks 3
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 0.8 N (pick 3), n 6
+RESULT audit:   transit_force: TRIP, 1 over 80 N, worst 86.8 N (pick 5), n 26, picks 5
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 0.8 N (pick 3), n 6
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 2), n 6
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 1.5 N (pick 3), n 6
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 222.1 mm/s (pick 3), n 6
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 6
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 6
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 6
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 6
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-stuck_pair.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-stuck_pair' (3784 chars)
+=== 06:31 on_edge
+2026-12-20T06:31:50Z [1,454ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_convert
+Traceback (most recent call last):
+2026-12-20T06:31:52Z [3,553ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown 
+Traceback (most recent call last):
+RESULT audit recorder: on (F/T passive yes)
+RESULT recording: 7014 frames (0 duplicates, 1 empty reads) over 350.8 simulated s in 21.1 min wall: real-time factor 0.28; capture mode at the end always
+RESULT scenario: on_edge seed 100: picks_ok 11/12, skipped 4, unknown 0, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 1, cycle_s 15.0, wall_min 21.4, failures: other 1; skipped (covered) 1; skipped (not see
+RESULT audit: phone-sort-base-on_edge: FLAGGED phone_penetration, setdown_force; 16 picks audited, 4 flagged [5, 8, 9, 12]; source sim
+RESULT audit:   phone_penetration: TRIP, 6 over 3 mm, worst 9.6 mm (pick 8), n 22, picks 8,9,12
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.2 mm (pick 5), n 22
+RESULT audit:   press_depth: ok, 0 over 3 mm, worst 1.0 mm (pick 5), n 11
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 8.3 mm (pick 9), n 11
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 0.0 mm (pick 15), n 9
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 0.3 mm (pick 15), n 11
+RESULT audit:   topple: ok, 0 over 0 phones, worst 0.0 phones (pick 13), n 19
+RESULT audit:   setdown_force: TRIP, 1 over 40 N, worst 52.9 N (pick 5), n 11, picks 5
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 0.4 N (pick 3), n 11
+RESULT audit:   transit_force: ok, 0 over 80 N, worst 77.8 N (pick 10), n 64
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 0.3 N (pick 3), n 11
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.1 frac (pick 3), n 11
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 0.7 N (pick 2), n 11
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 229.2 mm/s (pick 2), n 11
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 16
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 16
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 16
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 16
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-on_edge.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-on_edge' (3480 chars)
+=== 06:53 drop_30
+2026-12-20T07:04:12Z [1,503ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_convert
+Traceback (most recent call last):
+2026-12-20T07:04:14Z [3,517ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown 
+Traceback (most recent call last):
+RESULT audit recorder: on (F/T passive yes)
+RESULT recording: 5877 frames (1 duplicates, 1 empty reads) over 293.9 simulated s in 18.0 min wall: real-time factor 0.27; capture mode at the end always
+RESULT scenario: drop_30 seed 100: picks_ok 8/13, skipped 1, unknown 0, rejected 0, wrong_pad 0, drops 1, strays 1, operator_items 2, cycle_s 13.5, wall_min 18.2, failures: other 5; skipped (not seen) 1; strays 1; lone p
+RESULT audit: phone-sort-base-drop_30: FLAGGED phone_penetration, transit_force, controller_error; 14 picks audited, 6 flagged [5, 6, 7, 8, 11, 12]; source sim
+RESULT audit:   phone_penetration: TRIP, 2 over 3 mm, worst 9.6 mm (pick 5), n 16, picks 5
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.0 mm (pick 10), n 16
+RESULT audit:   press_depth: ok, 0 over 3 mm, worst 0.0 mm (pick 2), n 8
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 6.1 mm (pick 3), n 8
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 0.0 mm (pick 10), n 6
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 0.0 mm (pick 8), n 8
+RESULT audit:   topple: ok, 0 over 0 phones, worst 0.0 phones (pick 4), n 19
+RESULT audit:   setdown_force: ok, 0 over 40 N, worst 19.8 N (pick 8), n 8
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 0.6 N (pick 13), n 13
+RESULT audit:   transit_force: TRIP, 2 over 80 N, worst 85.6 N (pick 8), n 55, picks 8,12
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 0.3 N (pick 9), n 13
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 7), n 13
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 0.7 N (pick 6), n 13
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 259.5 mm/s (pick 4), n 8
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 14
+RESULT audit:   controller_error: TRIP, 4 over 0 picks, worst 1.0 picks (pick 6), n 14, picks 6,7,11,12
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 14
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 14
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-drop_30.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-drop_30' (3921 chars)
+=== 07:22 tight_stack
+2026-12-20T07:22:46Z [1,484ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_convert
+Traceback (most recent call last):
+2026-12-20T07:22:48Z [3,476ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown 
+Traceback (most recent call last):
+RESULT audit recorder: on (F/T passive yes)
+RESULT recording: 7296 frames (6 duplicates, 1 empty reads) over 364.9 simulated s in 21.6 min wall: real-time factor 0.28; capture mode at the end always
+RESULT scenario: tight_stack seed 100: picks_ok 12/13, skipped 4, unknown 2, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 4, cycle_s 15.4, wall_min 21.9, failures: other 1; skipped (covered) 1; lone phone i
+RESULT audit: phone-sort-base-tight_stack: FLAGGED phone_penetration, press_depth, setdown_force; 17 picks audited, 5 flagged [6, 9, 15, 16, 17]; source sim
+RESULT audit:   phone_penetration: TRIP, 6 over 3 mm, worst 9.4 mm (pick 17), n 24, picks 9,15,17
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 0.2 mm (pick 16), n 24
+RESULT audit:   press_depth: TRIP, 1 over 3 mm, worst 5.1 mm (pick 6), n 12, picks 6
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 47.8 mm (pick 6), n 12
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 0.0 mm (pick 13), n 9
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 0.0 mm (pick 11), n 12
+RESULT audit:   topple: ok, 0 over 0 phones, worst 0.0 phones, n 19
+RESULT audit:   setdown_force: TRIP, 2 over 40 N, worst 78.6 N (pick 6), n 12, picks 6,16
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 0.7 N (pick 14), n 13
+RESULT audit:   transit_force: ok, 0 over 80 N, worst 77.7 N (pick 6), n 75
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 0.7 N (pick 14), n 13
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.2 frac (pick 6), n 13
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 1.2 N (pick 6), n 13
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 229.7 mm/s (pick 14), n 12
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 17
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 17
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 17
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 17
+RESULT audit sidecar: /home/guy/code/isaac-tests/logs/phone-sort-base-tight_stack.audit.json
+RESULT audit issue: dry run, would open 'run-audit: phone-sort-base-tight_stack' (3956 chars)
+=== 07:45 baseline done
