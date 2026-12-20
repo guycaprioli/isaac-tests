@@ -118,7 +118,13 @@ wrist lost after a re-hover). The three adapter cases were fixed by #74. On 290c
 
 ## GPU check
 
-GPU_CHECK_PLACEHOLDER
+Not run. The planned no-regression check (`SCENARIO=stuck_pair SEED=100 HEADLESS=1 python scenario-v1.py`, 6/6
+today) was queued with `scripts/with-gpu-lock.sh --wait-max 3600 issue-71-refused-hover`. It gave up after 3600 s
+(02:52 to 03:52 UTC): the lock was held all that time by the recording chain (`baseline-rerecord-high40`, from
+02:40). The sim path still needs one run before the merge, to show no regression. What could differ in the sim:
+(1) the hover now also needs a position read within 5 mm (SimArm returns 0 only after settling to 1 mm, so this
+should hold); (2) a pick whose first yaw was refused but which then placed now counts ok, where before it counted
+failed; (3) an e-stop or refused lift, carry or set-down now stops the run, where before the loop went on.
 
 ## Hand-over
 
