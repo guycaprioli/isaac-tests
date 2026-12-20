@@ -279,6 +279,8 @@ class AuditRecorder:
             if hb is not None:
                 cur["release_offset_mm"] = round(math.hypot(hb.centre[0] - x, hb.centre[1] - y) * 1000, 1)
             cur["sim_t"] = self.sim.sim_time
+        elif kind == "release_uncertain":   # issue #73: no "released" follows; the pick's record notes it, no geometry here
+            cur["release_uncertain"] = True
 
     # ----- log hook ----------------------------------------------------------------------------------------------------
     def on_log(self, m: str):

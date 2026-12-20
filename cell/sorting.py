@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import inspect
 import math
+import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
@@ -16,7 +17,7 @@ from cell import unit_check as UC
 from cell import guarded as GD
 from cell import tilt_pick as TPK
 from cell import motion_outcome as MO
-from cell.arm import VACUUM_ON_HOLDING
+from cell.arm import VACUUM_OFF, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING
 
 
 @dataclass
@@ -68,6 +69,10 @@ class PickResult:
     refused_code: int = 0
     fault_code: int = 0
     stop_reason: str = ""              # cell.motion_outcome.ControllerError.stop_reason() when the pick stopped the run
+    # The release check (issue #73): the vacuum-off command returned ok but the grip state read back unknown, and the cup read
+    # empty only at the retreat hover. The phone left the cup over the pad but the placement is not confirmed: no pad record,
+    # no "released" event, not counted as placed; the pad is marked unconfirmed (SortResults.pads_uncertain) and listed.
+    release_uncertain: bool = False
 
 
 @dataclass
@@ -144,6 +149,14 @@ class SortSettings:
     # arrived: the sim's settle wants the drives within 0.57 deg of their targets, which a phone
     # already resting on the stack denies it; the controller's own wait would have returned.
     setdown_arrived_mm: float = 5.0
+    # The grip state (issue #73, cell.sorting.grip_state): HOLDING, EMPTY or UNKNOWN (a read that failed or gave no value).
+    # UNKNOWN is re-read grip_read_retries more times grip_read_pause_s apart before it counts; it is never a drop.
+    # After the lift or a carry segment an UNKNOWN stops the run with the phone treated as held (vacuum on, no new pick).
+    # After the vacuum-off a HOLDING read-back gets one more off command; still holding, the arm lifts
+    # release_stuck_lift_mm at the slow speed (off the stack, the phone still on the cup) and the run stops.
+    grip_read_retries: int = 2
+    grip_read_pause_s: float = 0.1
+    release_stuck_lift_mm: float = 20.0
     # The approach from the hover (PLAN-v2 area 4 step 2). Default: one straight line at the slow
     # speed. blended_approach: a line at the fast speed to blend_slow_mm above the end point, sent
     # as the SDK's blended line (radius blend_radius_mm, wait False) so the controller runs it
@@ -263,8 +276,10 @@ class SortSettings:
     # the pad's record (the last placement's top plus its thickness; a backstop trip sets it from the contact height)
     # and, with no record, to count x thickness. A trip is logged with the difference to this estimate.
     stack_top_fn: Optional[object] = None
-    # Instrument: guard_hook(kind, info) is called with kind "pick_plan", "pick", "setdown_plan", "setdown" and
-    # "released" (dicts with the heights, see _pick_and_place); scripts add the truth from the stage. Never steers.
+    # Instrument: guard_hook(kind, info) is called with kind "pick_plan", "pick", "setdown_plan", "setdown",
+    # "released" (after a release the grip read confirmed, and after the retreat) and "release_uncertain" (the vacuum-off
+    # came back ok, the grip read did not answer: no "released" follows) (dicts with the heights, see _pick_and_place);
+    # scripts add the truth from the stage. Never steers.
     guard_hook: Optional[object] = None
     # A ceiling for the arm (PLAN.md "Overhead layout": cameras lowered to 1.2 m). When set (metres, world z), every
     # planned joint-space transit's joint solution is checked by forward kinematics before it runs
@@ -472,6 +487,8 @@ class SortResults(list):
         self.nonphone_operator = 0               # operator items that are non-phone objects (not among the N phones)
         self.stop_reason = ""                    # why the run ended early (issue #71): a fault or an escalated refusal; "" when it ran out of phones
         self.stop_code = 0                       # the command code behind stop_reason
+        self.release_uncertain: List[dict] = []  # issue #73: releases the grip read could not confirm (pad, pick, where): operator items
+        self.pads_uncertain: Dict[str, int] = {} # issue #73: per pad, phones that may lie on it beyond its count and record (see _pick_and_place)
 
 
 def pads_of(brand, zones) -> List[str]:
@@ -501,17 +518,75 @@ def reject_spot_of(zones, k: int):
     return (x + u * c - v * s, y + u * s + v * c, yaw)
 
 
+HOLDING, EMPTY, UNKNOWN = "holding", "empty", "unknown"      # the grip state (issue #73)
+# Not SDK codes: what a grip or release check is called when it stops the run (cell.motion_outcome.ControllerError).
+# Negative, so auto-recovery never treats them as a positive controller code; next to cell.guarded's -901 to -907.
+CODE_GRIP_UNKNOWN = -911          # the grip state could not be read after the lift or a carry: the phone may be on the cup
+CODE_RELEASE_FAILED = -912        # the vacuum-off (or jaw open) did not let go: the phone is on the cup over the pad
+CODE_SETDOWN_UNVERIFIED = -913    # the final set-down did not arrive (no ok code, not within setdown_arrived_mm): no release
+
+
+def _finite(v) -> bool:
+    try:
+        return math.isfinite(float(v))
+    except (TypeError, ValueError):
+        return False
+
+
+def grip_state(arm) -> str:
+    """HOLDING, EMPTY or UNKNOWN, from one read: the simulator's gripped object, else the jaw width (jaw tool), else the
+    controller's vacuum state. The vacuum's held bit counts only with an ok code: state 1 is HOLDING, 0 (on, nothing held)
+    and -1 (off) are EMPTY; a non-ok code, a missing or non-finite value, any other state or an exception is UNKNOWN."""
+    try:
+        if hasattr(arm, "gripped_object"):
+            return HOLDING if arm.gripped_object() is not None else EMPTY
+        tool = tool_of(arm)
+        if tool.kind == "jaws":
+            c, pos = arm.get_gripper_position()
+            if c != 0 or not _finite(pos):
+                return UNKNOWN
+            return HOLDING if T.jaw_holding(float(pos) / tool.pulses_per_mm, tool) else EMPTY
+        c, st = arm.get_vacuum_gripper()
+    except Exception:
+        return UNKNOWN
+    if isinstance(c, bool) or c != 0 or not _finite(st):
+        return UNKNOWN
+    st = float(st)
+    if st == VACUUM_ON_HOLDING:
+        return HOLDING
+    if st in (VACUUM_ON_EMPTY, VACUUM_OFF):
+        return EMPTY
+    return UNKNOWN
+
+
+def _pause(arm, seconds: float) -> None:
+    """A short wait between grip reads: sim time on a simulator, the fake arm's clock, else the wall clock."""
+    if seconds <= 0:
+        return
+    if hasattr(arm, "run"):
+        arm.run(seconds)
+    elif hasattr(arm, "advance"):
+        arm.advance(seconds)
+    else:
+        time.sleep(seconds)
+
+
+def read_grip(arm, s: "SortSettings") -> str:
+    """grip_state with s.grip_read_retries re-reads s.grip_read_pause_s apart while it answers UNKNOWN."""
+    st = grip_state(arm)
+    for _ in range(max(0, int(s.grip_read_retries))):
+        if st != UNKNOWN:
+            break
+        _pause(arm, s.grip_read_pause_s)
+        st = grip_state(arm)
+    return st
+
+
 def still_holding(arm) -> bool:
-    """Whether the gripper holds something now: the simulator's gripped object, else the
-    controller's vacuum state (the held bit), else the jaw width. The same sources the grip check uses."""
-    if hasattr(arm, "gripped_object"):
-        return arm.gripped_object() is not None
-    tool = tool_of(arm)
-    if tool.kind == "jaws":
-        c, pos = arm.get_gripper_position()
-        return c == 0 and T.jaw_holding(pos / tool.pulses_per_mm, tool)
-    c, st = arm.get_vacuum_gripper()
-    return c == 0 and st == VACUUM_ON_HOLDING
+    """Whether the gripper holds something now (one read, grip_state is HOLDING): the simulator's gripped object, else
+    the jaw width, else the controller's vacuum state (the held bit). An unknown state is not a hold here; the carry
+    and lift checks use read_grip, where UNKNOWN is never a drop."""
+    return grip_state(arm) == HOLDING
 
 
 def _result(det, ok, t, note, codes, zone_name, detour_s=0.0, station_used=False, skipped=False, stopped=False, error_code=0):
@@ -694,7 +769,7 @@ def nudge_phone(arm, det, s: SortSettings) -> List[int]:
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
                    stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None,
                    unit_trips: int = 0, pile_xy=None, stack_tops=None, reject_k: int = 0, locate=None,
-                   last_item: Optional[str] = None) -> PickResult:
+                   last_item: Optional[str] = None, uncertain_pads: Optional[Dict[str, int]] = None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, [station detour,] carry, set down,
     release, retreat.
 
@@ -727,18 +802,30 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
     A cup tool with SortSettings.tilt_approach (the default) aligns the tool to a tilted face (issue #21, see
     SortSettings); `last_item` is the policy for a phone the plan defers when it is the last one on the table
-    ("nudge", "try", "leave"; None: not the last item, defer it)."""
+    ("nudge", "try", "leave"; None: not the last item, defer it).
+
+    The grip and the release are checked (issue #73, cell.sorting.grip_state: HOLDING / EMPTY / UNKNOWN). An UNKNOWN
+    read (after its re-reads) is never a drop: after the lift or a carry segment it stops the run with the phone treated
+    as held (vacuum on). The vacuum goes off only after a verified set-down (ok, or a wait timeout within
+    setdown_arrived_mm, or a guarded ARRIVED / CONTACT); the release counts only when the grip reads EMPTY afterwards. Then,
+    in this order: the retreat, the pad's record (stack_tops), the "released" hook, the placed result. A release that
+    still reads HOLDING after one more off command lifts release_stuck_lift_mm slowly and stops the run; one that reads
+    UNKNOWN emits "release_uncertain", retreats, and reads again at the hover: still not EMPTY stops the run, EMPTY returns
+    `release_uncertain` with the pad marked in `uncertain_pads` (pad -> phones that may lie on it beyond its count and
+    record). The next set-down at a marked pad plans from the camera (stack_top_fn) when it answers, else from one more
+    phone per mark."""
     t0 = now_s(arm)
     tinfo = {}
     try:
         res = _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                              unit_trips, pile_xy, stack_tops, reject_k, locate, last_item=last_item, tinfo=tinfo)
+                              unit_trips, pile_xy, stack_tops, reject_k, locate, last_item=last_item, tinfo=tinfo,
+                              uncertain_pads=uncertain_pads)
         for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped"):
             if k in tinfo:
                 setattr(res, k, tinfo[k])
         return res
     except ControllerError as exc:
-        held = bool(tinfo.get("gripped"))
+        held = bool(tinfo.get("gripped")) and not tinfo.get("released")
         if exc.refused:
             note = (f"move refused (code {exc.code}) on {exc.where}: {exc.reason}; the sequence stops with the arm where it is"
                     + (" and the phone on the cup (no release)" if held else "") + ": a person decides how to go on")
@@ -764,7 +851,8 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                    unit_trips=0, pile_xy=None, stack_tops=None, reject_k=0, locate=None, last_item=None, tinfo=None) -> PickResult:
+                    unit_trips=0, pile_xy=None, stack_tops=None, reject_k=0, locate=None, last_item=None, tinfo=None,
+                    uncertain_pads=None) -> PickResult:
     """pick_and_place's body; raises ControllerError when the policy says to stop."""
     def _cap(z):
         """The pad a brand's phone goes to: the first of its pads below the stack cap (apple-1, then -2, then -3). With every pad of
@@ -785,6 +873,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         return pads[-1]
 
     zone_of = zone_of or model_zone_of
+    uncertain_pads = uncertain_pads if uncertain_pads is not None else {}
     zone_name = zone_of(det)
     capped = _cap(zone_name) if zones else zone_name      # the brand's first pad below the cap (the first look may already say it is full)
     if zones and capped in zones:
@@ -823,6 +912,61 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         c = arm.set_gripper_position(T.jaw_open_mm(width_m, tool) * tool.pulses_per_mm, wait=True, auto_enable=True)
         check_move(arm, s, c, "jaws open")
         return c
+
+    def settle_release():
+        if hasattr(arm, "run"):
+            arm.run(0.3)
+
+    def release_checked(width_m, where, yaw):
+        """The release with its check (issue #73). Returns EMPTY (the grip reads empty: the release is confirmed) or UNKNOWN
+        (the off command came back ok, the grip state cannot be read). A failed off code or a HOLDING read-back gets one
+        more off command; still holding (or the off command never came back ok and the grip does not read empty), the arm
+        lifts s.release_stuck_lift_mm at the slow speed with the phone on the cup and the run stops (ControllerError
+        CODE_RELEASE_FAILED). A fault code on the off command stops at once (check_move, issue #71). A jaw tool on a
+        backend with no gripped-object report cannot read a hold from its opened width: its off code is the check."""
+        readable = not jaws or hasattr(arm, "gripped_object")
+        first = len(codes)
+        c = release(width_m)
+        codes.append(c)
+        settle_release()
+        st = read_grip(arm, s) if readable else (EMPTY if MO.classify(c) == MO.OK else UNKNOWN)
+        if MO.classify(c) != MO.OK or st == HOLDING:
+            if log is not None:
+                log(f"RESULT   release at {where}: {'jaws open' if jaws else 'vacuum off'} code {c}, grip reads {st}: "
+                    f"sending the off command once more")
+            c = release(width_m)
+            codes.append(c)
+            settle_release()
+            st = read_grip(arm, s) if readable else (EMPTY if MO.classify(c) == MO.OK else UNKNOWN)
+        if st == EMPTY:
+            superseded.update(i for i in range(first, len(codes) - 1) if codes[i] != 0)   # the retry made good
+            return EMPTY
+        if st == UNKNOWN and MO.classify(c) == MO.OK:
+            superseded.update(i for i in range(first, len(codes) - 1) if codes[i] != 0)
+            return UNKNOWN
+        why = ("the grip still reads holding after two off commands" if st == HOLDING
+               else f"the off command came back {c} twice and the grip reads {st}")
+        lifted = ""
+        tcp = read_tcp()
+        if tcp is not None and s.release_stuck_lift_mm > 0:
+            try:
+                c_l = mv(tcp[0], tcp[1], min(s.hover_mm, tcp[2] + s.release_stuck_lift_mm), yaw, False,
+                         escalate="the lift after a failed release, the phone on the cup")
+                lifted = f"; lifted {s.release_stuck_lift_mm:.0f} mm slowly (code {c_l})"
+            except ControllerError as exc:
+                lifted = f"; the lift failed: {exc.stop_reason()}"
+        raise ControllerError(CODE_RELEASE_FAILED, f"release at {where}: {why}{lifted}; the phone is on the cup there, no record, "
+                              f"no released event", MO.err_code(arm), kind="release failed")
+
+    def after_carry(segment):
+        """The grip read after the lift or a carry segment (issue #73): HOLDING or EMPTY; UNKNOWN (after its re-reads)
+        stops the run with the phone treated as held: the vacuum stays on and no new pick is tried under it."""
+        st = read_grip(arm, s)
+        if st == UNKNOWN:
+            raise ControllerError(CODE_GRIP_UNKNOWN, f"the grip state read after the {segment}: no answer after "
+                                  f"{1 + max(0, int(s.grip_read_retries))} reads; the phone may still be on the cup (treated as held, "
+                                  f"vacuum left on)", MO.err_code(arm), kind="grip state unknown")
+        return st
 
     def grip_z_mm(d):
         return T.jaw_approach_z(d.z_top, d.thickness, tool) * 1000 if jaws else d.z_top * 1000 + s.approach_mm
@@ -993,6 +1137,27 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 f"(contact tcp {g.z_contact_mm:.1f} mm, planned {z_rel:.1f}), {g.peak_n:.1f} N over the carried load")
         return 0, z_rel, g, pk
 
+    def setdown_arrived(code) -> bool:
+        """Whether a set-down move ended where a release is allowed (issue #73): code 0, or a wait timeout (100) with the
+        TCP within s.setdown_arrived_mm of the target (a phone resting on the stack denies the sim's settle). The guarded
+        path returns 0 only after ARRIVED or a verified CONTACT (put_down stops the run otherwise)."""
+        if code == 0:
+            return True
+        return code == CODE_WAIT_FINISH_TIMEOUT and errs and errs[-1][1] is not None and errs[-1][1] <= s.setdown_arrived_mm
+
+    def unverified_setdown(x, y, yaw, where, code):
+        """A final set-down that did not arrive (issue #73): the vacuum stays on. Back up to the hover over (x, y) at the
+        slow speed when the arm takes it, then stop the run (the phone is on the cup)."""
+        err = errs[-1][1] if errs else None
+        why = f"set-down at {where} ended with code {code}" + (f", {err:.1f} mm from the target" if err is not None else "")
+        try:
+            c_b = mv(x, y, s.hover_mm, yaw, False, escalate="the back-up after an unverified set-down, the phone on the cup")
+            why += f"; backed up to the hover (code {c_b})"
+        except ControllerError as exc:
+            why += f"; the back-up failed: {exc.stop_reason()}"
+        raise ControllerError(CODE_SETDOWN_UNVERIFIED, why + "; no release, the phone is on the cup", MO.err_code(arm),
+                              kind="set-down not verified")
+
     def read_tcp():
         """The TCP (x, y, z) mm, or None when it cannot be read; a fault code from the read stops the pick."""
         c, pos = arm.get_position()
@@ -1095,7 +1260,21 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 # the re-hover over the wrist's centre was refused (or not reached): no descent from the old hover
                 return abandon(c_rh, f"re-hover over the wrist's centre {'refused' if o_rh == MO.REFUSED else o_rh}")
             again = call_refine(refine, refined, s)
-            if again is not None and again.wrist_seen is not False:
+            # Nothing at the new hover (issue #73): re-image as at the first look, then give the pick up there; never
+            # descend on the old estimate the wrist has just contradicted.
+            looks_rh = 1
+            while again is not None and again.wrist_seen is False and looks_rh <= s.reimage:
+                looks_rh += 1
+                if log is not None:
+                    log("RESULT   wrist: no phone at the re-hover, re-imaging")
+                again = call_refine(refine, refined, s)
+            if again is not None and again.wrist_seen is False:
+                note = (f"no detection at the re-hover over the wrist's centre ({looks_rh} looks, {shift:.0f} mm from the "
+                        f"overhead's estimate): abandoned before the descent, no vacuum")
+                if log is not None:
+                    log("RESULT   " + note)
+                return _result(det, False, now_s(arm) - t0, note, codes, zone_name, skipped=True)
+            if again is not None:
                 refined = again
             refined.wrist_shift_mm = shift
         # The wrist sees something lying on the phone: not this one yet.
@@ -1320,7 +1499,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     sag_m = 0.0           # how far a tilted phone's lowest corner hangs below its centre plane
     carry_live = None     # measured TCP height above the held phone's lowest point
     held_meas = None      # what the wrist measured of the unit on the cup (cell.unit_check.HeldUnit)
-    if non_phone and not still_holding(arm):
+    if non_phone and after_carry("lift") != HOLDING:
         # The after-lift check: the object did not come up with the cup. Let go (the pump off), leave it where it is for the
         # clean-up to try once more and list for the operator if it fails again.
         release(det.width)
@@ -1382,6 +1561,10 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                        dropped=True, drop_segment=segment, x_mm=px * 1000, y_mm=py * 1000)
         r.drop_tcp_mm, r.drop_t, r.drop_frac, r.drop_detect, r.drop_seen_at = tcp, t_loss, frac, "step" if ev else "segment", seen
         return r
+    # The lift check (issue #73): the grip read before any carry. UNKNOWN stops the run (after_carry); EMPTY: the phone
+    # came off on the lift, it is near the pick spot (the drop path: pump off here, the clean-up looks for it).
+    if not non_phone and after_carry("lift") == EMPTY:
+        return lost("lift")
     # TCP height above the phone's bottom while carried: a cup holds the top (thickness plus
     # the hang), jaws hold the sides (the part of the thickness below the pads).
     carry_m = carry_live if carry_live is not None else (T.jaw_carry_offset(det.thickness, tool) if jaws else det.thickness + hang_m)
@@ -1412,16 +1595,25 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))
             codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, transit=True, carry=True,
                             escalate="the set-back transit is refused with the unit on the cup"))
-            if not still_holding(arm):
+            if after_carry("set-back transit") == EMPTY:
                 return lost("set-back transit")
             c_sb, _, g_sb, _ = put_down(fx * 1000, fy * 1000, 0.0, carry_m + extra_m, pick_yaw, "the pile set-back")
             # a refused set-back descent leaves the unit on the cup above the pile: no release from up there
             check_move(arm, s, c_sb, f"set-back descent at ({fx * 1000:.0f}, {fy * 1000:.0f})", escalate="the unit is on the cup above the pile")
             codes.append(c_sb)
-            codes.append(release(det.width))
-            if hasattr(arm, "run"):
-                arm.run(0.3)
+            if not setdown_arrived(c_sb):        # issue #73: no release from a set-back descent that did not arrive
+                unverified_setdown(fx * 1000, fy * 1000, pick_yaw, "the pile set-back", c_sb)
+            st_sb = release_checked(det.width, "the pile set-back", pick_yaw)
+            tinfo["released"] = st_sb == EMPTY
             codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, escalate="the arm is below the hover"))
+            if st_sb == UNKNOWN:
+                hook("release_uncertain", pad="pile", x_mm=fx * 1000, y_mm=fy * 1000, held=None, record_mm=None, where="the pile set-back")
+                st_h = read_grip(arm, s)
+                if st_h != EMPTY:
+                    raise ControllerError(CODE_GRIP_UNKNOWN if st_h == UNKNOWN else CODE_RELEASE_FAILED,
+                                          f"the grip read at the hover after the pile set-back: {st_h}; the unit may be on the cup",
+                                          MO.err_code(arm), kind="grip state unknown" if st_h == UNKNOWN else "release failed")
+                tinfo["released"] = True
             if s.park_mm is not None:             # clear the overhead camera's view of the pile, as after a skip
                 c_pk = arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
                 check_move(arm, s, c_pk, f"park at {tuple(round(v) for v in s.park_mm)}")
@@ -1449,7 +1641,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         hx, hy, hz = s.station_hover or G.station_hover()
         codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True, carry=True,
                         escalate="the station transit is refused with the phone on the cup"))
-        if not still_holding(arm):
+        if after_carry("station transit") == EMPTY:
             return lost("station transit")
         if hasattr(arm, "run"):
             arm.run(s.station_pause_s)
@@ -1488,6 +1680,15 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         est_top_m, top_src = planned_top(zone_name, det, stack_height_m)
     else:
         est_top_m, top_src = stack_height_m, "count"       # the old path, unchanged
+    # A pad with an unconfirmed release (issue #73): the camera's top when it answers resolves it; otherwise plan as if
+    # each unconfirmed phone lies there (the worse case for a collision: at most one thickness more drop if it does not).
+    unsure_n = 0 if zone_name == G.REJECT_ZONE else int(uncertain_pads.get(zone_name, 0) or 0)
+    if unsure_n and top_src != "camera":
+        est_top_m += unsure_n * det.thickness
+        top_src = f"{top_src}+{unsure_n} unconfirmed"
+        if log is not None:
+            log(f"RESULT   pad {zone_name} has {unsure_n} unconfirmed release(s) and no camera top: planning {unsure_n} phone(s) higher, "
+                f"est top {est_top_m * 1000:.1f} mm")
     place_z = est_top_m + (s.release_drop_mm / 1000.0 if use_ft_set else s.place_clearance_m) + carry_m   # TCP height at the release (cup: top + drop + thickness + hang)
     t_tr = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True, carry=True))
@@ -1501,7 +1702,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True, carry=True,
                         escalate="both pad transit yaws are refused with the phone on the cup"))
     phase("transit pad", t_tr)
-    if not still_holding(arm):
+    if after_carry("pad transit") == EMPTY:
         return lost("pad transit")
     q_hover = arm.get_servo_angle()[1] if log is not None else None
     t_sd = now_s(arm)
@@ -1558,17 +1759,52 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             codes.append(c_y)
         else:
             codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False, escalate=held_why))
-    codes.append(release(det.width))
-    if hasattr(arm, "run"):
-        arm.run(0.3)
+    # issue #73: the vacuum goes off only after a verified set-down; then the release is read back before anything counts.
+    if not setdown_arrived(codes[-1]):
+        unverified_setdown(zx * 1000, zy * 1000, place_yaw, f"pad {zone_name}", codes[-1])
+    st_rel = release_checked(det.width, f"pad {zone_name}", place_yaw)
+    tinfo["released"] = st_rel == EMPTY
+    # The order after a confirmed release: the retreat, the pad's record, the "released" event, the placed result. A
+    # failed retreat still records the release (the phone is down) and then stops the run.
+    retreat_exc = None
+    try:
+        retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, escalate="the retreat is refused below the hover")
+    except ControllerError as exc:
+        retreat_exc, retreat = exc, exc.code
+    codes.append(retreat)
+    if st_rel == UNKNOWN:
+        # The off command came back ok, the grip state did not answer: no record, no "released"; read again at the hover.
+        hook("release_uncertain", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, yaw_deg=place_yaw - yaw_shift, held=held_path,
+             record_mm=(stack_tops[zone_name] * 1000 if stack_tops is not None and zone_name in stack_tops else None),
+             where=f"pad {zone_name}")
+        if retreat_exc is not None:
+            raise retreat_exc
+        st_h = read_grip(arm, s)
+        if st_h != EMPTY:
+            raise ControllerError(CODE_GRIP_UNKNOWN if st_h == UNKNOWN else CODE_RELEASE_FAILED,
+                                  f"the grip read at the hover over pad {zone_name} after the vacuum-off: {st_h}; the phone may be on the cup",
+                                  MO.err_code(arm), kind="grip state unknown" if st_h == UNKNOWN else "release failed")
+        tinfo["released"] = True
+        if zone_name != G.REJECT_ZONE:
+            uncertain_pads[zone_name] = int(uncertain_pads.get(zone_name, 0) or 0) + 1
+        note = (f"release not confirmed at pad {zone_name}: the grip state did not answer after the vacuum-off, the cup read empty "
+                f"at the retreat hover; no pad record, not counted as placed, the pad is marked unconfirmed")
+        if log is not None:
+            log("RESULT   " + note)
+        r = _result(det, False, now_s(arm) - t0, note, codes, zone_name, detour_s, station_used)
+        r.release_uncertain, r.unit_reason = True, unit_reason
+        r.x_mm, r.y_mm = px * 1000, py * 1000
+        return r
     if stack_tops is not None and zone_name != G.REJECT_ZONE:
         # The pad's record: the contact surface plus this phone after a trip, else the planned top plus this phone.
         # An implausible trip leaves it as if there had been no trip. A unit of two phones adds its own thickness.
         stack_tops[zone_name] = (contact_top_m if contact_top_m is not None and not implausible else est_top_m) + det.thickness + unit_extra_m
+    if unsure_n and (top_src == "camera" or ((use_ft_set or s.stack_top_fn is not None) and stack_tops is not None)):
+        uncertain_pads.pop(zone_name, None)   # resolved: the camera measured the pad, or the record (read next time) now includes it
     hook("released", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, yaw_deg=place_yaw - yaw_shift, held=held_path,
          record_mm=(stack_tops[zone_name] * 1000 if stack_tops is not None and zone_name in stack_tops else None))
-    retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, escalate="the retreat is refused below the hover")
-    codes.append(retreat)
+    if retreat_exc is not None:
+        raise retreat_exc
     # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
     ok = all(c == 0 for i, c in enumerate(codes[:-1]) if i not in superseded)
     note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
@@ -1697,7 +1933,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                              pile_xy=[(d.x, d.y) for d in current.values()], stack_tops=stack_tops,   # in the clean-up there is no pile to set a unit back into
                              reject_k=len(results.rejected),
                              locate=lambda tcp_xy: locate_drop(tcp_xy, [(d.x, d.y) for d in current.values() if math.hypot(d.x - det.x, d.y - det.y) > 0.02]),
-                             last_item=last_item)
+                             last_item=last_item, uncertain_pads=results.pads_uncertain)
         res.cleanup = cleanup
         if res.unit_trip or res.unit_reason:
             n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))
@@ -1726,6 +1962,16 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                                   "detect": res.drop_detect, "t": res.drop_t, "frac": res.drop_frac})
             log(f"RESULT   dropped in transit after {res.drop_segment}: {res.model}, clean-up at the end")
             log(f"RESULT pick {len(results)}: {res.path} ({res.model}) -> {placed_model}: DROPPED in transit after {res.drop_segment}, {res.cycle_s:.1f} s")
+            return res, False
+        if res.release_uncertain:
+            # issue #73: the phone left the cup over the pad but the grip read never confirmed the release. Not placed, not
+            # a miss (it is no longer in the pile); the set-down spot is recorded so the clean-up leaves it, the operator checks.
+            results.append(res)
+            zone_used = zones.get(placed_model, zone)
+            results.release_uncertain.append({"pick": len(results), "path": res.path, "zone": placed_model,
+                                              "x": zone_used[0], "y": zone_used[1], "cleanup": cleanup})
+            results.setdowns.append({"x": zone_used[0], "y": zone_used[1], "zone": placed_model})
+            log(f"RESULT pick {len(results)}: {res.path} ({res.model}) -> {placed_model}: RELEASE UNCONFIRMED, {res.cycle_s:.1f} s, {res.note}")
             return res, False
         if res.unit_trip:
             # Not a failed try of a phone: the unit was set back down elsewhere and is tried again from there.
@@ -1948,6 +2194,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     for u in results.unit_routed:             # one more phone than the placement counted, at least: the operator splits it
         results.operator_items.append(f"({u['x'] * 1000:.0f}, {u['y'] * 1000:.0f}) mm unit of more than one phone on the {u['zone']} pad "
                                       f"(failed the one-phone test twice: {u['reason']})")
+    for ru in results.release_uncertain:      # issue #73: a phone probably on the pad, not counted: the operator checks it
+        results.operator_items.append(f"pad {ru['zone']}: release not confirmed (pick {ru['pick']}), check the pad and its count")
     for pf in results.pad_full:
         results.operator_items.append(f"({pf['x'] * 1000:.0f}, {pf['y'] * 1000:.0f}) mm pads full for {pf['zone']} ({pf['stack']} phones, limit {s.max_stack} per pad)")
     _accounting(results, s, log)
