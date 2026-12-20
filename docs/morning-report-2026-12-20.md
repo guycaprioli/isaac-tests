@@ -7,7 +7,8 @@
   reservations (1a1e615): the four software holds from the external review, each with a GPU no-regression run.
 - The reviewer's 26 verification cases: 24 failed at 14ce60e, 26 pass at a0e1050. Suite 1004 passed.
 - Every hold from the review is lifted on the software side. What gates the real arm: the site review (#76) and the
-  bench day. Force guards stay off by default (owner).
+  bench day. Force guards stay off by default: the agents' default, which the owner confirmed at 14:10 UTC (off until the bench
+  day, on for the real arm once the F/T sensor is zeroed there). The 08:30 text attributed it to the owner before they had been asked.
 
 ## Numbers
 | check | result |
