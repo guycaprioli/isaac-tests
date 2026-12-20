@@ -17,6 +17,13 @@ from cell import geometry as G
 from cell import view_fusion as VF
 
 OBL = ["obl_ne", "obl_nw", "obl_n"]
+# PROFILE_MAP="D435=D455" re-analyses the stored exact renders with another noise profile for cameras recorded with the
+# first one (the D455 shares the D435's depth FOV and resolution, so the renders stand; issue #150). RESULTS_TAG keeps
+# such a run's per-seed json, summary and figure apart from the D435 results (results/view-fusion-v2-<tag>/).
+PROFILE_MAP = dict(kv.split("=", 1) for kv in os.environ.get("PROFILE_MAP", "").split(",") if kv.strip())
+RESULTS_TAG = os.environ.get("RESULTS_TAG", "").strip()
+RESULTS_NAME = "view-fusion-v2" + (f"-{RESULTS_TAG}" if RESULTS_TAG else "")
+
 SETS = {
     "a": ("down 69 at 1.64", ["cam1"]),
     "a87": ("down 87 at 1.64", ["d87_164"]),
@@ -89,6 +96,9 @@ def main(path, out_dir):
     seed = int(meta["seed"])
     say(f"RESULT view-fusion-v2 analysis of {path}: seed {seed}, {meta['n_phones']} phones, mound top {meta['mound_top'] * 1000:.0f} mm, "
         f"hover TCP z {meta['tcp_hover_mm'][2]:.0f} mm, {VF.NOISE_DRAWS} noise draws")
+    if PROFILE_MAP:
+        meta["profile"] = {n: PROFILE_MAP.get(p, p) for n, p in meta["profile"].items()}
+        say("RESULT profile override: " + ", ".join(f"{a} -> {b}" for a, b in PROFILE_MAP.items()) + f"; results tag {RESULTS_TAG or '(none)'}")
     for n in meta["cams"]:
         M = z[f"{n}_M"]; pos = M[3, :3]
         say(f"RESULT camera {n}: {meta['profile'][n]} {meta['hfov'][n]} deg x {G.vfov_deg(meta['hfov'][n]):.1f} deg at ({pos[0]:.3f}, {pos[1]:.3f}, {pos[2]:.3f}) m, "
@@ -176,7 +186,7 @@ def main(path, out_dir):
             say(f"RESULT (a) vs v1 seed {seed} {mode}: max |difference| over the metrics {max(abs(v) for v in diffs.values()):.4f} "
                 f"(" + ", ".join(f"{k} {v:+.3f}" for k, v in diffs.items()) + ")")
             out.setdefault("a_vs_v1", {})[mode] = diffs
-    d = os.path.join(out_dir, "results", "view-fusion-v2")
+    d = os.path.join(out_dir, "results", RESULTS_NAME)
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, f"seed{seed}.json"), "w") as fh:
         json.dump(out, fh, indent=1)
@@ -185,7 +195,7 @@ def main(path, out_dir):
 
 
 def summary(out_dir):
-    d = os.path.join(out_dir, "results", "view-fusion-v2")
+    d = os.path.join(out_dir, "results", RESULTS_NAME)
     runs = [json.load(open(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.startswith("seed") and f.endswith(".json")]
     say(f"RESULT view-fusion-v2 summary over {len(runs)} scenes: seeds {[r['seed'] for r in runs]}; mean over scenes of each scene's "
         f"{runs[0]['noise_draws']}-draw mean, +- scene-to-scene sd [min, max]")
@@ -249,7 +259,7 @@ def figure(agg, out_dir, n):
     axes[0].set_yticklabels([f"({k}) {SETS[k][0]}" for k in keys], fontsize=11, color=INK)
     fig.suptitle(f"view-fusion-v2: {n} scenes (PILE=high, 40 phones, seeds 11 to 16), mean of each scene's 10 noise draws; whiskers: scene-to-scene sd",
                  fontsize=13, color=INK, x=0.01, ha="left")
-    fig.savefig(os.path.join(out_dir, "view-fusion-v2.png"), dpi=110, bbox_inches="tight", facecolor="white")
+    fig.savefig(os.path.join(out_dir, f"{RESULTS_NAME}.png"), dpi=110, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
