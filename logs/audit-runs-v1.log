@@ -1,0 +1,9 @@
+== 2026-12-19T20:14:41+00:00 tight_stack old -> logs/scenario-tight_stack@audit_old-100.log
+   exit 0; RESULT audit: scenario-tight_stack@audit_old-100: FLAGGED press_depth, setdown_force, transit_force, pick_press, grip_load; 38 picks audited, 2 flagged [5, 19]; source sim
+== 2026-12-19T21:53:55+00:00 tight_stack guard -> logs/scenario-tight_stack@audit_guard-100.log
+   exit 0; RESULT audit: scenario-tight_stack@audit_guard-100: FLAGGED press_depth, release_offset, topple, setdown_force, transit_force, pick_press, touchdown_speed; 20 picks audited, 8 flagged [4, 5, 6, 7, 9, 12, 15, 20]; source sim
+== 2026-12-19T22:42:17+00:00 high40 old -> logs/scenario-high40@audit_old-100.log
+   exit 0; RESULT audit: scenario-high40@audit_old-100: FLAGGED phone_penetration, press_depth, final_shift, topple, setdown_force, transit_force, pick_press, grip_load, release_impact; 73 picks audited, 21 flagged [6, 8, 12, 16, 20, 32, 35, 50, 52, 54, 55, 59, 61, 63, 65, 67, 68, 69, 71, 72]; source sim
+== 2026-12-19T23:08:59+00:00 high40 guard -> logs/scenario-high40@audit_guard-100.log
+   exit 127; 
+== done 2026-12-20T00:26:08+00:00

@@ -1,0 +1,982 @@
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by scenario-under_station-100 2026-12-19T23:13:46+00:00; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-21-tilt-high30 2026-12-19T23:16:33+00:00 pid 1300628; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by scenario-pads_preloaded-100 2026-12-20T00:01:52+00:00; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by scenario-drop_30-100 2026-12-20T00:05:16+00:00 pid 1308177; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-52-audit-high40-guard 2026-12-20T00:09:07+00:00 pid 1322291; 2 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-52-audit-high40-guard 2026-12-20T00:09:07+00:00 pid 1322291; 2 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-52-audit-high40-guard 2026-12-20T00:09:07+00:00 pid 1322291; 3 in queue)
+2026-12-20T00:26:05Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261220_002605.log
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] Uploading minidump: file:'/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/data/Kit/Isaac-Sim Python/6.2/e2748feb-2560-4aed-049218bb-c32cc3fb.dmp.zip' svr:'https://services.nvidia.com/submit'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] Crash metadata for upload:
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'BuildGitlabJobID' = '472327030'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'CarbSdkVersion' = '210.4.11+release.15522.174283e4.gl'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'CrashTime' = 'Sun Dec 20 00:26:00 2026 GMT'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'DriverShaderCacheWrapper' = 'disabled'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'DumpId' = 'e2748feb-2560-4aed-049218bb-c32cc3fb'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'GlibcVersion' = '2.43'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'LastUploadStatus' = ''
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'ProductName' = 'OmniverseKit'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'PythonTracebackStatus' = ''py-spy' successfully wrote info to '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/data/Kit/Isaac-Sim Python/6.2/e2748feb-2560-4aed-049218bb-c32cc3fb.py.txt''
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'RetryCount' = '0'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'SentOnLaterRun' = 'true'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'StartupTime' = '1797725347'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'UploadSuccessful' = '0'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'UptimeSeconds' = '1013'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'UserEmail' = ''
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'UserStory' = ''
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'UserStoryStatus' = 'Running in headless mode; not gathering user story'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'Version' = '110.4.0+feature.386251.187cf21b.gl'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'aftermath_enabled' = '1'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'aftermath_flags' = '3'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'aftermath_status' = 'auto-enabled'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'aftermath_version' = '2025.5'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'appName' = 'Isaac-Sim Python'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'appState' = 'started'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'appVersion' = '6.2.0'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildBranch' = 'feature'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildCi' = 'gl'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildConfig' = 'release'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildGitlabJobName' = 'kit-build-release-linux-x86_64'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildGitlabJobStage' = 'kit-build'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildGitlabPipelineID' = '71956269'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildHash' = '187cf21b'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildMajor' = '110'
+2026-12-20T00:26:05Z [1ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildMinor' = '4'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildNumber' = '386251'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildPatch' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'buildVersion' = '110.4.0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'carboniteFrameworkVersion' = '210.4.11+release.15522.174283e4.gl'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'carboniteSdkVersion' = '210.4.11+release.15522.174283e4.gl'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'commandLine' = '/home/<username>/env_isaacsim/bin/python scenario-v1.py'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuCoreLimited' = '32'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuId' = 'Intel64 Family 26 Model 112 Stepping 0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuLogicalCoresBareMetal' = '32'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuName' = 'AMD RYZEN AI MAX+ 395 w/ Radeon 8060S'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuPhysicalCoresBareMetal' = '16'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuUsageQuota' = '-1.000000'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cpuVendor' = 'AuthenticAMD'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'cuda_core_dumps_enabled' = '1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'desktopOrigin' = '(0, 0)'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'desktopSize' = '1440x2812'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'displayCount' = '1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'displayRes_0' = '1440x2812x32bit@50Hz'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'environmentName' = 'Individual'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'externalBuild' = '1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'gpuDriver_0' = '615.71.9'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'gpuOutOfMemory' = 'oom'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'gpuVRAM_0' = '17103323136'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'gpu_0' = 'NVIDIA GeForce RTX 5060 Ti'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'graphicsApi' = 'vulkan'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'kitRendererDriverVersion' = '615.71.9'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lastCommand' = 'CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?)'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lastCommands' = 'CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?),Group,CreateGraphAsNodeCommand(graph_path=/Orchestrator,node_name=Orchestrator,evaluator_name=push,is_global_graph=True,backed_by_usd=True,fc_backing_type=?,pipeline_stage=?,evaluation_mode=?,graph=?),CreateNodeCommand(graph=?,node_path=/Orchestrator/OgnReadFabricTime,node_type=omni.replicator.core.ReadFabricTime,create_usd=True),CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?),CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?),CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?),CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?),CreateAttrCommand(node=?,attr_name=state:_sdp_intergraph_downstream_node_handles_,attr_type=?,attr_port=?,attr_default=?,attr_extended_type=?)'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_isaacSim_buildBranch' = 'release'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_isaacSim_buildDate' = 'Thu Oct 8 01:14:52 2026 +0000'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_isaacSim_buildHash' = '02189a8'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_isaacSim_buildRepo' = 'https://gitlab-master.nvidia.com/omniverse/isaac/omni_isaac_sim.git'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_isaacSim_buildVersion' = '6.2.0-rc.14'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_physx_buildBranch' = 'HEAD'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_physx_buildDate' = 'Oct-06-2026'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_physx_buildHash' = 'fb296f7'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_physx_buildRepo' = 'omniverse/physics'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'lib_physx_buildVersion' = '110.4.4'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'memoryStats' = '(avail/total) RAM: 107.803/121.214GB, Swap: 7.9994/8GB, VM: 1.71799e+10/1.71799e+10GB'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'nvidia-smi' = '
+==============NVSMI LOG==============
+
+Timestamp                                              : Sun Dec 20 00:09:07 2026
+Driver Version                                         : 615.71.09 [Deprecated; will be removed in CUDA 14.0. Use KMD Version instead]
+CUDA Version                                           : 13.4 [Deprecated; will be removed in CUDA 14.0. Use CUDA UMD Version instead]
+KMD Version                                            : 615.71.09
+CUDA UMD Version                                       : 13.4
+
+Attached GPUs                                          : 1
+GPU 00000000:95:00.0
+    Product Name                                       : NVIDIA GeForce RTX 5060 Ti
+    Product Brand                                      : GeForce
+    Product Architecture                               : Blackwell
+    Display Mode                                       : Requested functionality has been deprecated
+    Display Attached                                   : No
+    Display Active                                     : Disabled
+    Persistence Mode                                   : Enabled
+    Addressing Mode                                    : HMM
+    MIG Mode
+        Current                                        : N/A
+        Pending                                        : N/A
+    Accounting Mode                                    : Disabled
+    Accounting Mode Buffer Size                        : 4000
+    Driver Model
+        Current                                        : N/A
+        Pending                                        : N/A
+    Serial Number                                      : 0
+    GPU UUID                                           : GPU-d9304b5f-4745-9ae4-0e78-f30b190bb3d6
+    GPU PDI                                            : 0x11ae75e49e2b39d3
+    Minor Number                                       : 0
+    VBIOS Version                                      : 98.06.39.40.F8
+    MultiGPU Board                                     : No
+    Board ID                                           : 0x9500
+    Board Part Number                                  : N/A
+    GPU Part Number                                    : 2D04-300-A1
+    FRU Part Number                                    : N/A
+    Platform Info
+        Chassis Serial Number                          : 
+        Slot Number                                    : 0
+        Tray Index                                     : 0
+        Host ID                                        : 1
+        Peer Type                                      : Direct Connected
+        Module Id                                      : 1
+        GPU Fabric GUID                                : 0x0000000000000000
+    Inforom Version
+        Image Version                                  : G005.0000.98.01
+        OEM Object                                     : 2.1
+        ECC Object                                     : N/A
+        Power Management Object                        : N/A
+    Inforom BBX Object Flush
+        Latest Timestamp                               : 2026/12/18 18:30:52.793
+        Latest Duration                                : 55128 us
+    Inforom Time Data
+        Time Run                                       : 5035383 seconds
+    GPU Operation Mode
+        Current                                        : N/A
+        Pending                                        : N/A
+    GPU C2C Mode                                       : Disabled
+    GPU Virtualization Mode
+        Virtualization Mode                            : None
+        Host VGPU Mode                                 : N/A
+        vGPU Heterogeneous Mode                        : N/A
+    GPU Recovery Action                                : None
+    GSP Firmware Version                               : 615.71.09
+    IBMNPU
+        Relaxed Ordering Mode                          : N/A
+    PCI
+        Bus                                            : 0x95
+        Device                                         : 0x00
+        Domain                                         : 0x0000
+        Base Classcode                                 : 0x3
+        Sub Classcode                                  : 0x0
+        Device Id                                      : 0x2D0410DE
+        Bus Id                                         : 00000000:95:00.0
+        Sub System Id                                  : 0x8A071043
+        GPU Link Info
+            PCIe Generation
+                Max                                    : 2
+                Current                                : 2
+                Device Current                         : 2
+                Device Max                             : 5
+                Host Max                               : 4
+            Link Width
+                Max                                    : 16x
+                Current                                : 4x
+        Bridge Chip
+            Type                                       : N/A
+            Firmware                                   : N/A
+        Replays Since Reset                            : 0
+        Replay Number Rollovers                        : 0
+        Tx Throughput                                  : 23198 KB/s
+        Rx Throughput                                  : 24688 KB/s
+        Atomic Caps Outbound                           : N/A
+        Atomic Caps Inbound                            : FETCHADD_32 FETCHADD_64 SWAP_32 SWAP_64 CAS_32 CAS_64 
+    Fan Speed                                          : 0 %
+    Performance State                                  : P3
+    Clocks Event Reasons
+        Idle                                           : Not Active
+        Applications Clocks Setting                    : Not Active
+        SW Power Cap                                   : Not Active
+        HW Slowdown                                    : Not Active
+            HW Thermal Slowdown                        : Not Active
+            HW Power Brake Slowdown                    : Not Active
+        Sync Boost                                     : Not Active
+        SW Thermal Slowdown                            : Not Active
+        Display Clock Setting                          : Not Active
+        Board Limit                                    : Not Active
+        Reliability                                    : Active
+    Clocks Event Reasons Counters
+        SW Power Capping                               : 219502 us
+        Sync Boost                                     : 0 us
+        SW Thermal Slowdown                            : 0 us
+        HW Thermal Slowdown                            : 0 us
+        HW Power Braking                               : 0 us
+    Sparse Operation Mode                              : N/A
+    FB Memory Usage
+        Total                                          : 16311 MiB
+        Reserved                                       : 370 MiB
+        Used                                           : 287 MiB
+        Free                                           : 15655 MiB
+    BAR1 Memory Usage
+        Total                                          : 256 MiB
+        Used                                           : 3 MiB
+        Free                                           : 253 MiB
+    Conf Compute Protected Memory Usage
+        Total                                          : 0 MiB
+        Used                                           : 0 MiB
+        Free                                           : 0 MiB
+    Compute Mode                                       : Default
+    Utilization
+        GPU                                            : 0 %
+        Memory                                         : 0 %
+        Encoder                                        : 0 %
+        Decoder                                        : 0 %
+        JPEG                                           : 0 %
+        OFA                                            : 0 %
+    Encoder Stats
+        Active Sessions                                : 0
+        Average FPS                                    : 0
+        Average Latency                                : 0
+    FBC Stats
+        Active Sessions                                : 0
+        Average FPS                                    : 0
+        Average Latency                                : 0
+    DRAM Encryption Mode
+        Current                                        : Disabled
+        Pending                                        : Disabled
+    ECC Mode
+        Current                                        : N/A
+        Pending                                        : N/A
+    ECC Errors
+        Volatile
+            SRAM Correctable                           : N/A
+            SRAM Uncorrectable Parity                  : N/A
+            SRAM Uncorrectable SEC-DED                 : N/A
+            DRAM Correctable                           : N/A
+            DRAM Uncorrectable                         : N/A
+        Aggregate
+            SRAM Correctable                           : N/A
+            SRAM Uncorrectable Parity                  : N/A
+            SRAM Uncorrectable SEC-DED                 : N/A
+            DRAM Correctable                           : N/A
+            DRAM Uncorrectable                         : N/A
+            SRAM Threshold Exceeded                    : N/A
+        Aggregate Uncorrectable SRAM Sources
+            SRAM L2                                    : N/A
+            SRAM SM                                    : N/A
+            SRAM Microcontroller                       : N/A
+            SRAM PCIE                                  : N/A
+            SRAM Other                                 : N/A
+        Channel Repair Pending                         : No
+        TPC Repair Pending                             : No
+        Unrepairable Memory                            : N/A
+    Retired Pages
+        Single Bit ECC                                 : N/A
+        Double Bit ECC                                 : N/A
+        Pending Page Blacklist                         : N/A
+    Remapped Rows                                      : N/A
+    Remapped Banks                                     : N/A
+    Temperature
+        GPU Current Temp                               : 52 C
+        GPU Current Max Temp                           : N/A
+        GPU Current T.Limit Temp                       : 35 C
+        GPU Shutdown T.Limit Temp Specification        : -5 C
+        GPU Slowdown T.Limit Temp Specification        : -2 C
+        GPU Max Operating T.Limit Temp Specification   : 0 C
+        GPU Target Temperature Specification           : N/A
+        Memory Current Temp                            : N/A
+        Memory Max Operating T.Limit Temp Specification: N/A
+    GPU Power Readings
+        Average Power Draw                             : 10.75 W
+        Instantaneous Power Draw                       : 10.30 W
+        GPU Ceiling Power Limit
+            Current Power Limit                        : 180.00 W
+            Requested Power Limit                      : 180.00 W
+            Default Power Limit                        : 180.00 W
+        GPU Base Power
+            Current Base Power                         : N/A
+            Requested Base Power                       : N/A
+            Default Base Power                         : N/A
+            Adaptive TGP Adjusted Base Power           : N/A
+        Min Power Limit                                : 150.00 W
+        Max Power Limit                                : 198.00 W
+    GPU Memory Power Readings 
+        Average Power Draw                             : N/A
+        Instantaneous Power Draw                       : N/A
+    Module Power Readings
+        Average Power Draw                             : N/A
+        Instantaneous Power Draw                       : N/A
+        Current Power Limit                            : N/A
+        Requested Power Limit                          : N/A
+        Default Power Limit                            : N/A
+        Min Power Limit                                : N/A
+        Max Power Limit                                : N/A
+    Power Smoothing                                    : N/A
+    Workload Power Profiles
+        Requested Profiles                             : N/A
+        Enforced Profiles                              : N/A
+    EDPp Multiplier                                    : N/A
+    Clocks
+        Graphics                                       : 1500 MHz
+        SM                                             : 1500 MHz
+        Memory                                         : 13801 MHz
+        Video                                          : 1380 MHz
+    Applications Clocks
+        Graphics                                       : Requested functionality has been deprecated
+        Memory                                         : Requested functionality has been deprecated
+    Default Applications Clocks
+        Graphics                                       : Requested functionality has been deprecated
+        Memory                                         : Requested functionality has been deprecated
+    Deferred Clocks
+        Memory                                         : N/A
+    Max Clocks
+        Graphics                                       : 3090 MHz
+        SM                                             : 3090 MHz
+        Memory                                         : 14001 MHz
+        Video                                          : 3090 MHz
+    Max Customer Boost Clocks
+        Graphics                                       : N/A
+    Clock Policy
+        Auto Boost                                     : N/A
+        Auto Boost Default                             : N/A
+    DLA Clocks
+        Engine                                         : N/A
+        Max Engine                                     : N/A
+    Fabric
+        State                                          : N/A
+        Status                                         : N/A
+        CliqueId                                       : N/A
+        ClusterUUID                                    : N/A
+        Health
+            Summary                                    : N/A
+            Bandwidth                                  : N/A
+            Route Recovery in progress                 : N/A
+            Route Unhealthy                            : N/A
+            Access Timeout Recovery                    : N/A
+            Incorrect Configuration                    : N/A
+            Partition Assigned                         : N/A
+            Global Fabric Manager State                : N/A
+        Cliques                                        : 
+    Processes
+        GPU instance ID                   : N/A
+        Compute instance ID               : N/A
+        Process ID                        : 1061988
+            Type                          : C
+            Name                          : ........................./python
+            Used GPU Memory               : 272 MiB
+    Capabilities
+        EGM                                            : disabled
+
+'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'osDistro' = 'ubuntu'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'osName' = '26.04.1 LTS (Resolute Raccoon)'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'osVersion' = '26.04.1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'portableMode' = '1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'primaryDisplayRes' = '1440x2812x32bit@50Hz'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'profilerCpuTscFrequency' = '2994666667'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'runEnvironment' = 'Individual'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'runningInContainer' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'shaderdb_debugSymbols' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'shaderdb_dumpIncludeOverrides' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'shaderdb_dumpIntermediates' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'shaderdb_obfuscateCode' = '1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'shaderdb_optimizationLevel' = '1'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'shaderdb_separateDebugSymbols' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'systemInfo' = '
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 116164
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'telemetrySessionId' = '16344806350453994595'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'terminatedByAbort' = '0'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'totalRamBareMetalMB' = '124123'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'totalRamLimitedMB' = '124123'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'totalSwapBareMetalMB' = '8191'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'totalSwapLimitedMB' = '8191'
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797726365.423196 1395715 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797726365.423223 1395715 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD129 (VK_ERROR_INCOMPATIBLE_DRIVER)
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'userId' = 'default'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'workingDirectory' = '/home/<username>/code/isaac-tests/.claude/worktrees/issue-52-run-audit'
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] Crash report files for upload:
+2026-12-20T00:26:05Z [2ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]   'upload_file_minidump' = '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/data/Kit/Isaac-Sim Python/6.2/e2748feb-2560-4aed-049218bb-c32cc3fb.dmp.zip'
+[0.043s] [ext: omni.assets.plugins-0.0.0] startup
+[0.044s] [ext: omni.blobkey-1.1.2] startup
+[0.044s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.133s] [ext: omni.client.lib-1.1.1] startup
+[0.142s] [ext: omni.client-1.3.0] startup
+[0.146s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.147s] [ext: omni.grpc.lib-1.0.1] startup
+[0.151s] [ext: omni.metrics.core-0.0.3] startup
+[0.151s] [ext: omni.datastore-0.0.0] startup
+[0.152s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.155s] [ext: omni.hsscclient-1.1.4] startup
+[0.156s] [ext: omni.stats-1.0.1] startup
+[0.157s] [ext: omni.ujitso.default-1.0.0] startup
+[0.161s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.318s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.319s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-12-20T00:26:06Z [783ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] uploaded minidump: file: '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/data/Kit/Isaac-Sim Python/6.2/e2748feb-2560-4aed-049218bb-c32cc3fb.dmp.zip', code:200, response:
+2026-12-20T00:26:06Z [783ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash]     3cce210d-7185-4e39-915e-0233b5ea96e6
+2026-12-20T00:26:06Z [783ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] Deleting file: '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/data/Kit/Isaac-Sim Python/6.2/e2748feb-2560-4aed-049218bb-c32cc3fb.dmp.zip' (use setting "/crashreporter/preserveDump=true" to save)
+2026-12-20T00:26:06Z [783ms] [Warning] [carb.crashreporter-breakpad.plugin] [previous crash] Deleting file: '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/data/Kit/Isaac-Sim Python/6.2/e2748feb-2560-4aed-049218bb-c32cc3fb.dmp.zip.toml'
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 116153
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-20T00:26:06Z [923ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-20T00:26:06Z [933ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[1.081s] [ext: omni.kit.pipapi-0.0.0] startup
+[1.083s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.123s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.124s] [ext: omni.kit.test-2.2.3] startup
+[1.170s] [ext: omni.materialx.libs-1.0.9] startup
+[1.176s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.176s] [ext: omni.usd.config-1.0.8] startup
+[1.179s] [ext: omni.usd.libs-1.0.3] startup
+[1.247s] [ext: omni.iray.libs-0.0.1] startup
+[1.250s] [ext: omni.mdl-57.0.6] startup
+[1.285s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.286s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.360s] [ext: omni.appwindow-1.2.2] startup
+[1.361s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.405s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.407s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.576s] [ext: omni.ui-3.3.10] startup
+[1.583s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.583s] [ext: carb.audio-0.1.0] startup
+[1.586s] [ext: omni.uiaudio-1.0.0] startup
+[1.587s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.587s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.589s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.590s] [ext: omni.usd_resolver-1.0.0] startup
+[1.592s] [ext: omni.usd.core-1.10.42] startup
+[1.594s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.595s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.595s] [ext: isaacsim.common-6.2.0] startup
+[1.596s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.606s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.608s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.611s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.612s] [ext: omni.activity.core-1.0.4] startup
+[1.613s] [ext: omni.cubric-0.1.0] startup
+[1.613s] [ext: omni.graph.exec-0.9.6] startup
+[1.613s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.615s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.630s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.634s] [ext: omni.inspect-1.0.2] startup
+[1.635s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.636s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.637s] [ext: omni.kit.commands-1.6.2] startup
+[1.639s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.640s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.640s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.642s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.645s] [ext: omni.timeline-1.1.2] startup
+[1.647s] [ext: omni.usd-1.19.11] startup
+[1.670s] [ext: omni.graph.core-3.1.8] startup
+[1.672s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.674s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.674s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.675s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.677s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.677s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.678s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.678s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.678s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.679s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-20T00:26:06Z [1,664ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-20T00:26:06Z [1,665ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/issue-52-run-audit/scenario-v1.py(53): <module>
+
+2026-12-20T00:26:06Z [1,665ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.709s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.711s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.712s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.712s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.712s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.712s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.713s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.718s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.720s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.721s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.740s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.742s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.742s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.743s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.748s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.752s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.754s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.754s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.755s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.757s] [ext: omni.warp.core-1.17.0] startup
+[1.854s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.854s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.856s] [ext: omni.physics-110.4.4] startup
+[1.858s] [ext: omni.physx.gpu-110.4.4] startup
+[1.858s] [ext: omni.physx.foundation-110.4.4] startup
+[1.859s] [ext: omni.usdphysics-110.4.4] startup
+[1.860s] [ext: omni.physx.cooking-110.4.4] startup
+[1.862s] [ext: omni.physx-110.4.4] startup
+[1.868s] [ext: omni.physics.physx-110.4.4] startup
+[1.870s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.871s] [ext: omni.physics.tensors-110.4.4] startup
+[1.874s] [ext: omni.physx.tensors-110.4.4] startup
+[1.877s] [ext: omni.usdex.libs-3.0.0] startup
+[1.884s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.892s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.895s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[2.016s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[2.018s] [ext: omni.kit.clipboard-1.1.1] startup
+[2.018s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[2.020s] [ext: omni.kit.context_menu-1.10.0] startup
+[2.021s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[2.021s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[2.022s] [ext: omni.kit.search_core-1.0.8] startup
+[2.022s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[2.023s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[2.023s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[2.025s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[2.025s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[2.027s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[2.027s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[2.028s] [ext: omni.ui.scene-2.1.1] startup
+[2.031s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[2.039s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[2.041s] [ext: omni.kit.material.library-3.1.8] startup
+[2.044s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[2.045s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.087s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.096s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.101s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.108s] [ext: isaacsim.core.version-2.2.1] startup
+[2.110s] [ext: isaacsim.app.about-2.3.2] startup
+[2.113s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.115s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.146s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.148s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.153s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.159s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.160s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.163s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.164s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.165s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.166s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.742s] [ext: isaacsim.core.api-5.3.2] startup
+[2.745s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.746s] [ext: omni.graph.tools-1.81.0] startup
+[2.759s] [ext: omni.graph-1.142.6] startup
+[2.782s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.793s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.795s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.796s] [ext: omni.index.libs-392300.2120.0] startup
+[2.796s] [ext: omni.index-1.0.1] startup
+[2.796s] [ext: omni.ujitso.client-0.0.0] startup
+[2.796s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.797s] [ext: omni.volume-0.5.2] startup
+[2.801s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-20T00:26:08Z [2,795ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.824s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.827s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.830s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.832s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.832s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.835s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.838s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.838s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.850s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.851s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.852s] [ext: omni.graph.action_core-1.1.9] startup
+[2.854s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.856s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.873s] [ext: omni.graph.action-2.10.2] startup
+[2.874s] [ext: omni.graph.image.core-0.6.1] startup
+[2.875s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.875s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.879s] [ext: omni.graph.nodes-2.12.1] startup
+[2.884s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.885s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.886s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.887s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.888s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.888s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.889s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.890s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.896s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.896s] [ext: omni.kit.window.file-2.0.17] startup
+[2.898s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.904s] [ext: omni.kit.window.property-1.15.2] startup
+[2.912s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.919s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.925s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.926s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.927s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.931s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.938s] [ext: omni.syntheticdata-0.6.17] startup
+[2.959s] [ext: omni.replicator.nv-1.1.7] startup
+[2.964s] [ext: omni.videoencoding-0.2.1] startup
+[2.965s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-20T00:26:08Z [2,954ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-20T00:26:08Z [3,000ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.098s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.122s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.123s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.124s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.136s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.140s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.144s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.146s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.147s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.149s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.152s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.153s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.156s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.157s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.159s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.159s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.161s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.163s] [ext: omni.kit.search.files-1.0.4] startup
+[3.164s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.164s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.170s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.226s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.228s] [ext: omni.kit.selection-0.1.6] startup
+[3.229s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.235s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.239s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.241s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.242s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.244s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.246s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.249s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.260s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.308s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.324s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.337s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.345s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.353s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.371s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.374s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.387s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.393s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.397s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.398s] [ext: omni.rtx.spg-0.4.0] startup
+[3.402s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.406s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.421s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.426s] [ext: omni.sensors.net-1.4.0] startup
+[3.429s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.438s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.440s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.443s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.444s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.447s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.449s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.583s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.588s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.592s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.598s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.606s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.606s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.613s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.631s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.634s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.635s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.637s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.641s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.643s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.645s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.648s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.649s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.649s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.650s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.651s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.654s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.655s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.657s] [ext: omni.kit.property.light-1.0.16] startup
+[3.683s] [ext: omni.kit.property.material-1.15.1] startup
+[3.687s] [ext: omni.kit.property.render-1.2.2] startup
+[3.688s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.690s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.691s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.693s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-20T00:26:08Z [3,675ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-20T00:26:08Z [3,676ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/issue-52-run-audit/scenario-v1.py(53): <module>
+
+2026-12-20T00:26:08Z [3,676ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.875s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.878s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.881s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.883s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.884s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.887s] [ext: omni.kit.window.console-1.1.12] startup
+[3.890s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.892s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.893s] [ext: omni.ocio-0.1.1] startup
+[3.894s] [ext: omni.physx.commands-110.4.4] startup
+[3.896s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.904s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.907s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.909s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.914s] [ext: semantics.schema.editor-2.0.2] startup
+[3.916s] [ext: semantics.schema.property-2.0.2] startup
+[3.917s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.919s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.919s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.920s] Simulation App Starting
+2026-12-20T00:26:09Z [3,907ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.902s] Simulation App Startup Complete
+[4.908s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-20 00:26:17][base.py:449] - - API -> motion_enable -> code=3
+RESULT IK oracle: attached
+RESULT F/T sensor model on (guarded True, cup contact True)
+RESULT audit recorder: on (F/T passive yes)
+RESULT scenario setup: tight_stack seed 100, 12 phones; 12 phones dropped on a 0.10 m patch, three or four deep; expect: pick from the top down; covered phones held until uncovered
+RESULT layout: zones brand ['apple', 'samsung', 'google', 'motorola', 'other', 'unknown']; phones catalogue; threshold 0.950; perception detector: detector ../../../runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/runs/classify-v2; station on, rule fused; git 56021c9
+RESULT start: 12 phones, 0 non-phone objects; ; by brand {'motorola': 3, 'other': 2, 'google': 3, 'samsung': 3, 'apple': 1}; 6 face up, 0 tilted over 45 deg
+RESULT first frame: 8 detections for 12 phones, 7 within 50 mm of a phone; centre 16.6 mm mean (max 33.2), top height 9.9 mm, yaw 42.7 deg; 10 of 10 boxes on noisy depth; detector 37 ms
+RESULT pick 1: cam1:box7 (None) -> unknown: SKIPPED at the hover, 4.9 s, covered (wrist view at the hover)
+RESULT pick 2: cam1:box2 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 3: cam1:box4 (None) -> unknown: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   pick descent: est top 48.5 mm, grip target 50.5, stopped 50.3, CONTACT at 52.3 mm (+1.8 vs target, +3.8 vs est top), press 1.9 mm, peak 7.9 N, guard peak 8.0 N
+RESULT   guard {"kind": "pick", "x_mm": -135.92, "y_mm": 430.37, "est_top_mm": 48.5, "grip_z_mm": 50.5, "z_stop_mm": 50.31, "guarded": true, "tripped": true, "z_contact_mm": 52.26, "press_mm": 1.95, "peak_n": 7.85, "guard_peak_n": 8.0, "path": "cam1:box3", "trace": [[52.0, 4.4], [51.91, 4.8], [51.78, 5.2], [51.45, 6.0], [50.95, 6.8], [50.51, 8.0], [50.29, 8.0], [50.31, 7.6]], "true_top_mm": 67.68, "depth_mm": 17.36}
+RESULT   early contact at pad unknown: stopped 18.2 mm above the planned release height (contact tcp 38.8 mm, planned 20.6), 626.0 N over the carried load
+RESULT   set-down at pad unknown: est top 0.0 mm (count, 0 phones), carry 10.6, target tcp 20.6, stopped 38.8, EARLY CONTACT: surface at 28.2 mm, +28.2 vs the estimate, peak 628.8 N, guard peak 626.0 N
+RESULT   guard {"kind": "setdown", "pad": "unknown", "x_mm": 610.8, "y_mm": -222.31, "est_top_mm": 0.0, "source": "count", "carry_mm": 10.63, "z_target_mm": 20.63, "z_stop_mm": 38.78, "guarded": true, "tripped": true, "z_contact_mm": 38.78, "peak_n": 628.8, "guard_peak_n": 626.0, "held": "/World/phones/phone_10", "trace": [[29.98, 0.0], [29.54, 0.0], [29.12, 0.0], [28.71, 0.0], [28.32, 0.0], [27.91, 0.0], [37.59, 626.0], [38.78, 344.0]], "implausible": "contact 18.2 mm above the planned release surface (top + 10 mm; limit 10); 626 N, above the sensor's 400 N capacity", "unit_extra_mm": 0.0, "true_top_mm": 0.0, "depth_mm": -28.15, "est_err_mm": 0.0, "true_carry_mm": 50.54, "true_depth_mm": 11.76}
+RESULT   guard {"kind": "released", "pad": "unknown", "x_mm": 610.8, "y_mm": -222.31, "yaw_deg": 250.0, "held": "/World/phones/phone_10", "record_mm": 8.0, "offset_mm": 31.4, "tilt_deg": 0.0, "top_now_mm": 8.0}
+RESULT pick 4: cam1:box3 (?) -> unknown: OK, 13.6 s, station detour 3.2 s, , stack 1
+RESULT pick 5: cam1:box2 (None) -> unknown: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT pick 6: cam1:box5 (None) -> unknown: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT pick 7: cam1:box6 (None) -> unknown: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   pick descent: est top 40.5 mm, grip target 42.5, stopped 42.4, CONTACT at 44.6 mm (+2.1 vs target, +4.1 vs est top), press 2.2 mm, peak 9.0 N, guard peak 8.8 N
+RESULT   guard {"kind": "pick", "x_mm": -109.96, "y_mm": 414.31, "est_top_mm": 40.5, "grip_z_mm": 42.5, "z_stop_mm": 42.39, "guarded": true, "tripped": true, "z_contact_mm": 44.59, "press_mm": 2.21, "peak_n": 8.96, "guard_peak_n": 8.8, "path": "cam1:box3", "trace": [[44.34, 5.2], [44.25, 5.2], [44.11, 6.0], [43.77, 6.8], [43.27, 8.0], [42.76, 8.8], [42.45, 8.8], [42.39, 8.4]], "true_top_mm": 68.96, "depth_mm": 26.57}
+RESULT   set-down at pad other: est top 0.0 mm (count, 0 phones), carry 44.8, target tcp 54.8, stopped 54.6, peak 2.2 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "other", "x_mm": 434.93, "y_mm": -483.04, "est_top_mm": 0.0, "source": "count", "carry_mm": 44.75, "z_target_mm": 54.75, "z_stop_mm": 54.61, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 2.21, "guard_peak_n": 0.4, "held": "/World/phones/phone_08", "trace": [[56.71, 0.0], [56.3, 0.0], [55.87, 0.0], [55.44, 0.0], [55.04, 0.0], [54.72, 0.0], [54.57, 0.0], [54.61, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 0.0, "depth_mm": -9.86, "est_err_mm": 0.0, "true_carry_mm": 43.53, "true_depth_mm": -11.08}
+RESULT   guard {"kind": "released", "pad": "other", "x_mm": 434.93, "y_mm": -483.04, "yaw_deg": 222.0, "held": "/World/phones/phone_08", "record_mm": 8.0, "offset_mm": 19.5, "tilt_deg": 0.0, "top_now_mm": 10.7}
+RESULT pick 8: cam1:box3 (?) -> other: OK, 15.0 s, , stack 1
+RESULT   pick descent: est top 35.4 mm, grip target 37.4, stopped 37.4, CONTACT at 39.6 mm (+2.2 vs target, +4.2 vs est top), press 2.2 mm, peak 7.2 N, guard peak 7.2 N
+RESULT   guard {"kind": "pick", "x_mm": -107.02, "y_mm": 433.6, "est_top_mm": 35.42, "grip_z_mm": 37.42, "z_stop_mm": 37.39, "guarded": true, "tripped": true, "z_contact_mm": 39.58, "press_mm": 2.19, "peak_n": 7.19, "guard_peak_n": 7.2, "path": "cam1:box5", "trace": [[39.31, 4.0], [39.22, 4.0], [39.08, 4.4], [38.76, 5.2], [38.26, 5.6], [37.75, 6.4], [37.44, 7.2], [37.39, 7.2]], "true_top_mm": 63.01, "depth_mm": 25.61}
+RESULT   set-down at pad apple: est top 0.0 mm (count, 0 phones), carry 45.8, target tcp 55.8, stopped 55.6, peak 3.6 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "apple", "x_mm": -610.8, "y_mm": -222.31, "est_top_mm": 0.0, "source": "count", "carry_mm": 45.76, "z_target_mm": 55.76, "z_stop_mm": 55.62, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 3.62, "guard_peak_n": 0.4, "held": "/World/phones/phone_07", "trace": [[57.71, 0.0], [57.3, 0.0], [56.87, 0.0], [56.45, 0.0], [56.04, 0.0], [55.73, 0.0], [55.58, -0.4], [55.62, -0.4]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 0.0, "depth_mm": -9.86, "est_err_mm": 0.0, "true_carry_mm": 38.29, "true_depth_mm": -17.33}
+RESULT   guard {"kind": "released", "pad": "apple", "x_mm": -610.8, "y_mm": -222.31, "yaw_deg": 290.0, "held": "/World/phones/phone_07", "record_mm": 8.0, "offset_mm": 6.5, "tilt_deg": 0.0, "top_now_mm": 7.7}
+RESULT pick 9: cam1:box5 (?) -> apple: OK, 16.1 s, station detour 3.3 s, , stack 1
+RESULT   pick descent: est top 32.0 mm, grip target 34.0, stopped 33.9, CONTACT at 34.8 mm (+0.8 vs target, +2.8 vs est top), press 0.9 mm, peak 4.3 N, guard peak 4.4 N
+RESULT   guard {"kind": "pick", "x_mm": -85.94, "y_mm": 414.57, "est_top_mm": 31.97, "grip_z_mm": 33.97, "z_stop_mm": 33.91, "guarded": true, "tripped": true, "z_contact_mm": 34.79, "press_mm": 0.88, "peak_n": 4.27, "guard_peak_n": 4.4, "path": "cam1:box3", "trace": [[35.62, 2.4], [35.2, 3.2], [34.79, 4.0], [34.54, 4.4], [34.43, 3.6], [34.29, 4.0], [34.09, 3.6], [33.91, 4.0]], "true_top_mm": 58.61, "depth_mm": 24.7}
+RESULT   set-down at pad motorola: est top 0.0 mm (count, 0 phones), carry 42.5, target tcp 52.5, stopped 52.4, peak 2.7 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "motorola", "x_mm": 157.25, "y_mm": -630.69, "est_top_mm": 0.0, "source": "count", "carry_mm": 42.54, "z_target_mm": 52.54, "z_stop_mm": 52.41, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 2.75, "guard_peak_n": 0.4, "held": "/World/phones/phone_06", "trace": [[54.47, 0.0], [54.06, 0.0], [53.63, 0.0], [53.21, 0.0], [52.81, 0.0], [52.5, 0.0], [52.36, 0.0], [52.41, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 0.0, "depth_mm": -9.87, "est_err_mm": 0.0, "true_carry_mm": 35.28, "true_depth_mm": -17.13}
+RESULT   guard {"kind": "released", "pad": "motorola", "x_mm": 157.25, "y_mm": -630.69, "yaw_deg": 14.0, "held": "/World/phones/phone_06", "record_mm": 8.0, "offset_mm": 8.1, "tilt_deg": 0.0, "top_now_mm": 7.1}
+RESULT pick 10: cam1:box3 (?) -> motorola: OK, 14.7 s, station detour 3.3 s, , stack 1
+RESULT   pick descent: est top 40.8 mm, grip target 42.8, stopped 42.7, no contact, peak 2.5 N, guard peak 2.4 N
+RESULT   guard {"kind": "pick", "x_mm": -2.45, "y_mm": 409.75, "est_top_mm": 40.82, "grip_z_mm": 42.82, "z_stop_mm": 42.69, "guarded": true, "tripped": false, "z_contact_mm": null, "press_mm": 0.0, "peak_n": 2.46, "guard_peak_n": 2.4, "path": "cam1:box4", "trace": [[44.85, 2.0], [44.42, 2.4], [43.99, 2.0], [43.56, 1.6], [43.17, 2.0], [42.87, 1.6], [42.69, 2.0], [42.69, 2.0]], "true_top_mm": 62.16, "depth_mm": 19.46}
+RESULT   set-down at pad google: est top 0.0 mm (count, 0 phones), carry 37.6, target tcp 47.6, stopped 47.4, peak 2.9 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "google", "x_mm": -157.25, "y_mm": -630.69, "est_top_mm": 0.0, "source": "count", "carry_mm": 37.57, "z_target_mm": 47.57, "z_stop_mm": 47.44, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 2.89, "guard_peak_n": 0.4, "held": "/World/phones/phone_05", "trace": [[49.5, 0.0], [49.09, 0.0], [48.66, 0.0], [48.24, 0.0], [47.84, 0.0], [47.52, 0.0], [47.38, 0.0], [47.44, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 0.0, "depth_mm": -9.87, "est_err_mm": 0.0, "true_carry_mm": 16.21, "true_depth_mm": -31.23}
+RESULT   guard {"kind": "released", "pad": "google", "x_mm": -157.25, "y_mm": -630.69, "yaw_deg": -194.0, "held": "/World/phones/phone_05", "record_mm": 8.0, "offset_mm": 8.8, "tilt_deg": 0.0, "top_now_mm": 8.5}
+RESULT pick 11: cam1:box4 (?) -> google: OK, 14.5 s, station detour 3.5 s, , stack 1
+RESULT   pick descent: est top 8.1 mm, grip target 10.1, stopped 10.0, no contact, peak 0.6 N, guard peak 0.4 N
+RESULT   guard {"kind": "pick", "x_mm": -221.3, "y_mm": 462.89, "est_top_mm": 8.13, "grip_z_mm": 10.13, "z_stop_mm": 10.03, "guarded": true, "tripped": false, "z_contact_mm": null, "press_mm": 0.0, "peak_n": 0.64, "guard_peak_n": 0.4, "path": "cam1:box1", "trace": [[12.02, 0.0], [11.6, 0.0], [11.18, 0.0], [10.77, 0.0], [10.38, 0.0], [10.09, 0.0], [9.97, -0.4], [10.03, -0.4]], "true_top_mm": 8.2, "depth_mm": -1.82}
+RESULT   set-down at pad google: est top 8.0 mm (record, 1 phones), carry 9.8, target tcp 27.8, stopped 27.7, peak 2.0 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "google", "x_mm": -157.25, "y_mm": -630.69, "est_top_mm": 8.0, "source": "record", "carry_mm": 9.82, "z_target_mm": 27.82, "z_stop_mm": 27.68, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 1.95, "guard_peak_n": 0.4, "held": "/World/phones/phone_09", "trace": [[29.77, 0.0], [29.35, 0.0], [28.93, 0.0], [28.5, 0.0], [28.1, 0.0], [27.78, 0.0], [27.63, 0.0], [27.68, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 8.5, "depth_mm": -9.36, "est_err_mm": -0.5, "true_carry_mm": 10.07, "true_depth_mm": -9.11}
+RESULT   guard {"kind": "released", "pad": "google", "x_mm": -157.25, "y_mm": -630.69, "yaw_deg": 166.0, "held": "/World/phones/phone_09", "record_mm": 16.0, "offset_mm": 2.5, "tilt_deg": 0.0, "top_now_mm": 16.7}
+RESULT pick 12: cam1:box1 (?) -> google: OK, 14.0 s, , stack 2
+RESULT   pick descent: est top 35.4 mm, grip target 37.4, stopped 37.4, CONTACT at 37.8 mm (+0.5 vs target, +2.5 vs est top), press 0.5 mm, peak 5.0 N, guard peak 5.2 N
+RESULT   guard {"kind": "pick", "x_mm": 64.36, "y_mm": 426.25, "est_top_mm": 35.36, "grip_z_mm": 37.36, "z_stop_mm": 37.36, "guarded": true, "tripped": true, "z_contact_mm": 37.82, "press_mm": 0.47, "peak_n": 5.04, "guard_peak_n": 5.2, "path": "cam1:box1", "trace": [[39.05, 1.2], [38.64, 2.4], [38.24, 3.2], [37.82, 4.4], [37.58, 4.8], [37.48, 4.8], [37.42, 5.2], [37.36, 4.8]], "true_top_mm": 53.83, "depth_mm": 16.48}
+RESULT   set-down at pad samsung: est top 0.0 mm (count, 0 phones), carry 31.6, target tcp 41.6, stopped 41.5, peak 2.0 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "samsung", "x_mm": -434.93, "y_mm": -483.04, "est_top_mm": 0.0, "source": "count", "carry_mm": 31.6, "z_target_mm": 41.6, "z_stop_mm": 41.47, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 1.96, "guard_peak_n": 0.4, "held": "/World/phones/phone_04", "trace": [[43.52, 0.0], [43.11, 0.0], [42.68, 0.0], [42.26, 0.0], [41.86, 0.0], [41.55, 0.0], [41.42, 0.0], [41.47, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 0.0, "depth_mm": -9.87, "est_err_mm": 0.0, "true_carry_mm": 27.99, "true_depth_mm": -13.48}
+RESULT   guard {"kind": "released", "pad": "samsung", "x_mm": -434.93, "y_mm": -483.04, "yaw_deg": 138.0, "held": "/World/phones/phone_04", "record_mm": 8.0, "offset_mm": 4.8, "tilt_deg": 0.0, "top_now_mm": 8.5}
+RESULT pick 13: cam1:box1 (?) -> samsung: OK, 11.8 s, , stack 1
+RESULT   pick descent: est top 8.0 mm, grip target 10.0, stopped 9.9, no contact, peak 0.4 N, guard peak 0.4 N
+RESULT   guard {"kind": "pick", "x_mm": -141.62, "y_mm": 307.57, "est_top_mm": 7.99, "grip_z_mm": 9.99, "z_stop_mm": 9.86, "guarded": true, "tripped": false, "z_contact_mm": null, "press_mm": 0.0, "peak_n": 0.44, "guard_peak_n": 0.4, "path": "cam1:box1", "trace": [[12.29, 0.0], [11.88, 0.0], [11.46, 0.0], [11.04, 0.0], [10.63, 0.0], [10.24, 0.0], [9.96, -0.4], [9.86, -0.4]], "true_top_mm": 8.0, "depth_mm": -1.86}
+RESULT   set-down at pad samsung: est top 8.0 mm (record, 1 phones), carry 9.7, target tcp 27.7, stopped 27.6, peak 3.0 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "samsung", "x_mm": -434.93, "y_mm": -483.04, "est_top_mm": 8.0, "source": "record", "carry_mm": 9.72, "z_target_mm": 27.72, "z_stop_mm": 27.57, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 2.98, "guard_peak_n": 0.4, "held": "/World/phones/phone_11", "trace": [[29.67, 0.0], [29.26, 0.0], [28.83, 0.0], [28.41, 0.0], [28.0, 0.0], [27.68, 0.0], [27.53, -0.4], [27.57, -0.4]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 8.5, "depth_mm": -9.36, "est_err_mm": -0.5, "true_carry_mm": 9.99, "true_depth_mm": -9.08}
+RESULT   guard {"kind": "released", "pad": "samsung", "x_mm": -434.93, "y_mm": -483.04, "yaw_deg": 138.0, "held": "/World/phones/phone_11", "record_mm": 16.0, "offset_mm": 1.9, "tilt_deg": 0.0, "top_now_mm": 16.5}
+RESULT pick 14: cam1:box1 (?) -> samsung: OK, 13.3 s, station detour 3.5 s, , stack 2
+RESULT   pick descent: est top 31.5 mm, grip target 33.5, stopped 33.5, CONTACT at 33.7 mm (+0.2 vs target, +2.2 vs est top), press 0.2 mm, peak 4.8 N, guard peak 4.8 N
+RESULT   guard {"kind": "pick", "x_mm": 59.3, "y_mm": 444.62, "est_top_mm": 31.53, "grip_z_mm": 33.53, "z_stop_mm": 33.49, "guarded": true, "tripped": true, "z_contact_mm": 33.69, "press_mm": 0.2, "peak_n": 4.77, "guard_peak_n": 4.8, "path": "cam1:box0", "trace": [[35.26, 0.0], [34.85, 1.2], [34.46, 2.0], [34.05, 3.2], [33.69, 4.4], [33.49, 4.4], [33.44, 4.8], [33.49, 4.4]], "true_top_mm": 53.02, "depth_mm": 19.53}
+RESULT   set-down at pad motorola: est top 8.0 mm (record, 1 phones), carry 31.4, target tcp 49.4, stopped 49.3, peak 3.0 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "motorola", "x_mm": 157.25, "y_mm": -630.69, "est_top_mm": 8.0, "source": "record", "carry_mm": 31.45, "z_target_mm": 49.45, "z_stop_mm": 49.3, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 3.04, "guard_peak_n": 0.4, "held": "/World/phones/phone_03", "trace": [[51.42, 0.0], [51.0, 0.0], [50.58, 0.0], [50.15, 0.0], [49.74, 0.0], [49.42, -0.4], [49.26, -0.4], [49.3, -0.4]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 7.1, "depth_mm": -10.75, "est_err_mm": 0.9, "true_carry_mm": 33.54, "true_depth_mm": -8.66}
+RESULT   guard {"kind": "released", "pad": "motorola", "x_mm": 157.25, "y_mm": -630.69, "yaw_deg": -166.0, "held": "/World/phones/phone_03", "record_mm": 16.0, "offset_mm": 4.1, "tilt_deg": 0.0, "top_now_mm": 16.7}
+RESULT pick 15: cam1:box0 (?) -> motorola: OK, 13.6 s, station detour 3.4 s, , stack 2
+RESULT   pick descent: est top 26.8 mm, grip target 28.8, stopped 28.7, no contact, peak 0.8 N, guard peak 0.8 N
+RESULT   guard {"kind": "pick", "x_mm": -18.99, "y_mm": 467.83, "est_top_mm": 26.8, "grip_z_mm": 28.8, "z_stop_mm": 28.67, "guarded": true, "tripped": false, "z_contact_mm": null, "press_mm": 0.0, "peak_n": 0.76, "guard_peak_n": 0.8, "path": "cam1:box0", "trace": [[31.03, 0.0], [30.61, 0.0], [30.2, 0.0], [29.78, 0.0], [29.36, 0.0], [28.98, 0.0], [28.73, 0.4], [28.67, 0.8]], "true_top_mm": 32.11, "depth_mm": 3.44}
+RESULT   set-down at pad google: est top 16.0 mm (record, 2 phones), carry 18.6, target tcp 44.6, stopped 44.5, peak 2.0 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "google", "x_mm": -157.25, "y_mm": -630.69, "est_top_mm": 16.0, "source": "record", "carry_mm": 18.6, "z_target_mm": 44.6, "z_stop_mm": 44.46, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 1.99, "guard_peak_n": 0.4, "held": "/World/phones/phone_02", "trace": [[46.54, 0.0], [46.13, 0.0], [45.7, 0.0], [45.28, 0.0], [44.88, 0.0], [44.56, 0.0], [44.41, -0.4], [44.46, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 16.7, "depth_mm": -9.16, "est_err_mm": -0.7, "true_carry_mm": 13.77, "true_depth_mm": -13.99}
+RESULT   guard {"kind": "released", "pad": "google", "x_mm": -157.25, "y_mm": -630.69, "yaw_deg": -194.0, "held": "/World/phones/phone_02", "record_mm": 24.0, "offset_mm": 4.6, "tilt_deg": 0.0, "top_now_mm": 24.58}
+RESULT pick 16: cam1:box0 (?) -> google: OK, 12.1 s, , stack 3
+RESULT   pick descent: est top 17.3 mm, grip target 19.3, stopped 19.2, no contact, peak 1.1 N, guard peak 1.2 N
+RESULT   guard {"kind": "pick", "x_mm": 29.84, "y_mm": 497.72, "est_top_mm": 17.32, "grip_z_mm": 19.32, "z_stop_mm": 19.23, "guarded": true, "tripped": false, "z_contact_mm": null, "press_mm": 0.0, "peak_n": 1.1, "guard_peak_n": 1.2, "path": "cam1:box0", "trace": [[21.25, 0.0], [20.83, 0.0], [20.41, 0.0], [20.0, 0.0], [19.6, 0.0], [19.31, 0.4], [19.2, 1.2], [19.23, 0.8]], "true_top_mm": 25.72, "depth_mm": 6.49}
+RESULT   set-down at pad other: est top 8.0 mm (record, 1 phones), carry 18.8, target tcp 36.8, stopped 36.6, peak 3.0 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "other", "x_mm": 434.93, "y_mm": -483.04, "est_top_mm": 8.0, "source": "record", "carry_mm": 18.79, "z_target_mm": 36.79, "z_stop_mm": 36.65, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 2.97, "guard_peak_n": 0.4, "held": "/World/phones/phone_01", "trace": [[38.74, 0.0], [38.32, 0.0], [37.9, 0.0], [37.47, 0.0], [37.07, 0.0], [36.75, 0.0], [36.6, -0.4], [36.65, 0.0]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 10.7, "depth_mm": -7.16, "est_err_mm": -2.7, "true_carry_mm": 18.26, "true_depth_mm": -7.69}
+RESULT   guard {"kind": "released", "pad": "other", "x_mm": 434.93, "y_mm": -483.04, "yaw_deg": 42.0, "held": "/World/phones/phone_01", "record_mm": 16.0, "offset_mm": 1.9, "tilt_deg": 0.0, "top_now_mm": 20.5}
+RESULT pick 17: cam1:box0 (?) -> other: OK, 14.0 s, station detour 3.5 s, , stack 2
+RESULT   pick descent: est top 9.6 mm, grip target 11.6, stopped 11.4, no contact, peak 0.3 N, guard peak 0.0 N
+RESULT   guard {"kind": "pick", "x_mm": 11.57, "y_mm": 435.16, "est_top_mm": 9.57, "grip_z_mm": 11.57, "z_stop_mm": 11.43, "guarded": true, "tripped": false, "z_contact_mm": null, "press_mm": 0.0, "peak_n": 0.33, "guard_peak_n": 0.0, "path": "cam1:box0", "trace": [[13.67, 0.0], [13.25, 0.0], [12.83, 0.0], [12.42, 0.0], [12.01, 0.0], [11.66, 0.0], [11.45, 0.0], [11.43, 0.0]], "true_top_mm": 9.6, "depth_mm": -1.83}
+RESULT   set-down at pad motorola: est top 16.0 mm (record, 2 phones), carry 9.7, target tcp 35.7, stopped 35.5, peak 2.3 N, guard peak 0.4 N
+RESULT   guard {"kind": "setdown", "pad": "motorola", "x_mm": 157.25, "y_mm": -630.69, "est_top_mm": 16.0, "source": "record", "carry_mm": 9.7, "z_target_mm": 35.7, "z_stop_mm": 35.55, "guarded": true, "tripped": false, "z_contact_mm": null, "peak_n": 2.29, "guard_peak_n": 0.4, "held": "/World/phones/phone_00", "trace": [[37.68, 0.0], [37.27, 0.0], [36.84, 0.0], [36.42, 0.0], [36.01, 0.0], [35.68, -0.4], [35.52, -0.4], [35.55, -0.4]], "implausible": "", "unit_extra_mm": 0.0, "true_top_mm": 16.7, "depth_mm": -9.15, "est_err_mm": -0.7, "true_carry_mm": 11.52, "true_depth_mm": -7.33}
+RESULT   guard {"kind": "released", "pad": "motorola", "x_mm": 157.25, "y_mm": -630.69, "yaw_deg": 14.0, "held": "/World/phones/phone_00", "record_mm": 24.0, "offset_mm": 1.3, "tilt_deg": 0.0, "top_now_mm": 26.34}
+RESULT pick 18: cam1:box0 (?) -> motorola: OK, 11.9 s, , stack 3
+RESULT stop: perception offers 0 phones, 0 out of tries, 0 held as covered, 0 in a zone
+RESULT accounting: N 12 = placed 12 + operator 0 (not seen 0) + unaccounted 0; reconciles
+RESULT record: pick 1: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 4.9 s
+RESULT record: pick 2: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 3: ? ? face ?; views cam1+wrist -> other; detour no; pad unknown: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 4: galaxy_s8 samsung face down; views cam1+station -> samsung; detour yes; pad unknown: unknown; OK 13.6 s
+RESULT record: pick 5: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 6: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.6 s
+RESULT record: pick 7: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 8: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other: right; OK 15.0 s
+RESULT record: pick 9: iphone_x apple face up; views cam1+wrist+wrist+station -> apple; detour yes; pad apple: right; OK 16.1 s
+RESULT record: pick 10: droid_razr motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 14.7 s
+RESULT record: pick 11: pixel google face up; views cam1+wrist+wrist+station -> google; detour yes; pad google: right; OK 14.5 s
+RESULT record: pick 12: pixel_4a google face down; views cam1+wrist -> google; detour no; pad google: right; OK 14.0 s
+RESULT record: pick 13: galaxy_s2 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung: right; OK 11.8 s
+RESULT record: pick 14: galaxy_s8 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung: right; OK 13.3 s
+RESULT record: pick 15: moto_g_power motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola: right; OK 13.6 s
+RESULT record: pick 16: pixel_3 google face down; views cam1+wrist -> google; detour no; pad google: right; OK 12.1 s
+RESULT record: pick 17: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other: right; OK 14.0 s
+RESULT record: pick 18: moto_g_power motorola face down; views cam1+wrist -> motorola; detour no; pad motorola: right; OK 11.9 s
+RESULT view: {'view': 'down', 'rounds': 0, 'extra_sim_s': 0.0, 'extra_wall_s': 0.0, 'gpu_mb_max': 5394, 'gpu_mb_start': 1498, 'gpu_mb_end': 5394}
+RESULT summary: 12 of 12 picks succeeded; mean cycle 13.7 s (min 11.8, max 16.1), 263 phones/hour; station detours 7, mean 3.4 s; 6 skipped at the hover (36.3 s); 207 s simulated
+RESULT pads: by truth 12 placed on a pad, 1 on unknown ['galaxy_s8'], 0 on a wrong pad []; pad stacks {'motorola': {'n': 3, 'max_z_m': 0.022}, 'other': {'n': 2, 'max_z_m': 0.016}, 'google': {'n': 3, 'max_z_m': 0.021}, 'samsung': {'n': 2, 'max_z_m': 0.012}, 'apple': {'n': 1, 'max_z_m': 0.004}, 'unknown': {'n': 1, 'max_z_m': 0.004}}
+RESULT where phones ended: 12 phones: pad 12, in the pile patch 0 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'pad': 12}; left []; clutter {}
+RESULT seals: grips 12, sealed 12, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 0, 'cleanup_ran': False, 'strays_found': 0, 'strays_sorted': 0, 'operator_items': [], 'cleanup_log': {}, 'accounting': {'N': 12, 'placed': 12, 'operator': 0, 'unaccounted': 0, 'over': 0, 'operator_not_seen': 0}, 'pad_full': 0, 'on_top': {'looks': 6, 'marked': 2, 'errors': 0}}; cover {'covered_skips': 6, 'hovers': 18, 'fallback_rounds': 0, 'choices_scored': 18, 'under_another': 11, 'under_another_any': 11}
+RESULT perception: 45 overhead frames, 45 detector calls at 28 ms, 323 boxes on noisy depth, 34 detections dropped outside the pile; wrist captures 47, split looks 23 (14 applied, 83 ms each); events {'wrist_looks': 23, 'not_seen': 0, 'moved': 6, 'wrist_covered': 9, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 14, 'seam_straddle': 0}
+RESULT scenario: tight_stack seed 100: picks_ok 12/12, skipped 6, unknown 1, wrong_pad 0, drops 0, strays 0, operator_items 1, cycle_s 13.7, wall_min 4.1, failures: skipped (covered) 1; picks under another phone 11 of 18 while a free one was there; covered skips 6 of 18 hovers, fallback rounds 0
+RESULT audit: scenario-tight_stack@audit_guard-100: FLAGGED press_depth, setdown_force, transit_force; 18 picks audited, 1 flagged [4]; source sim
+RESULT audit:   phone_penetration: ok, 0 over 3 mm, worst 0.1 mm (pick 18), n 24
+RESULT audit:   table_penetration: ok, 0 over 2 mm, worst 1.4 mm (pick 4), n 24
+RESULT audit:   press_depth: TRIP, 1 over 3 mm, worst 11.8 mm (pick 4), n 12, picks 4
+RESULT audit:   release_offset: ok, 0 over 60 mm, worst 31.4 mm (pick 4), n 12
+RESULT audit:   neighbour_shift: ok, 0 over 15 mm, worst 0.6 mm (pick 16), n 6
+RESULT audit:   final_shift: ok, 0 over 25 mm, worst 0.6 mm (pick 12), n 12
+RESULT audit:   topple: ok, 0 over 0 phones, worst 0.0 phones (pick 9), n 6
+RESULT audit:   setdown_force: TRIP, 1 over 40 N, worst 346.8 N (pick 4), n 12, picks 4
+RESULT audit:   descend_force: ok, 0 over 40 N, worst 8.9 N (pick 8), n 12
+RESULT audit:   transit_force: TRIP, 1 over 80 N, worst 349.6 N (pick 4), n 60, picks 4
+RESULT audit:   pick_press: ok, 0 over 10 N, worst 8.8 N (pick 8), n 12
+RESULT audit:   grip_load: ok, 0 over 0.8 frac, worst 0.1 frac (pick 18), n 12
+RESULT audit:   release_impact: ok, 0 over 30 N, worst 5.6 N (pick 4), n 12
+RESULT audit:   touchdown_speed: ok, 0 over 800 mm/s, worst 708.3 mm/s (pick 11), n 12
+RESULT audit:   link_ceiling: ok, 0 over 0 crossings, worst - crossings, n 18
+RESULT audit:   controller_error: ok, 0 over 0 picks, worst - picks, n 18
+RESULT audit:   timeout: ok, 0 over 0 picks, worst - picks, n 18
+RESULT audit:   setdown_fault: ok, 0 over 0 picks, worst - picks, n 18
+RESULT audit sidecar: /home/guy/code/isaac-tests/.claude/worktrees/issue-52-run-audit/logs/scenario-tight_stack@audit_guard-100.audit.json
+RESULT audit issue: dry run, would open 'run-audit: scenario-tight_stack@audit_guard-100' (2907 chars)
+RESULT done.
+2026-12-20T00:26:11Z [6,213ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_11836524431207831106/link2
+
+2026-12-20T00:26:11Z [6,215ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-20T00:26:22Z [17,072ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-20T00:26:26Z [21,200ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 500 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=500
+[254.311s] Simulation App Shutting Down

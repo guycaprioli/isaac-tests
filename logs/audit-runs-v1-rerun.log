@@ -1,0 +1,5 @@
+== 2026-12-19T22:43:32+00:00 tight_stack old -> logs/scenario-tight_stack@audit_old-100.log
+   exit 0; RESULT audit: scenario-tight_stack@audit_old-100: FLAGGED press_depth, setdown_force, grip_load; 21 picks audited, 2 flagged [4, 14]; source sim
+== 2026-12-19T23:13:50+00:00 tight_stack guard -> logs/scenario-tight_stack@audit_guard-100.log
+   exit 0; RESULT audit: scenario-tight_stack@audit_guard-100: FLAGGED press_depth, setdown_force, transit_force; 18 picks audited, 1 flagged [4]; source sim
+== done 2026-12-20T00:30:25+00:00
