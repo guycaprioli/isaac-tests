@@ -113,6 +113,23 @@ set-downs stopped within 0.2 mm of target. Two things to watch:
 - No GPU run, so the sim read-back after the release (watch item 1 above) is unverified.
 - The auditor notes `release_uncertain` but has no check on it.
 
+## GPU check (coordinator, 2026-12-20 06:50 to 07:04 UTC, local RTX 5060 Ti)
+
+Both runs on this branch, `HEADLESS=1 SEED=100`, logs `logs/scenario-tight_stack@griprel-100.log` (FT=1 CUP_CONTACT=1
+GUARDED=0) and `logs/scenario-drop_30@griprel-100.log`.
+
+| scenario | tree | picks ok | drops | strays | operator items | stop reason | release failed / uncertain |
+|---|---|---|---|---|---|---|---|
+| tight_stack 100 | this branch | 10/11 | 0 | 0 | 3 | none | 0 / 0 |
+| tight_stack 100 | 2bdc797 (#72 check, same flags) | 11/13 | 2 | 2 | 3 | none | n/a |
+| drop_30 100 | this branch | 7/15 (7 drops injected) | 1 | 1 | 2 | none | 0 / 0 |
+| drop_30 100 | e32ccc4 (area-11 row) | 8/14 (6 injected) | 0 | 0 | 1 | none | n/a |
+
+No "release failed" stop and no release_uncertain event in either run: the sim's gripped_object reads empty after the
+vacuum-off in time. tight_stack lost one pick to "grip 1" and left one phone (skipped 18 against 13 before), drop_30
+is one pick down with one more injected drop; both within the run-to-run spread of these scenarios (area-11-edge-cases.md).
+Every released phone in tight_stack went through the read-back (29 "released" events, all after an EMPTY read).
+
 ## Hand-over
 
 Done: a three-state grip read (unknown is re-read and never a drop; after the lift or in transit it stops the run with
