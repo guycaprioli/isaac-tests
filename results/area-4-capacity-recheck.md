@@ -133,6 +133,18 @@ area with a sound hold. high40 is six good picks up on the post-#21 run in the s
 this scenario (16 to 31 across the seeds and trees in area-3-prescan-adaptive.md and area-4-force-setdown.md); the
 second-look rule cost five hovers and no pick.
 
+### high40 three seeds on the merged tree (d55db3a, same 1380 s budget, local card, 08:19 to 09:06 UTC)
+
+| seed | picks ok | skipped | unknown | wrong pad | drops | strays | operator items | stop reason | log |
+|---|---|---|---|---|---|---|---|---|---|
+| 100 | 31/32 | 27 | 3 | 0 | 0 | 0 | 13 | none | scenario-high40@capacity-100.log (branch f3a8883) |
+| 101 | 23/26 | 42 | 1 | 1 | 0 | 0 | 19 | none | scenario-high40@post75-101.log |
+| 102 | 22/23 | 37 | 1 | 0 | 1 | 3 | 19 | none | scenario-high40@post75-102.log |
+
+Mean 25.3 good picks in 1380 s, no run stopped by the new rules (no refusal, guard, grip, release or destination stop),
+no crash. The seeds 101 and 102 rows have no same-budget twin on the older trees (the A6000 rows ran 3300 s on a faster
+card, the pre-scan rows 660 s), so they are the reference for the next change, not a before/after.
+
 ## Hand-over
 
 Done: one capacity function (`cell/capacity.py` `destination_for`), used by the pile routing, the clean-up, the first
