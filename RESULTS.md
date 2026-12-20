@@ -85,3 +85,4 @@ its logs), `results/view-fusion/` and `results/view-fusion-v2/` (per-seed scores
 `results/logs/` (the two sort-bench drop-run logs of area-4-drop-recovery) and
 `results/area-6-hardware/` (the first real D435's colour, depth and intrinsics).
 - results/area-10-baseline-recordings.md: six baseline recordings on the post-#21 tree (issue #90), tree-tagged, with audit sidecars.
+- `docs/fmea-review-2026-12-20.md`: failure-mode review of the sorting cell (FMEA-style, 2026-12-20): 167 rows over 16 stages plus the sim-to-real gap, each cross-referenced to the handling in the tree, its test and its measured number (27 absent, 54 partial, 23 carried by open issues, 16 bench-only, 47 covered); the gaps that matter before the bench day and the first real pick; what the bench day must prove; eleven owner decisions; a proposed CLAUDE.md rule (no new loop behaviour without its row); issues #103 to #127.
