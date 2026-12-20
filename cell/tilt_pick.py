@@ -1,8 +1,8 @@
 """Tilt-aware picking: the tool pose along a phone's face normal, and a seal-vs-tilt model.
 
 Pure numpy, no pxr, so the tests and the planning code import it anywhere.
-(results/area-4-tilt-pick.md; the loop does not use it yet: the loop change
-waits for area-4-force-setdown to merge, see the spec in that file.)
+(results/area-4-tilt-pick.md for the study, results/area-4-tilt-pick-loop.md for the loop that uses
+`plan_tilt` below: issue #21, surface alignment by default.)
 
 Conventions
 - World frame: z up, metres for points, degrees for angles.
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Sequence, Tuple
+from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -181,3 +181,140 @@ def seal_limit_deg(need_n: float, level_pull_off_n: float = 40.0, full_deg: floa
         return none_deg
     s = 2.0 / math.pi * math.acos(math.sqrt(f))
     return full_deg + s * (none_deg - full_deg)
+
+
+# ----- the loop's plan (issue #21) ---------------------------------------------------------
+JOINT_LIMITS_DEG = ((-360.0, 360.0), (-132.0, 132.0), (-242.0, 3.5), (-360.0, 360.0), (-124.0, 124.0), (-360.0, 360.0))   # cell.arm.JOINT_LIMITS_850_DEG
+CODE_NO_IK = -2       # cell.arm.CODE_NOT_READY: the backend has no inverse kinematics
+
+
+@dataclass
+class TiltPlan:
+    """What the loop does with a tilted face. `tool_tilt_deg` 0 with `deferred` False: the vertical descend
+    (the face is under the threshold, or no tilt was reachable and the residual is small enough)."""
+    face_tilt_deg: float
+    tilt_dir_deg: float
+    tool_tilt_deg: float = 0.0
+    residual_deg: float = 0.0
+    yaw_deg: float = 0.0                          # the vertical tool's yaw this pose is tipped from (the re-level yaw)
+    rpy: Tuple[float, float, float] = (180.0, 0.0, 0.0)
+    hover_mm: Tuple[float, float, float] = (0.0, 0.0, 0.0)     # TCP on the tool axis at hover height
+    contact_mm: Tuple[float, float, float] = (0.0, 0.0, 0.0)   # TCP `approach_mm` back from the face centre along the axis
+    axis: Tuple[float, float, float] = (0.0, 0.0, -1.0)        # the tool axis (into the face)
+    deferred: bool = False
+    ik_checked: bool = False                      # False: the backend has no IK, the pose was taken unchecked
+    yaws_tried: int = 0
+    reach_tilt_deg: float = 0.0                   # the largest tool tilt the IK accepted (deferred plans keep it for the last-item try)
+    reach: Optional["TiltPlan"] = None            # deferred: the pose at reach_tilt_deg, for the last-item try
+    note: str = ""
+
+    @property
+    def tilted(self) -> bool:
+        return not self.deferred and self.tool_tilt_deg > 0.0
+
+
+def _wrap(a: float) -> float:
+    return (float(a) + 180.0) % 360.0 - 180.0
+
+
+def _within(q, margin_deg, limits=JOINT_LIMITS_DEG) -> bool:
+    return all(lo + margin_deg <= float(a) <= hi - margin_deg for a, (lo, hi) in zip(q, limits))
+
+
+def pose_for(x_m, y_m, z_top_m, tilt_dir_deg, tool_tilt_deg, yaw_deg, hover_m, approach_m):
+    """(rpy, axis, hover point m, contact point m) for the tool tipped `tool_tilt_deg` toward the face normal
+    at yaw `yaw_deg`: contact `approach_m` back from the face centre along the axis, hover where the axis line
+    through the contact point reaches `hover_m` height (so hover -> contact is one straight line along the axis)."""
+    rpy = tool_rpy_for_normal(tool_tilt_deg, tilt_dir_deg, yaw_deg)
+    ax = tool_axis(*rpy)
+    c = np.array([x_m, y_m, z_top_m]) - approach_m * ax
+    up = max(0.0, hover_m - c[2]) / max(1e-6, -ax[2])
+    h = c - up * ax
+    return rpy, ax, h, c
+
+
+def plan_tilt(arm, x_m: float, y_m: float, z_top_m: float, tilt_deg: float, tilt_dir_deg: float, cur_yaw_deg: float,
+              hover_mm: float = 150.0, approach_mm: float = 2.0, tool_max_deg: float = 20.0, residual_max_deg: float = 8.5,
+              step_deg: float = 5.0, n_yaw: int = 12, margin_deg: float = 2.0, wrist_margin_deg: float = 10.0) -> TiltPlan:
+    """The tool pose for a face tilted `tilt_deg` toward `tilt_dir_deg` (its outward normal's lean), centre (x, y,
+    z_top) m: the tool tipped by the largest tilt <= min(tilt, tool_max_deg) the arm's IK accepts at both the hover
+    point and the contact point with every joint `margin_deg` inside the 850's limits, trying lower tilts in
+    `step_deg` steps down to tilt - residual_max_deg. Per tilt, `n_yaw` tool yaws (the cup is round: any yaw
+    picks the same; 30 deg apart from the present one) are asked of the IK and the one kept is away from the
+    wrist singularity (|J5| >= wrist_margin_deg) first, then the least joint travel from the present joints; a
+    yaw whose straight line hover -> contact would turn joint 4 or 6 by more than a quarter turn is refused.
+    Deferred when nothing down to that lower bound is reachable and the bound is above 0 (the residual would
+    exceed residual_max_deg); a reachable 0 is the vertical descend. A backend with no IK (the fake arm, a dry
+    run) gets the first yaw unchecked (ik_checked False): the reach map (results/area-4-tilt-pick.md) found every
+    pose over the pile reachable to 40 deg."""
+    plan = TiltPlan(face_tilt_deg=float(tilt_deg), tilt_dir_deg=float(tilt_dir_deg))
+    want = max(0.0, min(float(tilt_deg), float(tool_max_deg)))
+    floor = max(0.0, float(tilt_deg) - float(residual_max_deg))
+    levels = []
+    t = want
+    while t > floor + 1e-9:
+        levels.append(t)
+        t -= step_deg
+    if floor <= want + 1e-9:
+        levels.append(floor)
+    try:
+        c, cur = arm.get_servo_angle()
+        cur = list(cur[:6]) if c == 0 and cur is not None and len(cur) >= 6 else None
+    except Exception:
+        cur = None
+    from cell.arm import nearest_branch, wrist_half_turn
+    yaws = [_wrap(cur_yaw_deg + k * 360.0 / max(1, n_yaw)) for k in range(max(1, n_yaw))]
+    best_any = None
+    for lvl in levels:
+        if lvl < 0.5:                                  # vertical: the loop's own descend
+            plan.tool_tilt_deg, plan.residual_deg, plan.yaw_deg = 0.0, float(tilt_deg), float(cur_yaw_deg)
+            plan.note = "vertical" if want < 0.5 else f"no tilt reachable above {lvl:.1f} deg: vertical"
+            plan.reach_tilt_deg = 0.0
+            return plan
+        scored = []
+        for yaw in yaws:
+            rpy, ax, h, cpt = pose_for(x_m, y_m, z_top_m, tilt_dir_deg, lvl, yaw, hover_mm / 1000.0, approach_mm / 1000.0)
+            plan.yaws_tried += 1
+            code_h, q_h = arm.inverse_kinematics(*(float(v) * 1000 for v in h), *rpy)
+            if code_h == CODE_NO_IK and q_h is None:
+                scored = [((0, 0.0), yaw, rpy, ax, h, cpt, False)]
+                break
+            if code_h != 0 or q_h is None:
+                continue
+            code_c, q_c = arm.inverse_kinematics(*(float(v) * 1000 for v in cpt), *rpy)
+            if code_c != 0 or q_c is None:
+                continue
+            q_h = nearest_branch(q_h[:6], cur) if cur is not None else np.asarray(q_h[:6], float)
+            q_c = nearest_branch(q_c[:6], q_h, allow_flip=False)
+            if not (_within(q_h, margin_deg) and _within(q_c, margin_deg)) or wrist_half_turn(q_h, q_c):
+                continue
+            travel = float(np.max(np.abs(np.asarray(q_h) - np.asarray(cur)))) if cur is not None else 0.0
+            scored.append(((abs(float(q_h[4])) < wrist_margin_deg, travel), yaw, rpy, ax, h, cpt, True))
+        if scored:
+            scored.sort(key=lambda r: r[0])
+            _, yaw, rpy, ax, h, cpt, checked = scored[0]
+            p = TiltPlan(face_tilt_deg=float(tilt_deg), tilt_dir_deg=float(tilt_dir_deg), tool_tilt_deg=float(lvl),
+                         residual_deg=float(tilt_deg) - float(lvl), yaw_deg=float(yaw), rpy=tuple(float(v) for v in rpy),
+                         hover_mm=tuple(float(v) * 1000 for v in h), contact_mm=tuple(float(v) * 1000 for v in cpt),
+                         axis=tuple(float(v) for v in ax), ik_checked=checked, yaws_tried=plan.yaws_tried, reach_tilt_deg=float(lvl))
+            p.note = (f"{len(scored)} of {n_yaw} yaws reachable" if checked else "no IK on this backend: pose unchecked")
+            return p
+    # Nothing reachable down to the floor: defer; keep the best reachable pose below it for the last-item try.
+    t = want
+    while t >= floor - 1e-9:                       # the coarse grid from the cap down, below the floor
+        t -= step_deg
+    while t > 0.5 and best_any is None:
+        sub = plan_tilt(arm, x_m, y_m, z_top_m, t, tilt_dir_deg, cur_yaw_deg, hover_mm, approach_mm, t, 0.0, step_deg, n_yaw,
+                        margin_deg, wrist_margin_deg)
+        if not sub.deferred and sub.tool_tilt_deg > 0:
+            best_any = sub
+        t -= step_deg
+    plan.deferred = True
+    plan.residual_deg = float(tilt_deg) - (best_any.tool_tilt_deg if best_any else 0.0)
+    plan.reach_tilt_deg = best_any.tool_tilt_deg if best_any else 0.0
+    if best_any is not None:
+        best_any.face_tilt_deg, best_any.residual_deg = float(tilt_deg), float(tilt_deg) - best_any.tool_tilt_deg
+    plan.reach = best_any
+    plan.note = (f"tool reaches {plan.reach_tilt_deg:.0f} deg (cap {tool_max_deg:.0f}), residual {plan.residual_deg:.0f} deg over "
+                 f"{residual_max_deg:.1f}")
+    return plan

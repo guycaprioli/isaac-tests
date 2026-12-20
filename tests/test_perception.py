@@ -83,3 +83,37 @@ def test_brand_of_model_unknown_name_is_none():
     assert brand_of_model("no_such_phone") is None
     assert brand_of_model(None) is None
     assert brand_of_model("alpha") == getattr(P.get_model("alpha"), "brand", "other")
+
+
+def test_tilt_direction_of_a_tilted_phone():
+    """issue #21: the outward normal of a phone rolled 20 deg about x leans toward -y (tilt_dir -90), face up or down."""
+    from pxr import Gf
+    for face_up in (True, False):
+        stage = make_stage()
+        rot = P.pose_rotation(0.0, face_up) * Gf.Rotation(Gf.Vec3d(1, 0, 0), 20.0)
+        P.spawn_phone(stage, "/World/phones/a", "bravo", (0.4, 0.0, 0.03), yaw_deg=0, face_up=face_up, seed=0, rotation=rot)
+        d = GroundTruthPerception(stage).find_phones()[0]
+        assert abs(d.tilt_deg - 20.0) < 0.1
+        assert d.tilt_dir_deg is not None and abs(((d.tilt_dir_deg + 90.0) + 180) % 360 - 180) < 0.5, d.tilt_dir_deg
+
+
+def test_pick_order_tilt_key_follows_the_loop_policy():
+    from cell.perception import Detection, Perception
+
+    class Fixed(Perception):
+        def __init__(self, dets):
+            self.dets = dets
+
+        def find_phones(self):
+            return self.dets
+    flat = Detection("flat", "a", 0.3, 0.0, 0.010, 0.006, 0.0, True)
+    t15 = Detection("t15", "a", 0.6, 0.3, 0.030, 0.026, 0.0, True, tilt_deg=15.0)
+    t40 = Detection("t40", "a", 0.6, -0.3, 0.050, 0.046, 0.0, True, tilt_deg=40.0)
+    old = Perception.DEFER_TILT_DEG
+    try:
+        Perception.DEFER_TILT_DEG = 28.5          # the tilted approach: only a phone past the defer angle goes last
+        assert [d.path for d in Fixed([flat, t15, t40]).pick_order()] == ["t15", "flat", "t40"]
+        Perception.DEFER_TILT_DEG = None          # the approach off: the old 10 deg rule
+        assert [d.path for d in Fixed([flat, t15, t40]).pick_order()] == ["flat", "t40", "t15"]
+    finally:
+        Perception.DEFER_TILT_DEG = old

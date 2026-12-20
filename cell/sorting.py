@@ -14,6 +14,7 @@ from cell.perception import RANK_TOL_M, overlap_fraction
 from cell import tools as T
 from cell import unit_check as UC
 from cell import guarded as GD
+from cell import tilt_pick as TPK
 from cell.arm import VACUUM_ON_HOLDING
 
 
@@ -50,6 +51,16 @@ class PickResult:
     reject_reason: str = ""            # why: the object that was gripped, or the unit check's reason
     phones: int = 1                    # for a rejected unit, how many phones it holds (at least 2); 0 for a non-phone object
     non_phone_stray: bool = False      # a gripped object that is not a phone was let go where it lay (the hold was not sound): for the clean-up
+    # The tilted pick (issue #21): the face tilt the pick was planned from (the wrist's, else the overhead's), how far the
+    # tool was tipped toward the face normal, the residual left (face - tool); deferred_tilt: skipped because the residual
+    # would exceed the cup's working limit (held until the pile changes, no miss); nudged: the last-item nudge ran.
+    pick_tilt_deg: float = 0.0
+    tilted: bool = False
+    tool_tilt_deg: float = 0.0
+    residual_deg: float = 0.0
+    deferred_tilt: bool = False
+    nudged: bool = False
+    gripped: bool = False              # the cup sealed (or the jaws held) on something: the phone was carried at least off the pile
 
 
 @dataclass
@@ -259,6 +270,31 @@ class SortSettings:
     drop_locate_radius_m: float = 0.30      # a fallen phone lies within this of the TCP's ground point (a near-vertical fall from under 0.35 m)
     drop_locate_settle_s: float = 0.4
     cleanup_early_exit: bool = True         # skip the full serpentine when every drop was found at its predicted spot and the count reconciles
+    # Surface alignment at the pick (issue #21, owner 2026-12-19: align to the face BY DEFAULT, do not depend on the cup's
+    # compliance unless required; results/area-4-tilt-pick.md for the study, area-4-tilt-pick-loop.md for the runs). A cup
+    # tool and a face whose tilt and tilt direction are known (Detection.tilt_dir_deg; the wrist plane fit at the hover):
+    # above tilt_align_min_deg the tool is turned at the hover, in joint space, toward the face normal by up to
+    # tool_tilt_max_deg (the gripper body's limit), the tool yaw chosen from tilt_yaw_candidates IK solutions to keep the
+    # wrist off its singularity and the joint travel short (cell.tilt_pick.plan_tilt); the cup comes in along the tool axis
+    # as one straight line, grips, goes back along it to the hover and the tool is levelled there in joint space, so the
+    # phone is carried flat but for the residual (face tilt - tool tilt), which held_sag_m takes. When the IK refuses the
+    # tilt, tilt_step_deg less is tried, down to vertical. A face tilted over defer_tilt_deg (the cap plus the stiff cup's
+    # 8.5 deg working residual), or one the IK cannot bring within that residual, is deferred: skipped at the hover and
+    # held until the pile changes, without a miss. tilt_last_item: what happens to a deferred phone that is the last one
+    # on the table (PLAN.md "Phone on its edge"): "nudge" (try at the reachable tilt when the residual there is under
+    # the cup's no-seal angle, else push its top edge over and re-read the overhead; tilt_max_nudges per run), "try"
+    # (always try at the reachable tilt), "leave" (for the operator). One line turns it off: SortSettings(tilt_approach=False)
+    # (the old loop: vertical only, the old FLAT_ENOUGH_DEG rank).
+    tilt_approach: bool = True
+    tilt_align_min_deg: float = 3.0
+    tool_tilt_max_deg: float = 20.0
+    defer_tilt_deg: float = 28.5
+    tilt_step_deg: float = 5.0
+    tilt_yaw_candidates: int = 12
+    tilt_ik_margin_deg: float = 2.0
+    tilt_last_item: str = "nudge"
+    tilt_max_nudges: int = 2
+    nudge_speed_mm_s: float = 40.0
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -488,7 +524,7 @@ class PhoneLedger:
                 return r
         if not create:
             return None
-        r = {"path": det.path, "x": det.x, "y": det.y, "z": det.z_top, "misses": 0, "held_at": None, "prefer_at": None}
+        r = {"path": det.path, "x": det.x, "y": det.y, "z": det.z_top, "misses": 0, "held_at": None, "prefer_at": None, "tilt_deferred": False}
         self.rows.append(r)
         return r
 
@@ -509,6 +545,15 @@ class PhoneLedger:
     def preferred(self, det, n_ok: int) -> bool:
         r = self._row(det)
         return r is not None and r.get("prefer_at") == n_ok
+
+    def defer_tilt(self, det, n_ok: int) -> None:
+        """Too tilted to pick now (issue #21): held until the pile has changed, marked so the last-item rule can find it."""
+        r = self._row(det, create=True)
+        r["held_at"], r["tilt_deferred"] = n_ok, True
+
+    def tilt_deferred(self, det) -> bool:
+        r = self._row(det)
+        return bool(r is not None and r.get("tilt_deferred"))
 
     def held(self, det, n_ok: int) -> bool:
         r = self._row(det)
@@ -597,9 +642,31 @@ def setdown_diagnostics(arm, target, q_hover=None, live=None, det=None) -> str:
     return "; ".join(parts)
 
 
+def nudge_phone(arm, det, s: SortSettings) -> List[int]:
+    """The last-item nudge (PLAN.md "Phone on its edge", issue #21): push the top edge of a phone standing on edge (or
+    tilted past what the tool can align to) so it falls flat, then back to the hover; the overhead is re-read at the next
+    look. The tool stays vertical; it comes down 50 mm on the side the face looks toward (tilt_dir_deg; the phone's short
+    axis when unknown) to 15 mm under the phone's highest point and moves 110 mm across at nudge_speed_mm_s. Unguarded:
+    the guarded push through the F/T sensor (cell.guarded is vertical only) is not built; on the sim the cup30 stalk only
+    pushes with SimArm(cup_contact=True). Returns the move codes."""
+    d = det.tilt_dir_deg if getattr(det, "tilt_dir_deg", None) is not None else det.yaw_deg + 90.0
+    ux, uy = math.cos(math.radians(d)), math.sin(math.radians(d))
+    top_mm = max(float(det.z_max or 0.0), float(det.z_top)) * 1000.0
+    z = max(20.0, top_mm - 15.0)
+    sx, sy = det.x * 1000 + 50.0 * ux, det.y * 1000 + 50.0 * uy
+    ex, ey = det.x * 1000 - 60.0 * ux, det.y * 1000 - 60.0 * uy
+    yaw = det.yaw_deg
+    codes = [arm.move_joint_space_to_pose_mm(sx, sy, s.hover_mm, yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)]
+    codes.append(arm.move_to_pose_mm(sx, sy, z, yaw_deg=yaw, speed=s.slow[0], mvacc=s.slow[1]))
+    codes.append(arm.move_to_pose_mm(ex, ey, z, yaw_deg=yaw, speed=s.nudge_speed_mm_s, mvacc=s.slow[1]))
+    codes.append(arm.move_to_pose_mm(ex, ey, s.hover_mm, yaw_deg=yaw, speed=s.fast[0], mvacc=s.fast[1]))
+    return codes
+
+
 def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones=None, lookup=None,
                    stacks=None, live=None, log=None, refine=None, zone_of=None, station_view=None,
-                   unit_trips: int = 0, pile_xy=None, stack_tops=None, reject_k: int = 0, locate=None) -> PickResult:
+                   unit_trips: int = 0, pile_xy=None, stack_tops=None, reject_k: int = 0, locate=None,
+                   last_item: Optional[str] = None) -> PickResult:
     """One phone: hover, descend, grip (one retry), lift, [station detour,] carry, set down,
     release, retreat.
 
@@ -621,11 +688,20 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     A controller error with the recovery policy off (SortSettings.auto_recover and the
     backend's auto_recover_allowed) ends the pick where it is: the result has `stopped`
     True, the controller's error code and a note; the arm is left as it was, with the
-    error standing and the vacuum untouched."""
+    error standing and the vacuum untouched.
+
+    A cup tool with SortSettings.tilt_approach (the default) aligns the tool to a tilted face (issue #21, see
+    SortSettings); `last_item` is the policy for a phone the plan defers when it is the last one on the table
+    ("nudge", "try", "leave"; None: not the last item, defer it)."""
     t0 = now_s(arm)
+    tinfo = {}
     try:
-        return _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                               unit_trips, pile_xy, stack_tops, reject_k, locate)
+        res = _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
+                              unit_trips, pile_xy, stack_tops, reject_k, locate, last_item=last_item, tinfo=tinfo)
+        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped"):
+            if k in tinfo:
+                setattr(res, k, tinfo[k])
+        return res
     except ControllerError as exc:
         note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
                 f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
@@ -636,7 +712,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
-                    unit_trips=0, pile_xy=None, stack_tops=None, reject_k=0, locate=None) -> PickResult:
+                    unit_trips=0, pile_xy=None, stack_tops=None, reject_k=0, locate=None, last_item=None, tinfo=None) -> PickResult:
     """pick_and_place's body; raises ControllerError when the policy says to stop."""
     def _cap(z):
         """The pad a brand's phone goes to: the first of its pads below the stack cap (apple-1, then -2, then -3). With every pad of
@@ -734,6 +810,38 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             mv(x, y, z_end + s.blend_slow_mm, yaw, True, radius=s.blend_radius_mm, wait=False)
         c = mv(x, y, z_end, yaw, False)
         phase("descend blended" if blended else "descend", t_d)
+        return c
+
+    def mv_pose(pt, rpy, fast, joint=False):
+        """A full-pose move for the tilted pick: joint space (the reorientation at the hover) or a straight line."""
+        sp = s.fast if fast else s.slow
+        x, y, z = (float(v) for v in pt)
+        if joint:
+            c = arm.move_joint_space_to_pose_rpy_mm(x, y, z, *rpy, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+        else:
+            c = arm.move_to_pose_rpy_mm(x, y, z, *rpy, speed=sp[0], mvacc=sp[1])
+        if c > 0 and c not in (CODES_SOFT):
+            if will_auto_recover(arm, s):
+                arm.recover()
+            else:
+                ec, ew = arm.get_err_warn_code()
+                raise ControllerError(c, f"{'joint move' if joint else 'line'} to ({x:.0f}, {y:.0f}, {z:.0f}) rpy ({rpy[0]:.0f}, {rpy[1]:.0f}, {rpy[2]:.0f})",
+                                      ew[0] if ec == 0 and ew else 0)
+        last = arm.moves[-1] if getattr(arm, "moves", None) else {}
+        errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
+        return c
+
+    def descend_tilted(p):
+        """Reorient at the hover in joint space to the tilted pose on the tool axis, then one straight line along the
+        axis to the contact point (the cup approach_mm off the face centre)."""
+        t_d = now_s(arm)
+        c1 = mv_pose(p.hover_mm, p.rpy, False, joint=True)
+        phase("reorient", t_d)
+        if c1 not in (0, CODE_WAIT_FINISH_TIMEOUT):
+            return c1
+        t_l = now_s(arm)
+        c = mv_pose(p.contact_mm, p.rpy, False)
+        phase("descend tilted", t_l)
         return c
 
     has_ft = (s.guarded_setdown or s.guarded_pick or s.guard_hook is not None) and bool(getattr(arm, "has_ft_sensor", lambda: False)())
@@ -870,6 +978,63 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                         log(f"RESULT   re-routed after the wrist view: {zone_name} -> {new_zone}")
                     zone_name, zone = new_zone, zones[new_zone]
                     stack_height_m = (stacks or {}).get(new_zone, 0) * det.thickness
+    # Surface alignment (issue #21): tip the tool toward the face normal when the face leans more than the threshold.
+    tinfo = tinfo if tinfo is not None else {}
+    tplan = None
+    pick_tilt = float(getattr(det, "tilt_deg", 0.0) or 0.0)
+    tdir = getattr(det, "tilt_dir_deg", None)
+    tinfo["pick_tilt_deg"] = pick_tilt
+    if s.tilt_approach and not jaws and tdir is not None and pick_tilt > s.tilt_align_min_deg:
+        res_max = max(0.0, s.defer_tilt_deg - s.tool_tilt_max_deg)
+        tplan = TPK.plan_tilt(arm, px, py, ptop, pick_tilt, float(tdir), pick_yaw, hover_mm=s.hover_mm, approach_mm=s.approach_mm,
+                              tool_max_deg=s.tool_tilt_max_deg, residual_max_deg=res_max, step_deg=s.tilt_step_deg,
+                              n_yaw=s.tilt_yaw_candidates, margin_deg=s.tilt_ik_margin_deg, wrist_margin_deg=s.wrist_margin_deg)
+        if tplan.deferred:
+            no_seal = tool.seal_none_deg if tool.seal_none_deg is not None else TPK.SEAL_NONE_DEG
+            reach = tplan.reach
+            if last_item == "try" or (last_item == "nudge" and reach is not None and reach.residual_deg < no_seal):
+                if log is not None:
+                    log(f"RESULT   tilt: last phone on the table, tilted {pick_tilt:.0f} deg: trying at the reachable tool tilt "
+                        f"{0.0 if reach is None else reach.tool_tilt_deg:.0f} deg (residual {pick_tilt if reach is None else reach.residual_deg:.0f})")
+                tplan = reach
+            elif last_item == "nudge":
+                if log is not None:
+                    log(f"RESULT   tilt: last phone on the table, tilted {pick_tilt:.0f} deg toward {float(tdir):.0f}: {tplan.note}; nudging it over")
+                codes.extend(nudge_phone(arm, det, s))
+                tinfo["nudged"] = True
+                return _result(det, False, now_s(arm) - t0, f"tilted {pick_tilt:.0f} deg, last phone on the table: nudged over (re-read next look)",
+                               codes, zone_name, skipped=True)
+            else:
+                tinfo["deferred_tilt"] = True
+                tinfo["residual_deg"] = tplan.residual_deg
+                why = ("last phone on the table, left for the operator" if last_item == "leave" else "deferred until the pile changes")
+                note = (f"tilted {pick_tilt:.0f} deg toward {float(tdir):.0f}: the tool reaches {tplan.reach_tilt_deg:.0f} deg, residual "
+                        f"{tplan.residual_deg:.0f} over {res_max:.1f}: {why}")
+                if log is not None:
+                    log("RESULT   tilt " + note)
+                return _result(det, False, now_s(arm) - t0, note, codes, zone_name, skipped=True)
+    tilted = tplan is not None and tplan.tilted
+    if tplan is not None:
+        tinfo.update(tilted=tilted, tool_tilt_deg=tplan.tool_tilt_deg if tilted else 0.0,
+                     residual_deg=tplan.residual_deg if tilted else pick_tilt)
+        if log is not None:
+            if tilted:
+                log(f"RESULT   tilted pick: tilt {pick_tilt:.1f} deg toward {float(tdir):.0f}, tool {tplan.tool_tilt_deg:.1f} deg, residual "
+                    f"{tplan.residual_deg:.1f} deg, yaw {tplan.yaw_deg:.0f} ({tplan.note})"
+                    + ("; the force guard is vertical only: unguarded line along the tool axis" if use_ft_pick else ""))
+            else:
+                log(f"RESULT   tilted pick: tilt {pick_tilt:.1f} deg toward {float(tdir):.0f}: {tplan.note}")
+    else:
+        tinfo["residual_deg"] = pick_tilt
+
+    def back_to_hover(fast=False):
+        """From the pick height back to the vertical hover over the pick: along the tool axis then levelled in joint space
+        when tilted, else straight up."""
+        if tilted:
+            mv_pose(tplan.hover_mm, tplan.rpy, fast)
+            return mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True)
+        return mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, fast)
+
     if jaws:
         if not T.jaw_fits(det.width, tool):
             return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -878,7 +1043,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     gz = grip_z_mm(det)
     hook("pick_plan", x_mm=px * 1000, y_mm=py * 1000, est_top_mm=ptop * 1000, grip_z_mm=gz, guarded=use_ft_pick, path=det.path)
     gp = None
-    if use_ft_pick:
+    if tilted:
+        peak_begin()
+        codes.append(descend_tilted(tplan))
+        pk_pick = peak_end()
+    elif use_ft_pick:
         z_app = min(s.hover_mm, gz + s.guarded_approach_mm)
         t_d = now_s(arm)
         c_app = mv(px * 1000, py * 1000, z_app, pick_yaw, True)
@@ -903,8 +1072,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
          tripped=bool(gp is not None and gp.tripped), z_contact_mm=(gp.z_contact_mm if gp is not None else None),
          press_mm=(gp.press_mm if gp is not None else 0.0), peak_n=pk_pick, guard_peak_n=(gp.peak_n if gp is not None else None), path=det.path,
          trace=(gp.trace[-8:] if gp is not None else None))
-    if errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm:
-        arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
+    if (errs[-1][1] is not None and errs[-1][1] > s.approach_guard_mm) or (tilted and errs[-1][2] is not None and errs[-1][2] > 2.0):
+        if tilted:
+            back_to_hover()
+        else:
+            arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes, zone_name)
     grip = grasp()
@@ -912,11 +1084,14 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):
         if jaws or (held is not None and grip == 0):
             release(det.width)                      # holding the table or the like (or closed jaws): let go before moving
-        if not (gp is not None and gp.tripped):    # after a backstop trip the tool is on the phone already: no lower retry
+        if tilted:                                 # the retry goes further along the tool axis, not straight down
+            codes.append(mv_pose(tuple(c + a * s.retry_lower_mm for c, a in zip(tplan.contact_mm, tplan.axis)), tplan.rpy, False))
+        elif not (gp is not None and gp.tripped):  # after a backstop trip the tool is on the phone already: no lower retry
             codes.append(mv(px * 1000, py * 1000, grip_z_mm(det) - s.retry_lower_mm, pick_yaw, False))
         grip = grasp()
         held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     codes.append(grip)
+    tinfo["gripped"] = grip == 0 and held is not None
     picked = det
     pile_zone_name = zone_name
     non_phone = ""        # what the cup holds when it is not a phone and is to be carried to the reject area
@@ -934,7 +1109,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 log(f"RESULT   not a phone: the cup closed on {non_phone}; lifting it to carry to the reject area")
         elif other is None:                         # not a phone, and no sound hold (or no reject area): let go where it lies
             release(det.width)
-            codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False))
+            codes.append(back_to_hover())
             r = PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                            f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
             r.non_phone_stray = bool(s.reject_area and zones and G.REJECT_ZONE in zones)   # the clean-up tries once more
@@ -949,11 +1124,29 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     zx, zy, zyaw = zone
     if live is not None and log is not None and grip == 0:
         d0 = live(picked.path)
+        sr = getattr(arm, "last_seal_residual_deg", None)
         log(f"RESULT   after grip: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d0.z_centre * 1000 if d0 else float('nan'):.1f} mm, "
-            f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}")
+            f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}" + (f", seal residual {sr:.1f} deg" if sr is not None else ""))
     t_l = now_s(arm)
-    codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, bool(s.lift_fast)))
-    phase("lift fast" if s.lift_fast else "lift", t_l)
+    if tilted:
+        # Back along the tool axis to the hover point, then level the tool there in joint space: the phone is carried flat
+        # but for the residual. From here on the tool is vertical at the plan's yaw.
+        codes.append(mv_pose(tplan.hover_mm, tplan.rpy, bool(s.lift_fast)))
+        phase("lift tilted", t_l)
+        t_lv = now_s(arm)
+        codes.append(mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True))
+        phase("relevel", t_lv)
+        pick_yaw = tplan.yaw_deg
+        yaw_shift = pick_yaw - det.yaw_deg
+    else:
+        codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, bool(s.lift_fast)))
+        phase("lift fast" if s.lift_fast else "lift", t_l)
+    # The tilt the phone keeps on the cup relative to level: the residual after a tilted pick (the tool was levelled),
+    # else the face tilt it was gripped at. A neighbour that came up instead keeps its own tilt.
+    tilt_src = picked
+    if picked is det and tplan is not None and tilted:
+        tilt_src = copy.copy(picked)
+        tilt_src.tilt_deg = tplan.residual_deg
     hang_m = 0.0          # how far the phone's top hangs below the cup tip once lifted
     sag_m = 0.0           # how far a tilted phone's lowest corner hangs below its centre plane
     carry_live = None     # measured TCP height above the held phone's lowest point
@@ -980,7 +1173,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             # code-100 set-downs short by 18 to 50 mm of results/area-4-motion.md).
             # The wrist camera's held-phone measurement has no tilt (it sees the face from above);
             # the tilt the phone was gripped at, measured at the hover, is the one it keeps.
-            sag_m = max(held_sag_m(d1), held_sag_m(picked))
+            sag_m = max(held_sag_m(d1), held_sag_m(tilt_src))
             if jaws:
                 carry_live = max(0.0, tcp1[2] / 1000 - (d1.z_centre - d1.thickness / 2)) + sag_m
             else:
@@ -989,7 +1182,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if log is not None:
             log(f"RESULT   after lift: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d1.z_centre * 1000 if d1 else float('nan'):.1f} mm, "
                 f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm"
-                + (f", tilt {max(d1.tilt_deg, picked.tilt_deg):.1f} deg: low corner {sag_m * 1000:.1f} mm under the centre" if d1 is not None and sag_m > 0.0005 else ""))
+                + (f", tilt {max(d1.tilt_deg, tilt_src.tilt_deg):.1f} deg: low corner {sag_m * 1000:.1f} mm under the centre" if d1 is not None and sag_m > 0.0005 else ""))
     if grip != 0:
         release(det.width)
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -1228,6 +1421,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     picked like a pile phone. The returned list is a SortResults (a list with the drop and
     clean-up bookkeeping as attributes)."""
     s = settings or SortSettings()
+    from cell.perception import Perception as _Perception
+    _Perception.DEFER_TILT_DEG = s.defer_tilt_deg if s.tilt_approach else None    # the rank's tilt key follows the loop's policy (issue #21)
     if s.ceiling_z_m is not None:
         from cell.link_watch import install_ceiling
         install_ceiling(arm, s.ceiling_z_m, log=log, raise_on_cross=s.ceiling_raise)
@@ -1268,7 +1463,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 best, bd = d, dd
         return (best.x, best.y) if best is not None else None
 
-    def attempt(det, model, n_cand, cleanup=False):
+    results.nudges = 0
+    last_item_now = None              # the last-item policy for this round's first candidate (make_order sets it)
+
+    def attempt(det, model, n_cand, cleanup=False, last_item=None):
         """One pick of `det` for zone `model` with the full per-pick bookkeeping; returns
         (result, stop): stop is True when a controller error ends the loop."""
         nonlocal n_ok
@@ -1291,7 +1489,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                              unit_trips=(max(trips.trips(det.x, det.y), UC.TRIPS_TO_UNKNOWN - 1) if cleanup else trips.trips(det.x, det.y)),
                              pile_xy=[(d.x, d.y) for d in current.values()], stack_tops=stack_tops,   # in the clean-up there is no pile to set a unit back into
                              reject_k=len(results.rejected),
-                             locate=lambda tcp_xy: locate_drop(tcp_xy, [(d.x, d.y) for d in current.values() if math.hypot(d.x - det.x, d.y - det.y) > 0.02]))
+                             locate=lambda tcp_xy: locate_drop(tcp_xy, [(d.x, d.y) for d in current.values() if math.hypot(d.x - det.x, d.y - det.y) > 0.02]),
+                             last_item=last_item)
         res.cleanup = cleanup
         if res.unit_trip or res.unit_reason:
             n_trip = trips.trip((det.x, det.y), (res.x_mm / 1000, res.y_mm / 1000) if res.unit_trip else (det.x, det.y))
@@ -1327,9 +1526,14 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         if res.skipped:
             # Covered at the wrist is a fact about the pile, not a failed try: the phone waits for
             # the pile to change. Nothing seen at the hover counts against the phone.
-            if "covered" not in res.note:
-                ledger.miss(seen_at)
-            ledger.hold(seen_at, n_ok)                # not before the pile has changed
+            if res.nudged:
+                results.nudges += 1                   # the pile was changed by the push: re-read, no miss, no hold
+            elif res.deferred_tilt:
+                ledger.defer_tilt(seen_at, n_ok)      # too tilted for the tool now: wait for the pile to change, no miss
+            else:
+                if "covered" not in res.note:
+                    ledger.miss(seen_at)
+                ledger.hold(seen_at, n_ok)            # not before the pile has changed
             if s.park_mm is not None:             # clear the overhead camera's view of the pile
                 t_park = now_s(arm)
                 arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
@@ -1399,6 +1603,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
 
     def make_order():
         """This round's candidates: (what perception offers, the loop's order after its own filters and fallbacks)."""
+        nonlocal last_item_now
+        last_item_now = None
         for look in range(max(1, s.final_looks)):
             offered = perception.pick_order()
             order = [d for d in offered
@@ -1409,6 +1615,16 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 break
             if look + 1 < s.final_looks:
                 log("RESULT   nothing offered, looking again")
+        if not order and offered and s.tilt_approach:
+            # The last phone on the table was deferred as too tilted: the last-item rule (issue #21, PLAN.md "Phone on its edge").
+            table = [d for d in perception.find_phones() if not in_a_zone(d)]
+            if len(table) == 1 and ledger.tilt_deferred(table[0]) and ledger.misses(table[0]) < s.max_misses:
+                pol = s.tilt_last_item
+                if pol == "nudge" and results.nudges >= s.tilt_max_nudges:
+                    pol = "try"
+                last_item_now = pol
+                log(f"RESULT   last phone on the table is the deferred tilted one: last-item rule {pol}")
+                return offered, table
         if not order and offered:
             # Every free phone is held or out of tries: try the highest covered phone rather than
             # stop with a heap still standing (a pile of 20 can show one free phone at a time).
@@ -1479,7 +1695,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 ledger.miss(det, s.max_misses)
                 continue
         seen = copy.copy(det)
-        res, stop = attempt(det, model, len(order))
+        res, stop = attempt(det, model, len(order), last_item=last_item_now)
         if planner is not None:
             planner.after_pick(seen, res)
         if stop:
@@ -1736,6 +1952,11 @@ def summarize(results: List[PickResult]) -> str:
     stop = f"; STOPPED on controller error {stopped[-1].error_code} (left standing)" if stopped else ""
     n_drop = sum(1 for r in results if r.dropped)
     stop += f"; dropped {n_drop}" if n_drop else ""
+    n_tilt = sum(1 for r in results if r.tilted)
+    n_def = sum(1 for r in results if r.deferred_tilt)
+    n_nudge = sum(1 for r in results if r.nudged)
+    if n_tilt or n_def or n_nudge:
+        stop += f"; tilted picks {n_tilt} ({sum(1 for r in results if r.tilted and r.ok)} OK)" + (f", deferred {n_def}" if n_def else "") + (f", nudged {n_nudge}" if n_nudge else "")
     return (f"{len(done)} of {len(attempted)} picks succeeded; mean cycle {mean:.1f} s"
             + (f" (min {min(cycles):.1f}, max {max(cycles):.1f}), {3600 / mean:.0f} phones/hour" if cycles else "")
             + (station if detours else "") + skips + stop)

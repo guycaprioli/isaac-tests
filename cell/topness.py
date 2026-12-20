@@ -140,7 +140,7 @@ class RankedPerception:
             self.cloud_flags += int(c is not None and c >= CLOUD_FLAG)
             flag[id(d)] = flagged
         self.last_flagged = {k for k, v in flag.items() if v}
-        return sorted(free, key=lambda d: (d.tilt_deg > Perception.FLAT_ENOUGH_DEG, flag[id(d)], -round(d.z_top, 3), d.tilt_deg))
+        return sorted(free, key=lambda d: (Perception.tilt_ranked_last(d), flag[id(d)], -round(d.z_top, 3), d.tilt_deg))
 
 
 def lookat_matrix(pos, target, up=(0.0, 0.0, 1.0)) -> np.ndarray:

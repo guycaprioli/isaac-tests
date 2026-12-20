@@ -1013,6 +1013,13 @@ class SimArm(FakeArm):
         target = nearest_branch(angles[:6], np.degrees(self._q()))
         return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 60.0,
                                     mvacc=mvacc_deg_s2 or 600.0, wait=True, timeout=timeout)
+    def move_joint_space_to_pose_rpy_mm(self, x, y, z, roll, pitch, yaw, speed_deg_s=None, mvacc_deg_s2=None, wait=True, timeout=None) -> int:
+        """Full-pose joint move (issue #21): the oracle's IK and set_servo_angle (cell.arm.Arm's version); a line without one."""
+        if self.oracle is None:
+            return self.move_to_pose_rpy_mm(x, y, z, roll, pitch, yaw, wait=wait, timeout=timeout)
+        from cell.arm import Arm as _Arm
+        return _Arm.move_joint_space_to_pose_rpy_mm(self, x, y, z, roll, pitch, yaw, speed_deg_s=speed_deg_s or 60.0,
+                                                    mvacc_deg_s2=mvacc_deg_s2 or 600.0, wait=wait, timeout=timeout)
     SDK_ZERO_FLANGE_M = (0.150, 0.0, 0.238)   # UFACTORY 850 controller v2.4.0, get_position at all joints zero
 
     def link_fk(self):
@@ -1088,10 +1095,12 @@ class SimArm(FakeArm):
         Returns the counts; a cup on something that is not a phone is left to the loop."""
         objs = self._cup_objects()
         if not objs:
-            return {"sealed": 0, "overhang": 0, "on_other": 0}
+            return {"sealed": 0, "overhang": 0, "on_other": 0, "tilt_unsealed": 0, "residual_deg": None}
         p6, R6 = self._flange()
-        overhang, on_other, sealed = 0, 0, 0
+        overhang, on_other, sealed, tilt_unsealed = 0, 0, 0, 0
+        residual_max = None
         release = []
+        cup_axis = (self.C * R6)[2]               # the TCP z axis in world (row-vector matrix: row 2), the way the cups point
         for i, obj in enumerate(objs):
             if obj is None:
                 continue
@@ -1108,8 +1117,21 @@ class SimArm(FakeArm):
             if self.tool.seal_check and not T.disc_on_face(local[0], local[1], self.tool.cup_radius, float(size[0]), float(size[1])):
                 overhang += 1
                 release.append(i)
-            else:
-                sealed += 1
+                continue
+            if self.tilt_seal and T.has_tilt_limit(self.tool):
+                # The stiff cup (issue #21, cell.tilt_pick): the angle between the cup axis and the phone's face
+                # normal (its z axis, either side) decides the seal: full up to seal_full_deg, none from
+                # seal_none_deg, between them the cup lets go with probability 1 - seal fraction (seeded).
+                zp = Gf.Vec3d(Mp[2][0], Mp[2][1], Mp[2][2]).GetNormalized()
+                cosr = abs(float(zp * Gf.Vec3d(cup_axis).GetNormalized()))
+                r = math.degrees(math.acos(max(-1.0, min(1.0, cosr))))
+                residual_max = r if residual_max is None else max(residual_max, r)
+                f = T.seal_fraction(self.tool, r)
+                if f <= 0.0 or (f < 1.0 and self._tilt_rng_get().random() >= f):
+                    tilt_unsealed += 1
+                    release.append(i)
+                    continue
+            sealed += 1
         if release:
             vals = [0.0] * len(objs)
             for i in release:
@@ -1117,7 +1139,26 @@ class SimArm(FakeArm):
             self.gripper.apply_gripper_action(vals)
             for _ in range(2):
                 self._step()
-        return {"sealed": sealed, "overhang": overhang, "on_other": on_other}
+        self.tilt_unsealed += tilt_unsealed
+        self.last_seal_residual_deg = residual_max
+        return {"sealed": sealed, "overhang": overhang, "on_other": on_other, "tilt_unsealed": tilt_unsealed,
+                "residual_deg": None if residual_max is None else round(residual_max, 2)}
+
+    # The tilt-limited seal (issue #21): on by default for a tool whose spec carries seal_full_deg / seal_none_deg
+    # (cell.tools); `tilt_seal = False` on the instance turns it off (the old any-tilt seal). Seed with set_tilt_seal.
+    tilt_seal = True
+    tilt_unsealed = 0
+    last_seal_residual_deg = None
+    _tilt_rng = None
+
+    def set_tilt_seal(self, on: bool = True, seed: int = 0) -> None:
+        self.tilt_seal = bool(on)
+        self._tilt_rng = random.Random(int(seed))
+
+    def _tilt_rng_get(self):
+        if self._tilt_rng is None:
+            self._tilt_rng = random.Random(0)
+        return self._tilt_rng
 
     # Seal-failure injection (results/area-11-edge-cases.md, scenario suction_leak): with seal_fail_rate > 0 a grip
     # that attached to something is opened again with that probability, as if the seal leaked; the call returns the

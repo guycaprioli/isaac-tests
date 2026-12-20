@@ -1,6 +1,8 @@
 """cell.sorting on the fake arm and a scripted perception: the loop logic without a simulator."""
 from functools import partial
 
+import numpy as np
+
 from cell.arm_fake import FakeArm
 from cell.perception import Detection, Perception
 from cell.sorting import (BRAND_THRESHOLD, SortSettings, brand_zone_of, model_zone_of, pick_and_place,
@@ -1071,3 +1073,155 @@ def test_covered_skip_prefers_the_neighbour_on_top_next():
 
     res = sort_pile(arm, per, zones, SortSettings(), log=lambda m: None, refine=refine)
     assert tried[0] in ("/World/phones/p2", "/World/phones/p1")
+
+
+# ----- issue #21: surface alignment at the pick ------------------------------------------------
+from cell import tilt_pick as TPK  # noqa: E402
+
+
+def _names(arm):
+    return [c[0] for c in arm.calls]
+
+
+def _pose_moves(arm):
+    return [(c[0], c[1]) for c in arm.calls if c[0] in ("set_position", "move_joint_space_to_pose_rpy_mm")]
+
+
+def tilted_det(tilt, tdir=90.0, path="/World/phones/p0", x=0.5, y=-0.2, z_top=0.03):
+    return Detection(path, "bravo", x, y, z_top, z_top - 0.004, 30.0, True, tilt_deg=tilt, tilt_dir_deg=tdir)
+
+
+def ik_up_to(max_tilt_deg):
+    def ik(x, y, z, r, p, yw):
+        t = TPK.angle_between_deg(TPK.tool_axis(r, p, yw), [0, 0, -1])
+        return (0, [0.0, 10.0, -30.0, 0.0, 40.0, 0.0]) if t <= max_tilt_deg + 1e-6 else (1, None)
+    return ik
+
+
+def test_small_tilt_gets_the_vertical_descend():
+    arm = ready_fake()
+    res = pick_and_place(arm, tilted_det(2.5), G.drop_zones()["bravo"], 0.0, SortSettings())
+    assert res.ok and not res.tilted
+    assert "move_joint_space_to_pose_rpy_mm" not in _names(arm)
+    assert all(kw["roll"] == 180.0 and kw["pitch"] == 0.0 for _, kw in _pose_moves(arm))
+
+
+def test_twenty_degree_face_is_approached_along_its_normal_and_carried_level():
+    arm = ready_fake()
+    arm.ik_fn = ik_up_to(40)
+    logs = []
+    res = pick_and_place(arm, tilted_det(20.0, 90.0), G.drop_zones()["bravo"], 0.0, SortSettings(), log=logs.append)
+    assert res.ok and res.tilted and res.tool_tilt_deg == 20 and res.residual_deg == 0, res.note
+    mv = _pose_moves(arm)
+    i = next(k for k, (n, _) in enumerate(mv) if n == "move_joint_space_to_pose_rpy_mm")
+    j_kw = mv[i][1]
+    ax = TPK.tool_axis(j_kw["roll"], j_kw["pitch"], j_kw["yaw"])
+    assert TPK.angle_between_deg(-ax, TPK.face_normal(20, 90)) < 0.5
+    assert abs(j_kw["z"] - 150.0) < 1e-6
+    # the joint move is recorded with its own line underneath (FakeArm), then: the line to the contact, the line back
+    after = [kw for n, kw in mv[i + 1:] if n == "set_position"]
+    contact, back = after[1], after[2]
+    assert (contact["roll"], contact["pitch"], contact["yaw"]) == (j_kw["roll"], j_kw["pitch"], j_kw["yaw"])
+    c = np.array([contact["x"], contact["y"], contact["z"]])
+    assert abs(np.linalg.norm(c - np.array([500.0, -200.0, 30.0])) - SortSettings().approach_mm) < 1e-6
+    assert abs(back["z"] - 150.0) < 1e-6 and (back["roll"], back["pitch"]) == (contact["roll"], contact["pitch"])
+    # then the tool is levelled at the hover before any transit, and every later move is vertical
+    rest = after[3:]
+    assert rest and all(kw["roll"] == 180.0 and kw["pitch"] == 0.0 for kw in rest)
+    assert abs(rest[0]["x"] - 500.0) < 1e-6 and abs(rest[0]["z"] - 150.0) < 1e-6
+    assert any(l.startswith("RESULT   tilted pick: tilt 20.0 deg toward 90, tool 20.0 deg, residual 0.0") for l in logs)
+
+
+def test_ik_refusing_over_ten_degrees_gives_a_ten_degree_tool_tilt():
+    arm = ready_fake()
+    arm.ik_fn = ik_up_to(10)
+    res = pick_and_place(arm, tilted_det(15.0, 0.0), G.drop_zones()["bravo"], 0.0, SortSettings())
+    assert res.ok and res.tilted and res.tool_tilt_deg == 10 and abs(res.residual_deg - 5) < 1e-9
+
+
+def test_tilt_approach_off_and_unknown_direction_reproduce_the_vertical_loop():
+    def run(det, s):
+        arm = ready_fake()
+        res = pick_and_place(arm, det, G.drop_zones()["bravo"], 0.0, s)
+        assert res.ok
+        return _pose_moves(arm)
+    base = run(Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.03, 0.026, 30.0, True, tilt_deg=20.0), SortSettings())
+    assert run(tilted_det(20.0, 90.0), SortSettings(tilt_approach=False)) == base       # the one-line switch
+    assert run(tilted_det(20.0, None), SortSettings()) == base                          # direction unknown: vertical
+
+
+def test_deferred_phone_is_skipped_without_a_miss_and_picked_after_the_others():
+    arm = ready_fake()
+    zones = G.drop_zones()
+    steep = tilted_det(35.0, 0.0, path="/World/phones/steep", x=0.45, y=0.1, z_top=0.06)
+    flat = Detection("/World/phones/flat", "alpha", 0.55, -0.1, 0.01, 0.006, 0.0, True)
+    per = ScriptedPerception([flat, steep], zones, arm)          # releases mark phones placed in list order: flat goes first
+    calls = []
+    per.pick_order = lambda: [d for d in [steep, flat] if d.path not in per.placed]   # the steep one offered first
+    s = SortSettings(tilt_last_item="leave", max_picks=4)
+    results = sort_pile(arm, per, zones, s, log=calls.append, stacks={})
+    first = results[0]
+    assert first.skipped and first.deferred_tilt and "deferred until the pile changes" in first.note
+    assert results[1].ok and results[1].path == "/World/phones/flat"
+
+
+def _last_item_run(policy, tilt):
+    arm = ready_fake()
+    arm.ik_fn = ik_up_to(40)
+    zones = G.drop_zones()
+    steep = tilted_det(tilt, 0.0, path="/World/phones/steep", x=0.45, y=0.1, z_top=0.06)
+    per = ScriptedPerception([steep], zones, arm)
+    logs = []
+    results = sort_pile(arm, per, zones, SortSettings(tilt_last_item=policy, max_picks=4, tilt_max_nudges=1), log=logs.append, stacks={})
+    return arm, results, logs
+
+
+def test_last_item_on_edge_is_nudged_once():
+    arm, results, logs = _last_item_run("nudge", 85.0)
+    assert results[0].deferred_tilt                         # first look: deferred
+    nudges = [r for r in results if r.nudged]
+    assert len(nudges) == 1                                 # then the last-item rule nudges it, once (tilt_max_nudges)
+    assert any("last-item rule nudge" in l for l in logs)
+    # the push: a vertical tool at 15 mm under the phone's top, moving across against the face's lean (toward -x here)
+    pushes = [kw for n, kw in _pose_moves(arm) if n == "set_position" and kw["z"] < 100]
+    assert any(kw["x"] < 450 - 50 and kw["roll"] == 180.0 for kw in pushes)
+    # with the nudge budget used, the rule falls back to a try at the reachable tilt (the fake cup seals at any tilt)
+    assert any(r.tilted and r.tool_tilt_deg == 20 for r in results if not r.skipped)
+
+
+def test_last_item_within_reach_of_a_seal_is_tried_at_the_cap_not_nudged():
+    # 29 deg: deferred (over 28.5) but the tool at 20 leaves 9 deg, under the cup's no-seal 10.4: try it
+    arm, results, logs = _last_item_run("nudge", 29.0)
+    assert results[0].deferred_tilt
+    assert not any(r.nudged for r in results)
+    tried = [r for r in results if not r.skipped]
+    assert tried and tried[0].ok and tried[0].tilted and tried[0].tool_tilt_deg == 20
+
+
+def test_nudge_only_for_the_last_item():
+    """With another phone still on the table the steep one is only deferred, never nudged."""
+    arm = ready_fake()
+    zones = G.drop_zones()
+    steep = tilted_det(85.0, 0.0, path="/World/phones/steep", x=0.45, y=0.1, z_top=0.06)
+    other = Detection("/World/phones/other", "alpha", 0.55, -0.1, 0.01, 0.006, 0.0, True, covered=True)
+    per = ScriptedPerception([steep, other], zones, arm)
+    per.pick_order = lambda: [steep]
+    results = sort_pile(arm, per, zones, SortSettings(max_picks=3), log=lambda m: None, stacks={})
+    assert not any(r.nudged for r in results) and results[0].deferred_tilt
+
+
+def test_residual_tilt_sets_the_carry_sag():
+    """A face at 25 deg with the tool capped at 20 keeps 5 deg on the cup: the set-down rises by the 5 deg sag, not the 25."""
+    def run(tilt, s=SortSettings()):
+        arm = ready_fake()
+        def live(path):                                      # the held phone as the wrist sees it: no tilt
+            c, tcp = arm.get_position()
+            return Detection(path, "bravo", 0.5, -0.2, tcp[2] / 1000 - 0.003, tcp[2] / 1000 - 0.007, 30.0, True)
+        res = pick_and_place(arm, tilted_det(tilt, 90.0), G.drop_zones()["bravo"], 0.0, s, live=live, log=lambda m: None)
+        assert res.ok, res.note
+        zs = [c[1]["z"] for c in arm.calls if c[0] == "set_position"]
+        return zs[-2]
+    level = run(0.0)
+    assert abs(run(20.0) - level) < 1e-6                     # fully aligned: carried level
+    sag5 = held_sag_m(Detection("p", "bravo", 0, 0, 0, 0, 0, True, tilt_deg=5.0)) * 1000
+    assert abs(run(25.0) - level - sag5) < 0.01

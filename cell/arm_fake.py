@@ -80,6 +80,8 @@ class FakeArm(Arm):
         self.ft_reading = None
         self._ft_on = False
         self._ft_zero = [0.0] * 6
+        # IK stub (tests): ik_fn(x, y, z, roll, pitch, yaw) -> (code, [j1..j6]); None: no IK (CODE_NOT_READY).
+        self.ik_fn = None
         self.calls: List[Tuple[str, dict]] = []
         if not do_not_open:
             self.connect()
@@ -405,6 +407,21 @@ class FakeArm(Arm):
         if not self._connected:
             return CODE_NOT_CONNECTED, 0.0
         return CODE_OK, self._gripper_pos
+
+    # ----- IK stub and the full-pose joint move ---------------------------------
+    def inverse_kinematics(self, x, y, z, roll, pitch, yaw):
+        if self.ik_fn is None:
+            return CODE_NOT_READY, None
+        return self.ik_fn(x, y, z, roll, pitch, yaw)
+
+    def move_joint_space_to_pose_rpy_mm(self, x, y, z, roll, pitch, yaw, speed_deg_s=None, mvacc_deg_s2=None, wait=True, timeout=None) -> int:
+        """Recorded, then the pose is set as a line (no kinematics here); refused when the IK stub refuses the pose."""
+        self._record("move_joint_space_to_pose_rpy_mm", x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, speed=speed_deg_s)
+        if self.ik_fn is not None:
+            code, q = self.ik_fn(x, y, z, roll, pitch, yaw)
+            if code != CODE_OK:
+                return code
+        return self.set_position(x=x, y=y, z=z, roll=roll, pitch=pitch, yaw=yaw, wait=wait, timeout=timeout)
 
     # ----- F/T sensor stub ------------------------------------------------------
     def _ft_raw(self):

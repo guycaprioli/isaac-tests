@@ -70,3 +70,73 @@ def test_seal_model():
     lim = T.seal_limit_deg(10.0)
     assert T.pull_off_n(lim) == pytest.approx(10.0)
     assert T.seal_limit_deg(50) == T.SEAL_FULL_DEG and T.seal_limit_deg(0) == T.SEAL_NONE_DEG
+
+
+# ----- the loop's plan (issue #21) ---------------------------------------------------------
+from cell.arm_fake import FakeArm  # noqa: E402
+
+
+def ready_fake(ik=None):
+    arm = FakeArm()
+    arm.connect(); arm.motion_enable(True); arm.set_mode(0); arm.set_state(0)
+    arm.ik_fn = ik
+    return arm
+
+
+def ik_up_to(max_tilt_deg, j5=40.0):
+    """An IK stub that accepts poses whose tool axis is within max_tilt_deg of straight down."""
+    def ik(x, y, z, r, p, yw):
+        t = T.angle_between_deg(T.tool_axis(r, p, yw), [0, 0, -1])
+        return (0, [0.0, 10.0, -30.0, 0.0, j5, 0.0]) if t <= max_tilt_deg + 1e-6 else (1, None)
+    return ik
+
+
+def test_plan_reachable_full_alignment_and_the_axis_line():
+    p = T.plan_tilt(ready_fake(ik_up_to(40)), 0.5, -0.2, 0.03, 15.0, 90.0, 30.0, hover_mm=150, approach_mm=2)
+    assert p.tilted and p.tool_tilt_deg == 15 and p.residual_deg == 0 and p.ik_checked
+    ax = np.array(p.axis)
+    assert T.angle_between_deg(-ax, T.face_normal(15, 90)) < 1e-6
+    h, c = np.array(p.hover_mm), np.array(p.contact_mm)
+    assert h[2] == pytest.approx(150, abs=1e-6)
+    assert T.angle_between_deg(c - h, ax) < 1e-6                     # hover -> contact is one line along the axis
+    assert np.linalg.norm(np.array([500, -200, 30]) - c) == pytest.approx(2.0)   # approach_mm back from the face centre
+    assert h[1] > c[1]                                               # comes in from the side the normal leans to
+
+
+def test_plan_capped_at_the_tool_limit():
+    p = T.plan_tilt(ready_fake(ik_up_to(40)), 0.5, -0.2, 0.03, 25.0, 0.0, 0.0, tool_max_deg=20, residual_max_deg=8.5)
+    assert p.tilted and p.tool_tilt_deg == 20 and p.residual_deg == pytest.approx(5)
+
+
+def test_plan_steps_down_when_the_ik_refuses():
+    p = T.plan_tilt(ready_fake(ik_up_to(10)), 0.5, -0.2, 0.03, 15.0, 45.0, 0.0, tool_max_deg=20, residual_max_deg=8.5, step_deg=5)
+    assert p.tilted and p.tool_tilt_deg == 10 and p.residual_deg == pytest.approx(5)
+
+
+def test_plan_deferred_over_the_cap_plus_residual_keeps_the_reachable_pose():
+    p = T.plan_tilt(ready_fake(ik_up_to(40)), 0.5, -0.2, 0.03, 35.0, 0.0, 0.0, tool_max_deg=20, residual_max_deg=8.5)
+    assert p.deferred and not p.tilted and p.reach_tilt_deg == 20 and p.residual_deg == pytest.approx(15)
+    assert p.reach is not None and p.reach.tool_tilt_deg == 20 and p.reach.residual_deg == pytest.approx(15)
+    # the IK refuses everything past 10: a 25 deg face (floor 16.5) is deferred with a 10 deg reach
+    q = T.plan_tilt(ready_fake(ik_up_to(10)), 0.5, -0.2, 0.03, 25.0, 0.0, 0.0, tool_max_deg=20, residual_max_deg=8.5)
+    assert q.deferred and q.reach_tilt_deg == 10
+
+
+def test_plan_unreachable_small_tilt_falls_back_to_vertical():
+    p = T.plan_tilt(ready_fake(ik_up_to(0.1)), 0.5, -0.2, 0.03, 6.0, 0.0, 0.0, tool_max_deg=20, residual_max_deg=8.5)
+    assert not p.deferred and not p.tilted and p.tool_tilt_deg == 0 and p.residual_deg == 6
+
+
+def test_plan_without_ik_takes_the_pose_unchecked():
+    p = T.plan_tilt(ready_fake(None), 0.5, -0.2, 0.03, 12.0, 0.0, 33.0)
+    assert p.tilted and not p.ik_checked and p.yaw_deg == pytest.approx(33.0)
+
+
+def test_plan_yaw_keeps_the_wrist_off_its_singularity():
+    """Yaws whose solution puts joint 5 near zero lose to one with the wrist bent, whatever the travel."""
+    def ik(x, y, z, r, p, yw):
+        good = abs(T._wrap(yw - 120.0)) < 1
+        return 0, [0.0, 10.0, -30.0, 0.0, 30.0 if good else 2.0, 0.0]
+    p = T.plan_tilt(ready_fake(ik), 0.5, -0.2, 0.03, 15.0, 0.0, 0.0, n_yaw=12)
+    assert p.tilted and p.yaw_deg == pytest.approx(120.0)
+    assert p.yaws_tried == 12
