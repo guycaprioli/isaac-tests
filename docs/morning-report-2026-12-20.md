@@ -42,3 +42,16 @@
 - Operator's table for the post-#21 edge-case suite; then the pre-scan seeds (candidate) or stop the VM.
 - #79 capacity profile, #77 scoring records, #89 held-object check at the lift, #59 auditor markers on the page.
 - Re-record the six baseline scenes on one tree once the fixes settle.
+
+## Addendum, 13:40 UTC (08:30 to 13:40)
+- 94e06a7: the `sixty` crash from the post-#21 suite (None formatted in the unreachable-pick-pose message, and the
+  message showed the back-to-hover figures) fixed with a regression test; #96 closed by the operator with the sixty row.
+- Local card: high40 seeds 101 and 102 on the merged tree, 23/26 and 22/23 in 1380 s, no stop reason (4133b9a); with
+  seed 100 (31/32) this is the three-seed reference row in results/area-4-capacity-recheck.md. Free since 09:05.
+- A6000: 30-scenario suite on 94e06a7, 08:22 to 11:25 UTC, 30/30 exit 0, no Traceback. Good picks 338 / 316 / 332 and
+  accounted 337 / 321 / 333 over 6ff0b5a / 2d2bf84 / 94e06a7 (bfc4d18, results/area-11-edge-cases.md). No new stop
+  reason. Persistent drops against 6ff0b5a: reach_edge 7 to 5, dumped_spill 36 to 33, glare_hard 10 to 8 (new since
+  2d2bf84); one seed each, so 1 to 2 picks is within spread. VM idle since 11:25, still billing.
+- Review page: site menu and back links committed (3c95391); the Current/Archived split by recording tree is not done,
+  the session waits on a prompt the owner has to open.
+- CI green on bfc4d18; origin fix/wrist-cam-tilt and main both at bfc4d18; no open PRs.
