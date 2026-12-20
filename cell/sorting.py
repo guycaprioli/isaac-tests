@@ -15,6 +15,7 @@ from cell import tools as T
 from cell import unit_check as UC
 from cell import guarded as GD
 from cell import tilt_pick as TPK
+from cell import motion_outcome as MO
 from cell.arm import VACUUM_ON_HOLDING
 
 
@@ -61,6 +62,12 @@ class PickResult:
     deferred_tilt: bool = False
     nudged: bool = False
     gripped: bool = False              # the cup sealed (or the jaws held) on something: the phone was carried at least off the pile
+    # The refusal policy (issue #71, cell.motion_outcome): the code of the refusal that abandoned the pick (every hover
+    # candidate refused, a refused descent) or escalated to a stop (refused with the phone on the cup, below the hover),
+    # and the fault code that stopped it (a controller error, the e-stop, a disconnect, an unknown state). 0: none.
+    refused_code: int = 0
+    fault_code: int = 0
+    stop_reason: str = ""              # cell.motion_outcome.ControllerError.stop_reason() when the pick stopped the run
 
 
 @dataclass
@@ -68,6 +75,7 @@ class SortSettings:
     hover_mm: float = 150.0
     approach_mm: float = 2.0           # cup tip above the face centre before suction
     approach_guard_mm: float = 5.0     # give up the grip if the descend ended farther off than this
+    hover_verify_mm: float = 5.0       # the descent gate (issue #71): the TCP must read within this of the commanded hover before any descent or grip
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
     slow: tuple = (80.0, 1000.0)       # for approach and set-down
@@ -324,18 +332,13 @@ def prescan_mode(s: "SortSettings") -> str:
     return "every_round" if s.prescan else "off"
 
 
-CODES_SOFT = (100, 41, 101)            # wait timeout, suction timeout and a carry stopped by the hold watch (CODE_HOLD_LOST) are not controller errors
+CODES_SOFT = MO.CODES_SOFT             # (100, 41, 101) wait timeout, suction timeout and a carry stopped by the hold watch (CODE_HOLD_LOST) are not controller errors
 CODE_WAIT_FINISH_TIMEOUT = 100
 CODE_NO_OBJECT = 41                    # a jaw close that found nothing: the same soft code as the suction timeout
 BRAND_THRESHOLD = 0.8                  # below this brand confidence a phone goes to the unknown bin
 
 
-class ControllerError(Exception):
-    """A move returned a controller error and the policy says not to clear it."""
-
-    def __init__(self, code: int, where: str, error_code: int = 0):
-        super().__init__(f"controller code {code} on {where}, error {error_code} left standing")
-        self.code, self.where, self.error_code = int(code), where, int(error_code)
+ControllerError = MO.ControllerError     # a fault (or a refusal that cannot be retried) and the policy says stop (cell.motion_outcome)
 
 
 def auto_recover_allowed(arm) -> bool:
@@ -348,6 +351,13 @@ def auto_recover_allowed(arm) -> bool:
 def will_auto_recover(arm, s: "SortSettings") -> bool:
     """The effective policy: the setting, and the backend allows it."""
     return bool(s.auto_recover) and auto_recover_allowed(arm)
+
+
+def check_move(arm, s: "SortSettings", code, where: str, escalate: str = "") -> str:
+    """The one classification of an arm command's result (cell.motion_outcome) with the loop's recovery policy: returns
+    ok / soft / refused / recovered, raises ControllerError on a fault (or on a refusal when `escalate` says why it
+    cannot be retried)."""
+    return MO.check(arm, code, where, auto_recover=will_auto_recover(arm, s), escalate=escalate)
 
 
 def tool_of(arm) -> T.ToolSpec:
@@ -452,6 +462,8 @@ class SortResults(list):
         self.drops_found_predicted = 0           # clean-up strays within 150 mm of a predicted drop spot (the wrist's sighting or the TCP ground point)
         self.drops_found_full = 0                # strays only the full scan found
         self.nonphone_operator = 0               # operator items that are non-phone objects (not among the N phones)
+        self.stop_reason = ""                    # why the run ended early (issue #71): a fault or an escalated refusal; "" when it ran out of phones
+        self.stop_code = 0                       # the command code behind stop_reason
 
 
 def pads_of(brand, zones) -> List[str]:
@@ -656,10 +668,18 @@ def nudge_phone(arm, det, s: SortSettings) -> List[int]:
     sx, sy = det.x * 1000 + 50.0 * ux, det.y * 1000 + 50.0 * uy
     ex, ey = det.x * 1000 - 60.0 * ux, det.y * 1000 - 60.0 * uy
     yaw = det.yaw_deg
+    # Every result is classified (issue #71): a fault raises ControllerError; a refused hover ends the nudge before it
+    # comes down; a refusal below the hover escalates to a stop.
     codes = [arm.move_joint_space_to_pose_mm(sx, sy, s.hover_mm, yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)]
+    if check_move(arm, s, codes[-1], f"nudge hover ({sx:.0f}, {sy:.0f})") != MO.OK:
+        return codes
+    low = "the nudge is below the hover"
     codes.append(arm.move_to_pose_mm(sx, sy, z, yaw_deg=yaw, speed=s.slow[0], mvacc=s.slow[1]))
+    check_move(arm, s, codes[-1], f"nudge descent to ({sx:.0f}, {sy:.0f}, {z:.0f})", escalate=low)
     codes.append(arm.move_to_pose_mm(ex, ey, z, yaw_deg=yaw, speed=s.nudge_speed_mm_s, mvacc=s.slow[1]))
+    check_move(arm, s, codes[-1], f"nudge push to ({ex:.0f}, {ey:.0f}, {z:.0f})", escalate=low)
     codes.append(arm.move_to_pose_mm(ex, ey, s.hover_mm, yaw_deg=yaw, speed=s.fast[0], mvacc=s.fast[1]))
+    check_move(arm, s, codes[-1], f"nudge back to the hover ({ex:.0f}, {ey:.0f})", escalate=low)
     return codes
 
 
@@ -690,6 +710,13 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
     True, the controller's error code and a note; the arm is left as it was, with the
     error standing and the vacuum untouched.
 
+    Every command result is classified (issue #71, cell.motion_outcome): a fault (the e-stop, a disconnect, a positive
+    controller code with recovery off, an unknown code) stops the pick the same way (`fault_code`); a refused hover is
+    retried with the next yaw candidate only once the arm reads where it was, and when every candidate is refused the
+    pick is abandoned before any descent (`refused_code`, no vacuum). No descent and no grip without the descent gate:
+    the last hover command returned ok and the TCP reads within hover_verify_mm of it. A refusal below the hover or with
+    the phone on the cup cannot be retried and stops the pick with the phone held (no release).
+
     A cup tool with SortSettings.tilt_approach (the default) aligns the tool to a tilted face (issue #21, see
     SortSettings); `last_item` is the policy for a phone the plan defers when it is the last one on the table
     ("nudge", "try", "leave"; None: not the last item, defer it)."""
@@ -703,12 +730,29 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
                 setattr(res, k, tinfo[k])
         return res
     except ControllerError as exc:
-        note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
-                f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
+        held = bool(tinfo.get("gripped"))
+        if exc.refused:
+            note = (f"move refused (code {exc.code}) on {exc.where}: {exc.reason}; the sequence stops with the arm where it is"
+                    + (" and the phone on the cup (no release)" if held else "") + ": a person decides how to go on")
+        elif exc.kind == "controller error":
+            note = (f"controller error {exc.error_code} (move code {exc.code}) on {exc.where}; auto-recovery is off for this arm, "
+                    f"the error is left standing: clear it in Studio or with a deliberate arm.recover()")
+        else:
+            note = (f"{exc.kind} (code {exc.code}, controller error {exc.error_code}) on {exc.where}; the sequence stops at once, "
+                    f"no further move or gripper command" + (", the phone is left on the cup" if held else ""))
         if log is not None:
             log("RESULT   STOP: " + note)
-        return _result(det, False, now_s(arm) - t0, note, [exc.code], (zone_of or model_zone_of)(det),
-                       stopped=True, error_code=exc.error_code)
+        r = _result(det, False, now_s(arm) - t0, note, [exc.code], (zone_of or model_zone_of)(det),
+                    stopped=True, error_code=exc.error_code)
+        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped"):
+            if k in tinfo:
+                setattr(r, k, tinfo[k])
+        if exc.refused:
+            r.refused_code = exc.code
+        else:
+            r.fault_code = exc.code
+        r.stop_reason = exc.stop_reason()
+        return r
 
 
 def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
@@ -747,8 +791,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 
     def grasp():
         if not jaws:
-            return arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+            c = arm.set_vacuum_gripper(True, wait=True, timeout=s.suction_timeout_s)
+            check_move(arm, s, c, "vacuum on")    # a fault ends the pick here; 41 (no seal) is soft
+            return c
         c = arm.set_gripper_position(tool.closed_pulses, wait=True, auto_enable=True)
+        check_move(arm, s, c, "jaws close")
         if c != 0:
             return c
         c, pos = arm.get_gripper_position()
@@ -756,38 +803,39 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 
     def release(width_m):
         if not jaws:
-            return arm.set_vacuum_gripper(False)
-        return arm.set_gripper_position(T.jaw_open_mm(width_m, tool) * tool.pulses_per_mm, wait=True, auto_enable=True)
+            c = arm.set_vacuum_gripper(False)
+            check_move(arm, s, c, "vacuum off")
+            return c
+        c = arm.set_gripper_position(T.jaw_open_mm(width_m, tool) * tool.pulses_per_mm, wait=True, auto_enable=True)
+        check_move(arm, s, c, "jaws open")
+        return c
 
     def grip_z_mm(d):
         return T.jaw_approach_z(d.z_top, d.thickness, tool) * 1000 if jaws else d.z_top * 1000 + s.approach_mm
 
     watch_ok = bool(s.hold_watch and hasattr(arm, "set_hold_watch") and not jaws)
 
-    def mv(x, y, z, yaw, fast, transit=False, radius=None, wait=True, carry=False):
+    def mv(x, y, z, yaw, fast, transit=False, radius=None, wait=True, carry=False, escalate=""):
+        """One move, its result classified (check_move): a fault raises ControllerError; a refusal raises too when
+        `escalate` says why it cannot be retried (below the hover, or the phone on the cup)."""
         sp = s.fast if fast else s.slow
         if carry and watch_ok:
             arm.set_hold_watch(True)              # the backend stops the carry at the step the hold is lost
         try:
-            return _mv(x, y, z, yaw, fast, transit, radius, wait, sp)
+            return _mv(x, y, z, yaw, fast, transit, radius, wait, sp, escalate)
         finally:
             if carry and watch_ok:
                 arm.hold_watch = False
 
-    def _mv(x, y, z, yaw, fast, transit, radius, wait, sp):
+    def _mv(x, y, z, yaw, fast, transit, radius, wait, sp, escalate=""):
         if transit:        # hover to hover across the table: joint space, so the path arcs round the base
             c = arm.move_joint_space_to_pose_mm(x, y, z, yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
         elif radius is not None:   # the SDK's blended line: runs into the next move without a stop
             c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1], radius=radius, wait=wait)
         else:
             c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
-        if c > 0 and c not in (CODES_SOFT):               # a controller error
-            if will_auto_recover(arm, s):
-                arm.recover()                             # clear it so the next call can run (sim backends only)
-            else:
-                ec, ew = arm.get_err_warn_code()
-                raise ControllerError(c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}",
-                                      ew[0] if ec == 0 and ew else 0)
+        # a fault (or an escalated refusal) raises; a positive controller code is cleared on sim backends (auto_recover)
+        check_move(arm, s, c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         if not wait:                                      # a blended segment: the next move's record covers both
             return c
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
@@ -812,7 +860,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         phase("descend blended" if blended else "descend", t_d)
         return c
 
-    def mv_pose(pt, rpy, fast, joint=False):
+    def mv_pose(pt, rpy, fast, joint=False, escalate=""):
         """A full-pose move for the tilted pick: joint space (the reorientation at the hover) or a straight line."""
         sp = s.fast if fast else s.slow
         x, y, z = (float(v) for v in pt)
@@ -820,13 +868,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             c = arm.move_joint_space_to_pose_rpy_mm(x, y, z, *rpy, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
         else:
             c = arm.move_to_pose_rpy_mm(x, y, z, *rpy, speed=sp[0], mvacc=sp[1])
-        if c > 0 and c not in (CODES_SOFT):
-            if will_auto_recover(arm, s):
-                arm.recover()
-            else:
-                ec, ew = arm.get_err_warn_code()
-                raise ControllerError(c, f"{'joint move' if joint else 'line'} to ({x:.0f}, {y:.0f}, {z:.0f}) rpy ({rpy[0]:.0f}, {rpy[1]:.0f}, {rpy[2]:.0f})",
-                                      ew[0] if ec == 0 and ew else 0)
+        check_move(arm, s, c, f"{'joint move' if joint else 'line'} to ({x:.0f}, {y:.0f}, {z:.0f}) rpy ({rpy[0]:.0f}, {rpy[1]:.0f}, {rpy[2]:.0f})",
+                   escalate)
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
         return c
@@ -839,6 +882,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         phase("reorient", t_d)
         if c1 not in (0, CODE_WAIT_FINISH_TIMEOUT):
             return c1
+        hover["reoriented"] = True
         t_l = now_s(arm)
         c = mv_pose(p.contact_mm, p.rpy, False)
         phase("descend tilted", t_l)
@@ -883,6 +927,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     def guarded(x, y, z_end, yaw, press=0.0):
         g = GD.guarded_descent(arm, x, y, z_end, yaw, speed=s.guarded_speed_mm_s, acc=s.guarded_acc_mm_s2,
                                threshold_n=s.contact_force_n, press_mm=press, press_max_n=s.guarded_press_max_n, trace=True)
+        # the guard's own result goes through the same classification (its internals are #72's): a fault stops here
+        check_move(arm, s, g.code, f"guarded descent to ({x:.0f}, {y:.0f}, {z_end:.0f})")
         errs.append((g.code, xy_err_mm(x, y), None))
         return g
 
@@ -908,18 +954,78 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 log(f"RESULT   guarded set-down at {where}: {g.note}, fell back to the planned height")
         return (0 if g.code == 0 else g.code), z_rel, g, pk
 
+    def read_tcp():
+        """The TCP (x, y, z) mm, or None when it cannot be read; a fault code from the read stops the pick."""
+        c, pos = arm.get_position()
+        if c != 0:
+            check_move(arm, s, c, "position read")
+            return None
+        if not pos or len(pos) < 3 or not all(math.isfinite(float(v)) for v in pos[:3]):
+            return None
+        return tuple(float(v) for v in pos[:3])
+
+    def at_mm(target, tol=None):
+        """Whether the TCP reads within tol (s.hover_verify_mm) of target (x, y, z) mm."""
+        p = read_tcp()
+        return p is not None and math.dist(p, tuple(float(v) for v in target[:3])) <= (s.hover_verify_mm if tol is None else tol)
+
+    # The descent gate (issue #71): the hover the last hover command reached, ok and verified; None: no descent, no grip.
+    hover = {"at": None}
+
+    def hover_move(x, y, yaw, fast, transit):
+        """A move to the hover over (x, y) mm: the gate opens only on ok and a verified arrival, else it closes.
+        Returns (code, outcome)."""
+        before = read_tcp()
+        c = mv(x, y, s.hover_mm, yaw, fast, transit=transit)
+        o = MO.classify(c)
+        if o == MO.OK and (errs[-1][1] is None or errs[-1][1] < s.hover_verify_mm) and at_mm((x, y, s.hover_mm)):
+            hover["at"] = (x, y, s.hover_mm)
+            return c, MO.OK
+        if o == MO.REFUSED:
+            # a refusal moves nothing: it is retried (with another candidate) only from where the arm verifiably was
+            if before is None or not at_mm(before):
+                raise ControllerError(c, f"hover at ({x:.0f}, {y:.0f})", MO.err_code(arm), kind="unknown state")
+            return c, MO.REFUSED
+        hover["at"] = None
+        return c, (o if o != MO.OK else "not arrived")
+
+    def descent_permitted() -> bool:
+        return hover["at"] is not None and at_mm(hover["at"])
+
+    def abandon(code, why, back=False):
+        """Give the pick up before (or at) the descent: no grip. back: first back up to the verified hover."""
+        if back and hover["at"] is not None:
+            mv(*hover["at"][:2], s.hover_mm, pick_yaw, False, escalate="the arm is below the hover")
+        note = f"{why} (code {code}): abandoned before the grip, no vacuum"
+        if log is not None:
+            log("RESULT   " + note)
+        r = _result(det, False, now_s(arm) - t0, note, codes, zone_name)
+        r.refused_code = int(code) if MO.classify(code) == MO.REFUSED else 0
+        return r
+
     # A round cup does not care about yaw: try the phone's own yaw first (so the phone's
     # orientation relative to the tool is known) and turn by 90 deg if the pose is unreachable.
     # Jaws must close across the width, so they only get the quarter turns.
     yaw_candidates = T.pick_yaw_candidates(det.yaw_deg, tool)
     pick_yaw = yaw_candidates[0]
     t_tr = now_s(arm)
+    hover_codes = []
+    superseded = set()        # indices into codes of refusals another candidate made good: they do not fail the pick
     for cand in yaw_candidates:
-        codes.append(mv(px * 1000, py * 1000, s.hover_mm, cand, True, transit=True))
-        if codes[-1] == 0 and (errs[-1][1] is None or errs[-1][1] < 5.0):
+        c_h, o_h = hover_move(px * 1000, py * 1000, cand, True, True)
+        codes.append(c_h)
+        hover_codes.append(c_h)
+        if o_h == MO.OK:
             pick_yaw = cand
+            superseded.update(i for i in range(len(codes) - len(hover_codes), len(codes) - 1) if MO.classify(codes[i]) == MO.REFUSED)
             break
     phase("transit pile", t_tr)
+    if hover["at"] is None:
+        # Every candidate refused (or not reached): the pick is abandoned here, before any descent or vacuum.
+        last = next((c for c in reversed(hover_codes) if MO.classify(c) == MO.REFUSED), hover_codes[-1])
+        why = ("every hover candidate refused" if all(MO.classify(c) == MO.REFUSED for c in hover_codes)
+               else "no hover candidate reached")
+        return abandon(last, f"{why} (codes {hover_codes})")
     yaw_shift = pick_yaw - det.yaw_deg           # how far the tool is turned from the phone's axis
     if refine is not None:                        # the wrist camera looks before the descend
         refined = call_refine(refine, det, s)
@@ -944,7 +1050,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             if log is not None:
                 why = "the split re-centred the pick" if getattr(refined, "wrist_split_applied", False) else "phone moved"
                 log(f"RESULT   wrist: {why} {shift:.0f} mm from the overhead's estimate; trusting the wrist, re-hovering")
-            codes.append(mv(refined.x * 1000, refined.y * 1000, s.hover_mm, pick_yaw, True))
+            c_rh, o_rh = hover_move(refined.x * 1000, refined.y * 1000, pick_yaw, True, False)
+            codes.append(c_rh)
+            if o_rh != MO.OK:
+                # the re-hover over the wrist's centre was refused (or not reached): no descent from the old hover
+                return abandon(c_rh, f"re-hover over the wrist's centre {'refused' if o_rh == MO.REFUSED else o_rh}")
             again = call_refine(refine, refined, s)
             if again is not None and again.wrist_seen is not False:
                 refined = again
@@ -965,8 +1075,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 if c_t == 0 and UC.turn_for_neighbour((tcp_t[0] / 1000, tcp_t[1] / 1000), getattr(det, "wrist_camera_xy", None),
                                                       (px, py), getattr(det, "wrist_neighbour", None)):
                     turned = wrap_deg(pick_yaw + 180.0)
-                    c_turn = mv(px * 1000, py * 1000, s.hover_mm, turned, False)
-                    if c_turn == 0:
+                    c_turn, o_turn = hover_move(px * 1000, py * 1000, turned, False, False)
+                    if o_turn == MO.OK:
                         pick_yaw = turned
                         yaw_shift = pick_yaw - det.yaw_deg
                         if log is not None:
@@ -1030,10 +1140,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     def back_to_hover(fast=False):
         """From the pick height back to the vertical hover over the pick: along the tool axis then levelled in joint space
         when tilted, else straight up."""
+        low = "the arm is below the hover" + (", the phone on the cup" if tinfo.get("gripped") else "")
         if tilted:
-            mv_pose(tplan.hover_mm, tplan.rpy, fast)
-            return mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True)
-        return mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, fast)
+            mv_pose(tplan.hover_mm, tplan.rpy, fast, escalate=low)
+            return mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True, escalate=low)
+        return mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, fast, escalate=low)
 
     if jaws:
         if not T.jaw_fits(det.width, tool):
@@ -1041,25 +1152,38 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                               f"{det.width * 1000:.0f} mm phone wider than the {tool.stroke_mm:.0f} mm stroke less clearance", codes, zone_name)
         codes.append(release(det.width))         # open the jaws for this phone before the descend
     gz = grip_z_mm(det)
+    if not descent_permitted():
+        # The descent gate: the last hover command must have returned ok and the TCP must read at that hover.
+        return abandon(0, f"descent gate closed: the arm does not read at the verified hover {hover['at']}")
     hook("pick_plan", x_mm=px * 1000, y_mm=py * 1000, est_top_mm=ptop * 1000, grip_z_mm=gz, guarded=use_ft_pick, path=det.path)
     gp = None
     if tilted:
         peak_begin()
         codes.append(descend_tilted(tplan))
         pk_pick = peak_end()
+        if MO.classify(codes[-1]) == MO.REFUSED:
+            if hover.get("reoriented"):           # the line along the axis was refused: level the tool again at the hover
+                mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True, escalate="the tool is tipped at the hover")
+            return abandon(codes[-1], "tilted descent refused")
     elif use_ft_pick:
         z_app = min(s.hover_mm, gz + s.guarded_approach_mm)
         t_d = now_s(arm)
         c_app = mv(px * 1000, py * 1000, z_app, pick_yaw, True)
+        if MO.classify(c_app) == MO.REFUSED:
+            return abandon(c_app, "approach to the guarded descent refused")
         peak_begin()
         gp = guarded(px * 1000, py * 1000, gz, pick_yaw, press=0.0 if jaws else s.guarded_press_mm)
         pk_pick = peak_end()
         codes.append(c_app if c_app not in (0, CODE_WAIT_FINISH_TIMEOUT) else gp.code)
         phase("descend guarded", t_d)
+        if MO.classify(gp.code) == MO.REFUSED:
+            return abandon(gp.code, "guarded descent refused", back=True)
     else:
         peak_begin()
         codes.append(descend(px * 1000, py * 1000, gz, pick_yaw))
         pk_pick = peak_end()
+        if MO.classify(codes[-1]) == MO.REFUSED:
+            return abandon(codes[-1], "descent refused", back=True)
     c_z, tcp_z = arm.get_position()
     z_now = tcp_z[2] if c_z == 0 and tcp_z else float("nan")
     if log is not None and (gp is not None or pk_pick is not None):
@@ -1076,7 +1200,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if tilted:
             back_to_hover()
         else:
-            arm.move_to_pose_mm(px * 1000, py * 1000, s.hover_mm, yaw_deg=pick_yaw, speed=s.slow[0], mvacc=s.slow[1])
+            mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, False, escalate="the arm is below the hover")
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"could not reach the pick pose: {errs[-1][1]:.0f} mm, {errs[-1][2]:.1f} deg off (code {errs[-1][0]})", codes, zone_name)
     grip = grasp()
@@ -1128,18 +1252,20 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         log(f"RESULT   after grip: holding {arm.gripped_object() if hasattr(arm, 'gripped_object') else '?'}, phone z {d0.z_centre * 1000 if d0 else float('nan'):.1f} mm, "
             f"tcp {[round(v, 1) for v in arm.get_position()[1][:3]]}" + (f", seal residual {sr:.1f} deg" if sr is not None else ""))
     t_l = now_s(arm)
+    # A refused lift cannot be retried with another candidate: the arm is down in the pile (with the phone, if it held).
+    lift_why = "the lift is refused below the hover" + (" with the phone on the cup" if grip == 0 else "")
     if tilted:
         # Back along the tool axis to the hover point, then level the tool there in joint space: the phone is carried flat
         # but for the residual. From here on the tool is vertical at the plan's yaw.
-        codes.append(mv_pose(tplan.hover_mm, tplan.rpy, bool(s.lift_fast)))
+        codes.append(mv_pose(tplan.hover_mm, tplan.rpy, bool(s.lift_fast), escalate=lift_why))
         phase("lift tilted", t_l)
         t_lv = now_s(arm)
-        codes.append(mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True))
+        codes.append(mv(px * 1000, py * 1000, s.hover_mm, tplan.yaw_deg, True, transit=True, escalate=lift_why))
         phase("relevel", t_lv)
         pick_yaw = tplan.yaw_deg
         yaw_shift = pick_yaw - det.yaw_deg
     else:
-        codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, bool(s.lift_fast)))
+        codes.append(mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, bool(s.lift_fast), escalate=lift_why))
         phase("lift fast" if s.lift_fast else "lift", t_l)
     # The tilt the phone keeps on the cup relative to level: the residual after a tilted pick (the tool was levelled),
     # else the face tilt it was gripped at. A neighbour that came up instead keeps its own tilt.
@@ -1241,17 +1367,21 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if set_back:
             # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it away.
             fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))
-            codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, transit=True, carry=True))
+            codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, transit=True, carry=True,
+                            escalate="the set-back transit is refused with the unit on the cup"))
             if not still_holding(arm):
                 return lost("set-back transit")
             c_sb, _, g_sb, _ = put_down(fx * 1000, fy * 1000, 0.0, carry_m + extra_m, pick_yaw, "the pile set-back")
+            # a refused set-back descent leaves the unit on the cup above the pile: no release from up there
+            check_move(arm, s, c_sb, f"set-back descent at ({fx * 1000:.0f}, {fy * 1000:.0f})", escalate="the unit is on the cup above the pile")
             codes.append(c_sb)
             codes.append(release(det.width))
             if hasattr(arm, "run"):
                 arm.run(0.3)
-            codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True))
+            codes.append(mv(fx * 1000, fy * 1000, s.hover_mm, pick_yaw, True, escalate="the arm is below the hover"))
             if s.park_mm is not None:             # clear the overhead camera's view of the pile, as after a skip
-                arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+                c_pk = arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+                check_move(arm, s, c_pk, f"park at {tuple(round(v) for v in s.park_mm)}")
             if log is not None:
                 log(f"RESULT   unit check: set back down in the pile at ({fx:.3f}, {fy:.3f}); a second trip sends it to the "
                     f"{'reject area' if reject_ok else 'unknown pad'}")
@@ -1274,7 +1404,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     if not unit_reason and not non_phone and s.station and station_view is not None and wants_station(det, s.station_threshold, s.station_rule):
         t_st = now_s(arm)
         hx, hy, hz = s.station_hover or G.station_hover()
-        codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True, carry=True))
+        codes.append(mv(hx * 1000, hy * 1000, hz * 1000, pick_yaw, True, transit=True, carry=True,
+                        escalate="the station transit is refused with the phone on the cup"))
         if not still_holding(arm):
             return lost("station transit")
         if hasattr(arm, "run"):
@@ -1317,6 +1448,15 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     place_z = est_top_m + (s.release_drop_mm / 1000.0 if use_ft_set else s.place_clearance_m) + carry_m   # TCP height at the release (cup: top + drop + thickness + hang)
     t_tr = now_s(arm)
     codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True, carry=True))
+    if MO.classify(codes[-1]) == MO.REFUSED:
+        # Refused from the verified hover (nothing moved): the one other candidate, half a turn round (the same placement
+        # for a rectangle); a second refusal stops with the phone on the cup.
+        if log is not None:
+            log(f"RESULT   pad transit refused (code {codes[-1]}) at yaw {place_yaw:.0f}: trying yaw {place_yaw + 180.0:.0f}")
+        place_yaw += 180.0
+        superseded.add(len(codes) - 1)
+        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True, carry=True,
+                        escalate="both pad transit yaws are refused with the phone on the cup"))
     phase("transit pad", t_tr)
     if not still_holding(arm):
         return lost("pad transit")
@@ -1359,13 +1499,15 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         codes[-1] = 0
     if codes[-1] != 0 and log is not None:
         log("RESULT   set-down fault: " + setdown_diagnostics(arm, (zx * 1000, zy * 1000, place_z * 1000, place_yaw), q_hover, live, det))
-    if codes[-1] != 0 and errs[-1][1] is not None and errs[-1][1] > 10.0:
+    if codes[-1] != 0 and ((errs[-1][1] is not None and errs[-1][1] > 10.0) or MO.classify(codes[-1]) == MO.REFUSED):
         # The set-down pose sits near a wrist singularity at some zones; a rectangle placed
-        # half a turn round is the same placement, so try the other yaw.
-        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, False))
+        # half a turn round is the same placement, so try the other yaw. A refused set-down (nothing moved) takes the
+        # same path from the hover; refused again, the phone stays on the cup (no release from above the pad).
+        held_why = "the set-down is refused at both yaws with the phone on the cup"
+        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, False, escalate=held_why))
         place_yaw += 180.0
-        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True))
-        codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False))
+        codes.append(mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, transit=True, escalate=held_why))
+        codes.append(mv(zx * 1000, zy * 1000, place_z * 1000, place_yaw, False, escalate=held_why))
     codes.append(release(det.width))
     if hasattr(arm, "run"):
         arm.run(0.3)
@@ -1375,10 +1517,10 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         stack_tops[zone_name] = (contact_top_m if contact_top_m is not None and not implausible else est_top_m) + det.thickness + unit_extra_m
     hook("released", pad=zone_name, x_mm=zx * 1000, y_mm=zy * 1000, yaw_deg=place_yaw - yaw_shift, held=held_path,
          record_mm=(stack_tops[zone_name] * 1000 if stack_tops is not None and zone_name in stack_tops else None))
-    retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True)
+    retreat = mv(zx * 1000, zy * 1000, s.hover_mm, place_yaw, True, escalate="the retreat is refused below the hover")
     codes.append(retreat)
     # The phone is down once the release happened; a slow retreat is noted, not a failed pick.
-    ok = all(c == 0 for c in codes[:-1])
+    ok = all(c == 0 for i, c in enumerate(codes[:-1]) if i not in superseded)
     note = "" if ok and retreat == 0 else (f"retreat code {retreat}" if ok else f"codes {codes}; moves {errs}")
     if unit_reason:
         note = (note + "; " if note else "") + (f"not one phone ({unit_reason}), to the reject area" if zone_name == G.REJECT_ZONE
@@ -1466,6 +1608,21 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     results.nudges = 0
     last_item_now = None              # the last-item policy for this round's first candidate (make_order sets it)
 
+    def stop_run(reason, code=0):
+        """The run ends early (issue #71): record why, once, and say it in a RESULT line."""
+        if not results.stop_reason:
+            results.stop_reason, results.stop_code = reason, int(code or 0)
+            log(f"RESULT stop reason: {reason}")
+
+    def park():
+        """The park move (out of the overhead's view), classified: None, or the ControllerError of a fault."""
+        try:
+            c = arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+            check_move(arm, s, c, f"park at {tuple(round(v) for v in s.park_mm)}")
+        except ControllerError as exc:
+            return exc
+        return None
+
     def attempt(det, model, n_cand, cleanup=False, last_item=None):
         """One pick of `det` for zone `model` with the full per-pick bookkeeping; returns
         (result, stop): stop is True when a controller error ends the loop."""
@@ -1506,8 +1663,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         if res.stopped:
             results.append(res)
             log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: STOPPED, {res.cycle_s:.1f} s, {res.note}")
-            log(f"RESULT stop: controller error {res.error_code} left standing after {n_ok} placed; "
-                f"a person clears it (Studio, or arm.recover() at the console) and restarts the loop")
+            stop_run(res.stop_reason or f"fault: controller error {res.error_code}", res.fault_code or res.refused_code or (res.codes[-1] if res.codes else 0))
+            if res.fault_code and MO.fault_kind(res.fault_code) == "controller error":
+                log(f"RESULT stop: controller error {res.error_code} left standing after {n_ok} placed; "
+                    f"a person clears it (Studio, or arm.recover() at the console) and restarts the loop")
             return res, True
         if res.dropped:
             # Not a failed try of that phone (it is no longer where it was): no miss in the ledger.
@@ -1536,8 +1695,15 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 ledger.hold(seen_at, n_ok)            # not before the pile has changed
             if s.park_mm is not None:             # clear the overhead camera's view of the pile
                 t_park = now_s(arm)
-                arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+                exc = park()
                 res.cycle_s += now_s(arm) - t_park
+                if exc is not None:               # a fault on the park ends the run here
+                    res.stopped, res.error_code, res.fault_code, res.stop_reason = True, exc.error_code, exc.code, exc.stop_reason()
+                    results.append(res)
+                    log(f"RESULT pick {len(results)}: {det.path} ({det.model}) -> {placed_model}: STOPPED, {res.cycle_s:.1f} s, "
+                        f"{res.note}; park: {exc.stop_reason()}")
+                    stop_run(exc.stop_reason(), exc.code)
+                    return res, True
             if "covered" in res.note and s.prefer_on_top:   # the neighbours lying on it are the phones to take next
                 try:
                     on_top = [o for o in perception.find_phones()
@@ -1593,8 +1759,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         results.append(res)
         swapped = f" (aimed at {det.path})" if res.path != det.path else ""
         detour = f", station detour {res.detour_s:.1f} s" if res.station_used else ""
+        refused = f", REFUSED code {res.refused_code}" if res.refused_code else ""
         log(f"RESULT pick {len(results)}: {res.path} ({res.model}){swapped} -> {placed_model}: {'OK' if res.ok else 'FAILED'}, "
-            f"{res.cycle_s:.1f} s{detour}, {res.note}, stack {stacks.get(placed_model, 0)}")
+            f"{res.cycle_s:.1f} s{detour}{refused}, {res.note}, stack {stacks.get(placed_model, 0)}")
         if getattr(arm, "wall_clock", False) and getattr(arm, "moves", None):
             recent = arm.moves[-9:]
             log("RESULT   moves (kind, code, s, max target step deg): " + "; ".join(
@@ -1652,25 +1819,37 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             results.prescan_unwired = True
             log("RESULT   warning: SortSettings.prescan_mode is triggered but nothing wired the scan (DetectorLoop.use_prescan); no pre-scan")
     results.prescan_planner = planner
+    if mode != "off" and callable(s.prescan) and hasattr(s.prescan, "auto_recover"):
+        try:
+            s.prescan.auto_recover = will_auto_recover(arm, s)     # the pre-scan's moves follow the loop's recovery policy
+        except AttributeError:
+            pass
     stopped = False
     while len(results) < s.max_picks:
-        if mode == "every_round":
-            if callable(s.prescan):
-                s.prescan()
-            elif not results.prescan_unwired:
-                results.prescan_unwired = True
-                log("RESULT   warning: SortSettings.prescan is on but nothing wired it (DetectorLoop.use_prescan); no pre-scan")
-        elif planner is not None:
-            planner.start_round()
-        offered, order = make_order()
-        if planner is not None and order:
-            pick = planner.choose(order, offered, getattr(perception, "last_capture", None))
-            if pick is None:                      # the cheap check set a trigger: scan now, plan afresh on the new order
+        try:
+            # The pre-scan flies the arm outside pick_and_place (cell/topness.py): a fault there ends the run as well.
+            if mode == "every_round":
+                if callable(s.prescan):
+                    s.prescan()
+                elif not results.prescan_unwired:
+                    results.prescan_unwired = True
+                    log("RESULT   warning: SortSettings.prescan is on but nothing wired it (DetectorLoop.use_prescan); no pre-scan")
+            elif planner is not None:
                 planner.start_round()
-                offered, order = make_order()
-                pick = planner.choose(order, offered, getattr(perception, "last_capture", None)) if order else None
-            if pick is not None:
-                order = [pick] + [d for d in order if d is not pick]
+            offered, order = make_order()
+            if planner is not None and order:
+                pick = planner.choose(order, offered, getattr(perception, "last_capture", None))
+                if pick is None:                      # the cheap check set a trigger: scan now, plan afresh on the new order
+                    planner.start_round()
+                    offered, order = make_order()
+                    pick = planner.choose(order, offered, getattr(perception, "last_capture", None)) if order else None
+                if pick is not None:
+                    order = [pick] + [d for d in order if d is not pick]
+        except ControllerError as exc:
+            log(f"RESULT   STOP: pre-scan: {exc}")
+            stop_run("pre-scan " + exc.stop_reason(), exc.code)
+            stopped = True
+            break
         if not order:
             log(f"RESULT stop: perception offers {len(offered)} phones, {sum(1 for d in offered if ledger.misses(d) >= s.max_misses)} out of tries, "
                 f"{sum(1 for d in offered if ledger.held(d, n_ok))} held as covered, {sum(1 for d in offered if in_a_zone(d))} in a zone")
@@ -1756,7 +1935,19 @@ def _accounting(results, s, log):
 
 def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all):
     """The clean-up pass after the pile (see sort_pile): scan, merge, subtract placements, pick
-    the strays, report what is left to the operator."""
+    the strays, report what is left to the operator. A fault on any of its moves (a scan pose, a park) ends it at once
+    with the stop reason (issue #71): no further move."""
+    try:
+        _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all)
+    except ControllerError as exc:
+        log(f"RESULT   STOP: clean-up: {exc}")
+        if not results.stop_reason:
+            results.stop_reason, results.stop_code = "clean-up " + exc.stop_reason(), exc.code
+            log(f"RESULT stop reason: {results.stop_reason}")
+        results.cleanup_log["stopped"] = exc.stop_reason()
+
+
+def _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt, zone_of, scan_frame, overhead_all):
     t0 = now_s(arm)
     results.cleanup_ran = True
     n_drops = len(results.drops)
@@ -1764,9 +1955,10 @@ def _cleanup_pass(arm, perception, zones, s, log, stacks, results, attempt, zone
     codes_ok = lambda c: c == 0 or c in CODES_SOFT   # noqa: E731
 
     def fly(x, y, z):
+        """A scan or park move, classified: a fault raises ControllerError (the pass ends); a refusal is skipped (nothing
+        moved, the arm is at the last scan pose)."""
         c = arm.move_joint_space_to_pose_mm(x, y, z, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
-        if c > 0 and c not in CODES_SOFT and will_auto_recover(arm, s):
-            arm.recover()
+        check_move(arm, s, c, f"clean-up move to ({x:.0f}, {y:.0f}, {z:.0f})")
         return c
 
     if s.on_cleanup_start is not None:
@@ -1950,6 +2142,10 @@ def summarize(results: List[PickResult]) -> str:
     skips = f"; {len(skipped)} skipped at the hover ({sum(r.cycle_s for r in skipped):.1f} s)" if skipped else ""
     stopped = [r for r in results if r.stopped]
     stop = f"; STOPPED on controller error {stopped[-1].error_code} (left standing)" if stopped else ""
+    reason = getattr(results, "stop_reason", "") or (stopped[-1].stop_reason if stopped else "")
+    stop += f"; stop reason: {reason}" if reason else ""
+    n_ref = sum(1 for r in results if r.refused_code and not r.stopped)
+    stop += f"; refused picks {n_ref}" if n_ref else ""
     n_drop = sum(1 for r in results if r.dropped)
     stop += f"; dropped {n_drop}" if n_drop else ""
     n_tilt = sum(1 for r in results if r.tilted)
