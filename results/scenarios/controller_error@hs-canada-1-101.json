@@ -1,0 +1,323 @@
+{
+ "scenario": "controller_error@hs-canada-1",
+ "seed": 101,
+ "n_phones": 6,
+ "git": "6ff0b5a",
+ "summary_text": "a controller error injected after the third grip with auto_recover off",
+ "expect": "the loop stops at once, reports the code, leaves the error standing, no further moves",
+ "memory": null,
+ "summary": {
+  "picks_ok": 2,
+  "picks_attempted": 3,
+  "skipped": 2,
+  "unknown": 0,
+  "unknown_models": [],
+  "wrong_pad": 0,
+  "wrong_pad_detail": [],
+  "placed": 2,
+  "left": 4,
+  "left_paths": [
+   "/World/phones/phone_00",
+   "/World/phones/phone_01",
+   "/World/phones/phone_02",
+   "/World/phones/phone_03"
+  ],
+  "drops": 0,
+  "strays": 0,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "left": 4,
+   "pad": 2
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 0,
+  "operator_items": 4,
+  "cycle_s": 11.708333333333126
+ },
+ "failure_causes": "controller error 1; skipped (covered) 1; left 4; loop stopped on controller error 31; covered skips 2 of 5 hovers, fallback rounds 0",
+ "wall_min": 1.0734202067057292,
+ "sim_s": 42.166666666665336,
+ "cut_short": "",
+ "exception": null,
+ "stopped": true,
+ "pad_stacks": {
+  "motorola": {
+   "n": 1,
+   "max_z_m": 0.004
+  },
+  "other": {
+   "n": 1,
+   "max_z_m": 0.005
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": true,
+   "xyz": [
+    -0.051,
+    0.56,
+    0.004
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s20",
+   "face_up": true,
+   "xyz": [
+    0.133,
+    0.408,
+    0.004
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "left",
+   "brand": "other",
+   "model": "lumia_920",
+   "face_up": false,
+   "xyz": [
+    0.065,
+    0.447,
+    0.013
+   ]
+  },
+  "/World/phones/phone_03": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g5_plus",
+   "face_up": true,
+   "xyz": [
+    -0.041,
+    0.406,
+    0.011
+   ]
+  },
+  "/World/phones/phone_04": {
+   "state": "pad:motorola",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": false,
+   "xyz": [
+    0.158,
+    -0.634,
+    0.004
+   ]
+  },
+  "/World/phones/phone_05": {
+   "state": "pad:other",
+   "brand": "other",
+   "model": "htc_one_m8",
+   "face_up": false,
+   "xyz": [
+    0.436,
+    -0.485,
+    0.005
+   ]
+  }
+ },
+ "clutter_finals": {},
+ "records": [
+  {
+   "pick": 1,
+   "held": "/World/phones/phone_05",
+   "truth_model": "htc_one_m8",
+   "truth_brand": "other",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9967248913981259,
+   "brand": "other",
+   "detour": false,
+   "pad": "other",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 10.300000000000328,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 2,
+   "held": null,
+   "truth_model": "lumia_920",
+   "truth_brand": "other",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.998103443562611,
+   "brand": "other",
+   "detour": false,
+   "pad": "other",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.966666666666422,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "pick": 3,
+   "held": "/World/phones/phone_04",
+   "truth_model": "droid_razr",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9929311770503085,
+   "brand": "motorola",
+   "detour": false,
+   "pad": "motorola",
+   "verdict": "right",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 13.116666666665925,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "pick": 4,
+   "held": null,
+   "truth_model": "lumia_920",
+   "truth_brand": "other",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.998071399660788,
+   "brand": "other",
+   "detour": false,
+   "pad": "other",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.833333333333002,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "pick": 5,
+   "held": "/World/phones/phone_02",
+   "truth_model": "lumia_920",
+   "truth_brand": "other",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9968385495023827,
+   "brand": "other",
+   "detour": false,
+   "pad": "other",
+   "verdict": "right",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 5.083333333333044,
+   "fault": "controller error",
+   "note": "controller error 31 (move code 1) on move to (69, 448, 150) yaw 0; auto-recovery is off for this arm, the error is left standing: clear it in Studio or with a deliberate arm.recover()"
+  }
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "other",
+   "status": "ok",
+   "cycle_s": 10.300000000000328,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 2,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "other",
+   "status": "skipped",
+   "cycle_s": 5.966666666666422,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 3,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "motorola",
+   "status": "ok",
+   "cycle_s": 13.116666666665925,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 4,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "other",
+   "status": "skipped",
+   "cycle_s": 5.833333333333002,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 5,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "other",
+   "status": "stopped",
+   "cycle_s": 5.083333333333044,
+   "fault": "controller error",
+   "note": "controller error 31 (move code 1) on move to (69, 448, 150) yaw 0; auto-recovery is off for this arm, the error is left standing: clear it in Studio or with a deliberate arm.recover()"
+  }
+ ],
+ "layout_notes": "",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {
+  "drops": 0,
+  "cleanup_ran": false,
+  "strays_found": 0,
+  "strays_sorted": 0,
+  "operator_items": [],
+  "cleanup_log": {},
+  "accounting": {
+   "N": 6,
+   "placed": 2,
+   "operator": 0,
+   "unaccounted": 4,
+   "over": 0,
+   "operator_not_seen": 0
+  },
+  "pad_full": 0,
+  "on_top": {
+   "looks": 2,
+   "marked": 0,
+   "errors": 0
+  }
+ },
+ "where": {
+  "pad": 2,
+  "pile": 4,
+  "pile_under_another": 1,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [],
+  "off_table": [],
+  "held": []
+ },
+ "cover": {
+  "covered_skips": 2,
+  "hovers": 5,
+  "fallback_rounds": 0,
+  "choices_scored": 5,
+  "under_another": 0,
+  "under_another_any": 0
+ },
+ "view": {
+  "view": "down",
+  "rounds": 0,
+  "extra_sim_s": 0.0,
+  "extra_wall_s": 0.0,
+  "gpu_mb_max": 3417,
+  "gpu_mb_start": 1885,
+  "gpu_mb_end": 3417
+ },
+ "drops_injected": 0,
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "13 overhead frames, 13 detector calls at 112 ms, 65 boxes on noisy depth, 5 detections dropped outside the pile; wrist captures 10, split looks 5 (2 applied, 131 ms each); events {'wrist_looks': 5, 'not_seen': 0, 'moved': 0, 'wrist_covered': 2, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 2, 'seam_straddle': 0}"
+}

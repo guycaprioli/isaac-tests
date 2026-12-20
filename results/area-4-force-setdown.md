@@ -265,3 +265,41 @@ set-down peak 81.8 N old against 9.8 N guarded, 3 of 32 phones pressed old again
 phone flung 357 mm old against a stop at first contact guarded. Not done: defaults stay off, a second seed, pick
 truth, and the real cause of the big forces, the carry estimate for steeply gripped phones (25 to 56 mm hang on 4 of
 78 set-downs), which is the next step and belongs to perception (held-phone tilt after the lift).
+
+## Second seed on the A6000 (2026-12-20)
+
+Runs: Hyperstack VM `isaac-lane-1` (RTX A6000 48 GB), tree e32ccc4 (contains aa6f962: reject area, 18 pads with cap 8,
+fill-in-order pad choice), `scripts/scenarios.sh` through `cloud/hs-lane/run-queue.sh` with `FT=1 CUP_CONTACT=1`,
+`GUARDED=1` (tag `@ft_guard`) against `GUARDED=0` (tag `@ft_old`), tight_stack and high40, seeds 100, 101, 102,
+`TIMEOUT=3300`; 12 runs started 01:27 UTC, finished 05:09 UTC, none cut short, none crashed. Logs
+`logs/scenario-<scenario>@ft_<variant>@hs-canada-1-<seed>.log`, rows in `results/area-11-edge-cases.md` (tags
+`@ft_guard@hs-canada-1`, `@ft_old@hs-canada-1`). Tables from `force-setdown-report-v1.py guard=<log> old=<log>` (its
+"all" row and the picks row; depth = true top minus the held phone's lowest point at the stop, positive is pressed
+into the stack). The earlier force-sensor runs and this A/B are on different trees from the #36 edge-case rerun
+(6ff0b5a); the A/B pairs are on one tree and one host, so they compare with each other.
+
+| scenario | seed | variant | set-downs | trips | depth median mm | depth max mm | pressed >1 mm | peak max N | picks | pick trips | pick peak max N |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| tight_stack | 100 | guard | 11 | 2 | -9.4 | 5.5 | 1/11 | 540.8 | 13 | 5 | 6.1 |
+| tight_stack | 100 | old | 12 | 0 | -4.1 | 5.0 | 1/12 | 785.4 | 12 | 0 | 7.7 |
+| tight_stack | 101 | guard | 12 | 0 | -9.8 | -0.5 | 0/12 | 2.4 | 12 | 2 | 8.8 |
+| tight_stack | 101 | old | 11 | 0 | -4.1 | 148.1 | 1/11 | 47.7 | 13 | 0 | 13.8 |
+| tight_stack | 102 | guard | 12 | 0 | -9.8 | -2.8 | 0/12 | 2.2 | 13 | 2 | 3.9 |
+| tight_stack | 102 | old | 12 | 0 | -4.0 | 3.0 | 2/12 | 73.0 | 13 | 0 | 6.1 |
+| high40 | 100 | guard | 34 | 7 | -9.5 | 13.0 | 4/34 | 269.8 | 41 | 13 | 8.1 |
+| high40 | 100 | old | 34 | 0 | -2.8 | 28.5 | 13/34 | 1468.5 | 40 | 0 | 11.0 |
+| high40 | 101 | guard | 40 | 4 | -8.7 | 15.7 | 4/40 | 44.0 | 41 | 3 | 6.8 |
+| high40 | 101 | old | 38 | 0 | -3.3 | 150.1 | 12/38 | 263.1 | 43 | 0 | 200.0 |
+| high40 | 102 | guard | 44 | 10 | -8.4 | 156.3 | 14/44 | 153.9 | 50 | 6 | 6.9 |
+| high40 | 102 | old | 40 | 0 | 2.1 | 34.7 | 21/40 | 616.1 | 46 | 0 | 14.1 |
+
+Per seed, pressed more than 1 mm (set-downs): high40 old 13/34, 12/38, 21/40 (46 of 112, 41 percent) against guarded
+4/34, 4/40, 14/44 (22 of 118, 19 percent); tight_stack old 1/12, 1/11, 2/12 against guarded 1/11, 0/12, 0/12.
+Fewer contacts on all three high40 seeds, which is the condition issue #3 set for turning the defaults on. Peak
+set-down force (max over the run): high40 old 1468.5, 263.1, 616.1 N against guarded 269.8, 44.0, 153.9 N; tight_stack
+old 785.4, 47.7, 73.0 N against guarded 540.8, 2.4, 2.2 N. The guard does not remove the single-step spikes
+(guarded tight_stack seed 100 peaks at 540.8 N, high40 seed 100 at 269.8 N). Picks: guarded runs trip 2 to 13 times per
+run and keep the peak tool force at 3.9 to 8.8 N; old runs reach 6.1 to 14.1 N and 200.0 N once (high40 seed 101).
+Completion is not worse: picks ok high40 guarded 34/41, 40/41, 42/50 against old 33/40, 38/43, 40/46. Not changed:
+`guarded_setdown` and `guarded_pick` stay False by default; whether to turn them on is for the owner. Same caveats as
+above (pick truth wrong for tilted phones, tilt column reads 0.0).

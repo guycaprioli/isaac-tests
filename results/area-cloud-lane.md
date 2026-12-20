@@ -53,3 +53,68 @@ scp). Not done: `provision.sh` through the API has not run (no API key yet; the 
 `hibernate.sh`/`teardown.sh` are untested against the real API, `fetch.sh` after the root tidy. Next: route the
 overnight queue (high40 and heap_covered, PRESCAN 0/1, seeds 101 to 103) to the VM with
 `cloud/hs-lane/run-queue.sh`, fetch in the morning, and the 3-seed A/B of issue #35.
+
+## Overnight 2026-12-19/20
+
+Window 19:07 UTC (first queue started) to 05:09 UTC (last set finished), 10.0 h on the A6000 VM `isaac-lane-1`;
+at $0.51/h that is about $5.10 for the window (estimate: hours x rate; the credit balance could not be read from
+here, and no Hyperstack API key exists). The VM is left running with an empty queue and keeps billing at $0.51/h
+(about $12.2 per day) until the owner hibernates or deletes it. Nothing was hibernated or deleted.
+
+| set | trees | runs | wall minutes (sum of the runs' simulated-loop wall) | elapsed | failures |
+|---|---|---|---|---|---|
+| queue 1: high40 and heap_covered, pre-scan on and off, seeds 101 to 103 (issue #35) | a39abbe | 12 | 186.3 | 19:07 to 22:20 (two tmux sessions) | none: 12 of 12 exit 0 |
+| #36 edge-case rerun, 30 scenarios at seed 101 | 6ff0b5a (contains 44d1331) | 30 | 165.8 (1.1 to 23.1 per run) | 22:26 to 01:19 | none: 30 of 30 exit 0, no Traceback |
+| force-guard A/B (issue #3), tight_stack and high40, 3 seeds | e32ccc4 (contains aa6f962) | 12 | 153.0 | 01:27 to 05:09 (interleaved with the next set) | none |
+| drop recovery at DROP_RATE 0.1 (issue #22) | e32ccc4 | 6 | 77.5 | 01:27 to 05:09 | none |
+
+The VM never hung: the watcher (10 minute poll, 20 minute log-idle threshold) never fired, so no `py-spy dump` was
+taken. The Claude desktop app restarted at about 19:50 UTC and ended my first watcher; the two tmux queues on the VM
+were unaffected and I re-armed it. No `RESULT camera rig: auto mode` line appeared in any cloud log. The queue 1 rows
+ran on the tree the VM held at a39abbe (before the force-sensor and reject-area merges); rsync to the later trees waited
+for the queue to drain so the A/B inside queue 1 stayed on one tree. The #36 rows are on 6ff0b5a and the force-guard and
+drop sets on e32ccc4: the edge-case rerun and the A/B are on different trees. All 60 rows are in
+`results/area-11-edge-cases.md` with the `@hs-canada-1` tag (`@prescan@hs-canada-1` for pre-scan on).
+
+### Pre-scan on against off, seeds 101 to 103 (issue #35), same VM, same tree
+
+high40 (40 phones, 1380 s wall budget; picks ok / attempts, left for the operator, wall min):
+
+| seed | pre-scan on | pre-scan off |
+|---|---|---|
+| 101 | 33/35, op 7, 23.1 (cut short) | 41/41, op 2, 23.2 (cut short) |
+| 102 | 34/37, op 7, 23.0 (cut short) | 42/45, op 1, 18.4 (finished) |
+| 103 | 22/22, op 22, 23.4 (cut short) | 38/44, op 4, 17.2 (finished) |
+| mean | 29.7 picks ok, op 12.0 | 40.3 picks ok, op 2.3 |
+
+heap_covered (20 phones):
+
+| seed | pre-scan on | pre-scan off |
+|---|---|---|
+| 101 | 20/22, op 1, 11.1 min | 20/21, op 1, 7.9 min |
+| 102 | 20/22, op 1, 11.1 min | 20/22, op 1, 7.4 min |
+| 103 | 19/19, op 3, 12.6 min | 20/21, op 2, 7.9 min |
+| mean | op 1.7, 11.6 min | op 1.3, 7.7 min |
+
+Reading: pre-scan on costs wall time per round (mean cycle 12.8 to 13.8 s against 12.7 to 12.8 s on high40; heap_covered
+11.6 against 7.7 wall minutes, +51 percent) and on high40 all three pre-scan runs used the whole 1380 s budget with 7, 7
+and 22 phones left, while the pre-scan-off runs sorted 41, 42 and 38 phones, two of three inside the budget. On
+heap_covered (20 phones, finishes inside the budget) both variants sort all 19 or 20 phones with 1 to 3 left for the
+operator, so pre-scan buys no extra sorted phones there and costs about four minutes. Against the seed-100 rows:
+the cloud pre-scan heap_covered seed 100 run (21/25 picks, 13.8 wall min, first table above) sits at the same cost as
+seeds 101 to 103 (11.1 to 12.6 min); local pre-scan-off seed 100 took 6.1 min (20/20). Picks under another phone while a
+free one was there are in the rows (high40 pre-scan: 13/49, 7/50, 33/55; off: 40/86, 19/62, 16/60); the per-run numbers
+are too noisy at three seeds to rank them. Caveat: high40 runs under the wall budget are cut short, so "picks ok" there
+measures throughput within 23 minutes, not completion; a longer budget (`TIMEOUT=3300`, as the A/B used) would show
+whether pre-scan on finishes. Issue #35 asked also for the triggered pre-scan mode and the force guard pairs:
+the guard pairs are in `results/area-4-force-setdown.md` ("Second seed on the A6000"); the triggered pre-scan mode
+(merged in 44d1331) was not run overnight.
+
+### Hand-over (overnight)
+
+Done: 60 cloud runs with no crash or hang, the pre-scan A/B at seeds 101 to 103, the #36 rerun, the force-guard A/B and
+the drop-recovery set on the A6000, all rows in `results/area-11-edge-cases.md`. Not done: the triggered pre-scan arm
+of #35, the longer-budget high40 pre-scan runs, the second item of #22 (scan hooks in `demo-record-v1.py`), a read of
+the Hyperstack credit balance (needs the console or an API key). The VM is up with an empty queue. Next:
+`SEEDS="101 102 103" PRESCAN=triggered TIMEOUT=3300 cloud/hs-lane/run-queue.sh 38.128.232.153 high40 heap_covered`
+and the same with `PRESCAN=1`, then `cloud/hs-lane/fetch.sh 38.128.232.153`.

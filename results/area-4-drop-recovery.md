@@ -68,3 +68,28 @@ Done: injection, carry check, clean-up pass, tests, one end-to-end run at the nu
 DROP_RATE 0.1 on 20 and 40 phones (the demo's kinds), add the scan hooks to demo-record-v1.py's perception
 (it still uses the segmentation perception, so there the clean-up falls back to overhead only), and train the
 detector on wrist frames. Entry points: `cell/cleanup.py`, `_cleanup_pass` in `cell/sorting.py`.
+
+## Drop recovery at DROP_RATE 0.1 on 20 and 40 phones, three seeds (issue #22, 2026-12-20, A6000)
+
+Runs: VM `isaac-lane-1`, tree e32ccc4, scenario `drop_30` with `DROP_RATE=0.1 N_PHONES=20` (tag `@drop10_n20`) and
+`N_PHONES=40` (tag `@drop10_n40`), seeds 100, 101, 102, `TIMEOUT=3300`; 6 runs, 77.5 wall minutes, none cut short, none
+crashed. Rows in `results/area-11-edge-cases.md` (`drop_30@drop10_n20@hs-canada-1`, `drop_30@drop10_n40@hs-canada-1`),
+logs `logs/scenario-drop_30@drop10_n<N>@hs-canada-1-<seed>.log`. The clean-up pass runs at the same rate
+(`CLEANUP_DROP_RATE` defaults to `DROP_RATE`).
+
+| phones | seed | picks ok | drops injected | clean-up found strays, re-sorted | left for the operator | wall min |
+|---|---|---|---|---|---|---|
+| 20 | 100 | 21/31 | 3 | 13, 3 | 1 | 11.5 |
+| 20 | 101 | 17/27 | 4 | 8, 0 | 2 | 8.7 |
+| 20 | 102 | 18/28 | 2 | 11, 2 | 3 | 9.9 |
+| 40 | 100 | 37/52 | 3 | 9, 3 | 5 | 19.3 |
+| 40 | 101 | 34/52 | 12 | 16, 4 | 4 | 19.2 |
+| 40 | 102 | 41/46 | 3 | 9, 0 | 3 | 17.0 |
+
+Recovered against lost, taking "re-sorted" as recovered and "left for the operator" as lost: 20 phones, 5 re-sorted and
+6 left over three seeds; 40 phones, 7 re-sorted and 12 left. "Clean-up found strays" counts every phone off the pads
+(including phones the reject area and clean-up scan see that were never dropped), so it is larger than the injected
+drops; "left for the operator" includes those. The new tree has the reject area, so the failure causes now carry
+"lone phone in reject" counts of 2 to 7 per run that the earlier 6-phone drop-recovery runs did not have. Not done in
+this set: the scan hooks in `demo-record-v1.py`'s perception (the second item of issue #22), and a comparison against
+the same runs on the old tree.
