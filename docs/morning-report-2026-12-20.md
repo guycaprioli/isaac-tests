@@ -31,7 +31,10 @@
 - Open owner decisions (label needs-owner): #12, #13 (bench A and B), #39 (frame as built), #66 (planner ceiling),
   #76 (arm-day boundary check). Also: logins for codex and gemini; `loginctl enable-linger guy` for the review service.
 
-## Decisions the agents took overnight that the owner may want to revisit
+## Decisions the agents took overnight, reviewed by the owner 14:30 to 14:55 UTC
+Outcome: stop-with-phone-on-cup kept; unconfirmed release continues, wrist look added as #97; no-fallback pick goes on
+with the warning (revisit after #79); pick-time overflow now STOPS the run for the operator (#98, to build); 15 mm
+re-look skip kept. The force-guard default (off until the bench day) was confirmed at 14:10.
 - A failed guarded set-down, an unknown grip after the lift, or a release that still holds stops the run with the phone
   on the cup (over the pad, or over the pile hover when it has no destination).
 - An unconfirmed release with an empty cup at the hover lets the run continue (operator item, pad planned one higher).
