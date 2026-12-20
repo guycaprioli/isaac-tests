@@ -389,6 +389,18 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | stuck_stack@post75-101@hs-canada-1 | 101 | 8 | 7/9 | 3 | 0 | 2 | 0 | 0 | 0 | 1 | 12.5 | 3.0 | other 2; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 1; clean-up found 1 strays, re-sorted 0; covered skips 1 of 12 hovers, fallback rounds 0 | scenario-stuck_stack@post75-101@hs-canada-1-101.log |
 | suction_leak@post75-101@hs-canada-1 | 101 | 10 | 12/15 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 13.1 | 4.7 | grip 2; other 1; lone phone in reject 1; seal leaks injected 7; clean-up found 5 strays, re-sorted 4 | scenario-suction_leak@post75-101@hs-canada-1-101.log |
 | glare_hard@post75-101@hs-canada-1 | 101 | 10 | 8/12 | 5 | 0 | 0 | 0 | 0 | 0 | 1 | 14.6 | 4.8 | other 4; skipped (covered) 1; skipped (not seen) 1; left 1; loop reports 6 operator item(s); clean-up found 11 strays, re-sorted 4; picks under another phone 1 of 6 while a free one was there; covered skips 1 of 17 hovers, fallback rounds 0 | scenario-glare_hard@post75-101@hs-canada-1-101.log |
+| high40@triggered@t62a1eda-3300@hs-canada-1 | 101 | 40 | 34/45 | 29 | 4 | 0 | 1 | 3 | 4 | 18 | 13.4 | 23.2 | other 10; set-down 1; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; strays 4; left 1; lone phone in reject 9; loop reports 9 operator item(s); clean-up found 21 strays, re-sorted 5; picks under another phone 20 of 54 while a free one was there; covered skips 15 of 74 hovers, fallback rounds 0 | scenario-high40@triggered@t62a1eda-3300@hs-canada-1-101.log |
+| high40@prescan@t62a1eda-3300@hs-canada-1 | 101 | 40 | 24/37 | 33 | 1 | 0 | 2 | 3 | 5 | 17 | 13.5 | 27.5 | approach 3; controller error 1; other 9; skipped (covered) 1; skipped (not seen) 1; wrong pad 2; strays 5; left 8; lone phone in reject 3; loop stopped on controller error 0; loop reports 14 operator item(s); clean-up found 22 strays, re-sorted 1; picks under another phone 22 of 67 while a free one was there; covered skips 25 of 70 hovers, fallback rounds 0 | scenario-high40@prescan@t62a1eda-3300@hs-canada-1-101.log |
+| high40@triggered@t62a1eda-3300@hs-canada-1 | 102 | 40 | 34/46 | 22 | 0 | 0 | 0 | 3 | 3 | 6 | 13.6 | 22.5 | other 11; set-down 1; skipped (covered) 1; skipped (not seen) 1; strays 3; lone phone in reject 3; loop reports 8 operator item(s); clean-up found 15 strays, re-sorted 1; picks under another phone 16 of 53 while a free one was there; covered skips 13 of 68 hovers, fallback rounds 0 | scenario-high40@triggered@t62a1eda-3300@hs-canada-1-102.log |
+| high40@prescan@t62a1eda-3300@hs-canada-1 | 102 | 40 | 37/46 | 40 | 2 | 0 | 1 | 2 | 2 | 7 | 13.7 | 32.7 | other 8; set-down 1; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; strays 2; lone phone in reject 3; loop reports 5 operator item(s); clean-up found 12 strays, re-sorted 3; picks under another phone 31 of 74 while a free one was there; covered skips 22 of 86 hovers, fallback rounds 0 | scenario-high40@prescan@t62a1eda-3300@hs-canada-1-102.log |
+| high40@triggered@t62a1eda-3300@hs-canada-1 | 103 | 40 | 33/50 | 47 | 2 | 0 | 3 | 4 | 4 | 12 | 13.3 | 32.0 | grip 2; other 14; set-down 1; skipped (covered) 1; skipped (not seen) 1; wrong pad 3; strays 4; lone phone in reject 6; loop reports 10 operator item(s); clean-up found 14 strays, re-sorted 0; picks under another phone 39 of 85 while a free one was there; covered skips 33 of 97 hovers, fallback rounds 0 | scenario-high40@triggered@t62a1eda-3300@hs-canada-1-103.log |
+| high40@prescan@t62a1eda-3300@hs-canada-1 | 103 | 40 | 33/46 | 34 | 0 | 0 | 2 | 1 | 2 | 10 | 13.7 | 33.5 | grip 1; other 12; skipped (covered) 1; skipped (not seen) 1; wrong pad 2; strays 2; left 2; lone phone in reject 6; loop reports 5 operator item(s); clean-up found 12 strays, re-sorted 2; picks under another phone 23 of 68 while a free one was there; covered skips 20 of 80 hovers, fallback rounds 0 | scenario-high40@prescan@t62a1eda-3300@hs-canada-1-103.log |
+| heap_covered@triggered@t62a1eda-3300@hs-canada-1 | 101 | 20 | 5/8 | 12 | 0 | 0 | 0 | 0 | 0 | 14 | 14.1 | 6.2 | controller error 1; other 2; skipped (covered) 1; skipped (not seen) 1; left 12; lone phone in reject 2; loop stopped on controller error 0; picks under another phone 5 of 20 while a free one was there; covered skips 10 of 20 hovers, fallback rounds 0 | scenario-heap_covered@triggered@t62a1eda-3300@hs-canada-1-101.log |
+| heap_covered@prescan@t62a1eda-3300@hs-canada-1 | 101 | 20 | 18/26 | 23 | 1 | 0 | 0 | 0 | 0 | 4 | 13.9 | 18.0 | approach 1; other 7; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 3; loop reports 3 operator item(s); clean-up found 5 strays, re-sorted 0; picks under another phone 21 of 44 while a free one was there; covered skips 19 of 49 hovers, fallback rounds 0 | scenario-heap_covered@prescan@t62a1eda-3300@hs-canada-1-101.log |
+| heap_covered@triggered@t62a1eda-3300@hs-canada-1 | 102 | 20 | 18/25 | 6 | 0 | 0 | 0 | 2 | 2 | 4 | 14.1 | 10.4 | other 7; skipped (covered) 1; skipped (not seen) 1; strays 2; lone phone in reject 2; loop reports 2 operator item(s); clean-up found 4 strays, re-sorted 0; picks under another phone 8 of 27 while a free one was there; covered skips 4 of 31 hovers, fallback rounds 0 | scenario-heap_covered@triggered@t62a1eda-3300@hs-canada-1-102.log |
+| heap_covered@prescan@t62a1eda-3300@hs-canada-1 | 102 | 20 | 15/23 | 8 | 0 | 0 | 1 | 4 | 4 | 7 | 13.1 | 12.5 | other 8; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; strays 4; lone phone in reject 3; loop reports 5 operator item(s); clean-up found 7 strays, re-sorted 1; picks under another phone 8 of 24 while a free one was there; covered skips 6 of 31 hovers, fallback rounds 0 | scenario-heap_covered@prescan@t62a1eda-3300@hs-canada-1-102.log |
+| heap_covered@triggered@t62a1eda-3300@hs-canada-1 | 103 | 20 | 19/20 | 24 | 0 | 0 | 0 | 0 | 0 | 2 | 13.6 | 12.8 | other 1; skipped (covered) 1; skipped (not seen) 1; left 1; lone phone in reject 1; loop reports 2 operator item(s); clean-up found 7 strays, re-sorted 3; picks under another phone 17 of 37 while a free one was there; covered skips 14 of 44 hovers, fallback rounds 0 | scenario-heap_covered@triggered@t62a1eda-3300@hs-canada-1-103.log |
+| heap_covered@prescan@t62a1eda-3300@hs-canada-1 | 103 | 20 | 20/21 | 23 | 1 | 0 | 0 | 0 | 0 | 6 | 13.9 | 16.2 | other 1; skipped (covered) 1; skipped (not seen) 1; left 1; lone phone in reject 4; loop reports 1 operator item(s); clean-up found 5 strays, re-sorted 2; picks under another phone 16 of 39 while a free one was there; covered skips 12 of 44 hovers, fallback rounds 0 | scenario-heap_covered@prescan@t62a1eda-3300@hs-canada-1-103.log |
 
 ## Recorded trials (2026-12-19)
 
@@ -626,3 +638,46 @@ New stop reasons since the fixes: none. Searching all 30 logs for "no destinatio
 `RESULT stop reason: fault: controller error (code 1, controller error 31) on line to (-56, 407, 150) rpy (175, 4, 121)`
 (`RESULT scenario: controller_error seed 101: picks_ok 1/3 ... loop stopped on controller error 31`). All 30 runs
 exited 0 and no log has a Traceback. One seed per scenario: a change of 1 to 2 picks is within the seed spread.
+
+
+## Pre-scan triggered and on, high40 and heap_covered, seeds 101 to 103, on 62a1eda (2026-12-20, A6000)
+
+Twelve runs, `TIMEOUT=3300` (wall budget 3180 s), tree 62a1eda (same code as bfc4d18), the Hyperstack A6000, 13:56 to 18:07 UTC. Two queues (triggered `PRESCAN=triggered`, tag `@triggered@t62a1eda-3300@hs-canada-1`; every-round `PRESCAN=1`, tag `@prescan@t62a1eda-3300@hs-canada-1`) shared the GPU lock. Both queues exited 0, no Traceback in any log, no hang, nothing cut short by the budget (longest run 33.5 min). The 12 rows are in the Scenario runs table above.
+
+Per arm, per seed: picks ok / attempted, operator items, wall minutes. The "off" and "on (a39abbe)" rows are the overnight runs (tree a39abbe, budget 1380 s, where the pre-scan "on" runs were cut short at 23 min). Those rows predate the reject area, so their operator counts are not on the same footing as the new rows. Seed 101 of heap_covered has two off rows (20/21 and 20/22); the table uses the later one.
+
+high40: picks ok / attempted, operator items, wall min, per seed 101 / 102 / 103, then the total
+
+| arm | tree, budget | 101 | 102 | 103 | picks ok total | operator total | wall min total |
+|---|---|---|---|---|---|---|---|
+| off | a39abbe, 1380 s | 41/41, op 2, 23.2 | 42/45, op 1, 18.4 | 38/44, op 4, 17.2 | 121/130 | 7 | 58.8 |
+| on | a39abbe, 1380 s | 33/35, op 7, 23.1 | 34/37, op 7, 23.0 | 22/22, op 22, 23.4 | 89/94 | 36 | 69.5 |
+| triggered | 62a1eda, 3180 s | 34/45, op 18, 23.2 | 34/46, op 6, 22.5 | 33/50, op 12, 32.0 | 101/141 | 36 | 77.7 |
+| on | 62a1eda, 3180 s | 24/37, op 17, 27.5 | 37/46, op 7, 32.7 | 33/46, op 10, 33.5 | 94/129 | 34 | 93.7 |
+
+heap_covered: picks ok / attempted, operator items, wall min, per seed 101 / 102 / 103, then the total
+
+| arm | tree, budget | 101 | 102 | 103 | picks ok total | operator total | wall min total |
+|---|---|---|---|---|---|---|---|
+| off | a39abbe, 1380 s | 20/22, op 0, 8.2 | 20/22, op 1, 7.4 | 20/21, op 2, 7.9 | 60/65 | 3 | 23.5 |
+| on | a39abbe, 1380 s | 20/22, op 1, 11.1 | 20/22, op 1, 11.1 | 19/19, op 3, 12.6 | 59/63 | 5 | 34.8 |
+| triggered | 62a1eda, 3180 s | 5/8, op 14, 6.2 | 18/25, op 4, 10.4 | 19/20, op 2, 12.8 | 42/53 | 20 | 29.4 |
+| on | 62a1eda, 3180 s | 18/26, op 4, 18.0 | 15/23, op 7, 12.5 | 20/21, op 6, 16.2 | 53/70 | 17 | 46.7 |
+
+Reading (one seed per cell, three seeds per arm; differences of a few picks are inside the seed spread):
+- No arm beats off on this tree pair. high40 off picked 121/130 with 7 operator items against 101/141 triggered and 94/129 every-round on the new tree, but the off rows are from a39abbe, not from 62a1eda, so part of the gap is the tree. The only off rows on a nearby tree are the local-card high40 runs on d55db3a (seed 101 23/26, seed 102 22/23, both cut short at 1380 s, 19 operator items each; `logs/scenario-high40@post75-101.log`, `-102.log`); the pre-scan arms did more picks than those in the longer budget (34/45 and 34/46 triggered, 24/37 and 37/46 on). A same-tree off arm at `TIMEOUT=3300` is not run.
+- Triggered against every-round, same tree and budget: high40 101/141 against 94/129 picks ok, 36 against 34 operator items, 77.7 against 93.7 wall minutes (the triggered arm is 17% shorter); heap_covered 42/53 against 53/70, 20 against 17 operator items, 29.4 against 46.7 wall minutes. Triggered is cheaper in wall time in both scenarios; its picks-ok rate is 72% against 73% on high40, and 79% against 76% on heap_covered, with the heap_covered triggered total pulled down by one run that stopped (below).
+- On heap_covered the old tree had 19 to 20 picks ok per seed with off and with pre-scan on; on the new tree the picks ok are 5 (stopped), 18, 19 for triggered and 18, 15, 20 for every-round. The attempted count is higher on the new tree (23 to 26 against 19 to 22 on a39abbe), so picks ok / attempted is the fairer number.
+- Cost: every-round costs +59% wall on high40 against off at a39abbe (93.7 against 58.8 min) and +99% on heap_covered (46.7 against 23.5); triggered +32% and +25%.
+
+### New stop reason in two runs: `set-down not verified` at the reject pad
+
+Both runs stopped the loop with the same message (the loop ended with picks left and the arm standing):
+- `logs/scenario-heap_covered@triggered@t62a1eda-3300@hs-canada-1-101.log`: `RESULT stop reason: fault: set-down not verified (code -913, controller error 0) on set-down at pad reject ended with code 100, 9.2 mm from the target; backed up to the hover (code 0); no release, the phone is on the cup`. 5 of 8 picks, 12 left in the pile, 6.2 wall minutes.
+- `logs/scenario-high40@prescan@t62a1eda-3300@hs-canada-1-101.log`: same text with 8.6 mm from the target. 24 of 37 picks, 8 left, 27.5 wall minutes.
+
+The message comes from the set-down gate of cell/sorting.py:1198 (area-4-grip-release.md, "set-down gate"): code 100 with the TCP 8.6 and 9.2 mm from the target is outside `setdown_arrived_mm`, so the vacuum stays on and the run stops. No earlier cloud log has this message (`grep` over `logs/scenario-*.log` finds it in these two only), and the 94e06a7 suite's only stop reason was `controller_error`. Both happened on the reject pad, in the runs whose pre-scan is on (triggered or every-round), seed 101. The open question is whether a stop is the right outcome for a near miss on the reject pad (a retry or an operator hand-off would leave the other 8 to 12 phones sorted); that is a decision for the owner, not taken here.
+
+### Hand-over
+
+Done: 12 runs, rows and this section, `plan.json` set to done. Not done: a same-tree off arm at the longer budget; a repeat of the two stopped runs to see whether the reject-pad near miss recurs; the budget comparison on one tree. VM `isaac-lane-1` is up with an empty queue and checked out at 62a1eda; estimated spend for this set about $2.1 (4.2 h at $0.51/h).
