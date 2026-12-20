@@ -96,23 +96,25 @@ One existing test changed: in `tests/test_prescan.py`, the stand-in arm's failed
 not ready). Under this policy that is a fault and stops the scan, so the stand-in now returns -7 (a refused pose)
 by default. The test still checks that a failed pose is counted and the rest still fuse.
 
-Suites (`~/env_isaacsim/bin/python -m pytest -q tests`): 875 passed, 2 skipped before; 912 passed, 2 skipped
-after (875 + 37).
+Suites (`~/env_isaacsim/bin/python -m pytest -q tests`): 875 passed and 2 skipped on 290c4cd, 912 after
+(875 + 37). Rebased onto c85acd7 (#74 merged): 903 before, 940 after. `scripts/check.sh`: CHECK OK.
 
 The reviewer's cases folder (`python -m pytest -q -p no:cacheprovider docs/review-2026-12-19/verification/cases`):
 
 | tree | failed | passed |
 |---|---|---|
 | fix/wrist-cam-tilt 290c4cd | 18 | 8 |
-| this branch | 12 | 14 |
+| this branch on 290c4cd | 12 | 14 |
+| fix/wrist-cam-tilt c85acd7 (#74 merged) | 15 | 11 |
+| this branch rebased on c85acd7 | 9 | 17 |
 
 The six that now pass: `test_no_descent_without_hover[-7]` and `[-9]` and `test_cleanup_stops_on_controller_error`
 (this issue), plus three from other findings that the same policy settles: `test_failed_release_no_stack_credit`,
 `test_unguarded_rejected_setdown` and `test_guarded_setdown_no_release_on_fault[rejected]`. A release fault, a
-refused set-down and a guard error 1 are all classified now. The 12 still failing belong to #72 (guard
-internals: non-arrival, sensor loss, stall, state read, stop failure), #73 (unknown vacuum state, wrist lost
-after a re-hover) and #74 (RealArm and ViamArm adapters). `docs/review-2026-12-19/test_review_v1.py` gives the
-same counts: 18/8 before, 12/14 after.
+refused set-down and a guard error 1 are all classified now. After the rebase, the 9 still failing belong to #72
+(guard internals: non-arrival x3, sensor loss, stall, state read, stop failure) and #73 (unknown vacuum state,
+wrist lost after a re-hover). The three adapter cases were fixed by #74. On 290c4cd,
+`docs/review-2026-12-19/test_review_v1.py` gave the same counts as the folder: 18/8 before, 12/14 after.
 
 ## GPU check
 
@@ -123,8 +125,8 @@ GPU_CHECK_PLACEHOLDER
 Done: one classification (cell/motion_outcome.py) for every arm command in the sorting loop, the clean-up and the
 pre-scan; the descent gate; refusals retried only from a verified pose; exhaustion abandons before descent;
 faults and unretryable refusals stop the run with `SortResults.stop_reason`; per-pick `refused_code` and
-`fault_code`. Numbers: 37 new fake-arm cases, suite 912 passed, reviewer cases 18 failed / 8 passed down to
-12 / 14. Not done: the guard internals (#72), grip routing (unknown vacuum state, wrist lost after a re-hover,
+`fault_code`. Numbers: 37 new fake-arm cases; suite 940 passed on c85acd7; reviewer cases 15 failed / 11 passed
+on c85acd7 down to 9 / 17. Not done: the guard internals (#72), grip routing (unknown vacuum state, wrist lost after a re-hover,
 #73) and the adapters (#74). `still_holding()` still reads an unreadable vacuum state as "not holding" (a
 #73 question). The soft code 2 (controller warning) is treated as a fault, as the old positive-code rule did;
 if the real 850 returns 2 on moves that complete, it belongs in CODES_SOFT. Settle that on bench day. Next step:
