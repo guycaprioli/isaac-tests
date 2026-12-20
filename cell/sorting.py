@@ -287,7 +287,8 @@ class SortSettings:
     stack_top_fn: Optional[object] = None
     # Instrument: guard_hook(kind, info) is called with kind "pick_plan", "pick", "setdown_plan", "setdown",
     # "released" (after a release the grip read confirmed, and after the retreat) and "release_uncertain" (the vacuum-off
-    # came back ok, the grip read did not answer: no "released" follows) (dicts with the heights, see _pick_and_place);
+    # came back ok, the grip read did not answer: no "released" follows) and "no_destination" (issue #75: a held phone with
+    # no pad below the cap and no reject-area room; the run stops) (dicts with the heights, see _pick_and_place);
     # scripts add the truth from the stage. Never steers.
     guard_hook: Optional[object] = None
     # A ceiling for the arm (PLAN.md "Overhead layout": cameras lowered to 1.2 m). When set (metres, world z), every
