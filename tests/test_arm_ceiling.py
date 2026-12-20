@@ -388,3 +388,24 @@ def test_sim_refusal_through_the_base_check():
     assert a.check_ceiling_joints([90, 0, 0, 0, 0, 0], [90, 90, 0, 0, 0, 0]) == CODE_OK          # lying along x
     assert a.check_ceiling_joints([-90, 0, 0, 0, 0, 0], [90, 0, 0, 0, 0, 0]) == CODE_CEILING     # swings through 1.5 m
     assert a.ceiling_refusals[-1]["part"] == "l2"
+
+
+# ----- layer 2 in the viam-server configs -------------------------------------------------------------------------------
+def test_every_arm_config_has_the_static_ceiling_at_the_default():
+    """The sim and bench configs with the arm carry the "ceiling" frame: a slab whose underside is DEFAULT_CEILING_Z_M."""
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "viam"
+    checked = []
+    for f in sorted(root.glob("*.json")):
+        comps = json.loads(f.read_text()).get("components", [])
+        if not any(c.get("name") == "arm850" for c in comps):
+            continue
+        slab = [c for c in comps if c.get("name") == "ceiling"]
+        assert len(slab) == 1, f"{f.name}: no ceiling frame"
+        fr = slab[0]["frame"]
+        g = fr["geometry"]
+        assert fr["parent"] == "world" and g["type"] == "box" and g["x"] >= 2000 and g["y"] >= 2000
+        assert fr["translation"]["z"] + g["translation"]["z"] - g["z"] / 2 == pytest.approx(DEFAULT_CEILING_Z_M * 1000), f.name
+        checked.append(f.name)
+    assert {"cell-local.json", "cell-local-real.json"} <= set(checked)
