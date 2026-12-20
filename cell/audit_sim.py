@@ -321,6 +321,12 @@ class AuditRecorder:
             self.cur = self._new()
             self._press = None
 
+    def checkpoint(self, run: str, log_path: str = ""):
+        """(RunState, records) of the picks so far, nothing detached and no end state (no final shift, no topples):
+        written when the clean-up pass starts, so a run that dies later (the GPU running out of memory) keeps its audit."""
+        state = RA.RunState(run=run, pads=self.pads, pad_size=self.pad_size, log_path=log_path, source="sim-partial")
+        return state, [dict(r) for r in self.records]
+
     # ----- end of run --------------------------------------------------------------------------------------------------
     def finish(self, run: str, results=None, marks=None, video_fps=None, log_path=""):
         """(RunState, records): merges each PickResult's codes and error into the pick's record (pick n = results[n-1]),

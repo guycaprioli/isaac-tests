@@ -504,6 +504,22 @@ def log(m):
 signal.signal(signal.SIGTERM, _on_term)
 if auditor is not None:
     log = auditor.wrap_log(log)
+    _prev_cleanup = settings.on_cleanup_start
+
+    def _audit_checkpoint():
+        """The pile's picks audited when the clean-up starts (a later crash keeps this; the end of the run overwrites it)."""
+        try:
+            from cell import run_audit as RA
+            c_state, c_recs = auditor.checkpoint(f"scenario-{base}", log_path=os.path.join("logs", f"scenario-{base}.log"))
+            c_rep = RA.audit_run(c_state, c_recs, auditor.settings)
+            print(c_rep.result_lines()[0].replace("RESULT audit:", "RESULT audit checkpoint:", 1), flush=True)
+            c_rep.write_sidecar(os.path.join(OUT, "logs", f"scenario-{base}.audit.json"))
+            RA.save_records(os.path.join(OUT, "logs", f"scenario-{base}.audit-records.json"), c_state, c_recs)
+        except Exception as e:
+            print(f"RESULT audit checkpoint failed: {type(e).__name__}: {e}", flush=True)
+        if _prev_cleanup is not None:
+            _prev_cleanup()
+    settings.on_cleanup_start = _audit_checkpoint
 
 
 from cell.sorting import prescan_mode
