@@ -324,7 +324,7 @@ v2.4.0 (results/control-stack.md).
    centre (the sim: 1 to 3 mm, the overhead saw 2 to 11 mm) before any
    speed is raised. The wrist's three handlers (nothing seen, moved more
    than 15 mm, covered) should fire as they did in sort-v5; log each.
-3. A presorted lot: dump one brand's lot (20 to 40 phones), run `sort-v5.py`
+3. A presorted lot: dump one brand's lot (20 to 24 phones; 24 is the capacity of three pads of eight, owner 2026-12-20; overflow is a separate challenge), run `sort-v5.py`
    with the real backends and the station. Acceptance: every phone on its
    brand's pad or in the unknown bin, none on a wrong pad; picks at or
    above 90 percent (the sim's benchmark: 23 of 24 at RealSense noise); the
