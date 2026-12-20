@@ -13,6 +13,13 @@ confirmed, are issues #70 to #76; the pre-scan benchmark scoring audit is #77. I
 no scripted first motion on the real arm until #70; no automated physical sorting until #71, #73, #74 and #75; the
 force guards stay off until #72. The pre-scan conclusion (default off, triggered over every-round) stands; its numbers are
 regenerated from structured records under #77. Simulation work continues.
+The same reviewer's hand-off edition (docs/external-review-2026-12-19-handoff.md, with PDF/DOCX and eight verification
+files under docs/review-2026-12-19/) adds a task register; it is taken as independent feedback (owner, 2026-12-20), not
+as a plan: its management decisions (one-batch milestone, 97 % route objective with Other as a route, provisional 15 %
+review allowance, defer production integration) are a question to the owner (#78); its remaining work packages are
+#79 (layout and capacity profile), #80 (scorer truth separate from deployable inputs), #81 (batch result and inventory),
+#82 (station policy on real devices); B1 (#70) started 2026-12-20 00:10 UTC as the first change. All of its verification
+files reproduce on this tree (docs/review-2026-12-19/verification/OUTPUTS.md).
 
 ## Decisions so far (2026-12-17)
 
