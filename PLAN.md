@@ -18,7 +18,9 @@ files under docs/review-2026-12-19/) adds a task register; it is taken as indepe
 as a plan: its management decisions (one-batch milestone, 97 % route objective with Other as a route, provisional 15 %
 review allowance, defer production integration) are a question to the owner (#78); its remaining work packages are
 #79 (layout and capacity profile), #80 (scorer truth separate from deployable inputs), #81 (batch result and inventory),
-#82 (station policy on real devices); B1 (#70) started 2026-12-20 00:10 UTC as the first change. All of its verification
+#82 (station policy on real devices); B1 (#70) started 2026-12-20 00:10 UTC as the first change. Owner, 2026-12-20 00:50 UTC: the one-batch milestone is NOT adopted (phases 1 to 3 stand);
+the accuracy objective (99 % preference vs the reviewer's 97 % with Other as a route) is decided after the bench day;
+the remaining review fixes (#71-#75) start after #21 merges, one writer in the sorting loop at a time. All of its verification
 files reproduce on this tree (docs/review-2026-12-19/verification/OUTPUTS.md).
 
 ## Decisions so far (2026-12-17)
