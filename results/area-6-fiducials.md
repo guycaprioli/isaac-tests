@@ -129,7 +129,7 @@ and `logs/fiducials-v1-run1.log`). Run 2026-12-21 10:13 UTC, 156 s.
   0.52 degree (the true 5 mm and 0.5 degree), flagged (`isaac` convention: 9.8 mm, `drift`).
 - **The wrist** at 0.35 m (camera at z = 0.349 and 0.347 m, 0.2 to 0.3 degree off vertical): detections equal the geometric prediction at all six
   hovers: pile at tool yaw 0, 90, 180 degrees saw ids 14, 16, 15; yaw 270 none (predicted none); google-3 and motorola-2 radially saw 19 and 20.
-  The pose solved from that **one** 50 mm tag is **4.4 to 5.7 mm and 0.32 to 0.47 degree off** the renderer's (2.8 to 7.5 mm at the table) with a
+  The pose solved from that **one** 50 mm tag is **4.6 to 5.7 mm and 0.32 to 0.47 degree off** the renderer's (2.8 to 7.5 mm at the table) with a
   reprojection of only 0.03 to 0.18 px: the single-tag planar-pose ambiguity, not a detection problem. Status `ok` or `drift` by the 3 mm flag, i.e. the flag cannot be
   used with one wrist tag (section 5 item 3).
 
@@ -182,13 +182,24 @@ the loop numbers as the detector's.
 
 ## 5. What the sim showed that the plan did not say
 
-1. **The detector reads the tags as phones** (section 4): with the ten overhead tags on the table for every camera the end-of-run clean-up scan finds 28 strays against
-   10 and the loop reports 18 operator items against 2; with all 19 the first frame has 13 detections for 10 phones, the three wrist tags 35 to 45 mm from the pile patch
+1. **The detector reads the tags as phones** (section 4): with the ten overhead tags of the first layout on the table for every camera the end-of-run clean-up scan found 28 strays against
+   10 and the loop reported 18 operator items against 2; with all 19 the first frame had 13 detections for 10 phones, three wrist tags 35 to 45 mm from the pile patch
    being inside the region the loop treats as the pile. The tags are black squares with a white margin, which the sim's phone detector (trained on dark screens) takes for
-   a phone. The same will happen to the real detector unless it is trained with the tags in view, or the loop masks the known tag positions as fixtures, before the tags are
-   stuck down; that is loop behaviour and not part of this piece. **Decision for the owner:** (a) keep the tags and train the detector and the clean-up with them on the
-   table (hard negatives, or a fixture mask from `LAYOUT`), (b) as (a) without ids 10 to 12, which also stand where the pile is picked, (c) no wrist tags at all, the wrist
-   checked by the hand-eye board only. A new issue for the detector or mask is the follow-up either way.
+   a phone. **Owner decision, 2026-12-21 (relayed by the main session): "Keep the tags, mask them and train with tags in view".** All 23 tags stay (the nine wrist tags
+   included, 14 to 16 among them); nothing is dropped. Consequences, as built here:
+   - **The mask is a sim-side perception filter, `cell.fiducials.plate_mask`:** a detection is dropped from the loop's pile perception and its clean-up scan when its centre
+     is on a plate (plate half-size plus 40 mm, the plate's yaw respected) **and** its top face is flat on the table (`z_top` at most 4 mm; a plate is 0.2 mm of paper, the
+     thinnest catalogue phone is several mm). A phone lying on or across a plate stands proud, so it is kept and the loop still sees it. The filter changes what
+     the detector reports, nothing else: no motion, no pick order, no threshold, no hook. Its effect on the loop is to give the run with the tags the same detections it would
+     have had without them; a run without tags is untouched. `FIDUCIALS=1` turns it on with the tags visible (the defaults now: `FIDUCIALS_TAGS=all`, `FIDUCIALS_VISIBLE=1`,
+     `FIDUCIALS_MASK=1`; `FIDUCIALS_MASK=0` shows the unmasked detector, `FIDUCIALS_VISIBLE=0` the hidden-tag option) and logs how many detections it dropped, per tag.
+     5 CPU tests (`tests/test_fiducials.py`) cover it: a flat detection on a plate drops, one 15 cm away does not, a 7.5 mm phone on a plate stays, the plate's yaw, no pad
+     or pile centre is on a plate.
+   - **It is not loop behaviour in this piece, and it is not the real mask.** The real cell's equivalent (the detector or the loop ignoring the tag positions, which are
+     surveyed on camera day) is a change to the production perception and needs an FMEA row before it is wired (failure modes to cover: a thin object such as a coin or a
+     flat dark box lying on a plate within 4 cm is masked and so never reported; a plate that moved or came off; a tag position wrong in `LAYOUT`; the mask hiding a
+     real stray in the clean-up scan). This piece only shows, in the sim, that masking removes the strays.
+   - **Training with tags in view** is a line for the synthetic-data work (see the hand-over), not a change here.
 2. **The arm in its start pose covers one overhead tag per camera** (first layout, h = 1.64 m; at 1.2 m the camera is lower, the rays more oblique, and the short-side tags 6 to 13, 134 to 268 mm beyond the reach, are the exposed ones; seven per camera leaves four with two covered) (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
    beyond the 0.85 m reach, but the arm is at 0.3 to 0.5 m height and the camera is at 1.64 m, so a point on the arm at 0.8 m from the base hides a table point
    at 1.05 m on the far side of it (ray from cam1 at (0, 0.457, 1.64 m) to id 9 at (1.05, -0.25) is at (0.79, -0.08) at 0.4 m height, 0.80 m from the base). Every
