@@ -89,7 +89,12 @@ pads and the reject area at 0.70 m; (c) `clearance-v1.py` re-run on the v4 geome
 
 ## 6. Open
 
-- Whether the lower ring should also come closer to the top (a 17 in drop puts it at 0.81 m, where the tip's reach is
-  1.04 m, clear by 54 mm) at the cost of re-spacing the brace sockets: not chosen; the TCP boundary covers it.
-- The lighting at the lower cover height (uniformity, saturation) is unmeasured until light-v3 runs on v4.
+- Lower ring: decided twice. Morning 2026-12-21, kept at 0.627 m with the TCP boundary as the guard. Evening
+  2026-12-21, after the tool stack was measured (PR #169: F/T sensor 61.6 mm plus the 3 mm stand plate; the Phase 2
+  review, PR #180, put the ring 48 mm inside a tool-horizontal stretch by the kinematic bound), the owner kept it at
+  0.627 m again: the +-1050 mm boundary guards it only while the controller holds the full per-tool TCP offset (cup
+  on the stand 264.6 mm, vacuum gripper 191.1 mm), so the configuration read-back (#103, #107) must refuse a wrong
+  offset before the arm runs in this frame. The 17 in drop (0.81 m, 54 mm clear) is rejected. Columns can be cut.
+- The lighting at the lower cover height: measured by light-v3 on v4 (PR #164): table mean 204, std 6, no saturation,
+  no pipe bands.
 - The D455's clamp and the exact lens offset under the pipe: measured on camera day; the 80 mm is the v3 D435 figure.
