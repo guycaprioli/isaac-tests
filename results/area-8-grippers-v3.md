@@ -1,0 +1,124 @@
+# Area 8: gripper evaluation v3: the jaw tools on the current loop and the dense scenes (issue #167)
+
+Branch `issue-167-grippers-v3` (worktree `claude/issue-167-grippers-v3-fda386`), cut from `fix/wrist-cam-tilt` at 3912247.
+Owner, 2026-12-21: start the gripper evaluation and the BIO gripper (with finger adjustment for phone widths), run tests
+to get baselines. Everything here is simulation; the recommendation at the end is for the owner and changes no default.
+
+## Step 1: what tool-v2 measured and what it could not (so v3 does not repeat it)
+
+tool-v2.py (results/area-8-tools.md step 5, 2026-12-18) ran each tool on 3 loose `random_pile` layouts of 8 catalogue
+phones (seeds 100 to 102), **ground-truth perception**, on the tree before #21 (surface-aligned pick), #71 (refusals), #72
+(guarded arrival), #73 (three-state grip), #75 and #2 (capacity, reject area) and before the dense scenes. Measured:
+cup30 24/24 at 12.0 s, vacuum5 24/24 at 11.8 s (a one-cup tool on 21 of 24 picks), vacuum5_dp15 13/21, fingers 24/25 at
+12.7 s (one thick tilted phone off a stack lost in the carry), bio 24/24 at 13.1 s; 0 blocked descends and 0 closes on
+nothing in 49 jaw picks; mean opening read 70.4 mm (fingers), 70.1 mm (bio).
+
+What it said it could not show, and what v3 does about each:
+
+| tool-v2 could not show | v3 |
+|---|---|
+| fingers fouling neighbours in dense piles | the six dense scenes; per pick the neighbours moved during the descent and after it, from the stage (PickWatch in scenario-v1.py) |
+| the finger width logic on detected widths | detector perception (the scenario default): the overhead box and the wrist face, each logged against the truth width |
+| where fingers cannot go | a pre-check from the wrist cloud (cell/jaw_check.py), refusals counted per scene |
+| the gripper body against the wrist camera | not a collision model (still not modelled); the shading of the grasp region by the tool, by ray geometry (jaw-occlusion-v1.py) and in the runs (unseen pad slots) |
+| soft fingers on glossy backs, real pad friction | still not: PhysX friction is not glass (FMEA F12, sim-only) |
+| cases, cracked glass, curved edges | still not |
+
+What v3 does not repeat: the loose 8-phone layouts and the five-cup pad study (settled in step 5).
+
+## Step 2: FMEA rows first
+
+docs/fmea-review-2026-12-20.md, committed alone before any loop code (53f3f9a): E10 finger descent fouls a neighbour,
+E11 gripper body against the pile, E12 gripper body against the wrist camera or shading the pad slot, F10 opening too
+narrow or too wide, F11 close on nothing or on two phones, F12 soft-finger slip (sim-only). Each with cause, effect,
+detection and control in the map's columns; status `open #167`.
+
+## Step 3: finger spacing per phone width (cell/tools.py)
+
+### The opening per pick (xArm Gripper G2, and the BIO on its mount)
+
+The jaws open to the pick width plus the side clearance each side. The pick width is the wrist face's width across its
+long axis when the wrist saw the face and that width is a phone's (55 to 80 mm: the catalogue's 58.6 to 76.1 mm with
+3.6 mm either side), else the overhead box's (`cell.tools.jaw_pick_width`; the source is logged per pick). The wrist
+width is the 1st-to-99th percentile extent of the face points divided by 0.98 (those percentiles cover 98 % of a uniform
+spread): a flat 70 mm phone read 68.5 mm raw and 69.9 mm corrected in the synthetic wrist scene, 58.6 / 75.0 / 76.1 mm
+phones 58.5 / 74.9 / 76.1 mm (tests/test_perception_vision.py). Uncorrected, the 1.5 mm short read put the phone's own
+edge inside the pad slot of the pre-check (found by the test, fixed before any run).
+
+The side clearance stays 3 mm (`side_clearance_mm`, no default change). The error budget it has to cover, each term an
+estimate (`cell.tools.CLEARANCE_TERMS_MM`):
+
+| term (one sigma, mm) | value | where it comes from |
+|---|---|---|
+| half the wrist width error | 1.0 | D405 at about 0.25 m, the face sampled every 3 px (about 1.3 mm), one sample per edge |
+| centre across the jaw axis | 1.5 | overhead within about 1 mm on an uncovered phone; the wrist a few mm under the tool's shadow |
+| yaw error, 3 deg over a 10 to 15 mm pad half-width | 0.7 | |
+| hand-eye calibration and TCP offset (real arm; sim 0) | 1.0 | UF850 repeatability is 0.02 mm; the calibration is the term |
+| root-sum-square x 1.5 / linear sum | **3.27 / 4.2** | `clearance_budget_mm()` |
+
+So 3 mm covers 1.4 sigma of the budget, not the worst case. The strokes decide the rest: the widest catalogue phone
+(LG G4, 76.1 mm) leaves at most 3.95 mm a side in the G2's 84 mm and 3.45 mm in the BIO's 83 mm (reversed), so 4 mm a
+side would not fit either (tests/test_tools.py). A real lot's width error: a skin or screen protector (+0.5 to 1 mm)
+still fits with 0.9 mm (BIO) and 1.9 mm (G2) to spare on the widest model; a case (about +4 mm a side, 82 mm) does not
+fit at all, as in tool-v2. What the runs measure against this: the wrist and overhead width errors against the truth
+(table in step 5), and whether the 3 mm ever puts a pad on a face (the target pushed by the descent).
+
+### The BIO Gripper G2 finger mount per lot
+
+A mounting serves a lot when it opens past the widest phone plus 2 x the clearance and closes past the narrowest by the
+pads' compliance (4 mm: the squeeze that reaches the grip force). `cell.tools.bio_mount_for_lot`, `spec_with_mount`:
+
+| lot | widths (mm) | mount | range (mm) | needs open / close (mm) | open margin | close margin | serves |
+|---|---|---|---|---|---|---|---|
+| the catalogue | 58.6 to 76.1 | reversed | 4 to 83 | 82.1 / 54.6 | **0.9** | 50.6 | yes (chosen) |
+| the catalogue | 58.6 to 76.1 | default | 71 to 150 | 82.1 / 54.6 | 67.9 | **-16.4** | no |
+| cased phones | 75 to 90 | default | 71 to 150 | 96.0 / 71.0 | 54.0 | 0.0 | yes |
+| bare and cased mixed | 62 to 82 | either | | 88.0 / 58.0 | -5.0 (rev.) | -13.0 (def.) | no: split the lot at about 76 mm (reversed serves 8 to 77, default 75 to 144) |
+
+The catalogue lot needs the fingers reversed; its 0.9 mm open margin is the tightest number in the tool set (a 76.1 mm
+phone plus 3 mm a side in an 83 mm stroke). A lot of cased phones needs the default mounting. The xArm Gripper G2 has
+one range (0 to 84 mm) and opens per pick; its fingers are replaceable but no offset finger is modelled.
+
+## Step 4: where fingers cannot go (cell/jaw_check.py) and the body envelope
+
+`jaw_access(cloud, centre, yaw, width, z_top, thickness, spec)`: each long edge needs a pad slot (along the edge the pad
+width plus 5 mm either side of the grip, 30 mm for the G2 and 40 for the BIO; out from the edge from 1.5 mm to clearance +
+pad thickness + 2 mm, 15 mm for the G2 and 13 for the BIO), empty above the grip bottom plus 2 mm (what the phone lies on
+stays under the pad bottoms, which go to its bottom plus 1 mm). The gripper body (the sim's 70 x 45 mm palm, its lower
+face the pad height plus 10 mm over the grip bottom; an estimate for both tools) must have nothing under it in its
+footprint. Six points in a slot or the body refuse the jaw pick with the side, the gap and the height in the note;
+fewer than 8 points in a slot at any height is "not seen", counted, and refused only with `SortSettings.jaw_unseen =
+"refuse"` (default "allow"). A refusal skips the pick at the hover with no descent and holds the phone until the pile
+changes, no miss (as a covered phone). The loop's hook is `DetectorLoop.jaw_access` on the wrist cloud of the hover look
+(`WristDepthRefiner.last_cloud`: the sampled points from the table to 60 mm over the face; the tool hangs higher).
+Tests: tests/test_jaw_check.py (12, synthetic clouds: lone phone, touching neighbour, neighbour clear of the slot, end to
+end, stacked, leaning neighbour, standing phone under the body, the shaded slot, a width read 8 mm short, yaw, BIO's
+narrower slot), tests/test_tools.py (the loop: a refusal skips before any jaw or descent move; precheck off or no cloud
+goes ahead; the wrist width opens the jaws; an "extra" close is logged; the cup path never calls the hook).
+
+### The tool shades the grasp region (FMEA E12): the geometry before the runs
+
+jaw-occlusion-v1.py (logs/jaw-occlusion-v1.log), ray geometry at the 150 mm hover, the tool vertical, a 70 x 145 mm
+face, the pads opened to 76 mm:
+
+| tool | wrist camera on | face 10 mm up: face seen | across-axis span seen (mm) | pad slot seen, near / far | face 40 mm up: face seen | slots |
+|---|---|---|---|---|---|---|
+| fingers | tool x (the default, the jaw axis) | 33 % | -19 to 35 | 90 % / 0 % | 31 % | 70 % / 0 % |
+| fingers | tool y (across the jaw axis) | 55 % | -35 to 35 | 82 % / 82 % | 51 % | 64 % / 64 % |
+| bio | tool x | 28 % | -19 to 35 | 100 % / 0 % | 27 % | 100 % / 0 % |
+| bio | tool y | 58 % | -35 to 35 | 91 % / 91 % | 52 % | 64 % / 64 % |
+
+The default camera position (60 mm along the tool x) is on the jaw axis, and the loop turns the jaws across the phone:
+the camera then looks down past the near pad and the palm, sees the face only from 19 mm short of the centre to the near
+edge, and never sees the far pad slot. Predicted effect in the loop: the wrist width reads about 54 mm and falls back to
+the overhead box, and the pre-check is blind on the far side (one unseen slot per pick). Across the jaw axis (tool y)
+the whole width and both slots are in view. The runs below check the prediction (unseen slots and width sources per
+pick). The real gripper bodies are not the sim's palm box; the CAD of the camera mount on each gripper decides it.
+
+## Step 5: the runs
+
+(filled as they finish)
+
+## Hand-over
+
+(at the end)
