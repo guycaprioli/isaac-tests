@@ -428,3 +428,59 @@ choice on the memo. Where the next step starts: run that bench; if it keeps the 
 0 set-down faults of `logs/sort-bench-area4-fixed2.log`, flip the two defaults and rerun
 `sort-bench-truth-fixed` (32 of 32 at 11.7 s) for the new reference numbers; then area 6 step 5
 re-measures the swept speeds on the arm in reduced mode first.
+
+## Issue #23: the detector bench at RealSense noise, blended and fast lift (2026-12-21)
+Tree `d7107f9` (includes #21 surface-aligned pick and #72 guarded arrival). Nothing flipped: the
+defaults stay off. Three runs, one pile set (3 layouts x 8 phones, seeds 100 to 102), under
+`scripts/with-gpu-lock.sh --wait-max 7200 issue-23`, from the worktree with absolute paths to the
+main checkout's weights (`M=/home/guy/code/isaac-tests`). Common settings:
+`PERCEPTION=detector STATION=1 DEPTH_NOISE=realsense LAYOUTS=3 N_PHONES=8 HEADLESS=1
+CLASSIFIER=$M/runs/classify-v1 DETECTOR=$M/runs/phone-detector-v2/weights/best.pt`. Note the
+task's command line left out `DEPTH_NOISE=realsense`, which the 24/25 reference used and which the
+bench's default (`none`) would drop; it is in all three runs here.
+1. `BLENDED=1 LIFT_FAST=1 TAG=area4-blended` -> `logs/sort-bench-area4-blended.log`
+2. `BLENDED=0 LIFT_FAST=0 TAG=area4-unblended` -> `logs/sort-bench-area4-unblended.log` (control)
+3. `BLENDED=0 LIFT_FAST=1 TAG=area4-liftfast` -> `logs/sort-bench-area4-liftfast.log`
+
+| run | picks ok | mean cycle s (min-max) | descend s | lift s | dropped in transit | code 100 | seal losses |
+|---|---|---|---|---|---|---|---|
+| blended + lift | 21 of 28 (2 skipped) | 11.3 (9.0-17.0) | 0.92 | 0.73 | 7 | 0 | 0 (28 of 28 grips sealed) |
+| control, both off | 23 of 27 (2 skipped) | 13.2 (10.4-17.6) | 1.87 | 1.85 | 3 | 0 | 0 (27 of 27 sealed) |
+| lift fast only | 15 of 20 (2 skipped; layout 2 never started) | 12.3 (9.4-16.2) | 1.88 | 0.73 | 3 | 0 | 0 (19 of 19 sealed) |
+
+No set-down faults in any run (0 after the grip). Tilted-pick phases (descend 1.7 s, lift 0.7 s)
+are the same in all runs; the blend applies to the upright picks.
+
+Comparison with the old reference `logs/sort-bench-area4-fixed2.log` (24 of 25, 13.3 s): not
+same-tree (it predates #21 and #72), so it is context only. The same-tree control is 23 of 27 at
+13.2 s: the cycle matches, and the pick count differs because of failures that are not in the old
+run (see below).
+
+Failures. Three "dropped in transit" losses are identical in all three runs (layout 0 pick 6
+moto_g_power; layout 1 picks 1 and 2 htc_one_m8, lumia_920): they come from the tree, not from the
+two switches, and are not area 4's set-down fault. The control has one more failure (lumia_920,
+13.4 mm thick, "not one phone", set back down); lift-fast shows it too. The blended run lost 4
+more phones in transit (layout 1 picks 4, 7, 12 and layout 2 pick 8, all motorola droid_razr or
+moto_g5_plus at the motorola pad), 7 in all against 3, with 2 phones left for the operator in
+layout 1. All seals held (grips sealed 28 of 28), so these are carries that let go after the seal,
+on the way to a pad. The lift-fast-only run stopped layout 2 at its first transit with a ceiling
+refusal (code -920, the tool would reach z 1246 mm against the 1120 mm ceiling on a
+`set_servo_angle` toward (-54, 557, 150) yaw 179; nothing sent); that layout's 8 phones were not
+sorted, so its 15 of 20 is not comparable. It is a start-of-layout refusal before any pick, with
+no lift involved, and it did not happen in the other two runs on the same pile.
+
+### Hand-over (#23)
+Speed: the blend and the fast lift do what the ground-truth runs said. Blend takes the upright
+descend from 1.87 to 0.92 s and the fast lift 1.85 to 0.73 s (both at RealSense noise); the
+mean cycle falls from 13.2 s (control) to 11.3 s (both), 1.9 s or 14 percent; lift-fast alone
+reads 12.3 s, but its run lost a whole layout so that figure is on 15 picks and is only indicative
+(from the phase times the lift is worth about 1.1 s per upright pick). Reliability: this is the
+catch. With both on, 7 phones were dropped in transit against 3 on the same piles with both off,
+and no seal or set-down fault explains it; the extra four are all motorola handsets. One run per
+setting cannot say whether the blend causes it (the sim has a small run-to-run spread, and the
+control itself differs from the old 24 of 25 reference by the three transit drops and the
+thickness rejection), so the next step is to repeat the blended and control runs on other seeds
+(`SEED0`) and look at the dropped phones' carry acceleration, before anything is decided. Not
+done: a lift-fast-only number on all three layouts (the ceiling refusal on layout 2 needs its own
+look; it is not caused by the lift). The defaults are not flipped: that is a separate issue and
+needs its FMEA row in `docs/fmea-review-2026-12-20.md` (on PR #141) first.
