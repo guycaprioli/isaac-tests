@@ -400,6 +400,7 @@ class SimArm(FakeArm):
             self.jaws[side] = {"prim": jaw.GetPrim(), "drive": drive, "sign": sign}
         self._jaw_cmd_mm = spec.stroke_mm
         self._gripper_pos = spec.open_pulses
+        self._jaw_last_close = False      # the last gripper command was a close (the pads squeeze what is between them)
 
     def calibrate_zero(self):
         """Re-measure the frame correction and flange offset at the all-zero pose. Needs the
@@ -1160,7 +1161,10 @@ class SimArm(FakeArm):
 
     def gripped_object(self) -> Optional[str]:
         if self.tool.kind == "jaws":
-            return self._jaw_object()
+            # Issue #167: only squeezing jaws hold. After an open command the phone may still lie between the opened pads
+            # (the set-down puts it there), and the opening alone reads above the hold threshold: that is a release, not a
+            # hold. Before this the #73 release check read HOLDING after every jaw release (high40 fingers, 2026-12-21).
+            return self._jaw_object() if getattr(self, "_jaw_last_close", False) else None
         for o in self._cup_objects():
             if o is not None:
                 return o
@@ -1428,6 +1432,7 @@ class SimArm(FakeArm):
         self._jaw_cmd_mm = cmd
         self._gripper_pos = now * spec.pulses_per_mm
         closing = target <= spec.hold_threshold_mm          # a close aims below the hold threshold; anything else sets the opening
+        self._jaw_last_close = closing
         self.grip_events.append({"kind": "close" if closing else "open", "t": self.sim_time, "target_mm": target,
                                  "opening_mm": now, "blocked": blocked, "holding": T.jaw_holding(now, spec) if closing else False,
                                  "object": self._jaw_object() if closing else None})
