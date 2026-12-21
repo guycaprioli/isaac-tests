@@ -57,7 +57,7 @@ model, default is D455). `tests/test_scenarios.py` and `tests/test_sorting.py` f
 noise-scaling test, the in_camera_view geometry test (explicit D435 FOV), and the full-pad test, which gets
 `verify_view_margin_m=10` because a D455 cam1 sees the legacy unknown pad and the scripted perception would answer the read-back
 with the original positions. The suite passes under both models: `~/env_mujoco/bin/python -m pytest -q tests` and with
-`OVERHEAD_CAMERA_MODEL=D435`, 1019 passed, 23 skipped each.
+`OVERHEAD_CAMERA_MODEL=D435`, 1056 passed, 25 skipped each (rebased on fix/wrist-cam-tilt at the time of the PR).
 
 Behaviour that follows from the wider view, not a bug: a D455 cam1 sees 7 of the 19 pads with the sorting loop's 0.14 m margin
 (1 for a D435), so the after-placement read-back (`verify_view_margin_m`) now runs for those 7.
