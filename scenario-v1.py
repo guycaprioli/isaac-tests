@@ -1001,61 +1001,69 @@ if results is not None and (results.drops or drop_events):
     print(f"RESULT drops: {drop_stats}", flush=True)
 cov = S.cover_stats(rows, all_lines)
 # --- issue #167: the tool-v3 figures (per run; the per-pick ones are in records) ---
-watch._finish()
 tool_v3 = {}
+try:
+    watch._finish()
+except Exception as e:
+    print(f"RESULT   pick watch finish failed ({type(e).__name__}: {e})", flush=True)
 if results is not None:
-    pile = [rec for rec in records if not rec.get("cleanup")]
-    jaws_on = sim.tool.kind == "jaws"
-    tried = [rec for rec in pile if not rec["skipped"]]
-    by_cond = {}
-    for rec in pile:
-        cnd = rec.get("condition", "?")
-        b = by_cond.setdefault(cnd, {"tries": 0, "attempted": 0, "ok": 0, "refused": 0, "cycle_s": []})
-        b["tries"] += 1
-        b["refused"] += bool(rec.get("jaw_refused"))
-        if not rec["skipped"]:
-            b["attempted"] += 1
-            if rec["ok"]:
-                b["ok"] += 1
-                b["cycle_s"].append(rec["cycle_s"])
-    for b in by_cond.values():
-        b["cycle_s"] = round(sum(b["cycle_s"]) / len(b["cycle_s"]), 2) if b["cycle_s"] else None
-    refusals = Counter(rec["jaw_refused"] for rec in pile if rec.get("jaw_refused"))
-    reasons = [rec["note"] for rec in pile if rec.get("jaw_refused")]
-    checks = Counter((rec.get("jaw") or {}).get("read_check") for rec in tried if (rec.get("jaw") or {}).get("read_check"))
-    w_err = {"wrist": [], "overhead": []}
-    for rec in pile:
-        jd, tw = rec.get("jaw") or {}, rec.get("truth_width_mm")
-        if not jd or tw is None:
-            continue
-        if jd.get("wrist_width_mm") is not None:
-            w_err["wrist"].append(round(jd["wrist_width_mm"] - tw, 1))
-        if jd.get("overhead_width_mm") is not None:
-            w_err["overhead"].append(round(jd["overhead_width_mm"] - tw, 1))
-    srcs = Counter((rec.get("jaw") or {}).get("width_source") for rec in pile if (rec.get("jaw") or {}).get("width_source"))
-    unseen = sum(((rec.get("jaw") or {}).get("access") or {}).get("unseen_sides", 0) for rec in pile)
-    checked = sum(1 for rec in pile if (rec.get("jaw") or {}).get("access"))
-    descent_fouls = [rec for rec in tried if rec.get("descent_moved")]
-    after_fouls = [rec for rec in tried if rec.get("after_moved")]
-    no_reach = sum(1 for rec in tried if "could not reach the pick pose" in (rec.get("note") or ""))
-    nothing = sum(1 for rec in tried if any(c == 41 for c in rec.get("codes", [])))
+    try:
+        pile = [rec for rec in records if not rec.get("cleanup")]
+        jaws_on = sim.tool.kind == "jaws"
+        tried = [rec for rec in pile if not rec["skipped"]]
+        by_cond = {}
+        for rec in pile:
+            cnd = rec.get("condition", "?")
+            b = by_cond.setdefault(cnd, {"tries": 0, "attempted": 0, "ok": 0, "refused": 0, "cycle_s": []})
+            b["tries"] += 1
+            b["refused"] += bool(rec.get("jaw_refused"))
+            if not rec["skipped"]:
+                b["attempted"] += 1
+                if rec["ok"]:
+                    b["ok"] += 1
+                    b["cycle_s"].append(rec["cycle_s"])
+        for b in by_cond.values():
+            b["cycle_s"] = round(sum(b["cycle_s"]) / len(b["cycle_s"]), 2) if b["cycle_s"] else None
+        refusals = Counter(rec["jaw_refused"] for rec in pile if rec.get("jaw_refused"))
+        reasons = [rec["note"] for rec in pile if rec.get("jaw_refused")]
+        checks = Counter((rec.get("jaw") or {}).get("read_check") for rec in tried if (rec.get("jaw") or {}).get("read_check"))
+        w_err = {"wrist": [], "overhead": []}
+        for rec in pile:
+            jd, tw = rec.get("jaw") or {}, rec.get("truth_width_mm")
+            if not jd or tw is None:
+                continue
+            if jd.get("wrist_width_mm") is not None:
+                w_err["wrist"].append(round(jd["wrist_width_mm"] - tw, 1))
+            if jd.get("overhead_width_mm") is not None:
+                w_err["overhead"].append(round(jd["overhead_width_mm"] - tw, 1))
+        srcs = Counter((rec.get("jaw") or {}).get("width_source") for rec in pile if (rec.get("jaw") or {}).get("width_source"))
+        unseen = sum(((rec.get("jaw") or {}).get("access") or {}).get("unseen_sides", 0) for rec in pile)
+        checked = sum(1 for rec in pile if (rec.get("jaw") or {}).get("access"))
+        descent_fouls = [rec for rec in tried if rec.get("descent_moved")]
+        after_fouls = [rec for rec in tried if rec.get("after_moved")]
+        no_reach = sum(1 for rec in tried if "could not reach the pick pose" in (rec.get("note") or ""))
+        nothing = sum(1 for rec in tried if any(c == 41 for c in rec.get("codes", [])))
 
-    def _stats(v):
-        if not v:
-            return None
-        a = np.asarray(v, dtype=float)
-        return {"n": int(a.size), "mean": round(float(a.mean()), 2), "sd": round(float(a.std()), 2), "min": float(a.min()), "max": float(a.max())}
-    tool_v3 = {"tool": sim.tool.name, "kind": sim.tool.kind, "wrist_mount": WRIST_MOUNT, "tries": len(pile), "attempted": len(tried),
-               "ok": sum(1 for rec in tried if rec["ok"]), "by_condition": by_cond, "refusals": dict(refusals), "refusal_notes": reasons[:40],
-               "prechecks": checked, "unseen_sides": unseen, "width_source": dict(srcs),
-               "width_err_mm": {k: _stats(v) for k, v in w_err.items()}, "read_checks": dict(checks),
-               "closes_on_nothing": nothing if jaws_on else None, "blocked_descends": no_reach,
-               "descent_fouls": len(descent_fouls), "descent_moved_phones": sum(len(rec["descent_moved"]) for rec in descent_fouls),
-               "after_fouls": len(after_fouls), "after_moved_phones": sum(len(rec["after_moved"]) for rec in after_fouls),
-               "target_pushed_over_5mm": sum(1 for rec in tried if (rec.get("target_pushed_mm") or 0) > 5.0),
-               "drops": sum(1 for rec in pile if rec.get("dropped")),
-               "cycle_s_ok": round(float(np.mean([rec["cycle_s"] for rec in tried if rec["ok"]])), 2) if any(rec["ok"] for rec in tried) else None}
-    print(f"RESULT tool-v3: {json.dumps({k: v for k, v in tool_v3.items() if k != 'refusal_notes'}, default=str)}", flush=True)
+        def _stats(v):
+            if not v:
+                return None
+            a = np.asarray(v, dtype=float)
+            return {"n": int(a.size), "mean": round(float(a.mean()), 2), "sd": round(float(a.std()), 2), "min": float(a.min()), "max": float(a.max())}
+        tool_v3 = {"tool": sim.tool.name, "kind": sim.tool.kind, "wrist_mount": WRIST_MOUNT, "tries": len(pile), "attempted": len(tried),
+                   "ok": sum(1 for rec in tried if rec["ok"]), "by_condition": by_cond, "refusals": dict(refusals), "refusal_notes": reasons[:40],
+                   "prechecks": checked, "unseen_sides": unseen, "width_source": dict(srcs),
+                   "width_err_mm": {k: _stats(v) for k, v in w_err.items()}, "read_checks": dict(checks),
+                   "closes_on_nothing": nothing if jaws_on else None, "blocked_descends": no_reach,
+                   "descent_fouls": len(descent_fouls), "descent_moved_phones": sum(len(rec["descent_moved"]) for rec in descent_fouls),
+                   "after_fouls": len(after_fouls), "after_moved_phones": sum(len(rec["after_moved"]) for rec in after_fouls),
+                   "target_pushed_over_5mm": sum(1 for rec in tried if (rec.get("target_pushed_mm") or 0) > 5.0),
+                   "drops": sum(1 for rec in pile if rec.get("dropped")),
+                   "cycle_s_ok": round(float(np.mean([rec["cycle_s"] for rec in tried if rec["ok"]])), 2) if any(rec["ok"] for rec in tried) else None}
+        print(f"RESULT tool-v3: {json.dumps({k: v for k, v in tool_v3.items() if k != 'refusal_notes'}, default=str)}", flush=True)
+    except Exception as e:                            # the figures are scoring: a bug here must not lose the row
+        import traceback
+        traceback.print_exc()
+        print(f"RESULT tool-v3: failed ({type(e).__name__}: {e})", flush=True)
 view_stats["gpu_mb_end"] = gpu_mb()
 view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
 if loop.prescan is not None:
