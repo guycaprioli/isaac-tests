@@ -40,7 +40,7 @@ from . import geometry as G
 FAMILY = "DICT_APRILTAG_36h11"
 CELLS = 8                       # the 36h11 tag is 6 x 6 data cells inside a one-cell black border
 QUIET_CELLS = 1                 # white margin round the printed tag, in cells (the plate is 10 x 10 cells)
-TAG_Z = 0.0                     # height of the printed face above the tabletop, m (a paper sticker: 0.2 mm; put the real one in at camera day)
+TAG_Z = 0.0002                  # height of the printed face above the tabletop, m (a paper sticker is about 0.2 mm; measure the real one at camera day)
 
 BIG_M = 0.150                   # overhead tags: black square edge, m
 SMALL_M = 0.050                 # wrist tags
@@ -276,10 +276,13 @@ class FiducialReport:
 
 def check_frame(image: np.ndarray, K, T_nominal: np.ndarray, camera: str = "cam", dist=None,
                 ids: Optional[Iterable[int]] = None, drift_mm: float = DRIFT_MM, refuse_mm: float = REFUSE_MM,
-                min_tags: int = MIN_TAGS, size: Optional[Tuple[int, int]] = None) -> FiducialReport:
+                min_tags: int = MIN_TAGS, size: Optional[Tuple[int, int]] = None,
+                probe: Tuple[float, float] = (0.8, 0.35)) -> FiducialReport:
     """The per-frame check: detect, solve, compare. `ids` limits the tags used (OVERHEAD_IDS for an overhead camera,
     WRIST_IDS for the wrist); `T_nominal` is the camera-to-table pose the loop uses. Never raises on a bad frame:
-    too few tags is a status, not an error."""
+    too few tags is a status, not an error. `probe` is the half extent (x, y) in m of the table patch under the camera
+    over which the deviation is measured (the overhead cameras' working area by default; the wrist's frame is
+    about (0.3, 0.15))."""
     ids = tuple(OVERHEAD_IDS if ids is None else ids)
     h, w = np.asarray(image).shape[:2]
     size = (w, h) if size is None else size
@@ -295,7 +298,7 @@ def check_frame(image: np.ndarray, K, T_nominal: np.ndarray, camera: str = "cam"
     rep.used, rep.dropped, rep.reproj_rms_px, rep.reproj_max_px, rep.T_table_cam = sol.used, sol.dropped, sol.reproj_rms_px, sol.reproj_max_px, sol.T_table_cam
     rep.d_trans_mm = float(np.linalg.norm(sol.T_table_cam[:3, 3] - T_nominal[:3, 3]) * 1000.0)
     rep.d_rot_deg = float(C.rotation_angle_deg(T_nominal[:3, :3].T @ sol.T_table_cam[:3, :3]))
-    rep.table_mm, rep.table_rms_mm = table_deviation_mm(sol.T_table_cam, T_nominal, K, size)
+    rep.table_mm, rep.table_rms_mm = table_deviation_mm(sol.T_table_cam, T_nominal, K, size, *probe)
     if len(sol.used) < min_tags:
         rep.status = "too_few_tags"
         rep.flags.append(f"only {len(sol.used)} tags fit after dropping {sol.dropped}")
@@ -314,9 +317,11 @@ def check_frame(image: np.ndarray, K, T_nominal: np.ndarray, camera: str = "cam"
 
 
 # --- Nominal poses and intrinsics -------------------------------------------------------------------------------
-def overhead_K(hfov_deg: float, size=G.CAMERA_RES) -> np.ndarray:
-    """Pinhole matrix of a sim overhead camera (square pixels, principal point at the image centre)."""
-    return C.camera_matrix_from_fov(size[0], size[1], hfov_deg)[0]
+def overhead_K(hfov_deg: float, size=G.CAMERA_RES, principal=None) -> np.ndarray:
+    """Pinhole matrix of a sim camera (square pixels). `principal` (cx, cy) overrides the centre, which defaults to
+    (W / 2, H / 2) as cell.calibration.camera_matrix_from_fov has it; for the Isaac render the difference to
+    ((W - 1) / 2, (H - 1) / 2) is half a pixel, 1.2 mm at the table (see results/area-6-fiducials.md)."""
+    return C.camera_matrix_from_fov(size[0], size[1], hfov_deg, principal)[0]
 
 
 def nominal_pose(name: str) -> np.ndarray:
@@ -386,3 +391,61 @@ def render_frame(T_table_cam: np.ndarray, K, size=G.CAMERA_RES, ids: Optional[It
         hull = cv2.convexHull(np.round(px).astype(np.int32))
         cv2.fillConvexPoly(img, hull, 25)
     return np.repeat(img[:, :, None], 3, axis=2)
+
+
+# --- The check over a run ------------------------------------------------------------------------------------------
+D455_HFOV_DEG = 87.0              # the overhead pair's field of view (owner decision 2026-12-20); the camera prims the check renders use it
+
+
+class RunCheck:
+    """The per-frame check collected over one run (scenario-v1.py with FIDUCIALS=1): `add` takes a colour frame of an
+    overhead camera and the pose the loop uses for it, runs check_frame, keeps the report, and prints a RESULT line
+    at once for a frame that is flagged. `summary_lines` and `as_dict` give the per-camera totals for the end of the run.
+    It looks at frames; it never touches the arm or the loop."""
+
+    def __init__(self, K, every: int = 5, log=print, drift_mm: float = DRIFT_MM, refuse_mm: float = REFUSE_MM):
+        self.K, self.every, self.log, self.drift_mm, self.refuse_mm = K, max(1, int(every)), log, drift_mm, refuse_mm
+        self.reports: Dict[str, List[FiducialReport]] = {}
+        self.count = 0                # captures of the pile camera seen so far
+        self.force = False            # check on the next capture whatever the count (the last frame of a run)
+
+    def due(self) -> bool:
+        """Called once per capture of the pile camera: true on the first, on every `every`-th, and when forced."""
+        due = self.force or self.count % self.every == 0
+        self.count += 1
+        self.force = False
+        return due
+
+    def add(self, camera: str, image: np.ndarray, T_nominal: np.ndarray) -> FiducialReport:
+        rep = check_frame(image, self.K, T_nominal, camera, drift_mm=self.drift_mm, refuse_mm=self.refuse_mm)
+        self.reports.setdefault(camera, []).append(rep)
+        if rep.flagged:
+            self.log(f"RESULT fiducials flag at capture {self.count}: {rep.line()}; {'; '.join(rep.flags)}")
+        return rep
+
+    def as_dict(self) -> dict:
+        out = {}
+        for cam, reps in self.reports.items():
+            solved = [r for r in reps if not math.isnan(r.table_mm)]
+            status: Dict[str, int] = {}
+            for r in reps:
+                status[r.status] = status.get(r.status, 0) + 1
+            out[cam] = {"checks": len(reps), "status": status,
+                        "seen_min": min(len(r.seen) for r in reps), "seen_max": max(len(r.seen) for r in reps),
+                        "expected": max(len(r.expected) for r in reps),
+                        "worst_table_mm": max((r.table_mm for r in solved), default=None),
+                        "mean_table_mm": float(np.mean([r.table_mm for r in solved])) if solved else None,
+                        "worst_reproj_px": max((r.reproj_rms_px for r in solved), default=None),
+                        "flags": sum(r.flagged for r in reps), "missing_ids": sorted({i for r in reps for i in r.missing}),
+                        "drift_mm": self.drift_mm, "refuse_mm": self.refuse_mm}
+        return out
+
+    def summary_lines(self) -> List[str]:
+        lines = []
+        for cam, d in self.as_dict().items():
+            worst = "no solve" if d["worst_table_mm"] is None else f"worst {d['worst_table_mm']:.1f} mm at the table (mean {d['mean_table_mm']:.1f})"
+            lines.append(f"RESULT fiducials: {cam}: {d['checks']} checks, seen {d['seen_min']} to {d['seen_max']} of {d['expected']} tags, {worst}, "
+                         f"reprojection worst {d['worst_reproj_px'] if d['worst_reproj_px'] is None else round(d['worst_reproj_px'], 2)} px, "
+                         f"flags {d['flags']} of {d['checks']} ({', '.join(f'{k} {v}' for k, v in sorted(d['status'].items()))}) at drift {d['drift_mm']:g} mm / refuse {d['refuse_mm']:g} mm"
+                         + (f"; never seen {d['missing_ids']}" if d["missing_ids"] else ""))
+        return lines

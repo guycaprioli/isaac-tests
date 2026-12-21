@@ -716,3 +716,57 @@ class CameraRig:
                     paths[n] = os.path.join(out_dir, f"{prefix}-{n}.png")
                     Image.fromarray(img[:, :, :3]).save(paths[n])
         return paths
+
+
+def fiducial_tags(stage, texture_dir, root="/World/fiducials", layout=None, px_per_cell=32):
+    """The AprilTag stickers of cell.fiducials on the table (issue #142): one textured quad per tag, its white margin
+    included, its printed face at cell.fiducials.TAG_Z above the tabletop, upright toward +y at yaw 0. The tag images
+    are written to `texture_dir` (PNG, 10 x 10 cells of px_per_cell). Returns {tag id: prim path}. Visual only: no
+    collision, so a phone or the cup passes over them as over paper."""
+    from pxr import Vt
+    from . import fiducials as FD
+    import cv2
+    layout = FD.LAYOUT if layout is None else layout
+    os.makedirs(texture_dir, exist_ok=True)
+    UsdGeom.Xform.Define(stage, root)
+    out = {}
+    for i, tag in layout.items():
+        png = os.path.abspath(os.path.join(texture_dir, f"tag36h11-{i:03d}.png"))
+        cv2.imwrite(png, FD.tag_plate(i, px_per_cell))
+        half = FD.plate_size_m(tag) / 2.0
+        c, s = math.cos(math.radians(tag.yaw_deg)), math.sin(math.radians(tag.yaw_deg))
+        corners = [(-half, -half), (half, -half), (half, half), (-half, half)]            # plate-local, counter-clockwise seen from above
+        pts = [Gf.Vec3f(tag.x + c * u - s * v, tag.y + s * u + c * v, FD.TAG_Z) for u, v in corners]
+        path = f"{root}/tag_{i:02d}"
+        mesh = UsdGeom.Mesh.Define(stage, path)
+        mesh.CreatePointsAttr(Vt.Vec3fArray(pts))
+        mesh.CreateFaceVertexCountsAttr([4])
+        mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3])
+        mesh.CreateNormalsAttr(Vt.Vec3fArray([Gf.Vec3f(0, 0, 1)] * 4))
+        mesh.SetNormalsInterpolation("vertex")
+        mesh.CreateDoubleSidedAttr(True)
+        # image row 0 is the plate's top edge: v = 1 at the +v corners, so the tag reads upright
+        uv = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex)
+        uv.Set(Vt.Vec2fArray([Gf.Vec2f(0, 0), Gf.Vec2f(1, 0), Gf.Vec2f(1, 1), Gf.Vec2f(0, 1)]))
+        mat = UsdShade.Material.Define(stage, f"{root}/Looks/tag_{i:02d}")
+        shader = UsdShade.Shader.Define(stage, f"{root}/Looks/tag_{i:02d}/surface")
+        shader.CreateIdAttr("UsdPreviewSurface")
+        shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(1.0)
+        shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+        mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+        reader = UsdShade.Shader.Define(stage, f"{root}/Looks/tag_{i:02d}/st_reader")
+        reader.CreateIdAttr("UsdPrimvarReader_float2")
+        reader.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
+        reader.CreateOutput("result", Sdf.ValueTypeNames.Float2)
+        tex = UsdShade.Shader.Define(stage, f"{root}/Looks/tag_{i:02d}/texture")
+        tex.CreateIdAttr("UsdUVTexture")
+        tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(Sdf.AssetPath(png))
+        tex.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("sRGB")
+        tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("clamp")
+        tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("clamp")
+        tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(reader.ConnectableAPI(), "result")
+        tex.CreateOutput("rgb", Sdf.ValueTypeNames.Float3)
+        shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(tex.ConnectableAPI(), "rgb")
+        UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(mat)
+        out[i] = path
+    return out

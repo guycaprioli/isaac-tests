@@ -193,10 +193,10 @@ def test_wrist_check_with_one_tag_in_view():
     px, py = G.PILE_CENTRE
     T = C.transform(C.rot_z(90.0) @ C.rot_x(180.0), [px, py + 0.06, WRIST_H])
     img = F.render_frame(T, K_WRIST)
-    rep = F.check_frame(img, K_WRIST, T, "wrist", ids=F.WRIST_IDS, min_tags=1)
-    assert rep.seen == [12] and rep.table_mm < 3.5          # one 50 mm tag: the solve's own floor is about 2 mm even on a clean render
+    rep = F.check_frame(img, K_WRIST, T, "wrist", ids=F.WRIST_IDS, min_tags=1, probe=(0.3, 0.15))
+    assert rep.seen == [12] and rep.table_mm < 3.0          # one 50 mm tag: the solve's own floor is a couple of mm even on a clean render
     T_off = nudged(T, 0.0, 8.0)
-    flagged = F.check_frame(F.render_frame(T_off, K_WRIST), K_WRIST, T, "wrist", ids=F.WRIST_IDS, min_tags=1, drift_mm=5.0)
+    flagged = F.check_frame(F.render_frame(T_off, K_WRIST), K_WRIST, T, "wrist", ids=F.WRIST_IDS, min_tags=1, drift_mm=5.0, probe=(0.3, 0.15))
     assert flagged.flagged and flagged.table_mm > 5.0
 
 
@@ -206,3 +206,25 @@ def test_table_deviation_is_zero_for_equal_poses_and_scales_with_range():
     mx, rms = F.table_deviation_mm(T, nudged(T, 5.0), K)
     assert mx == pytest.approx(5.0, abs=0.01) and rms == pytest.approx(5.0, abs=0.01)
     assert F.table_deviation_mm(T, nudged(T, 0.0, 0.0, 0.5), K)[0] == pytest.approx(1640 * math.tan(math.radians(0.5)), rel=0.3)
+
+
+# --- the check over a run ----------------------------------------------------------------------------------------------
+def test_run_check_schedule_totals_and_flag_lines():
+    logged = []
+    rc = F.RunCheck(K, every=3, log=logged.append)
+    assert [rc.due() for _ in range(7)] == [True, False, False, True, False, False, True]
+    rc.force = True
+    assert rc.due() is True and rc.due() is False
+    T = F.nominal_pose("cam1")
+    rc.add("cam1", F.render_frame(T, K), T)
+    rc.add("cam1", F.render_frame(T, K, covered=[0]), T)
+    assert logged == []                                                   # nothing flagged, nothing printed
+    rc.add("cam1", F.render_frame(nudged(T, 6.0), K), T)
+    assert len(logged) == 1 and "RESULT fiducials flag" in logged[0]
+    rc.add("cam2", F.render_frame(F.nominal_pose("cam2"), K), F.nominal_pose("cam2"))
+    d = rc.as_dict()
+    assert d["cam1"]["checks"] == 3 and d["cam1"]["flags"] == 1 and d["cam1"]["status"] == {"ok": 2, "drift": 1}
+    assert d["cam1"]["seen_min"] == 6 and d["cam1"]["seen_max"] == 7 and d["cam1"]["missing_ids"] == [0]
+    assert d["cam2"]["flags"] == 0 and d["cam2"]["worst_table_mm"] < 1.5
+    lines = rc.summary_lines()
+    assert len(lines) == 2 and lines[0].startswith("RESULT fiducials: cam1: 3 checks")
