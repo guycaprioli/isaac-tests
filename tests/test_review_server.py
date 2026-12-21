@@ -445,3 +445,71 @@ def test_site_nav_on_every_page(rs, monkeypatch, tmp_path):
     assert "class='cur' href='/decisions'" in rs.decisions_html()
     monkeypatch.setattr(rs, "FEEDBACK", str(tmp_path / "none.jsonl"))
     assert "class='cur' href='/feedback'" in rs.feedback_html()
+
+
+# --- current and archived recordings (issue #90) --------------------------------------------------------
+
+def _rec(name, recorded, commit=None, scenario="", mtime=0):
+    return {"name": name, "recorded": recorded, "mtime": mtime, "commit": commit, "scenario": scenario, "layout": "reject-18pads-cap8" if commit else "",
+            "commit_note": "", "json": {}, "archived": None, "tree": None}
+
+
+def test_classify_recordings(rs):
+    state = {"62a1eda": "current", "290c4cd": "current", "1111111": "older", "deadbee": "unknown"}
+    recs = [_rec("base2-high40", "2026-12-20 17:02", "62a1eda", "high40"), _rec("base-high40", "2026-12-20 05:45", "290c4cd", "high40"),
+            _rec("base2-clutter", "2026-12-20 18:00", "62a1eda", "clutter"), _rec("scn-clutter", "2026-12-19 07:28"),
+            _rec("high40", "2026-12-18 23:43"), _rec("old-tree", "2026-12-19 12:00", "1111111", "on_edge"), _rec("odd", "2026-12-19 13:00", "deadbee", "drop_30")]
+    cur, arc = rs.classify_recordings(recs, state_fn=state.__getitem__)
+    assert [r["name"] for r in cur] == ["base2-clutter", "base2-high40"]                      # newest per scene, newest first
+    assert [r["name"] for r in arc] == ["base-high40", "odd", "old-tree", "scn-clutter", "high40"]   # newest first
+    by = {r["name"]: r for r in cur + arc}
+    assert by["base-high40"]["archived"].startswith("superseded by base2-high40 (2026-12-20 17:02, tree 62a1eda)")
+    assert "no tree commit" in by["scn-clutter"]["archived"] and by["scn-clutter"]["tree"] is None
+    assert by["old-tree"]["archived"] == f"made on tree 1111111, before the current layout ({rs.LAYOUT_COMMIT})" and by["old-tree"]["tree"] == "older"
+    assert "not known" in by["odd"]["archived"] and by["odd"]["tree"] == "unknown"
+    assert by["base2-high40"]["archived"] is None and by["base2-high40"]["tree"] == "current"
+    assert rs.scene_key(_rec("base2-high40", "", "x", "high40")) == "high40" and rs.scene_key(_rec("base-high40", "")) == "high40" and rs.scene_key(_rec("heap20", "")) == "heap20"
+
+
+def test_tree_state_with_git(rs, tmp_path):
+    import subprocess
+    repo = tmp_path / "r"
+    repo.mkdir()
+    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@x", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@x")
+    def git(*a):
+        return subprocess.run(["git", "-C", str(repo)] + list(a), check=True, capture_output=True, text=True, env=env).stdout.strip()
+    git("init", "-q")
+    shas = []
+    for i in range(3):
+        (repo / "f").write_text(str(i))
+        git("add", "f"); git("commit", "-q", "-m", f"c{i}")
+        shas.append(git("rev-parse", "--short", "HEAD"))
+    assert rs.tree_state(shas[2], base=shas[1], repo=str(repo)) == "current"
+    assert rs.tree_state(shas[1], base=shas[1], repo=str(repo)) == "current"
+    assert rs.tree_state(shas[0], base=shas[1], repo=str(repo)) == "older"
+    assert rs.tree_state("deadbee", base=shas[1], repo=str(repo)) == "unknown"
+    assert rs.tree_state(shas[0], base=shas[1], repo=str(repo)) == "older"     # memoised answer unchanged
+
+
+def test_index_sections_and_tree_line(rs, monkeypatch, tmp_path):
+    monkeypatch.setattr(rs, "REPO", str(tmp_path))
+    (tmp_path / "demo").mkdir(); (tmp_path / "logs").mkdir()
+    (tmp_path / "demo" / "phone-sort-base2-high40.json").write_text(json.dumps({"recorded": "2026-12-20 17:02", "commit": "62a1eda", "layout": "reject-18pads-cap8", "scenario": "high40", "seed": 100, "picks": 40, "picks_ok": 39, "marks": {"pick1": 48}, "video_fps": 24}))
+    (tmp_path / "demo" / "phone-sort-base-high40.json").write_text(json.dumps({"recorded": "2026-12-20 05:45", "commit": "290c4cd", "layout": "reject-18pads-cap8", "scenario": "high40", "seed": 100, "picks": 40, "picks_ok": 38, "marks": {"pick1": 48}, "video_fps": 24}))
+    (tmp_path / "demo" / "phone-sort-high40.json").write_text(json.dumps({"recorded": "2026-12-18 23:43", "picks": 40, "picks_ok": 30, "marks": {}}))
+    monkeypatch.setattr(rs, "tree_state", lambda c, base=None, repo=None: "current")
+    html_out, n_cur, n_arc = rs.recordings_sections_html(rs.recordings())
+    assert (n_cur, n_arc) == (1, 2)
+    assert html_out.index("Current recordings") < html_out.index("base2-high40") < html_out.index("Archived recordings") < html_out.index("base-high40")
+    assert "made on tree unknown" in html_out and "made on tree 290c4cd · reject-18pads-cap8" in html_out and "archived: superseded by base2-high40" in html_out
+    assert "<details>" in html_out                                          # something is current: archived folded
+    r = rs.recording("base-high40")
+    assert r["archived"].startswith("superseded by base2-high40") and r["commit"] == "290c4cd"
+    line = rs.tree_line_html(r)
+    assert "github.com/guycaprioli/isaac-tests/commit/290c4cd" in line and "layout reject-18pads-cap8" in line and "current layout" in line
+    assert "made on tree unknown" in rs.tree_line_html(rs.recording("high40"))
+    # nothing current: the archived section opens by itself
+    (tmp_path / "demo" / "phone-sort-base2-high40.json").unlink()
+    monkeypatch.setattr(rs, "tree_state", lambda c, base=None, repo=None: "older")
+    html_out, n_cur, n_arc = rs.recordings_sections_html(rs.recordings())
+    assert n_cur == 0 and "<details open>" in html_out and f"before the current layout ({rs.LAYOUT_COMMIT})" in html_out

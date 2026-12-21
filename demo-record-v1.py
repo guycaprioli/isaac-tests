@@ -97,6 +97,9 @@ if SCENARIO:
     SCN_SEAL = float(os.environ.get("SEAL_FAIL_RATE", str(SCN.seal_fail_rate)))
 OUT = os.path.dirname(os.path.abspath(__file__))
 DEMO = os.path.join(OUT, "demo")
+# The tree this recording is made on (issue #90): the review page files a recording under Archived when its
+# commit is missing or older than the current layout, or a newer recording of the same scene exists.
+GIT_SHA = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, capture_output=True, text=True).stdout.strip() or None
 os.makedirs(DEMO, exist_ok=True)
 CLASSIFIER = os.environ.get("CLASSIFIER", "runs/classify-v2")
 if not os.path.isdir(CLASSIFIER):            # runs/ is gitignored: a worktree borrows the main checkout's
@@ -817,7 +820,9 @@ numbers = {"clip": os.path.basename(clip), "recorded": time.strftime("%Y-%m-%d %
            "real_time_factor": sim_s / t_sort_wall, "sim_fps": SIM_FPS, "sim_start_s": 0.0, "video_fps": VIDEO_FPS, "frames": n_frames,
            "duration_s": duration, "size_mb": size_mb, "encoder": encoder, "capture_mode": rec.mode, "duplicates": rec.dups,
            "n_phones": N_PHONES, "classifier": CLASSIFIER, "threshold": THRESHOLD, "eye": EYE, "target": TARGET, "hfov": HFOV,
-           "highlight": os.path.basename(highlight) if highlight else None, "marks": rec.marks}
+           "highlight": os.path.basename(highlight) if highlight else None, "marks": rec.marks,
+           "commit": GIT_SHA, "layout": f"reject-{len(ZONES) - (1 if G.REJECT_ZONE in ZONES else 0)}pads-cap{settings.max_stack}",
+           "commit_note": "tree of this checkout when the recording started (git rev-parse --short HEAD); layout = pad layout profile"}
 if SCN is not None:
     numbers.update(scenario=SCENARIO, seed=int(os.environ["SEED"]), scenario_line=SCN_LINE, scenario_summary=SCN_SUMM, subtitle=SUBTITLE)
 with open(os.path.splitext(clip)[0] + ".json", "w") as f:
