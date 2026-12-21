@@ -142,3 +142,9 @@ def test_the_prescan_keeps_its_old_floor_when_nothing_is_wired():
     assert all(abs(p[2] - 250.0) < 1e-6 for p in poses)
     scan = TP.WristPrescan(ready_fake(), lambda: {}, None, G.PILE_CENTRE, 0.20)
     assert scan._min_tcp() == 0.15
+
+
+def test_the_prescan_cloud_cut_follows_only_a_tall_top():
+    low = TP.WristPrescan(ready_fake(), lambda: {}, None, G.PILE_CENTRE, 0.20, top_fn=lambda: 0.10)
+    tall = TP.WristPrescan(ready_fake(), lambda: {}, None, G.PILE_CENTRE, 0.20, top_fn=lambda: 0.305)
+    assert low._z_max() == TP.PRESCAN_Z_MAX_M and abs(tall._z_max() - 0.355) < 1e-9

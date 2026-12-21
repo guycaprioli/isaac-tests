@@ -275,6 +275,11 @@ class WristPrescan:
         top = self.top_fn() if self.top_fn is not None else None
         return PRESCAN_TOP_DEFAULT_M if top is None else max(top, 0.0)
 
+    def _z_max(self) -> float:
+        """The cloud's height cut: PRESCAN_Z_MAX_M (0.25 m) as before, the mound top plus 0.05 m over a taller pile (issue #161;
+        the tool is 0.15 m over the top at the pre-scan pose, so still out of the cloud)."""
+        return max(PRESCAN_Z_MAX_M, self._top() + 0.05)
+
     def _min_tcp(self) -> float:
         v = self.min_tcp_fn() if self.min_tcp_fn is not None else None
         return 0.15 if v is None else max(0.15, float(v))
@@ -347,7 +352,8 @@ class WristPrescan:
                 self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm failed (code {code})")
                 continue
             data = self.capture()
-            clouds.append(cloud_from_depth(np.asarray(data["distance_to_image_plane"], dtype=float), self.model, self.centre))
+            clouds.append(cloud_from_depth(np.asarray(data["distance_to_image_plane"], dtype=float), self.model, self.centre,
+                                           z_max_m=self._z_max()))
             ok += 1
         self.poses_ok += ok
         if self.park_mm is not None:
