@@ -476,6 +476,12 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | heap_covered@old@t1b63eb5-3300@hs-canada-1 | 103 | 20 | 20/20 | 26 | 0 | 0 | 0 | 0 | 0 | 1 | 14.4 | 10.2 | skipped (covered) 1; skipped (not seen) 1; lone phone in reject 1; picks under another phone 18 of 46 while a free one was there; covered skips 20 of 46 hovers, fallback rounds 0 | scenario-heap_covered@old@t1b63eb5-3300@hs-canada-1-103.log |
 | heap_covered@topness@t1b63eb5-3300@hs-canada-1 | 103 | 20 | 20/22 | 37 | 2 | 0 | 0 | 0 | 0 | 3 | 14.0 | 12.9 | grip 2; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 1; loop reports 2 operator item(s); clean-up found 14 strays, re-sorted 10; picks under another phone 29 of 45 while a free one was there; covered skips 21 of 59 hovers, fallback rounds 0 | scenario-heap_covered@topness@t1b63eb5-3300@hs-canada-1-103.log |
 | high40@off-rep@tf2c7913-3300@hs-canada-1 | 103 | 40 | 39/44 | 23 | 4 | 0 | 2 | 2 | 6 | 13.1 | 17.9 | approach 1; other 3; set-down 1; skipped (covered) 1; strays 2; loop reports 1 operator item(s); picks under another phone 21 of 67 while a free one was there; covered skips 23 of 67 hovers, fallback rounds 0 | scenario-high40@off-rep@tf2c7913-3300@hs-canada-1-103.log |
+| high40@d455-1.2m@t69778c2-3300@hs-canada-1 | 101 | 40 | 33/43 | 42 | 2 | 0 | 3 | 2 | 2 | 10 | 13.3 | 19.8 | approach 1; other 9; skipped (covered) 1; skipped (not seen) 1; wrong pad 3; strays 2; left 1; lone phone in reject 5; loop reports 7 operator item(s); clean-up found 12 strays, re-sorted 2; picks under another phone 27 of 73 while a free one was there; covered skips 28 of 85 hovers, fallback rounds 0 | scenario-high40@d455-1.2m@t69778c2-3300@hs-canada-1-101.log |
+| high40@d455-1.2m@t69778c2-3300@hs-canada-1 | 102 | 40 | 37/46 | 46 | 0 | 0 | 0 | 0 | 0 | 6 | 13.3 | 21.9 | other 9; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 6; loop reports 4 operator item(s); clean-up found 10 strays, re-sorted 2; picks under another phone 27 of 82 while a free one was there; covered skips 33 of 92 hovers, fallback rounds 0 | scenario-high40@d455-1.2m@t69778c2-3300@hs-canada-1-102.log |
+| high40@d455-1.2m@t69778c2-3300@hs-canada-1 | 103 | 40 | 33/47 | 28 | 3 | 0 | 0 | 5 | 5 | 12 | 13.7 | 19.5 | grip 1; other 13; skipped (covered) 1; skipped (not seen) 1; strays 5; left 1; lone phone in reject 3; loop reports 6 operator item(s); clean-up found 11 strays, re-sorted 1; picks under another phone 16 of 64 while a free one was there; covered skips 21 of 75 hovers, fallback rounds 0 | scenario-high40@d455-1.2m@t69778c2-3300@hs-canada-1-103.log |
+| heap_covered@d455-1.2m@t69778c2-3300@hs-canada-1 | 101 | 20 | 18/24 | 14 | 2 | 0 | 0 | 2 | 2 | 6 | 13.7 | 9.9 | approach 1; other 5; skipped (covered) 1; skipped (not seen) 1; strays 2; lone phone in reject 2; loop reports 4 operator item(s); clean-up found 10 strays, re-sorted 4; picks under another phone 8 of 28 while a free one was there; covered skips 6 of 38 hovers, fallback rounds 0 | scenario-heap_covered@d455-1.2m@t69778c2-3300@hs-canada-1-101.log |
+| heap_covered@d455-1.2m@t69778c2-3300@hs-canada-1 | 102 | 20 | 19/21 | 11 | 1 | 0 | 0 | 0 | 0 | 3 | 13.4 | 8.2 | other 2; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 2; loop reports 1 operator item(s); clean-up found 2 strays, re-sorted 0; picks under another phone 2 of 30 while a free one was there; covered skips 5 of 32 hovers, fallback rounds 0 | scenario-heap_covered@d455-1.2m@t69778c2-3300@hs-canada-1-102.log |
+| heap_covered@d455-1.2m@t69778c2-3300@hs-canada-1 | 103 | 20 | 20/21 | 15 | 0 | 0 | 0 | 0 | 0 | 3 | 13.8 | 8.4 | other 1; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 3; clean-up found 1 strays, re-sorted 0; picks under another phone 17 of 35 while a free one was there; covered skips 14 of 36 hovers, fallback rounds 0 | scenario-heap_covered@d455-1.2m@t69778c2-3300@hs-canada-1-103.log |
 
 ## Recorded trials (2026-12-19)
 
@@ -855,3 +861,34 @@ Reading (one seed; the repeats give the spread):
 - Operator items and hover skips rise with each step (2 and 6, 11, 16, 15, 24 and 22 operator items; 26, 34, 55, 70, 88 skips), the signature of the second-look skips of #75 and the refusal paths, but that is the trend of one scenario seed, not an attribution.
 - Why the bisect stopped (2026-12-21, orchestrating session): one seed gives about 15 picks ok of run-to-run spread on the same code (1a1e615 against 62a1eda: 32, 23 and 17 picks ok), so neither repeats nor a bisect over 290c4cd, ecc1c26 and 2bdc797 can resolve a step of 10 to 20 picks on one seed; no more bisect runs are queued, and the question goes to the owner as variance, not a regression, unless more seeds say otherwise.
 - (Superseded plan, kept for the record) The next step was: repeat aa6f962, e06d5a7 and 1a1e615 once each (three runs, 80 min) to see whether their order holds, then bisect aa6f962 to e06d5a7 over 290c4cd, ecc1c26 and 2bdc797 on seeds 103 and 101 (four to six runs, about 2 h). Confirmation with seed 101 on either side of a merge was not run because no merge was found.
+
+
+## Overhead D455 pair at 1.2 m, high40 and heap_covered, seeds 101 to 103, on 69778c2 (set E, 2026-12-21, A6000)
+
+Six runs, `TIMEOUT=3300` (budget 3180 s), 11:10 to 12:40 UTC, tag `@d455-1.2m@t69778c2-3300@hs-canada-1`. The tree is the tip of PR #156 (issue #152, branch issue-152-d455-cell), commit 69778c2: base 1b63eb5 plus the D455 optics, noise profile and the 1.2 m lens height (`cell/geometry.py`: `OVERHEAD_CAMERA_MODEL` default D455, `OVERHEAD_CAMERA_HEIGHTS` D455 1.2 m; owner decision 2026-12-21, #162), plus its edits to `cell/scenarios.py` and `scenario-v1.py`. No commit landed on that branch after 69778c2 (checked at the end of the queue; the PR merged at 2bfc5c1 with the tip unchanged). The VM was on 69778c2 before the first start and at the end. The queue exited 0, no Traceback, no stop reason, nothing cut short by the budget. The run uses the tree's defaults (TOPNESS=1, pre-scan off), so the baseline is `@topness@t1b63eb5-3300` (D435 optics at 1.64 m, same seeds, same budget, from the TOPNESS section above); the pre-scan arms are on 62a1eda, not the same tree.
+
+high40: picks ok / tried, operator items, picks under another phone, wall min
+
+| arm | 101 | 102 | 103 | picks ok | operator | under another phone | wall min |
+|---|---|---|---|---|---|---|---|
+| topness baseline, 1b63eb5, D435 optics at 1.64 m | 32/44, op 11, 24 of 61, 19.2 | 34/43, op 9, 29 of 73, 21.2 | 25/41, op 21, 60 of 86, 27.2 | 91/128 | 41 | 113 of 220 | 67.6 |
+| D455 at 1.2 m, 69778c2 | 33/43, op 10, 27 of 73, 19.8 | 37/46, op 6, 27 of 82, 21.9 | 33/47, op 12, 16 of 64, 19.5 | 103/136 | 28 | 70 of 219 | 61.2 |
+| pre-scan off, 62a1eda (set A) | 33/41, op 11, 39 of 86, 22.0 | 35/43, op 11, 21 of 68, 20.7 | 17/25, op 24, 52 of 86, 25.9 | 85/109 | 46 | 112 of 240 | 68.6 |
+| pre-scan triggered, 62a1eda | 34/45, op 18, 20 of 54, 23.2 | 34/46, op 6, 16 of 53, 22.5 | 33/50, op 12, 39 of 85, 32.0 | 101/141 | 36 | 75 of 192 | 77.7 |
+| pre-scan every round, 62a1eda | 24/37, op 17, 22 of 67, 27.5 | 37/46, op 7, 31 of 74, 32.7 | 33/46, op 10, 23 of 68, 33.5 | 94/129 | 34 | 76 of 209 | 93.7 |
+
+heap_covered: picks ok / tried, operator items, picks under another phone, wall min
+
+| arm | 101 | 102 | 103 | picks ok | operator | under another phone | wall min |
+|---|---|---|---|---|---|---|---|
+| topness baseline, 1b63eb5, D435 optics at 1.64 m | 19/23, op 4, 5 of 30, 8.5 | 20/24, op 5, 5 of 20, 8.1 | 20/22, op 3, 29 of 45, 12.9 | 59/69 | 12 | 39 of 95 | 29.5 |
+| D455 at 1.2 m, 69778c2 | 18/24, op 6, 8 of 28, 9.9 | 19/21, op 3, 2 of 30, 8.2 | 20/21, op 3, 17 of 35, 8.4 | 57/66 | 12 | 27 of 93 | 26.5 |
+| pre-scan off, 62a1eda (set A) | 18/20, op 2, 13 of 36, 10.1 | 16/23, op 5, 11 of 22, 8.9 | 19/23, op 3, 11 of 32, 9.7 | 53/66 | 10 | 35 of 90 | 28.7 |
+| pre-scan triggered, 62a1eda | 5/8, op 14, 5 of 20, 6.2 | 18/25, op 4, 8 of 27, 10.4 | 19/20, op 2, 17 of 37, 12.8 | 42/53 | 20 | 30 of 84 | 29.4 |
+| pre-scan every round, 62a1eda | 18/26, op 4, 21 of 44, 18.0 | 15/23, op 7, 8 of 24, 12.5 | 20/21, op 6, 16 of 39, 16.2 | 53/70 | 17 | 45 of 107 | 46.7 |
+
+Reading (three seeds per cell, a cell can spread by 10 to 15 picks, so only large gaps count):
+- high40: the D455 pair at 1.2 m is ahead of the D435 baseline at 1.64 m: picks ok 103/136 against 91/128, operator items 28 against 41, picks under another phone 70 of 219 (32%) against 113 of 220 (51%), wall 61.2 against 67.6 min. Two of the three seeds are close (33/43 and 32/44, 37/46 and 34/43); the gap comes from seed 103 (33/47 with 12 operator items against 25/41 with 21), which is also the seed with the large spread in the #158 runs, so this is not shown to be a camera effect.
+- heap_covered: level: 57/66 against 59/69 picks ok, 12 operator items in both, under another phone 27 of 93 against 39 of 95, wall 26.5 against 29.5 min.
+- Against the pre-scan arms (62a1eda): the D455 run at 1.2 m with no pre-scan has the most picks ok on high40 (103) of any arm, ahead of triggered (101), every-round (94) and off (85, with the 17/25 seed), and fewer operator items (28 against 34 to 46), in 61.2 min against 68.6 to 93.7. On heap_covered it is level with off and every-round (57 against 53 and 53) and 15 ahead of triggered (42, which includes the stopped run).
+- Not run: the D455 at 1.2 m with the triggered pre-scan, which the camera-day decision (#150) pairs it with; the numbers above are with the pre-scan off.
