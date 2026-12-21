@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import random
 from typing import Any, List, Optional, Tuple
 
@@ -187,6 +188,20 @@ class SimArm(FakeArm):
         so the body never shows in its own image."""
         if not self.stack.stand:
             return
+        # STAND_PHYSICS (a test switch for the -913 analysis in results/area-3-tool-stack.md, default unchanged):
+        # "collide" (default) colliders with PhysX's density-derived mass; "massless" colliders with 1 g each, so
+        # they still touch things but add no load; "visual" no colliders at all.
+        physics = os.environ.get("STAND_PHYSICS", "collide")
+        if physics not in ("collide", "massless", "visual"):
+            raise ValueError(f"STAND_PHYSICS={physics!r}: use collide, massless or visual")
+
+        def collide(prim):
+            if physics == "visual":
+                return
+            UsdPhysics.CollisionAPI.Apply(prim)
+            if physics == "massless":
+                UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(0.001)
+
         # Under link6/tool, so the ceiling check's hull (link_fk, the "tool" part) carries the plate's tab and the body.
         UsdGeom.Xform.Define(self.stage, str(self.link.GetPath()) + "/tool")
         base = str(self.link.GetPath()) + "/tool/stand"
@@ -199,14 +214,14 @@ class SimArm(FakeArm):
             xf.AddTranslateOp().Set(self.flange_offset_local + Gf.Vec3d(*centre))
             xf.AddScaleOp().Set(Gf.Vec3f(*size))
             cube.CreateDisplayColorAttr([Gf.Vec3f(*colour)])
-            UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
+            collide(cube.GetPrim())
         zc, r, h = self.stack.ft_cylinder()
         if h > 0.0:
             ft = UsdGeom.Cylinder.Define(self.stage, f"{base}/ft_sensor")
             ft.CreateRadiusAttr(r); ft.CreateHeightAttr(h); ft.CreateAxisAttr("Z")
             UsdGeom.Xformable(ft.GetPrim()).AddTranslateOp().Set(self.flange_offset_local + Gf.Vec3d(0.0, 0.0, zc))
             ft.CreateDisplayColorAttr([Gf.Vec3f(0.35, 0.36, 0.38)])
-            UsdPhysics.CollisionAPI.Apply(ft.GetPrim())
+            collide(ft.GetPrim())
 
     def _build_tool(self, spec):
         """The tool's visible (and, for a pad body, colliding) geometry under the flange."""
