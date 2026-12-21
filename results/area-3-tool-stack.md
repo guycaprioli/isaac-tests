@@ -23,21 +23,27 @@ CAD frame: plate in the x-z plane, y the thickness.
 | D435 M3 pair | r 1.6 slot arcs at x -46.94 / -1.94, z -291.23 and -289.19 | 45.0 mm apart across the tab, slot from 66.5 to 68.5 mm radial (centre 67.5); UFACTORY's own demo measured the D435 colour centre at 67.1 mm radial, -31.1 mm lateral, 21.6 mm axial, yaw 91.1 deg (`EULER_EEF_TO_COLOR_OPT`) |
 | a second 18 mm M3 pair | r 1.6 / 1.5 round holes at x -33.44 / -15.44, z -291.23 | 18.0 mm apart at **68.52 mm** radial. Not named in the CAD. A 42 mm D405 centred there would overhang the 75.5 mm tab by 14 mm, so it is taken as not the D405's; the datasheet (M3 pitch and place on the body) settles it |
 
+The D405's back M3 pair is 20.0 mm apart (RealSense D400 datasheet, March 2026, figure 10-14), centred on the body:
+it fits the 18 mm slot pair at 51.48 mm at the slots' outer ends (the slots span 16.0 to 20.04 mm), and does not fit
+the round 18 mm pair at 68.52 mm. So the 51.48 mm pair is the D405's.
+
 The pose used, `cell/geometry.py` `WRIST_CAMERA_OFFSET` (flange frame, z along the tool out of the flange face, to the
-D405 depth origin, before the F/T sensor's height):
+D405 depth origin, from the face the stand sits on; `ToolStack.camera_offset` adds the F/T sensor's 61.6 mm):
 
 | quantity | value | source |
 |---|---|---|
-| radial (flange +x, the stand's long tab) | 51.5 mm | stand CAD (51.48) |
-| lateral (flange y) | **-9 mm** | stand CAD + D405 body size, datasheet pending: the left imager is 9 mm (half the 18 mm baseline) from the body centre |
-| axial (along the tool) | **26 mm** | stand CAD + D405 body size, datasheet pending: 3 mm plate + 23 mm body, depth origin taken at the front glass |
-| yaw | 90 deg: image x along flange +y, image y along flange -x (toward the flange axis), optical axis along flange +z | the stand puts the 18 mm pair across the tab; UFACTORY's D435 demo on the same stand measured 91.1 deg. With image x along +y the left imager (depth origin, colour) is on the -y side, the same side as the demo's -31.1 mm |
+| radial (flange +x, the stand's long tab) | 51.5 mm | stand CAD (51.48), slot pair centre; the plate's 8 mm ISO slots let it shift +-4 mm |
+| lateral (flange y) | **-9 mm** | datasheet table 4-22: left imager (depth origin and colour) 9 mm from the 1/4-20 centreline, which is the body centreline (bottom view, figure 10-14); the sign follows from the yaw below |
+| axial from the stand face | **22.3 mm** | 3 mm plate + 23 mm body (table 3-54) - 3.7 mm: the D405's depth start point is 3.7 mm behind the front glass (table 4-17) |
+| axial from the flange face | **83.9 mm** | + the F/T sensor's 61.6 mm |
+| yaw | 90 deg: image x along flange +y, image y along flange -x (toward the flange axis), optical axis along flange +z | ASSUMED: UFACTORY's D435 demo on the same stand measured 91.1 deg. The camera turned 180 deg (cable the other way) puts the imager at +9 mm and flips the image; the plate can also be bolted in four quarter turns (tab along flange +x assumed). Hand-eye on bench day settles both |
 | distance off the tool axis | 52.3 mm (legacy 60.0 mm) | |
 
 Legacy, every run before this branch: (60, 0, 0) mm, yaw 0 (image x along flange x), in the flange plane.
 
 ## 2. The stack in code
-`cell/tools.py`: flange -> F/T sensor (`FT_SENSOR_HEIGHT_M`, None) -> stand plate (`STAND_PLATE_M` 3 mm) -> tool.
+`cell/tools.py`: flange -> F/T sensor (`FT_SENSOR_HEIGHT_M` = 61.6 mm, from the vendor STEP, to confirm on the real
+sensor; section 7) -> stand plate (`STAND_PLATE_M` 3 mm) -> tool.
 `ToolStack.mount_m` (F/T + plate) is added to every tool_length by `on_stack(spec)`; `camera_offset` adds the F/T
 height to the camera's axial offset; `plate_box()` and `camera_body_box()` sit on top of the F/T sensor. One constant:
 setting `FT_SENSOR_HEIGHT_M` moves every tool_length, the TCP (SimArm's cup joints and the mirror's controller TCP
@@ -47,90 +53,111 @@ The switch: `STACK=legacy` (default) or `STACK=stand`. SimArm reads it at constr
 `nominal_wrist_camera()` and `clearance-v2.py`. Legacy is bit for bit today's geometry: `on_stack` returns the very
 same spec, the camera prim's matrix is the old one (rows x, -y, -z of the identity), no new prims.
 
-On "stand" SimArm builds `link6/tool/stand/plate` (113 x 75 x 3 mm, centred 19 mm toward the tab) and
-`link6/tool/stand/d405` (42 x 42 x 23 mm, its back on the plate's tool face, centred at 51.5 mm), both with a
-CollisionAPI as the vacuum pad's body has. Under `link6/tool` they are part of the ceiling check's hull
-(`SimArm.link_fk`, the "tool" part). The tool's own geometry starts at the plate's tool face. The camera prim sits on
-the body's front face looking away from it, so the body and the plate never show in its own image
-(`test_stand_geometry_does_not_hide_the_camera`; the render below confirms it).
+On "stand" SimArm builds `link6/tool/stand/ft_sensor` (a 77.6 mm cylinder, 61.6 mm long), `link6/tool/stand/plate`
+(113 x 75 x 3 mm, centred 19 mm toward the tab) and `link6/tool/stand/d405` (42 x 42 x 23 mm, its back on the plate's
+tool face, centred at 51.5 mm), all with a CollisionAPI as the vacuum pad's body has. On "stand" `on_stack` also swaps
+the catalogue estimates for the vendor-CAD values where the STEP gave them (`CAD_TOOLS`: the vacuum gripper's length,
+body and cup layout, the Gripper G2's length; section 7); legacy keeps the estimates. Under `link6/tool` they are part of the ceiling check's hull
+(`SimArm.link_fk`, the "tool" part). The tool's own geometry starts at the plate's tool face. The camera prim sits at
+the depth origin, 3.7 mm behind the body's front face, inside the prim's 10 mm near clip, so the body and the plate
+never show in its own image (`test_stand_geometry_does_not_hide_the_camera`; the render below checks it).
 
 Callers of `cell.build.level_local` (cell-v3.py, phones-v2.py, the attic) are pinned to `WRIST_CAMERA_OFFSET_LEGACY`:
 that helper places a levelled camera with a world offset, which the stand pose (z along the tool) does not fit.
 
 ## 3. What the stack changes, numbers only (no default changed)
-F/T height H unknown: every "stand" figure below is with H = 0 and moves by the amount shown when H is known.
+H = 61.6 mm (F/T sensor, vendor STEP), mount = H + 3 mm = 64.6 mm.
 
-| quantity | where | legacy | stand (H = 0) | with H |
-|---|---|---|---|---|
-| TOOL_LENGTH_MAX (the 0.20 m cup) | cell/geometry.py | 0.200 m | 0.203 m | 0.203 + H |
-| tool_length cup30 / vacuum5 / fingers / bio | cell/tools.py | 200 / 95 / 172 / 160 mm | 203 / 98 / 175 / 163 mm | + H |
-| TCP offset on the controller (MirrorArm, IK oracle, the real arm) | `set_tcp_offset` | 200 mm | 203 mm | 203 + H |
-| flange height at a tool-down TCP pose | everywhere | TCP + 200 mm | TCP + 203 mm | TCP + 203 + H |
-| wrist camera height at the loop hover (TCP 150 mm) | SortSettings.hover_mm | 350 mm | **327 mm** | 327 mm (the camera rides on the F/T sensor too: independent of H) |
-| camera range to a 0.10 m pile top at the hover | | 250 mm | 227 mm | 227 mm |
-| pre-scan TCP z for a mound top t (cell/topness.py prescan_poses, range 0.35 m from the flange) | | t + 0.150 m | t + 0.147 m | t + 0.147 - H |
-| pre-scan camera range with that formula | | 0.350 m | **0.324 m** | 0.324 - H |
-| pre-scan TCP z that keeps the 0.35 m camera range | | t + 0.150 m | t + 0.173 m | t + 0.173 m |
-| tip sphere about the shoulder (frame-build-v4 section 3) | docs | 1.130 m | 1.133 m | 1.133 + H |
-| bound reach at the v4 lower ring (0.627 m) / light bars (0.67 m) / top ring (1.238 m) / table | docs | 1.099 / 1.088 / 0.716 / 1.070 m | 1.102 / 1.091 / 0.721 / 1.073 m | + about H |
-| sim IK reach, tool horizontal at the lower ring height | docs, clearance-v1 on v4 | 1.079 m | 1.082 m (clearance-v2, below) | + H |
-| lower ring margin, arm centred / 50 mm off centre | docs | 17-18 mm clear / 32 mm past | 14-15 mm clear / 35 mm past | - H / + H |
-| tip inside the rail at the +-1050 mm TCP boundary | ICD ARM-18 | 46 mm | 46 mm if the controller TCP offset carries the stack; 43 mm if it is left at 200 | 46, or 43 - H |
-| highest point of a routine sort | results/area-3-quad-ceiling.md | 0.903 m (link3) | 0.903 m: link3 is upstream of the flange, unchanged | unchanged |
+| quantity | where | legacy | stand |
+|---|---|---|---|
+| TOOL_LENGTH_MAX (the 0.20 m cup) | cell/geometry.py | 0.200 m | 0.2646 m |
+| tool_length cup30 / vacuum5 / fingers / bio | cell/tools.py | 200 / 95 / 172 / 160 mm | 264.6 / 191.1 / 240.9 / 224.6 mm (vacuum5 and fingers from their STEPs, 126.5 and 176.3 mm own length; cup30 a design, bio the estimate) |
+| TCP offset on the controller (MirrorArm, IK oracle, the real arm), cup | `set_tcp_offset` | 200 mm | 264.6 mm |
+| flange height at a tool-down TCP pose, cup | everywhere | TCP + 200 mm | TCP + 264.6 mm |
+| wrist camera height at the loop hover (TCP 150 mm), cup | SortSettings.hover_mm | 350 mm | **330.7 mm** (TCP + 200 + 3 + H - H - 22.3: independent of H) |
+| camera range to a 0.10 m pile top at the hover | | 250 mm | 230.7 mm |
+| pre-scan TCP z for a mound top t (cell/topness.py prescan_poses: z = max(0.15, t + 0.35 - tool_length)) | | max(0.15, t + 0.150) | max(0.15, t + 0.085) |
+| pre-scan camera range with that formula, t = 0.05 / 0.10 / 0.30 m | | 0.350 m | **0.281 / 0.266 / 0.266 m** (the flange still lands at t + 0.35 m; the D405 sits 83.9 mm toward the TCP) |
+| pre-scan TCP z that keeps the 0.35 m camera range | | t + 0.150 m | t + 0.169 m (flange t + 0.434 m, 84 mm higher than today) |
+| tip sphere about the shoulder (frame-build-v4 section 3) | docs | 1.130 m | 1.195 m |
+| bound reach at the v4 lower ring (0.627 m) / light bars (0.67 m) / top ring (1.238 m) / table | docs | 1.099 / 1.088 / 0.716 / 1.070 m | 1.165 / 1.155 / 0.814 / 1.138 m |
+| sim IK reach, tool horizontal, at the lower ring height / 0.25 m below it | docs, clearance-v1 on v4 | 1.079 / 1.119 m | 1.144 / 1.184 m (flange reach + 64.6 mm; clearance-v2 below) |
+| lower ring rail (1.096 m from the centre): arm centred / 50 mm off centre | docs | 17 mm clear / 33 mm past | **48 mm past / 98 mm past** |
+| tip inside the rail at the +-1050 mm TCP boundary (ICD ARM-18) | | 46 mm | 46 mm if the controller's TCP offset carries the 64.6 mm; **18.6 mm past the rail** if it is left at the bare tool |
+| highest point of a routine sort | results/area-3-quad-ceiling.md | 0.903 m (link3) | link3 is upstream of the flange: unchanged; the tool's own top (flange + sensor) rises 64.6 mm at every TCP pose (GPU runs below) |
 
-The pre-scan row, carefully: `prescan_poses` puts the camera on the flange (TCP + tool_length). With tool_length on the
+The pre-scan rows, carefully: `prescan_poses` puts the camera on the flange (TCP + tool_length). With tool_length on the
 stack the flange still lands at t + 0.35 m (so the pose's flange, and its ceiling margin, are unchanged), but the D405
-sits H + 26 mm toward the TCP from the flange, so its range is 0.35 - 0.026 - H. With H = 0: 0.324 m. To keep the
-0.35 m range the formula would subtract the camera's axial offset (tool_length - H - 0.026 = 0.177 m for the cup):
-TCP at t + 0.173 m, flange at t + 0.376 + H. For #161's 12 in pile (t = 0.30 m) the pre-scan flange goes from 0.650 m
-to 0.676 m + H. That is a loop-path change: not made (section 5).
+sits H + 22.3 mm = 83.9 mm toward the TCP from the flange, so its range is 0.266 m, and at low mounds the 0.15 m TCP
+floor takes over (0.281 m at t = 0.05). To keep the 0.35 m range the formula would subtract the camera's axial offset
+from tool_length (0.1807 m for the cup): TCP at t + 0.169 m, flange at t + 0.434 m. For #161's 12 in pile (t = 0.30 m)
+the pre-scan flange goes from 0.650 m to 0.734 m. That is a loop-path change: not made (section 5). The D405's
+working range (about 7 to 50 cm) covers both.
+
+The lower-ring rows: the frame-build-v4 controls stand as written (the loop never commands a tool-horizontal pose; its
+outermost targets are 0.70 m out), but the "18 mm clear with the arm centred" reading becomes 48 mm past with the
+sensor and plate, so the reduced-mode TCP boundary is now the only thing keeping a jogged or mis-planned tool off the
+lower ring, and it does so only with the full 264.6 mm (cup) TCP offset in the controller. For the owner (ICD ARM-18).
 
 ### The 1.12 m ceiling (cell/arm.py DEFAULT_CEILING_Z_M, not changed)
 The derivation (quad underside 1.17 m less 50 mm: 20 mm as-built, 20 mm hose and cable dress, 10 mm model error) is a
-world bound and does not depend on the tool. What the stand changes is what the checks see:
-- Sim backend (`SimArm.link_fk`): on "stand" the plate and the D405 body are in the tool's hull, so the check sees
-  them. The ceiling stays 1.12 m.
-- Real-arm and Viam backends (`cell.arm.pose_heights_mm`): only the TCP and the flange, with the flange found from
-  `tool_length_mm`. Two gaps: (a) a `tool_length_mm` left at 200 puts the computed flange 3 + H mm low, so every
-  flange-limited margin is overstated by 3 + H mm; (b) the stand's tab corner (84.3 mm from the axis: 75.5 out, 37.5
-  across) rises above the flange centre by 84.3 sin(tilt): 7.3 mm at 5 deg, 14.6 mm at 10 deg, **28.8 mm at the
-  loop's 20 deg tool-tilt limit** (cell/tilt_pick.py tool_max_deg), more than the 10 mm model allowance. In a
-  tool-down pose it never rises above the flange. So the ceiling would become 1.12 - 0.029 = 1.091 m for tilted poses
-  on those backends if nothing else changes; adding the stand's eight corners to `pose_heights_mm` keeps it at 1.12 m.
-  Tilted poses happen only at the pile (TCP near 0.15 m), so no routine pose is near either figure.
-- The 20 mm hose and cable dress allowance now also covers the D405's USB cable over the stand.
+world bound and does not depend on the tool, so it stays 1.12 m. What the stack changes is what the checks see:
+- Sim backend (`SimArm.link_fk`): on "stand" the sensor, the plate and the D405 body are in the tool's hull.
+- Real-arm and Viam backends (`cell.arm.pose_heights_mm`): only the TCP and the flange, the flange found from
+  `tool_length_mm`. (a) A `tool_length_mm` left at 200 puts the computed flange **64.6 mm low**: every flange-limited
+  margin overstated by 64.6 mm. With the right 264.6 mm it is exact. (b) Parts above the flange centre in a tilted
+  pose: the stand's tab now sits 61.6 mm down the tool axis, so it stays below the flange centre up to 36 deg of tilt
+  (29 mm below at the loop's 20 deg tool-tilt limit); the sensor's rim (38.8 mm radius, starting at the flange face)
+  rises 13.3 mm at 20 deg, about what the flange's own rim already rises, slightly over the 10 mm model allowance.
+  Tilted poses happen only at the pile (TCP near 0.15 m). So the ceiling would stay 1.12 m on every backend, provided
+  `tool_length_mm` carries the 64.6 mm.
+- The 20 mm hose and cable dress allowance now also covers the D405's USB cable and the sensor's cable over the stand.
 
 ## 4. GPU runs, legacy against stand
 (filled in below when the runs finish)
 
 ## 5. Default (an owner decision; FMEA row drafted, not applied)
-The default stays `legacy`. Flipping it to `stand` would change two loop paths: the pre-scan pose's TCP height (the
-formula uses tool_length) and the flange's height against the ceiling at every pose (+3 mm + H). Draft row for
-docs/fmea-review-2026-12-20.md section L (next to P11), for the owner:
+The default stays `legacy`. Flipping it to `stand` would change loop paths: the pre-scan pose's TCP height (the formula
+uses tool_length: 64.6 mm lower for the same flange, the camera range 0.266 m instead of 0.35 m), the flange's height
+against the ceiling at every pose (+64.6 mm), and on the vacuum and jaw tools the TCP itself (the CAD lengths).
+Draft row for docs/fmea-review-2026-12-20.md section L (next to P11), for the owner:
 
 | ID | Failure mode | Cause | Effect | Sev | Mature cell | This cell needs | Handling | Test | Measured | Status |
 |---|---|---|---|---|---|---|---|---|---|---|
-| P11b | Tool stack not in the TCP offset or the geometry | Camera stand plate (3 mm) and F/T sensor (H, unmeasured) between flange and tool; D405 on the stand's tab, 26 mm + H toward the tool and 52 mm off the axis | TCP off by 3 + H mm along the tool (set-down and pick heights, pre-scan range 26 mm + H short); ceiling check misses the tab (up to 29 mm over the flange at 20 deg tilt) | C | Tool data from the vendor CAD in the controller's TCP and payload, verified by a touch-off | `STACK=stand` as the default once H is known; controller TCP offset = tool + 3 mm + H; tab corners in the real-arm ceiling check; pre-scan formula from the camera's axial offset | cell.tools.ToolStack (one constant, FT_SENSOR_HEIGHT_M) | tests/test_tool_stack.py | section 4 of results/area-3-tool-stack.md | sim-only; default legacy until the owner flips it |
+| P11b | Tool stack not in the TCP offset or the geometry | F/T sensor (61.6 mm, vendor STEP) and camera stand plate (3 mm) between flange and tool; D405 on the stand's tab, 83.9 mm down the tool axis and 52 mm off it; vacuum gripper 126.5 mm, not the 95 mm estimate | TCP off by 64.6 mm (more on the vacuum gripper) along the tool if the controller's offset is the bare tool: picks and set-downs at the wrong height, the real-arm ceiling check's flange 64.6 mm low, the +-1050 mm TCP boundary letting the tip 18.6 mm past the lower ring; pre-scan range 84 mm short | B | Tool data from the vendor CAD in the controller's TCP and payload, verified by a touch-off | the controller TCP offset = tool + 64.6 mm, verified by a touch-off on bench day; `RealArm(tool_length_mm=...)` the same; `STACK=stand` as the sim default; pre-scan formula from the camera's axial offset | cell.tools.ToolStack (one constant, FT_SENSOR_HEIGHT_M; CAD_TOOLS) | tests/test_tool_stack.py | results/area-3-tool-stack.md section 4 | sim-only; default legacy until the owner flips it |
 
 ## 6. For the ICD and the bench (PR #166 not merged when this was written, so docs/icd-cell-v2.md is not edited)
-- CAM-09 design value: `T_flange_cam` = (51.5, -9, 26 + H) mm, yaw 90 deg (image x along flange +y), from the stand
-  CAD + the D405 body size, datasheet pending; was (60, 0, 0) mm. `nominal_wrist_camera(stack="stand")` gives it.
-  Hand-eye (CAM-09) still measures the real pose on bench day.
-- ARM: the controller's TCP offset is the tool's own length + 3 mm (plate) + H; `RealArm(tool_length_mm=...)` the
-  same, or the ceiling check's flange is 3 + H mm low.
+- CAM-09 design value: `T_flange_cam` = (51.5, -9, 83.9) mm, yaw 90 deg (image x along flange +y): stand CAD,
+  D405 datasheet (tables 3-54, 4-17, 4-22, figure 10-14) and the F/T sensor STEP; yaw and the plate's quarter turn
+  assumed. Was (60, 0, 0) mm. `nominal_wrist_camera(stack="stand")` gives it. Hand-eye (CAM-09) measures the real pose.
+- ARM-18 / the TCP: the controller's TCP offset is the tool's own length + 64.6 mm (cup 264.6, vacuum gripper 191.1,
+  Gripper G2 240.9 mm); `RealArm(tool_length_mm=...)` the same, or the ceiling check's flange is 64.6 mm low and the
+  +-1050 mm boundary lets the tip 18.6 mm past the lower ring. Payload: sensor 0.6 kg + stand + D405 58 g + tool.
 - docs/arm-day.md E still says "60 mm off the tool axis along the flange's x (`WRIST_CAMERA_OFFSET`)": now 51.5 mm
-  out on the stand's tab, 9 mm across, 26 mm down the tool axis. Not edited here (a held pre-hardware document).
+  out on the stand's tab, 9 mm across, 83.9 mm down the tool axis. Not edited here (a held pre-hardware document).
 - Real-arm scripts that call `nominal_wrist_camera()` without `stack=` get the legacy pose unless `STACK=stand` is set.
 
-## 7. Vendor files still pending (TODO rows)
+## 7. Vendor files (read 2026-12-21; `~/vendor-cad/ufactory/`, index docs/vendor/README.md)
+Read with cadquery (python -I, readers in this session's scratchpad: an overall survey, ISO pilot and bolt-circle
+finder, small-hole lister), the manuals with pdftotext -layout and pdftoppm.
 
-| item | needed for | status |
+| item | reading | used |
 |---|---|---|
-| F/T sensor height flange to flange, mass, body envelope | FT_SENSOR_HEIGHT_M; every stand figure's H | TODO: vendor 3D file / manual not yet supplied |
-| D400 datasheet (D405 drawing): M3 pitch and place on the body, depth origin behind the front glass | the -9 mm lateral, the 26 mm axial, which 18 mm pair | TODO |
-| UF850 STEP | flange face, flange OD, link6 envelope vs the stand | TODO |
-| xArm Vacuum Gripper CAD | body envelope near the flange: the sim's 92 x 92 mm box overlaps the D405 body by 15.5 mm radially (box to 46 mm, D405 from 30.5 mm), so the real body must be narrower there or the D405 sits elsewhere | TODO |
-| xArm Gripper G2 / BIO Gripper G2 CAD | body envelopes (with #167) | TODO |
+| F/T sensor AI1500 STEP | one fused solid with its adapter, 77.6 mm across, 63.6 mm overall; robot mounting face z 62.7 (a 2 mm Ø30.5 pilot boss below it to z 60.7), tool face z 124.3 (raised disc, Ø31.5 pilot hole, chamfer to Ø33.5): **61.6 mm flange to flange** | `FT_SENSOR_HEIGHT_M = 0.0616`, to confirm on the real sensor |
+| F/T sensor manual v2.7.0 | no dimensioned drawing; 600 g including the adapter | mass already in `FT_SENSOR_MASS_KG` |
+| D400 datasheet (March 2026) | D405 42 x 42 x 23 mm, 58 g (table 3-54); depth start 3.7 mm behind the front glass (table 4-17); left imager 9 mm from the 1/4-20 centreline (table 4-22); back M3 pair 20.0 mm apart, centred (figure 10-14) | camera pose, section 1 |
+| Vacuum Gripper AS1200 STEP | 75.0 x 131.5 x 91.6 mm with a 5 mm Ø31.5 pilot boss; mounting face (74.4 x 71 mm) to the cup lips **126.5 mm** (estimate 95); body 106 mm long; five cups, 31 mm lips, centre on the mounting axis, corners at (+-18.0, +-26.45) mm (estimate +-22, +-22); M6 slots at +-31.5 mm on one axis | `CAD_TOOLS["vacuum5"]` on "stand" |
+| Gripper G2 AG1200 STEP (with fingers) | 130.9 x 181.3 x 75.0 mm; ISO 50 bolt circle on the axis; mounting face to the pad ends **176.3 mm** at the modelled 29.2 mm opening (estimate 172; web page 175.9 closed); pads 32 mm wide x 40 mm long; body 108.9 x 75 mm across, 101 mm long | `CAD_TOOLS["fingers"]` tool_length on "stand"; pads left to #167 |
+| BIO Gripper G2 STEP | part **AB1100** (our docs say AB1200), 177.0 x 65.4 x 195.0 mm, its ISO 50 adapter on the side: the flange axis at a right angle to the fingers. The G2 manual (v2.8.0, 2.2) shows the adapter on top, fingers along the flange axis | not used: the wrong part or a side-mount variant; ask UFACTORY or the owner |
+| UF850 STEP, 850-Mounting-Tool STEP | not read: no number here depends on them (the flange face is the reference throughout) | - |
+
+Fit of the D405 next to the tools (from the readings, not simulated as a collision): the D405 body's inner edge is 30.5
+mm from the flange axis and spans the first 23 mm below the plate. The vacuum gripper's mounting end is 74.4 x 71 mm
+(+-35.5 to 37 mm from the axis) and the Gripper G2's body 75 mm deep (+-37.5 mm): either overlaps the D405 by about 5
+to 7 mm in that 23 mm, whichever way the tool is turned (more along the G2's 108.9 mm side). Sliding the plate 4 mm
+out on its slots leaves 1 to 3 mm. So the stand as drawn cannot take the D405 flush beside these tools; on the bench
+the D405 may need a spacer, a turned tool, or the plate slid out. In the sim the bodies share one rigid link and
+overlap silently. For the owner.
 
 ## Hand-over
 (at the end, when the runs are in)
