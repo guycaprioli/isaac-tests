@@ -30,6 +30,7 @@ import numpy as np
 from typing import Callable, Dict, Optional
 
 from cell import geometry as G
+from cell import pile_top as PT
 from cell.perception_detector import DetectorPerception, RigFrames, SubprocessBoxes
 from cell.perception_vision import WristBrandRefiner, WristDepthRefiner
 
@@ -49,17 +50,51 @@ class DetectorLoop:
         cx, cy = pile_centre
         self.pile_centre = tuple(pile_centre)
         self.prescan = None                              # a cell.topness.WristPrescan once use_prescan wired it
-        self.in_pile = lambda det: math.hypot(det.x - cx, det.y - cy) < pile_radius and det.z_top < 0.10
-        self.perception = DetectorPerception(self.boxes, frames=self.frames, keep=self.in_pile, brand_classifier=classifier,
+        # The pile top from every overhead frame (issues #114, #161, cell.pile_top): SortSettings.pile_top_fn, and the height
+        # above which the overhead's filters call a thing the arm, not a phone: 0.10 m as before, the measured top plus
+        # PT.PILE_FILTER_SLACK_M on a tall pile (else the upper phones of an 8 or 12 in pile are never offered).
+        self.pile_top = PT.PileTopSource(pile_centre, clock=lambda: float(getattr(arm, "sim_time", 0.0) or 0.0))
+        self.z_keep = 0.10
+        self.in_pile = lambda det: math.hypot(det.x - cx, det.y - cy) < pile_radius and det.z_top < self.z_keep
+        self.perception = DetectorPerception(self.boxes, frames=self._overhead_frame, keep=self.in_pile, brand_classifier=classifier,
                                              noisy_mask=noisy_mask, noisy_policy="locate")
+        self._max_height0 = self.perception.max_height
+        self._cloud_max0 = self.perception.cloud_settings.max_height
         self.depth_refiner = WristDepthRefiner(stage, rig, step, depth_noise="D405" if noise else "none", seed=seed + 1, split=wrist_split)
         self.brand_refiner = WristBrandRefiner(stage, rig, step, classifier) if classifier is not None else None
         # The clean-up scan (cell.sorting clean-up pass): the same detector on wrist frames, no pile filter.
-        self.scan_perception = DetectorPerception(self.boxes, frames=None, keep=lambda det: det.z_top < 0.10, brand_classifier=classifier,
+        self.scan_perception = DetectorPerception(self.boxes, frames=None, keep=lambda det: det.z_top < self.z_keep, brand_classifier=classifier,
                                                   noisy_mask="box", noisy_policy="full")
         self.events: Dict[str, int] = {"wrist_looks": 0, "not_seen": 0, "moved": 0, "wrist_covered": 0, "wrong_phone": 0,
                                        "identify_far": 0, "hang_unseen": 0, "wrist_split": 0, "seam_straddle": 0}
         self.before_refine: Optional[Callable] = None     # test hook, called with the detection before the wrist looks
+
+    def _overhead_frame(self):
+        """The overhead frame source: RigFrames, then the pile top from the same (noisy) depth and the filters set from it."""
+        rgb, depth, model, name = self.frames()
+        est = self.pile_top.update(depth, model)
+        z = self.pile_top.filter_height_m()
+        if z != self.z_keep:
+            self.log(f"RESULT   overhead filters: phones up to {z:.3f} m (pile top {est.describe()})")
+        self.z_keep = z
+        self.z_keep_max = max(getattr(self, "z_keep_max", 0.10), z)
+        self.perception.max_height = max(self._max_height0, z)
+        if self.perception.cloud_settings.max_height != max(self._cloud_max0, z):
+            from dataclasses import replace
+            self.perception.cloud_settings = replace(self.perception.cloud_settings, max_height=max(self._cloud_max0, z))
+        return rgb, depth, model, name
+
+    def prescan_top(self, ranked) -> Optional[float]:
+        """The pre-scan's mound top: the highest phone the overhead detected (as before); before the overhead has detected
+        any, the depth's pile top instead of the 0.10 m default; on a tall pile the higher of the two (a support's or a
+        hidden phone's top counts)."""
+        est = self.pile_top()
+        last = ranked.last_top
+        if est.valid and est.z_m > PT.PILE_TOP_ASSUMED_M:
+            return max(last or 0.0, est.z_m)
+        if last is None:
+            return est.z_m if est.valid else None
+        return last
 
     def use_prescan(self, settings, sim_time: Optional[Callable] = None):
         """Wire SortSettings.prescan: the wrist pre-scan (cell.topness.WristPrescan, carried by the arm through the
@@ -78,7 +113,7 @@ class DetectorLoop:
         self.prescan = TP.WristPrescan(self.arm, self.depth_refiner.capture, self.depth_refiner.model, self.pile_centre,
                                        tool_of(self.arm).tool_length, n_poses=getattr(settings, "prescan_poses", 3),
                                        speed_deg_s=settings.transit_deg_s, acc_deg_s2=settings.transit_deg_s2, park_mm=settings.park_mm,
-                                       top_fn=lambda: ranked.last_top, sim_time=sim_time, log=self.log)
+                                       top_fn=lambda: self.prescan_top(ranked), sim_time=sim_time, log=self.log)
         settings.prescan = self.prescan
         self.ranked = ranked
         return ranked
@@ -166,7 +201,7 @@ class DetectorLoop:
 
     def overhead_all(self):
         """Clean-up: the overhead camera's detections over the whole table, not only the pile."""
-        keep, self.perception.keep = self.perception.keep, (lambda det: det.z_top < 0.10)
+        keep, self.perception.keep = self.perception.keep, (lambda det: det.z_top < self.z_keep)
         try:
             return self.perception.find_phones()
         finally:
@@ -178,7 +213,7 @@ class DetectorLoop:
     def settings_kwargs(self) -> dict:
         hx, hy, hz = G.station_hover()        # clear of the pile and of the pads' approach
         return {"match_mm": 25.0, "moved_mm": self.moved_mm, "park_mm": (hx * 1000, hy * 1000, hz * 1000), "final_looks": 2,
-                "wrist_split": self.wrist_split}
+                "wrist_split": self.wrist_split, "pile_top_fn": self.pile_top}
 
     def hooks(self) -> dict:
         return {"refine": self.refine, "identify": self.identify, "live": self.live}

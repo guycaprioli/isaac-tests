@@ -6,7 +6,7 @@ import copy
 import inspect
 import math
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as _dc_replace
 from typing import Dict, List, Optional
 
 from cell import capacity as CAP
@@ -18,6 +18,7 @@ from cell import unit_check as UC
 from cell import guarded as GD
 from cell import tilt_pick as TPK
 from cell import motion_outcome as MO
+from cell import pile_top as PT
 from cell.arm import VACUUM_OFF, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING
 
 
@@ -64,6 +65,8 @@ class PickResult:
     deferred_tilt: bool = False
     nudged: bool = False
     gripped: bool = False              # the cup sealed (or the jaws held) on something: the phone was carried at least off the pile
+    pile_raises: int = 0               # transits raised to a tall pile's floor (issues #114, #161): up, across at the floor, down
+    pile_hover_mm: float = 0.0         # the hover / carry TCP the pick ran at (0: the fixed hover_mm, no pile top wired)
     # The refusal policy (issue #71, cell.motion_outcome): the code of the refusal that abandoned the pick (every hover
     # candidate refused, a refused descent) or escalated to a stop (refused with the phone on the cup, below the hover),
     # and the fault code that stopped it (a controller error, the e-stop, a disconnect, an unknown state). 0: none.
@@ -336,6 +339,20 @@ class SortSettings:
     tilt_last_item: str = "nudge"
     tilt_max_nudges: int = 2
     nudge_speed_mm_s: float = 40.0
+    # Heights from the measured pile top (issues #114, #161; FMEA row G10; results/area-4-pile-heights.md). pile_top_fn() ->
+    # cell.pile_top.PileTop (the overhead depth's estimate with its validity and age; DetectorLoop.pile_top); None: today's
+    # fixed heights, nothing checked. Wired, before every round and every pick: a top that is not valid stops the run before
+    # any move (CODE_PILE_TOP_UNKNOWN: the pile could be above the default); a top at or below pile_top_assumed_m keeps every
+    # height as it is (hover_mm); above it, the pile hover, the wrist refine, the carry, the pad hover and the return transit
+    # run at top + pile_margin_mm (the pick's settings carry it as hover_mm), transits are raised to it over the pile patch
+    # (up first, across, down at the far end) and a transit planned under it is refused (CODE_UNDER_PILE_TOP); past
+    # pile_hover_max_mm the run stops for the operator (CODE_PILE_TOO_TALL). The ceiling check refuses anything over it as before.
+    pile_top_fn: Optional[object] = None
+    pile_margin_mm: float = PT.PILE_MARGIN_MM
+    pile_top_assumed_m: float = PT.PILE_TOP_ASSUMED_M
+    pile_hover_max_mm: float = PT.PILE_HOVER_MAX_MM
+    pile_centre: Optional[tuple] = None          # the patch the floor applies over (None: cell.geometry.PILE_CENTRE)
+    pile_floor_mm: Optional[float] = None        # set per pick by sort_pile in a tall pile: the lowest transit TCP over the patch
 
     @classmethod
     def swept(cls, **overrides) -> "SortSettings":
@@ -871,7 +888,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         res = _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
                               unit_trips, pile_xy, stack_tops, reject_k, locate, last_item=last_item, tinfo=tinfo,
                               uncertain_pads=uncertain_pads, reservation=reservation, reserved=reserved)
-        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped"):
+        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped", "pile_raises"):
             if k in tinfo:
                 setattr(res, k, tinfo[k])
         return res
@@ -890,7 +907,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             log("RESULT   STOP: " + note)
         r = _result(det, False, now_s(arm) - t0, note, [exc.code], (zone_of or model_zone_of)(det),
                     stopped=True, error_code=exc.error_code)
-        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped"):
+        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped", "pile_raises"):
             if k in tinfo:
                 setattr(r, k, tinfo[k])
         if exc.refused:
@@ -1047,6 +1064,12 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 arm.hold_watch = False
 
     def _mv(x, y, z, yaw, fast, transit, radius, wait, sp, escalate=""):
+        if transit and s.pile_floor_mm is not None:
+            # A tall pile (issues #114, #161): over the pile patch no transit runs under the measured top plus margin. Up
+            # first (a straight line) when the arm is lower, across at the floor, then straight down when the target is lower.
+            c = _floor_transit(x, y, z, yaw, sp, escalate)
+            if c is not None:
+                return c
         if transit:        # hover to hover across the table: joint space, so the path arcs round the base
             c = arm.move_joint_space_to_pose_mm(x, y, z, yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
         elif radius is not None:   # the SDK's blended line: runs into the next move without a stop
@@ -1057,6 +1080,38 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         check_move(arm, s, c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         if not wait:                                      # a blended segment: the next move's record covers both
             return c
+        last = arm.moves[-1] if getattr(arm, "moves", None) else {}
+        errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
+        return c
+
+    def _floor_transit(x, y, z, yaw, sp, escalate):
+        """The transit at the tall pile's floor: None when nothing needs raising (the plain transit runs, after the check),
+        else the last code of up / across / down. Refused (CODE_UNDER_PILE_TOP) when the plan is still under the floor."""
+        floor = float(s.pile_floor_mm)
+        centre = s.pile_centre or G.PILE_CENTRE
+        c0, cur = arm.get_position()
+        start = tuple(float(v) for v in cur[:3]) if c0 == 0 and cur else None
+        up = start is not None and start[2] < floor - 1.0
+        down = z < floor - 1.0
+        if not up and not down:
+            why = PT.transit_under_top(start, (x, y, z), floor, centre)
+            if why:
+                log(f"RESULT   transit refused: {why}; code {PT.CODE_UNDER_PILE_TOP}, nothing sent")
+                check_move(arm, s, PT.CODE_UNDER_PILE_TOP, f"transit to ({x:.0f}, {y:.0f}, {z:.0f}) under the pile top", escalate)
+                return PT.CODE_UNDER_PILE_TOP
+            return None
+        if tinfo is not None:
+            tinfo["pile_raises"] = tinfo.get("pile_raises", 0) + 1
+        if up:
+            c = arm.move_to_pose_mm(start[0], start[1], floor, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+            check_move(arm, s, c, f"up to the pile floor ({start[0]:.0f}, {start[1]:.0f}, {floor:.0f}) yaw {yaw:.0f}", escalate)
+            if MO.classify(c) != MO.OK:
+                return c
+        c = arm.move_joint_space_to_pose_mm(x, y, max(z, floor), yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+        check_move(arm, s, c, f"transit at the pile floor to ({x:.0f}, {y:.0f}, {max(z, floor):.0f}) yaw {yaw:.0f}", escalate)
+        if down and MO.classify(c) == MO.OK:
+            c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+            check_move(arm, s, c, f"down from the pile floor to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
         return c
@@ -1998,6 +2053,30 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     ledger = PhoneLedger(s.match_mm)
     trips = UC.TripLedger()                       # units that failed the one-phone test, by where they were set back down
     n_ok = 0
+    # Heights from the measured pile top (issues #114, #161, FMEA G10): pile["h"] is the last cell.pile_top.PileHeights.
+    pile = {"h": PT.pile_heights(None, s.hover_mm), "said": None}
+    results.pile_heights = []                     # one row per pick when a pile top is wired: pick, top m, hover mm, tall
+
+    def measure_heights(where):
+        """The heights for what comes next, from s.pile_top_fn (None: today's fixed hover_mm). A RESULT line when they change."""
+        if s.pile_top_fn is None:
+            return pile["h"]
+        try:
+            top = s.pile_top_fn()
+        except Exception as exc:                  # a source that fails is a top that is not known
+            top = PT.PileTop(None, False, reason=f"the pile top source failed ({type(exc).__name__}: {exc})")
+        h = PT.pile_heights(top, s.hover_mm, s.pile_margin_mm, s.pile_top_assumed_m, s.pile_hover_max_mm)
+        pile["h"] = h
+        key = (h.ok, h.tall, round(h.hover_mm))
+        if key != pile["said"]:
+            pile["said"] = key
+            log(f"RESULT   pile heights ({where}): {h.describe()}")
+        return h
+
+    def settings_for_pick():
+        """The pick's settings: in a tall pile hover_mm is the derived height and pile_floor_mm the transit floor."""
+        h = pile["h"]
+        return _dc_replace(s, hover_mm=h.hover_mm, pile_floor_mm=h.floor_mm) if h.tall else s
 
     def in_a_zone(d):
         for zname, (zx, zy, zyaw) in zones.items():
@@ -2037,8 +2116,18 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             log(f"RESULT stop reason: {reason}")
 
     def park():
-        """The park move (out of the overhead's view), classified: None, or the ControllerError of a fault."""
+        """The park move (out of the overhead's view), classified: None, or the ControllerError of a fault. In a tall pile
+        (issues #114, #161) across at the pile's floor first, then straight down onto the park pose."""
         try:
+            h = pile["h"]
+            px, py, pz = s.park_mm
+            if h.tall and h.floor_mm is not None and pz < h.floor_mm - 1.0:
+                c = arm.move_joint_space_to_pose_mm(px, py, h.floor_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+                check_move(arm, s, c, f"park via ({px:.0f}, {py:.0f}, {h.floor_mm:.0f}) over the pile top")
+                if MO.classify(c) == MO.OK:
+                    c = arm.move_to_pose_mm(px, py, pz, yaw_deg=0.0, speed=s.fast[0], mvacc=s.fast[1])
+                    check_move(arm, s, c, f"park down to {tuple(round(v) for v in s.park_mm)}")
+                return None
             c = arm.move_joint_space_to_pose_mm(*s.park_mm, yaw_deg=0.0, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
             check_move(arm, s, c, f"park at {tuple(round(v) for v in s.park_mm)}")
         except ControllerError as exc:
@@ -2082,8 +2171,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         if rsv.fallback is None and log is not None:
             log(f"RESULT   reservation: {rsv.primary}, no fallback slot (every unknown pad and the reject area full): a reclassification "
                 f"to a full brand after the lift would stop the run")
+        s_pick = settings_for_pick()
         try:
-            res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s,
+            res = pick_and_place(arm, det, zone, stacks.get(model, 0) * det.thickness, s_pick,
                                  zones=zones, lookup=lookup, stacks=stacks, live=live_fn, log=log,
                                  refine=refine, zone_of=zone_of, station_view=station_view,
                                  unit_trips=(max(trips.trips(det.x, det.y), UC.TRIPS_TO_UNKNOWN - 1) if cleanup else trips.trips(det.x, det.y)),
@@ -2094,6 +2184,11 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         finally:
             CAP.release(rsv, results.reserved)
             entry["released"] = rsv.released
+        if s.pile_top_fn is not None:
+            h = pile["h"]
+            res.pile_hover_mm = h.hover_mm
+            results.pile_heights.append({"pick": len(results) + 1, "top_m": h.top.z_m if h.top is not None else None,
+                                         "hover_mm": h.hover_mm, "tall": h.tall, "raises": res.pile_raises})
         entry["outcome"] = _outcome_of(res)
         res.cleanup = cleanup
         if res.unit_trip or res.unit_reason:
@@ -2288,6 +2383,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             results.prescan_unwired = True
             log("RESULT   warning: SortSettings.prescan_mode is triggered but nothing wired the scan (DetectorLoop.use_prescan); no pre-scan")
     results.prescan_planner = planner
+    if s.pile_top_fn is not None and callable(s.prescan) and getattr(s.prescan, "min_tcp_fn", False) is None:
+        # the pre-scan's lowest TCP and its park follow the loop's pile heights (tall piles only; None: 0.15 m as before)
+        s.prescan.min_tcp_fn = lambda: (pile["h"].hover_mm / 1000.0) if pile["h"].tall else None
     if mode != "off" and callable(s.prescan) and hasattr(s.prescan, "auto_recover"):
         try:
             s.prescan.auto_recover = will_auto_recover(arm, s)     # the pre-scan's moves follow the loop's recovery policy
@@ -2295,6 +2393,12 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             pass
     stopped = False
     while len(results) < s.max_picks:
+        h_round = measure_heights("before the round")
+        if not h_round.ok:                    # no move: the pile top is unknown or past the envelope (issues #114, #161)
+            log(f"RESULT STOP: {h_round.reason}; nothing held, no move: the operator checks the pile and the overhead")
+            stop_run(h_round.reason, h_round.code)
+            stopped = True
+            break
         try:
             # The pre-scan flies the arm outside pick_and_place (cell/topness.py): a fault there ends the run as well.
             if mode == "every_round":
@@ -2359,6 +2463,12 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             ledger.miss(det, s.max_misses)
             continue
         model = dest.zone             # the brand's first pad below the cap; a full one-pad zone: an unknown pad below the cap
+        h_pick = measure_heights("before the pick")       # the frame make_order just took
+        if not h_pick.ok:
+            log(f"RESULT STOP: {h_pick.reason}; nothing held, no move: the operator checks the pile and the overhead")
+            stop_run(h_pick.reason, h_pick.code)
+            stopped = True
+            break
         seen = copy.copy(det)
         res, stop = attempt(det, model, len(order), last_item=last_item_now)
         if planner is not None:
