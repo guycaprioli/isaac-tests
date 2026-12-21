@@ -215,6 +215,15 @@ class DetectorLoop:
         return {"match_mm": 25.0, "moved_mm": self.moved_mm, "park_mm": (hx * 1000, hy * 1000, hz * 1000), "final_looks": 2,
                 "wrist_split": self.wrist_split, "pile_top_fn": self.pile_top}
 
+    def jaw_access(self, det, tool, width_m, unseen="allow"):
+        """SortSettings.jaw_access_hook (issue #167): the jaw pre-check (cell.jaw_check.jaw_access) on the wrist cloud of
+        the last hover look, for the face the wrist found there; None when that look kept no cloud."""
+        from cell import jaw_check as JC
+        pts = getattr(self.depth_refiner, "last_cloud", None)
+        if pts is None or len(pts) == 0 or not getattr(det, "wrist_seen", False):
+            return None
+        return JC.jaw_access(pts, (det.x, det.y), det.yaw_deg, width_m, det.z_top, det.thickness, tool, unseen=unseen)
+
     def hooks(self) -> dict:
         return {"refine": self.refine, "identify": self.identify, "live": self.live}
 

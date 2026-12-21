@@ -91,6 +91,11 @@ class ToolSpec:
                                           # and 83 mm strokes leave 4 mm a side on the widest catalogue phone, 76.1 mm)
     close_speed_mm_s: float = 100.0
     pulses_per_mm: float = 10.0           # SDK pulses per mm of opening (xArm gripper: 850 pulses = 85 mm)
+    # Finger mountings (issue #167): (name, smallest, largest opening between the pads, mm). A tool with more than one
+    # (the BIO Gripper G2: default fingers 71 to 150 mm, reversed 4 to 83 mm) is set per lot (bio_mount_for_lot,
+    # spec_with_mount); min_opening_mm and stroke_mm above are the mounting in use, named by `mount`. () for one fixed range.
+    mounts: Tuple[Tuple[str, float, float], ...] = ()
+    mount: str = ""
     sources: Tuple[str, ...] = ()
     estimates: Tuple[str, ...] = ()
 
@@ -186,6 +191,7 @@ BIO = ToolSpec(
     name="bio", kind="jaws", tool_length=0.160, mass_kg=0.79,
     stroke_mm=83.0, min_opening_mm=4.0, grip_force_n=20.0, pad_size=(0.030, 0.040, 0.008), pad_friction=0.6,
     compliance_mm=4.0, hold_threshold_mm=20.0, side_clearance_mm=3.0, close_speed_mm_s=80.0, pulses_per_mm=10.0,
+    mounts=(("reversed", 4.0, 83.0), ("default", 71.0, 150.0)), mount="reversed",
     sources=("docs.accessories.ufactory.cc/Bio_Gripper_G2/6.technical_specifications.html",
              "docs.accessories.ufactory.cc/Bio_Gripper_G2/1.introduction.html"),
     estimates=("fingers mounted reversed (4 to 83 mm range); the default 71 to 150 mm cannot close on a phone",
@@ -418,6 +424,113 @@ def jaw_open_mm(width_m: float, spec: ToolSpec) -> float:
     no wider than the stroke."""
     want = width_m * 1000.0 + 2.0 * spec.side_clearance_mm
     return max(spec.min_opening_mm, min(spec.stroke_mm, want))
+
+
+# ----- finger spacing per phone width (issue #167) ------------------------------------------
+# The side clearance is the gap left each side of the phone as the opened pads come down. It has to cover how far the
+# phone's long edge can sit from where the loop thinks it is, across the jaw axis. The terms (mm, one sigma, each an
+# ESTIMATE with its source; the runs of #167 log the wrist width against the truth to check the first one):
+CLEARANCE_TERMS_MM = (
+    ("wrist width, half of its error (D405 at about 0.25 m, the 1st-99th percentile edges of a face sampled every "
+     "3 px, about 1.3 mm a sample: one sample per edge)", 1.0),
+    ("centre across the jaw axis (overhead within about 1 mm on an uncovered phone, wrist a few mm under the tool's "
+     "shadow: cell/perception_vision.py WristDepthRefiner)", 1.5),
+    ("yaw error of 3 deg over a pad half-width of 10 to 15 mm", 0.7),
+    ("hand-eye calibration and TCP offset on the real arm (the sim: 0; the arm's repeatability is 0.02 mm)", 1.0),
+)
+WIDTH_WINDOW_MM = (55.0, 80.0)     # a face width inside this is a phone (catalogue 58.6 to 76.1 mm, 3.6 mm margin either side)
+CATALOGUE_WIDTH_MM = (58.6, 76.1)  # cell/catalogue.py: iPhone 4 to LG G4
+
+
+def clearance_budget_mm(terms=CLEARANCE_TERMS_MM, k_sigma: float = 1.5) -> Tuple[float, float]:
+    """(root-sum-square x k_sigma, linear worst-case sum) of the clearance terms, mm. The side clearance must be at least
+    the first; at the second every term lines up the wrong way at once."""
+    vals = [float(v) for _, v in terms]
+    return k_sigma * math.sqrt(sum(v * v for v in vals)), sum(vals)
+
+
+def jaw_pick_width(overhead_width_m: float, wrist_width_m: Optional[float] = None, wrist_ok: bool = True,
+                   window_mm: Tuple[float, float] = WIDTH_WINDOW_MM) -> Tuple[float, str]:
+    """The width the jaws open for, and where it came from: the wrist face's width across its long axis when the wrist
+    saw the face (`wrist_ok`) and that width is a phone's (inside `window_mm`); else the overhead box's. A face the
+    tool's own shadow clips reads narrow and falls outside the window, as does one merged with a neighbour."""
+    if wrist_ok and wrist_width_m is not None and math.isfinite(wrist_width_m):
+        w = float(wrist_width_m) * 1000.0
+        if window_mm[0] <= w <= window_mm[1]:
+            return float(wrist_width_m), "wrist"
+    return float(overhead_width_m), "overhead"
+
+
+def jaw_width_check(read_mm: float, used_width_m: float, spec: ToolSpec, extra_tol_mm: float = 8.0) -> str:
+    """What the opening read after the close says, against the width the jaws opened for: "nothing" (at or under the
+    hold threshold), "extra" (wider than the width plus `extra_tol_mm`: a second phone or something else between the
+    pads, or a phone held across a corner), "narrow" (less than the width less the compliance less `extra_tol_mm`: an
+    edge-on phone or the pads on part of it), else "ok"."""
+    if not jaw_holding(read_mm, spec):
+        return "nothing"
+    w = used_width_m * 1000.0
+    if read_mm > w + extra_tol_mm:
+        return "extra"
+    if read_mm < w - spec.compliance_mm - extra_tol_mm:
+        return "narrow"
+    return "ok"
+
+
+@dataclass(frozen=True)
+class MountRow:
+    """One finger mounting against a lot: the opening the widest phone needs, the closed width the narrowest needs, the
+    margins at both ends (mm; negative: does not reach) and whether it serves the whole lot."""
+    mount: str
+    lo_mm: float
+    hi_mm: float
+    need_open_mm: float     # widest phone + 2 x the side clearance
+    need_close_mm: float    # narrowest phone - the pads' compliance (the squeeze to reach the grip force)
+    open_margin_mm: float   # hi - need_open
+    close_margin_mm: float  # need_close - lo
+    ok: bool
+
+    @property
+    def margin_mm(self) -> float:
+        return min(self.open_margin_mm, self.close_margin_mm)
+
+
+@dataclass(frozen=True)
+class MountChoice:
+    mount: Optional[str]          # the mounting with the larger margin that serves the lot; None: none does
+    rows: Tuple[MountRow, ...]
+    note: str
+
+
+def bio_mount_for_lot(w_min_m: float, w_max_m: float, spec: ToolSpec, clearance_mm: Optional[float] = None) -> MountChoice:
+    """The finger mounting for a lot whose phones run from w_min to w_max wide (m): one that opens past the widest phone
+    plus the side clearance each side and closes past the narrowest by the pads' compliance. Of those, the one with
+    the larger margin; none: the note says where to split the lot."""
+    c = spec.side_clearance_mm if clearance_mm is None else float(clearance_mm)
+    lo_w, hi_w = 1000.0 * float(w_min_m), 1000.0 * float(w_max_m)
+    mounts = spec.mounts or ((spec.mount or "fixed", spec.min_opening_mm, spec.stroke_mm),)
+    rows = []
+    for name, lo, hi in mounts:
+        need_open, need_close = hi_w + 2.0 * c, lo_w - spec.compliance_mm
+        om, cm = hi - need_open, need_close - lo
+        rows.append(MountRow(name, float(lo), float(hi), need_open, need_close, om, cm, om >= 0.0 and cm >= 0.0))
+    good = [r for r in rows if r.ok]
+    if good:
+        best = max(good, key=lambda r: r.margin_mm)
+        return MountChoice(best.mount, tuple(rows), f"{best.mount}: {lo_w:.1f} to {hi_w:.1f} mm fits {best.lo_mm:.0f} to "
+                           f"{best.hi_mm:.0f} mm with {best.margin_mm:.1f} mm to spare")
+    splits = []
+    for r in rows:      # the widest phone each mounting still opens for, the narrowest it still closes on
+        splits.append(f"{r.mount} serves {r.lo_mm + spec.compliance_mm:.0f} to {r.hi_mm - 2.0 * c:.0f} mm")
+    return MountChoice(None, tuple(rows), f"no mounting serves {lo_w:.1f} to {hi_w:.1f} mm: split the lot ({'; '.join(splits)})")
+
+
+def spec_with_mount(spec: ToolSpec, mount: str) -> ToolSpec:
+    """The spec with its fingers on another mounting (the range that mounting gives)."""
+    import dataclasses
+    for name, lo, hi in spec.mounts:
+        if name == mount:
+            return dataclasses.replace(spec, min_opening_mm=float(lo), stroke_mm=float(hi), mount=name)
+    raise ValueError(f"{spec.name} has no finger mounting {mount!r} (has {[m[0] for m in spec.mounts]})")
 
 
 def jaw_fits(width_m: float, spec: ToolSpec, clearance_mm: Optional[float] = None) -> bool:

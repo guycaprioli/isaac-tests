@@ -80,6 +80,12 @@ class PickResult:
     # The capacity check (issue #75, cell.capacity): why the phone had no destination when the pick was given up for it
     # before the grip (every pad of its brand and the fallback full): sort_pile lists it as pads full. "" otherwise.
     no_destination: str = ""
+    # The jaw path (issue #167, FMEA E10 to E12, F10, F11): the pre-check's refusal kind ("edge", "body", "unseen"; "" when
+    # the pick went ahead or the tool is a cup) and the jaw figures of the pick: the width opened for and its source
+    # (wrist or overhead), the opening read after the close and what it says (cell.tools.jaw_width_check), the
+    # pre-check's per-side counts. Empty for a cup tool.
+    jaw_refused: str = ""
+    jaw: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -237,6 +243,16 @@ class SortSettings:
     plan_local_radius_m: float = 0.10  # a change within this of one place gets a local rescan (one pose) first
     prefer_on_top: bool = True         # after a covered skip, the neighbour lying on that phone is taken first
     attempt_hook: Optional[object] = None   # a callable(det) run before each pick attempt (scripts: score the choice against the truth)
+    # The jaw pick pre-check (issue #167, FMEA E10 to E12; jaw tools only, the cup path never reads these). The hook is a
+    # callable(det, tool, width_m, unseen) returning a cell.jaw_check.JawAccess from the wrist cloud at the hover, or None
+    # when it has no cloud (then no check). A refusal skips the pick at the hover, no descent, and holds the phone until
+    # the pile changes (no miss), like a covered phone. jaw_unseen: "allow" (an edge strip the wrist could not see is
+    # reported and counted) or "refuse". jaw_extra_mm: a close reading wider than the width opened for by more than this
+    # is logged as "extra" (two phones, or a phone and something else; logged and counted, no action: owner decision).
+    jaw_precheck: bool = True
+    jaw_access_hook: Optional[object] = None
+    jaw_unseen: str = "allow"
+    jaw_extra_mm: float = 8.0
     expected_phones: Optional[int] = None   # when the script knows how many phones there were: "not seen" is the shortfall
     # The one-phone test after the lift (scenario stuck_pair, cell.unit_check): phones taped together come up as one unit
     # and the top phone's brand would send both to its pad. After the lift the unit's face extents and whether the
@@ -888,7 +904,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
         res = _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, live, log, refine, zone_of, station_view,
                               unit_trips, pile_xy, stack_tops, reject_k, locate, last_item=last_item, tinfo=tinfo,
                               uncertain_pads=uncertain_pads, reservation=reservation, reserved=reserved)
-        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped", "pile_raises"):
+        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped", "pile_raises", "jaw_refused", "jaw"):
             if k in tinfo:
                 setattr(res, k, tinfo[k])
         return res
@@ -907,7 +923,7 @@ def pick_and_place(arm, det, zone, stack_height_m: float, s: SortSettings, zones
             log("RESULT   STOP: " + note)
         r = _result(det, False, now_s(arm) - t0, note, [exc.code], (zone_of or model_zone_of)(det),
                     stopped=True, error_code=exc.error_code)
-        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped", "pile_raises"):
+        for k in ("pick_tilt_deg", "tilted", "tool_tilt_deg", "residual_deg", "deferred_tilt", "nudged", "gripped", "pile_raises", "jaw_refused", "jaw"):
             if k in tinfo:
                 setattr(r, k, tinfo[k])
         if exc.refused:
@@ -961,6 +977,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             zone, stack_height_m = zones[zone_name], (stacks or {}).get(zone_name, 0) * det.thickness
     tool = tool_of(arm)
     jaws = tool.kind == "jaws"
+    jaw_w = [float(getattr(det, "width", 0.075) or 0.075)]   # the width the jaws open for (issue #167: the wrist's when it has one)
     px, py, ptop = det.pick_point()
     errs = []
     # The hardware profile (issue #72): with a guard on, an F/T sensor must answer before anything moves.
@@ -980,6 +997,14 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if c != 0:
             return c
         c, pos = arm.get_gripper_position()
+        if c == 0 and tinfo is not None:            # issue #167: the opening read against the width opened for (F10, F11)
+            read = float(pos) / tool.pulses_per_mm
+            verdict = T.jaw_width_check(read, jaw_w[0], tool, s.jaw_extra_mm)
+            jd = tinfo.setdefault("jaw", {})
+            jd.setdefault("reads_mm", []).append(round(read, 1))
+            jd["read_mm"], jd["read_check"] = round(read, 1), verdict
+            if log is not None:
+                log(f"RESULT   jaw close: read {read:.1f} mm against {jaw_w[0] * 1000:.1f} mm ({jd.get('width_source', '?')}): {verdict}")
         return 0 if c == 0 and T.jaw_holding(pos / tool.pulses_per_mm, tool) else CODE_NO_OBJECT
 
     def release(width_m):
@@ -1507,10 +1532,38 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         return mv(px * 1000, py * 1000, s.hover_mm, pick_yaw, fast, escalate=low)
 
     if jaws:
-        if not T.jaw_fits(det.width, tool):
+        # issue #167 (FMEA F10): the width from the wrist face when it saw one inside the phone window, else the overhead's
+        w_pick, w_src = T.jaw_pick_width(det.width, getattr(det, "wrist_width", None),
+                                         wrist_ok=bool(getattr(det, "wrist_seen", False)) and not getattr(det, "face_from_seed", False))
+        jaw_w[0] = w_pick
+        jd = tinfo.setdefault("jaw", {})
+        jd.update(width_mm=round(w_pick * 1000, 1), width_source=w_src, overhead_width_mm=round(float(det.width) * 1000, 1),
+                  wrist_width_mm=(None if getattr(det, "wrist_width", None) is None else round(float(det.wrist_width) * 1000, 1)),
+                  open_mm=round(T.jaw_open_mm(w_pick, tool), 1))
+        if not T.jaw_fits(w_pick, tool):
             return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
-                              f"{det.width * 1000:.0f} mm phone wider than the {tool.stroke_mm:.0f} mm stroke less clearance", codes, zone_name)
-        codes.append(release(det.width))         # open the jaws for this phone before the descend
+                              f"{w_pick * 1000:.0f} mm phone wider than the {tool.stroke_mm:.0f} mm stroke less clearance", codes, zone_name)
+        # issue #167 (FMEA E10 to E12): where fingers cannot go, from the wrist cloud at the hover
+        if s.jaw_precheck and s.jaw_access_hook is not None:
+            acc = None
+            try:
+                acc = s.jaw_access_hook(det, tool, w_pick, s.jaw_unseen)
+            except Exception as exc:             # an instrument failing is not a refusal: say so, go on without it
+                if log is not None:
+                    log(f"RESULT   jaw pre-check failed: {type(exc).__name__}: {exc}")
+            if acc is not None:
+                jd["access"] = {"kind": acc.kind, "reason": acc.reason, "body_block": acc.body_block, "unseen_sides": acc.unseen_sides,
+                                "sides": [{"side": q.side, "n": q.n_points, "block": q.n_block,
+                                           "gap_mm": (None if q.gap_mm == float("inf") else round(q.gap_mm, 1)),
+                                           "top_mm": round(q.top_mm, 1)} for q in acc.sides]}
+                if log is not None:
+                    log(f"RESULT   jaw pre-check: {'free' if acc.ok else 'REFUSED ' + acc.reason}; points per edge "
+                        f"{'/'.join(str(q.n_points) for q in acc.sides)}, blockers {'/'.join(str(q.n_block) for q in acc.sides)}, "
+                        f"body {acc.body_block}, unseen {acc.unseen_sides}; width {w_pick * 1000:.1f} mm ({w_src})")
+                if not acc.ok:
+                    tinfo["jaw_refused"] = acc.kind
+                    return _result(det, False, now_s(arm) - t0, f"jaw refused: {acc.reason}", codes, zone_name, skipped=True)
+        codes.append(release(w_pick))            # open the jaws for this phone before the descend
     gz = grip_z_mm(det)
     if not descent_permitted():
         # The descent gate: the last hover command must have returned ok and the TCP must read at that hover.
@@ -1576,7 +1629,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     held = arm.gripped_object() if hasattr(arm, "gripped_object") else (det.path if grip == 0 else None)
     if grip != 0 or (held is not None and lookup is not None and lookup(held) is None):
         if jaws or (held is not None and grip == 0):
-            release(det.width)                      # holding the table or the like (or closed jaws): let go before moving
+            release(jaw_w[0])                      # holding the table or the like (or closed jaws): let go before moving
         if tilted:                                 # the retry goes further along the tool axis, not straight down
             codes.append(mv_pose(tuple(c + a * s.retry_lower_mm for c, a in zip(tplan.contact_mm, tplan.axis)), tplan.rpy, False))
         elif not (gp is not None and gp.tripped):  # after a backstop trip the tool is on the phone already: no lower retry
@@ -1601,7 +1654,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
             if log is not None:
                 log(f"RESULT   not a phone: the cup closed on {non_phone}; lifting it to carry to the reject area")
         elif other is None:                         # not a phone, and no sound hold (or no reject area): let go where it lies
-            release(det.width)
+            release(jaw_w[0])
             codes.append(back_to_hover())
             r = PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                            f"cup closed on {held}; moves (code, mm, deg) {errs}", codes, zone_name)
@@ -1615,7 +1668,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 if not d_nb.ok:
                     # issue #75: the neighbour has no pad below the cap; it is still down in the pile (not lifted): let it go
                     # where it lies, as a non-phone without a sound hold is, rather than carry it with nowhere to go.
-                    release(det.width)
+                    release(jaw_w[0])
                     codes.append(back_to_hover())
                     note = f"the cup came up on the neighbour {held}, which has no destination ({d_nb.why}): let go where it lies"
                     if log is not None:
@@ -1661,7 +1714,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
     if non_phone and after_carry("lift") != HOLDING:
         # The after-lift check: the object did not come up with the cup. Let go (the pump off), leave it where it is for the
         # clean-up to try once more and list for the operator if it fails again.
-        release(det.width)
+        release(jaw_w[0])
         if log is not None:
             log(f"RESULT   not a phone ({non_phone}): the hold was lost on the lift, left where it lies as a stray")
         r = PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
@@ -1691,7 +1744,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 f"tcp {[round(v, 1) for v in tcp1[:3]]}, hang {hang_m * 1000:.1f} mm"
                 + (f", tilt {max(d1.tilt_deg, tilt_src.tilt_deg):.1f} deg: low corner {sag_m * 1000:.1f} mm under the centre" if d1 is not None and sag_m > 0.0005 else ""))
     if grip != 0:
-        release(det.width)
+        release(jaw_w[0])
         return PickResult(det.path, det.model or "?", False, now_s(arm) - t0,
                           f"no grip (code {grip}, held {held}); moves (code, mm, deg) {errs}", codes, zone_name)
     det = picked
@@ -1704,7 +1757,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         tcp = tuple(ev["tcp_mm"][:3]) if ev else (tuple(tcp_l[:3]) if c_l == 0 and tcp_l else None)
         t_loss = ev["t"] if ev else now_s(arm)
         frac = ev["frac"] if ev else 1.0
-        release(det.width)
+        release(jaw_w[0])
         if log is not None and tcp is not None:
             log(f"RESULT   drop detected in carry at ({tcp[0]:.0f}, {tcp[1]:.0f}, {tcp[2]:.0f}) mm after {segment} {frac:.2f}"
                 + ((f" (hold watch, noticed {now_s(arm) - t_loss:.2f} s after the loss)" if getattr(arm, "sim_time", None) is not None else " (hold watch)")
@@ -2250,6 +2303,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
                 results.nudges += 1                   # the pile was changed by the push: re-read, no miss, no hold
             elif res.deferred_tilt:
                 ledger.defer_tilt(seen_at, n_ok)      # too tilted for the tool now: wait for the pile to change, no miss
+            elif res.jaw_refused:
+                ledger.hold(seen_at, n_ok)            # issue #167: no room for the fingers now: wait for the pile to change, no miss
             else:
                 if "covered" not in res.note:
                     ledger.miss(seen_at)
