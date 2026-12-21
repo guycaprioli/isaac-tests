@@ -11,7 +11,7 @@ pile or the scene (lamp, dome, extra objects), the depth-noise factor, an error 
 the perception uses, a SortSettings override, a drop rate or seal-failure rate on the arm, a
 controller error injected after a number of grips.
 
-FIDUCIALS=1 (issue #142) puts the AprilTags of cell.fiducials on the table and checks the two overhead cameras' extrinsics against them
+FIDUCIALS=1 (issue #142) puts the AprilTags of cell.fiducials on the table (FIDUCIALS_TAGS=overhead, the default: the ten that stand beyond the arm's reach; all: with the wrist tags) and checks the two overhead cameras' extrinsics against them
 on the first pile-camera capture and every FIDUCIALS_EVERY-th (default 5) and at the end: one `RESULT fiducials:` line per camera (checks, tags
 seen, worst deviation at the table, flags), the same in the row's "fiducials". It renders two extra cameras in the capture's own warm-up
 steps and changes nothing the loop does.
@@ -178,7 +178,12 @@ FIDUCIALS_EVERY = int(os.environ.get("FIDUCIALS_EVERY", "5"))   # a check on the
 fid = None
 if FIDUCIALS:
     from cell import fiducials as FID
-    B.fiducial_tags(stage, os.path.join(OUT, "logs", "fiducial-textures"))
+    # FIDUCIALS_TAGS: "overhead" (default) the ten 150 mm tags, all beyond the arm's reach; "all" adds the nine wrist tags, three of which stand 35 to 45 mm
+    # from the pile patch (results/area-6-fiducials.md: the overhead detector reads them as extra objects, 13 detections for 10 phones against 10)
+    _tags = os.environ.get("FIDUCIALS_TAGS", "overhead")
+    B.fiducial_tags(stage, os.path.join(OUT, "logs", "fiducial-textures"),
+                    layout={i: t for i, t in FID.LAYOUT.items() if _tags == "all" or t.role == "overhead"})
+    print(f"RESULT fiducials: tags on the table: {_tags} ({'all 19' if _tags == 'all' else 'ids 0 to 9'}), check every {FIDUCIALS_EVERY} captures", flush=True)
     for _n, (_x, _y, _z) in G.OVERHEAD_CAMERAS.items():      # two extra render-only cameras at the overhead poses with the D455's field of view: the loop's cam1 is untouched
         B.camera(stage, f"/World/fid_{_n}", FID.D455_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(_x, _y, _z)))
         cams[f"fid_{_n}"] = f"/World/fid_{_n}"
