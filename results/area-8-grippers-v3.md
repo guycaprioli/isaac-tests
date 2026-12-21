@@ -163,6 +163,45 @@ neighbour): in this mound the pads have nowhere to go on those phones.
 The bio run of this pass and the scenes were stopped in the queue (none had started): with this body model they would
 measure the camera, not the gripper.
 
+### 5b'. The shading against the real camera stand and the vendor gripper envelopes (jaw-occlusion-v2.py)
+
+The sim's wrist camera (a point 60 mm along the tool x or y, at the flange) is not the real mount. The UFACTORY camera
+stand (AD1100V1, docs/vendor/README.md on fix/wrist-cam-tilt, measured in #168) puts the D405's left imager 51.5 mm radial
+from the flange axis, 9 mm lateral, about 26 mm below the stand plate, looking along the tool axis. The vendor STEP
+envelopes: xArm Gripper G2 with fingers 130.9 x 181.3 x 75.0 mm, BIO Gripper G2 177.0 x 65.4 x 195.0 mm. Assumed (the
+bounding boxes do not name their axes): the tool axis is the 181.3 and 195.0 mm side and the jaw axis the 130.9 and 177.0
+mm side, so a camera 51.5 mm out fits only on the narrow side, 14.0 mm (G2) and 18.8 mm (BIO) outside the envelope face,
+across the jaw axis: the real camera sits where the sim's `WRIST_MOUNT=y` does, but closer in and lower. #168 owns the
+camera pose; nothing here changes it. Where the solid body ends inside the envelope (the fingers below it leave the space
+between them open) is not in those figures, so each row is for the body solid to a given depth under its top face; the
+full height is the upper bound. Ray geometry, tool vertical, 70 x 145 mm face, TCP at the 150 mm hover
+(logs/jaw-occlusion-v2.log):
+
+| tool | face height | body solid to (mm) | face seen | along the phone, mm (camera end +72) | centre seen | pad slots seen |
+|---|---|---|---|---|---|---|
+| G2 | 10 mm | 100 | 53 % | -3 to 72 | yes | 67 / 67 % |
+| G2 | 10 mm | 120 | 44 % | 10 to 72 | no | 33 / 33 % |
+| G2 | 10 mm | 140 | 39 % | 17 to 72 | no | 11 / 11 % |
+| G2 | 10 mm | 181 (envelope) | 34 % | 25 to 72 | no | 0 / 0 % |
+| G2 | 40 mm | 120 | 42 % | 12 to 72 | no | 22 / 22 % |
+| G2 | 40 mm | 181 (envelope) | 31 % | 30 to 72 | no | 0 / 0 % |
+| BIO | 10 mm | 100 | 68 % | -25 to 72 | yes | 100 / 100 % |
+| BIO | 10 mm | 120 | 58 % | -10 to 72 | yes | 89 / 89 % |
+| BIO | 10 mm | 140 | 49 % | 2 to 72 | no | 56 / 56 % |
+| BIO | 10 mm | 195 (envelope) | 39 % | 17 to 72 | no | 0 / 0 % |
+| BIO | 40 mm | 120 | 53 % | -3 to 72 | yes | 67 / 67 % |
+| BIO | 40 mm | 195 (envelope) | 36 % | 22 to 72 | no | 0 / 0 % |
+
+Against the sim's mount on the tool y (51 to 55 % of the face, the centre seen, slots 64 to 82 %, jaw-occlusion-v1.py),
+which already failed in the loop (5b): **the G2 on the real stand is at least as badly shaded for any body ending 100 mm
+or more under its top face** (31 to 53 % of the face, the centre hidden from 120 mm on, the pad slots 0 to 67 %). **The BIO
+is better than the sim's mount if its solid body ends within about 120 mm** (58 to 68 % of the face, the centre and 67 to
+100 % of the slots seen) and as bad or worse beyond about 140 mm. So the statement "the real camera sits closer in and
+lower, so the shading is at least as bad" holds for the G2 on these figures and for the BIO only if its body runs deeper
+than about 130 mm; the BIO's body profile from its STEP file settles it (not read here: no CAD reader on this machine's
+venvs; `scripts/step-holes-v1.py` with cadquery could slice it). The hidden-body runs below are a stand-in for a camera the
+body cannot shade, not a model of either real gripper.
+
 ### Decision for the remaining runs (mine, written down here)
 
 The jaw tools run as a **bound**: the camera across the jaw axis and the palm box hidden from the renderer
