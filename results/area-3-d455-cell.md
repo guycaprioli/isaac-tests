@@ -51,6 +51,9 @@ line and records the model in the row), `sim-arm-v1`, `mirror-v1/v2`, `sort-bran
 `sort-v4`, `sort-v5`, `station-v1`, `tool-v2`, `vision-v1`, `light-v3`, `phones-v2`, `cell-v3`, `viam-cam-pub-v1/v2`, `layout-v1`,
 `dataset-v1`, `demo-record-v1`. `dataset-v1` renders its cam1 training images at the model's FOV: its output changes with the default.
 
+The cloud lane forwards the switch: `cloud/lane-common/run-queue.sh` now passes `OVERHEAD_CAMERA_MODEL` through to each run (so the
+A6000 can run a D455 set, e.g. `OVERHEAD_CAMERA_MODEL=D455` with high40 or heap_covered); unset, a run takes the default, D455.
+
 Tests: `tests/test_overhead_camera_model.py` (12 + 1 tests: constants, footprints for both models, `in_camera_view`,
 `cam1_y_range`, off_camera spots for both models, noise scaling, default arguments, environment selection, refusal of an unknown
 model, default is D455). `tests/test_scenarios.py` and `tests/test_sorting.py` fixtures made model-aware: the cam1 range, the
