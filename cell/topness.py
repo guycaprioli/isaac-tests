@@ -226,6 +226,13 @@ class WristPrescan:
     returns the mound top the overhead last saw (None: the default). Keeps the fused cloud (`points()`) and the cost:
     rounds, poses flown and failed, sim and wall seconds.
 
+    Tall piles (issues #114, #161): `min_tcp_fn()` gives the loop's present pile hover in m (cell.pile_top.pile_heights;
+    None or a function returning None: 0.15 m as before), the lowest TCP a pose may have, and in a tall pile the height the
+    park move leaves the pile at (straight up or across at it, then straight down onto park_mm). With an arm that has an
+    inverse kinematics (inverse_kinematics answers), a pose out of reach tool-down is brought down to that lowest TCP
+    (`poses_lowered`) or, still out of reach, skipped and reported (`poses_skipped_reach`): the far edge of the patch at a
+    12 in pile's pre-scan height (TCP 0.655 m, 0.68 m from the base) is out of reach tool-down (issue #161).
+
     Every move result is classified (issue #71, cell.motion_outcome): a refused or soft pose is skipped (counted
     failed); a fault (a controller error, the e-stop, a disconnect, an unknown code) raises ControllerError at once, no
     further pose and no park, unless `auto_recover` (sort_pile sets it from the loop's policy: sim backends only) clears a
@@ -234,15 +241,18 @@ class WristPrescan:
     def __init__(self, arm, capture: Callable[[], dict], model, centre, tool_length_m: float, n_poses: int = 3,
                  speed_deg_s: Optional[float] = None, acc_deg_s2: Optional[float] = None, park_mm=None,
                  top_fn: Optional[Callable[[], Optional[float]]] = None, sim_time: Optional[Callable[[], float]] = None, log=None,
-                 auto_recover: bool = False):
+                 auto_recover: bool = False, min_tcp_fn: Optional[Callable[[], Optional[float]]] = None):
         self.arm, self.capture, self.model, self.centre = arm, capture, model, tuple(centre)
         self.tool_length_m, self.n_poses = tool_length_m, n_poses
         self.speed, self.acc, self.park_mm, self.top_fn = speed_deg_s, acc_deg_s2, park_mm, top_fn
         self.sim_time = sim_time or (lambda: float(getattr(arm, "sim_time", 0.0)))
         self.log = log or (lambda m: None)
         self.auto_recover = bool(auto_recover)
+        self.min_tcp_fn = min_tcp_fn
         self.pts: Optional[np.ndarray] = None
         self.rounds = self.poses_ok = self.poses_failed = self.local_rounds = 0
+        self.poses_lowered = self.poses_skipped_reach = 0
+        self.reach_log: List[dict] = []
         self.sim_s = self.wall_s = 0.0
         self.per_round: List[dict] = []
 
@@ -252,23 +262,83 @@ class WristPrescan:
     def __call__(self, reason: str = "every_round"):
         """The full scan: n_poses poses over the pile centre; the fused cloud replaces the last one."""
         top = self._top()
-        self._scan(prescan_poses(self.centre, self.tool_length_m, top, self.n_poses), None, reason)
+        self._scan(prescan_poses(self.centre, self.tool_length_m, top, self.n_poses, min_tcp_z_m=self._min_tcp()), None, reason)
 
     def local(self, x: float, y: float, radius_m: float = LOCAL_MERGE_RADIUS_M, reason: str = "local"):
         """A local rescan (SortSettings.prescan_mode "triggered"): one straight-down pose centred on (x, y) m, at the
         same height over the mound top; the points within radius_m of (x, y) replace the last cloud's there, the rest
         of the last cloud is kept. With no earlier cloud the new pose's points are the cloud."""
         top = self._top()
-        self._scan(prescan_poses((x, y), self.tool_length_m, top, 1), (x, y, radius_m), reason)
+        self._scan(prescan_poses((x, y), self.tool_length_m, top, 1, min_tcp_z_m=self._min_tcp()), (x, y, radius_m), reason)
 
     def _top(self) -> float:
         top = self.top_fn() if self.top_fn is not None else None
         return PRESCAN_TOP_DEFAULT_M if top is None else max(top, 0.0)
 
+    def _z_max(self) -> float:
+        """The cloud's height cut: PRESCAN_Z_MAX_M (0.25 m) as before, the mound top plus 0.05 m over a taller pile (issue #161;
+        the tool is 0.15 m over the top at the pre-scan pose, so still out of the cloud)."""
+        return max(PRESCAN_Z_MAX_M, self._top() + 0.05)
+
+    def _min_tcp(self) -> float:
+        v = self.min_tcp_fn() if self.min_tcp_fn is not None else None
+        return 0.15 if v is None else max(0.15, float(v))
+
+    def _reachable(self, x, y, z) -> Optional[bool]:
+        """Whether the arm's IK reaches (x, y, z) mm tool down; None when the arm has no IK to ask."""
+        ik = getattr(self.arm, "inverse_kinematics", None)
+        if ik is None:
+            return None
+        try:
+            from cell.arm import tool_down_rpy
+            code, q = ik(x, y, z, *tool_down_rpy(0.0))
+        except Exception:
+            return None
+        if q is None and code != 0:
+            from cell.arm import CODE_NOT_READY
+            if code == CODE_NOT_READY:
+                return None
+        return code == 0 and q is not None
+
+    def _reach_poses(self, poses):
+        """Each pose as given, brought down to the lowest TCP when out of reach there, or dropped (reported)."""
+        out, low = [], self._min_tcp() * 1000.0
+        for x, y, z in poses:
+            ok = self._reachable(x, y, z)
+            if ok is None or ok:
+                out.append((x, y, z))
+                continue
+            if z > low + 1.0 and self._reachable(x, y, low):
+                self.poses_lowered += 1
+                self.reach_log.append({"pose": (round(x), round(y), round(z)), "action": "lowered", "z": round(low)})
+                self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm out of reach tool-down; flown lower at TCP z {low:.0f} mm (the pile hover)")
+                out.append((x, y, low))
+                continue
+            self.poses_skipped_reach += 1
+            self.reach_log.append({"pose": (round(x), round(y), round(z)), "action": "skipped"})
+            self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm out of reach tool-down, also at TCP z {low:.0f} mm; skipped "
+                     f"({math.hypot(x, y) / 1000:.3f} m from the base)")
+        return out
+
+    def _park(self):
+        """To park_mm; in a tall pile (the lowest TCP above 0.15 m) first across at that height, then straight down."""
+        px, py, pz = self.park_mm
+        low = self._min_tcp() * 1000.0
+        if low > 150.0 + 1e-6 and pz < low:
+            code = self.arm.move_joint_space_to_pose_mm(px, py, low, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+            MO.check(self.arm, code, f"prescan park via ({px:.0f}, {py:.0f}, {low:.0f}) (over the pile top)", auto_recover=self.auto_recover)
+            code = self.arm.move_to_pose_mm(px, py, pz, tool_down=True, yaw_deg=0.0)
+            MO.check(self.arm, code, f"prescan park down to {tuple(round(v) for v in self.park_mm)}", auto_recover=self.auto_recover)
+            return
+        code = self.arm.move_joint_space_to_pose_mm(*self.park_mm, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
+        MO.check(self.arm, code, f"prescan park {tuple(round(v) for v in self.park_mm)}", auto_recover=self.auto_recover)
+
     def _scan(self, poses, local, reason):
         import time
         t_sim, t_wall = self.sim_time(), time.time()
         clouds, ok = [], 0
+        n_planned = len(poses)
+        poses = self._reach_poses(poses)
         for x, y, z in poses:
             code = self.arm.move_joint_space_to_pose_mm(x, y, z, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
             try:
@@ -282,12 +352,12 @@ class WristPrescan:
                 self.log(f"RESULT   prescan: pose ({x:.0f}, {y:.0f}, {z:.0f}) mm failed (code {code})")
                 continue
             data = self.capture()
-            clouds.append(cloud_from_depth(np.asarray(data["distance_to_image_plane"], dtype=float), self.model, self.centre))
+            clouds.append(cloud_from_depth(np.asarray(data["distance_to_image_plane"], dtype=float), self.model, self.centre,
+                                           z_max_m=self._z_max()))
             ok += 1
         self.poses_ok += ok
         if self.park_mm is not None:
-            code = self.arm.move_joint_space_to_pose_mm(*self.park_mm, tool_down=True, yaw_deg=0.0, speed_deg_s=self.speed, mvacc_deg_s2=self.acc)
-            MO.check(self.arm, code, f"prescan park {tuple(round(v) for v in self.park_mm)}", auto_recover=self.auto_recover)
+            self._park()
         new = np.vstack(clouds) if clouds else None
         if local is None:
             self.pts = new
@@ -308,10 +378,13 @@ class WristPrescan:
         self.per_round.append({"poses": ok, "points": 0 if self.pts is None else len(self.pts), "sim_s": ds, "wall_s": dw,
                                "kind": kind, "reason": reason})
         where = "" if local is None else f" centred ({local[0]:.3f}, {local[1]:.3f})"
-        self.log(f"RESULT   prescan round {self.rounds}: {kind}{where}, reason {reason}, {ok} of {len(poses)} poses at TCP z {poses[0][2]:.0f} mm, "
+        at = f"at TCP z {poses[0][2]:.0f} mm" if poses else "(every pose out of reach)"
+        self.log(f"RESULT   prescan round {self.rounds}: {kind}{where}, reason {reason}, {ok} of {n_planned} poses {at}, "
                  f"{0 if self.pts is None else len(self.pts)} points, {ds:.1f} s sim, {dw:.1f} s wall")
 
     def summary(self) -> str:
         n = max(1, self.rounds)
-        return (f"prescan: {self.rounds} rounds ({self.local_rounds} local), {self.poses_ok} poses flown ({self.poses_failed} failed), "
+        reach = (f", {self.poses_lowered} lowered and {self.poses_skipped_reach} skipped for reach"
+                 if self.poses_lowered or self.poses_skipped_reach else "")
+        return (f"prescan: {self.rounds} rounds ({self.local_rounds} local), {self.poses_ok} poses flown ({self.poses_failed} failed{reach}), "
                 f"{self.sim_s / n:.1f} s sim and {self.wall_s / n:.1f} s wall per round")

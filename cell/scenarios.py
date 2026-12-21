@@ -101,6 +101,7 @@ class Layout:
     clutter: List[ClutterSpec] = field(default_factory=list)
     notes: str = ""
     pile: Optional[tuple] = None         # (kind, n): a pile cell.phones.pile_by_kind builds at spawn time (high, dumped), no specs
+    support: Optional[tuple] = None      # (x, y, side m, height m): a static block under the pile (tall_pile*); not a phone, not clutter
 
     @property
     def n_phones(self) -> int:
@@ -343,6 +344,51 @@ def dumped_spill(n, seed, models) -> Layout:
     return Layout([], pile=("dumped", n), notes=f"{n} phones dumped from 0.25 m up in random orientations (pile kind dumped)")
 
 
+# --- Tall piles (issue #161: piles up to 12 in must be handled) ----------------------------------------------------------
+# A free heap of 40 or 60 phones settles to about 0.10 m whatever the patch: MuJoCo, friction 0.5 (the PhysX default of the
+# Isaac scenes), seeds 100 and 101, scratch probe of 2026-12-21: high40's drop 0.084 / 0.100 m, 40 phones on a 0.04 m patch
+# 0.075 / 0.086 m, 60 on a 0.03 m patch 0.102 / 0.097 m (results/area-4-pile-heights.md). A real 12 in pile is hundreds of
+# phones, or phones heaped on something. So the tall piles are high40's mound (the same draws as cell.phones.random_pile, kind
+# "high": the 0.18 m patch, phones released every 25 mm) dropped over a static support block 0.14 m square: the block holds
+# a cap of phones at the owner's heights and the rest slide down round it (probe: a 0.16 m block gives a 0.207 / 0.215 m top
+# with 40 phones, a 0.26 m block a 0.301 / 0.317 m top with 60). In Isaac (PhysX) fewer phones stay on the block: the 0.16 m
+# block gave a 0.203 m top (seed 100) but the 0.26 m block only 0.277 m (2 phones above 0.20 m), so tall_pile30 stands on a
+# 0.29 m block (results/area-4-pile-heights.md). The support is not a phone and not clutter (no rigid body,
+# not scored); the overhead and the wrist see it as part of the pile, which is what the pile-top estimate must clear.
+SUPPORT_PATH = "/World/pile_support"
+SUPPORT_COLOUR = (0.25, 0.25, 0.27)
+TALL_SUPPORT_SIDE_M = 0.14
+
+
+def tall_mound(n, seed, models, support_h: float, note: str) -> Layout:
+    """n phones released over a static block `support_h` tall at the pile centre: high40's draws (model_list order, the
+    0.18 m patch, 25 mm apart) as specs, every start height raised by the block's height."""
+    rng = np.random.default_rng(seed)
+    names = P.model_list(n, [m.name if hasattr(m, "name") else m for m in models], rng)
+    half, out = P.HIGH_SIZE / 2, []
+    for i in range(n):
+        model = P.get_model(names[i])
+        tex = _randint(rng, 0, 2)
+        x = G.PILE_CENTRE[0] + float(rng.uniform(-half, half))
+        y = G.PILE_CENTRE[1] + float(rng.uniform(-half, half))
+        z = support_h + model.size_m[2] / 2 + CLEARANCE_DROP_M + i * 0.025
+        yaw = float(rng.uniform(0.0, 360.0))
+        roll = 0.0 if rng.uniform(0.0, 1.0) < 0.5 else 180.0
+        out.append(PhoneSpec(f"phone_{i:02d}", model.name, tex, x, y, z, yaw, roll))
+    return Layout(out, notes=f"{n} phones in a mound over a {TALL_SUPPORT_SIDE_M:.2f} m square support {support_h:.2f} m tall ({note})",
+                  support=(G.PILE_CENTRE[0], G.PILE_CENTRE[1], TALL_SUPPORT_SIDE_M, support_h))
+
+
+def tall_pile20(n, seed, models) -> Layout:
+    """An 8 in pile (0.20 m top): 40 phones over a 0.16 m support."""
+    return tall_mound(n, seed, models, 0.16, "8 in, 0.20 m top")
+
+
+def tall_pile30(n, seed, models) -> Layout:
+    """A 12 in pile (0.305 m top): 60 phones over a 0.29 m support (0.26 m gave 0.277 m in Isaac, seed 100)."""
+    return tall_mound(n, seed, models, 0.29, "12 in, 0.305 m top")
+
+
 def pads_full(n, seed, models) -> Layout:
     """n phones, every one of the same brand: the one pad's stack grows to n."""
     return Layout(pile_specs(n, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models),
@@ -521,6 +567,9 @@ def spawn_layout(stage, layout: Layout, prefix: str = "/World/phones", asset_roo
         UsdGeom.Xform.Define(stage, CLUTTER_PREFIX)
         for c in layout.clutter:
             spawn_clutter(stage, c)
+    if layout.support:
+        sx, sy, side, h = layout.support
+        _cube(stage, SUPPORT_PATH, (side, side, h), (sx, sy, h / 2), SUPPORT_COLOUR)     # static: a collider, no rigid body
     return prims
 
 
@@ -787,6 +836,12 @@ EXTRA = [
        "no stack topples; phones past the cap go to the unknown pad and the operator", default_n=60, settle_s=6.0, settings={"max_stack": 8}),
     _s("high40", "40 phones in a mound (the owner's piled-high recording): the pick order matters",
        "free phones on top first; picks under another phone while a free one is available stay near zero", layout=high40, default_n=40, settle_s=6.0),
+    _s("tall_pile20", "an 8 in pile (issue #161): 40 phones heaped over a 0.16 m support, top about 0.20 m",
+       "hover, carry and swing-back clear the measured top; no held phone dragged through the pile; the upper phones offered",
+       layout=tall_pile20, default_n=40, settle_s=8.0),
+    _s("tall_pile30", "a 12 in pile (issue #161): 60 phones heaped over a 0.29 m support, top about 0.305 m",
+       "as tall_pile20 at the owner's 12 in envelope; the far-edge pre-scan pose comes lower or is skipped and reported",
+       layout=tall_pile30, default_n=60, settle_s=8.0),
     _s("heap_prescan", "heap_covered with the wrist pre-scan on: before each round the wrist flies over the mound (three poses, 0.35 m over the top)",
        "fewer covered hovers and fewer picks under another phone than heap_covered, at the cost of the pre-scan's seconds per round",
        layout=heap_covered, default_n=20, settle_s=6.0, settings={"prescan": True}),

@@ -560,6 +560,10 @@ class WristDepthRefiner:
         valid &= ~(pts[..., 2] > expect + 0.03)
         rgb_sub = None if rgb is None else np.asarray(rgb)[v0:v1:st, u0:u1:st, :3]
         settings = self.split_settings or CloudSettings()
+        if expect - table_z > 0.10 and settings.max_height < expect - table_z + 0.05:
+            # a face in a tall pile (issues #114, #161): the "higher is the arm" cut follows the face (at or below 0.10 m as before)
+            from dataclasses import replace
+            settings = replace(settings, max_height=expect - table_z + 0.05)
         res = split_points(pts, valid, rgb_sub, table_z, settings, prior_xy=(det.x, det.y))
         info = {"region": (u0, u1, v0, v1), "candidates": len(res.candidates), "cuts": res.cuts, "notes": res.notes,
                 "applied": False, "reason": "", "coplanar": 0, "merged": 0, "neighbours": 0, "pieces": []}

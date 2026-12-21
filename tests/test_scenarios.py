@@ -526,3 +526,15 @@ def test_welded_names_lists_both_phones_of_each_pair():
         lay = S.stuck_pair(8, 100, [m.name for m in C.CATALOGUE][:4])
     names = S.welded_names(lay)
     assert len(names) == 4 and all(n.startswith("phone_") for n in names)
+
+
+def test_tall_piles_stand_on_a_support_at_the_owner_heights():
+    """Issue #161: tall_pile20 / tall_pile30 are high40's draws over a static support (0.16 and 0.29 m), 40 and 60 phones,
+    every phone released above the support's top."""
+    for name, n, h in (("tall_pile20", 40, 0.16), ("tall_pile30", 60, 0.29)):
+        scn = S.SCENARIOS[name]
+        lay = scn.layout(scn.default_n, 100, S.models_for(scn))
+        assert scn.default_n == n and len(lay.phones) == n
+        assert lay.support is not None and lay.support[3] == h and lay.support[2] == S.TALL_SUPPORT_SIDE_M
+        assert min(p.z for p in lay.phones) > h
+        assert all(abs(p.x - G.PILE_CENTRE[0]) <= 0.09 + 1e-9 and abs(p.y - G.PILE_CENTRE[1]) <= 0.09 + 1e-9 for p in lay.phones)

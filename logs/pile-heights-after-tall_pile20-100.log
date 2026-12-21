@@ -1,0 +1,1004 @@
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 5 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 5 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 6 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 6 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 6 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-142 2026-12-21T07:01:14+00:00 pid 2054309; 5 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-142 2026-12-21T07:08:41+00:00 pid 2054737; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-142 2026-12-21T07:08:41+00:00 pid 2054737; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797842652.982940 2221773 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797842652.982978 2221773 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD129 (VK_ERROR_INCOMPATIBLE_DRIVER)
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
+2026-12-21T08:44:12Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261221_084412.log
+[0.043s] [ext: omni.assets.plugins-0.0.0] startup
+[0.044s] [ext: omni.blobkey-1.1.2] startup
+[0.044s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.133s] [ext: omni.client.lib-1.1.1] startup
+[0.142s] [ext: omni.client-1.3.0] startup
+[0.146s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.147s] [ext: omni.grpc.lib-1.0.1] startup
+[0.151s] [ext: omni.metrics.core-0.0.3] startup
+[0.152s] [ext: omni.datastore-0.0.0] startup
+[0.152s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.156s] [ext: omni.hsscclient-1.1.4] startup
+[0.156s] [ext: omni.stats-1.0.1] startup
+[0.157s] [ext: omni.ujitso.default-1.0.0] startup
+[0.161s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.307s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.307s] [ext: omni.kit.renderer.init-1.0.1] startup
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 114881
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-21T08:44:13Z [831ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-21T08:44:13Z [841ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[0.964s] [ext: omni.kit.pipapi-0.0.0] startup
+[0.965s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.002s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.003s] [ext: omni.kit.test-2.2.3] startup
+[1.036s] [ext: omni.materialx.libs-1.0.9] startup
+[1.041s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.041s] [ext: omni.usd.config-1.0.8] startup
+[1.043s] [ext: omni.usd.libs-1.0.3] startup
+[1.101s] [ext: omni.iray.libs-0.0.1] startup
+[1.104s] [ext: omni.mdl-57.0.6] startup
+[1.137s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.139s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.211s] [ext: omni.appwindow-1.2.2] startup
+[1.212s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.254s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.256s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.426s] [ext: omni.ui-3.3.10] startup
+[1.433s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.433s] [ext: carb.audio-0.1.0] startup
+[1.436s] [ext: omni.uiaudio-1.0.0] startup
+[1.437s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.437s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.439s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.441s] [ext: omni.usd_resolver-1.0.0] startup
+[1.443s] [ext: omni.usd.core-1.10.42] startup
+[1.445s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.446s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.446s] [ext: isaacsim.common-6.2.0] startup
+[1.447s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.457s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.459s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.462s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.463s] [ext: omni.activity.core-1.0.4] startup
+[1.464s] [ext: omni.cubric-0.1.0] startup
+[1.465s] [ext: omni.graph.exec-0.9.6] startup
+[1.465s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.467s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.482s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.486s] [ext: omni.inspect-1.0.2] startup
+[1.486s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.488s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.488s] [ext: omni.kit.commands-1.6.2] startup
+[1.490s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.491s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.491s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.493s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.497s] [ext: omni.timeline-1.1.2] startup
+[1.498s] [ext: omni.usd-1.19.11] startup
+[1.521s] [ext: omni.graph.core-3.1.8] startup
+[1.524s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.524s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.525s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.526s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.528s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.529s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.529s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.530s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.530s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.531s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-21T08:44:14Z [1,517ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-21T08:44:14Z [1,518ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/i114-after/scenario-v1.py(53): <module>
+
+2026-12-21T08:44:14Z [1,518ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.561s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.563s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.563s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.564s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.564s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.564s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.565s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.570s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.572s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.574s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.593s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.595s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.595s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.596s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.600s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.605s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.606s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.606s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.607s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.609s] [ext: omni.warp.core-1.17.0] startup
+[1.703s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.704s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.706s] [ext: omni.physics-110.4.4] startup
+[1.708s] [ext: omni.physx.gpu-110.4.4] startup
+[1.708s] [ext: omni.physx.foundation-110.4.4] startup
+[1.709s] [ext: omni.usdphysics-110.4.4] startup
+[1.710s] [ext: omni.physx.cooking-110.4.4] startup
+[1.712s] [ext: omni.physx-110.4.4] startup
+[1.718s] [ext: omni.physics.physx-110.4.4] startup
+[1.719s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.720s] [ext: omni.physics.tensors-110.4.4] startup
+[1.723s] [ext: omni.physx.tensors-110.4.4] startup
+[1.727s] [ext: omni.usdex.libs-3.0.0] startup
+[1.733s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.741s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.743s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[1.865s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[1.866s] [ext: omni.kit.clipboard-1.1.1] startup
+[1.867s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[1.868s] [ext: omni.kit.context_menu-1.10.0] startup
+[1.869s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[1.870s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[1.870s] [ext: omni.kit.search_core-1.0.8] startup
+[1.871s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[1.871s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[1.872s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[1.874s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[1.874s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[1.875s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[1.876s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[1.876s] [ext: omni.ui.scene-2.1.1] startup
+[1.880s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[1.888s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[1.889s] [ext: omni.kit.material.library-3.1.8] startup
+[1.892s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[1.894s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[1.935s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[1.945s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[1.949s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[1.956s] [ext: isaacsim.core.version-2.2.1] startup
+[1.958s] [ext: isaacsim.app.about-2.3.2] startup
+[1.961s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[1.964s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[1.993s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[1.995s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.000s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.006s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.007s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.009s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.010s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.011s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.013s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.575s] [ext: isaacsim.core.api-5.3.2] startup
+[2.579s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.580s] [ext: omni.graph.tools-1.81.0] startup
+[2.593s] [ext: omni.graph-1.142.6] startup
+[2.615s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.626s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.628s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.629s] [ext: omni.index.libs-392300.2120.0] startup
+[2.629s] [ext: omni.index-1.0.1] startup
+[2.629s] [ext: omni.ujitso.client-0.0.0] startup
+[2.630s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.630s] [ext: omni.volume-0.5.2] startup
+[2.634s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-21T08:44:15Z [2,628ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.657s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.659s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.662s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.664s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.664s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.667s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.670s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.670s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.682s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.683s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.685s] [ext: omni.graph.action_core-1.1.9] startup
+[2.686s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.688s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.705s] [ext: omni.graph.action-2.10.2] startup
+[2.706s] [ext: omni.graph.image.core-0.6.1] startup
+[2.707s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.707s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.711s] [ext: omni.graph.nodes-2.12.1] startup
+[2.715s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.716s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.718s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.718s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.719s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.720s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.721s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.721s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.727s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.728s] [ext: omni.kit.window.file-2.0.17] startup
+[2.730s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.736s] [ext: omni.kit.window.property-1.15.2] startup
+[2.744s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.751s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.757s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.758s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.759s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.762s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.770s] [ext: omni.syntheticdata-0.6.17] startup
+[2.789s] [ext: omni.replicator.nv-1.1.7] startup
+[2.793s] [ext: omni.videoencoding-0.2.1] startup
+[2.795s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-21T08:44:15Z [2,783ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-21T08:44:15Z [2,830ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[2.923s] [ext: isaacsim.core.nodes-5.10.15] startup
+[2.945s] [ext: isaacsim.core.throttling-2.3.7] startup
+[2.947s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[2.947s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[2.958s] [ext: omni.kit.window.extensions-1.7.0] startup
+[2.962s] [ext: isaacsim.gui.components-1.8.9] startup
+[2.965s] [ext: isaacsim.examples.base-1.3.4] startup
+[2.967s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[2.967s] [ext: omni.kit.browser.core-2.3.18] startup
+[2.970s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[2.972s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[2.973s] [ext: omni.kit.window.stage-2.6.4] startup
+[2.976s] [ext: omni.kit.menu.stage-1.2.7] startup
+[2.977s] [ext: omni.kit.usd.collect-3.0.7] startup
+[2.979s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[2.979s] [ext: omni.kit.tool.collect-2.3.0] startup
+[2.981s] [ext: isaacsim.examples.browser-0.3.4] startup
+[2.983s] [ext: omni.kit.search.files-1.0.4] startup
+[2.984s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[2.984s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[2.990s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.047s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.049s] [ext: omni.kit.selection-0.1.6] startup
+[3.049s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.055s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.060s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.062s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.063s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.065s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.067s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.070s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.082s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.130s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.146s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.160s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.168s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.175s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.195s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.197s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.218s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.224s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.228s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.229s] [ext: omni.rtx.spg-0.4.0] startup
+[3.233s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.238s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.252s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.258s] [ext: omni.sensors.net-1.4.0] startup
+[3.260s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.270s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.272s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.274s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.275s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.278s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.280s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.412s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.417s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.421s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.427s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.435s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.435s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.442s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.463s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.465s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.466s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.469s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.473s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.475s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.476s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.480s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.481s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.481s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.482s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.483s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.486s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.487s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.489s] [ext: omni.kit.property.light-1.0.16] startup
+[3.514s] [ext: omni.kit.property.material-1.15.1] startup
+[3.518s] [ext: omni.kit.property.render-1.2.2] startup
+[3.519s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.521s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.522s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.524s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-21T08:44:16Z [3,507ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-21T08:44:16Z [3,507ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /home/guy/code/isaac-tests/.claude/worktrees/i114-after/scenario-v1.py(53): <module>
+
+2026-12-21T08:44:16Z [3,508ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.703s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.706s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.709s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.711s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.712s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.715s] [ext: omni.kit.window.console-1.1.12] startup
+[3.718s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.720s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.721s] [ext: omni.ocio-0.1.1] startup
+[3.722s] [ext: omni.physx.commands-110.4.4] startup
+[3.725s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.732s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.735s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.737s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.742s] [ext: semantics.schema.editor-2.0.2] startup
+[3.744s] [ext: semantics.schema.property-2.0.2] startup
+[3.745s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.747s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.747s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.748s] Simulation App Starting
+2026-12-21T08:44:16Z [3,736ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.709s] Simulation App Startup Complete
+[4.715s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+RESULT tilt: approach on, stiff seal on (full 4.763641690726177 / none 10.388857815469612 deg)
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-21 08:44:20][base.py:449] - - API -> clean_error -> code=2
+ControllerWarning, code: 14
+[SDK][ERROR][2026-12-21 08:44:25][base.py:449] - - API -> motion_enable -> code=3
+[SDK][ERROR][2026-12-21 08:44:25][base.py:449] - - API -> set_tcp_offset -> code=2, offset=[0.0, 0.0, 200.0, 0.0, 0.0, 0.0]
+RESULT IK oracle: attached
+ControllerWarning had clean
+RESULT scenario setup: tall_pile20 seed 100, 40 phones; an 8 in pile (issue #161): 40 phones heaped over a 0.16 m support, top about 0.20 m; expect: hover, carry and swing-back clear the measured top; no held phone dragged through the pile; the upper phones offered
+RESULT layout: zones brand ['apple-1', 'apple-2', 'apple-3', 'samsung-1', 'samsung-2', 'samsung-3', 'google-1', 'google-2', 'google-3', 'motorola-1', 'motorola-2', 'motorola-3', 'other-1', 'other-2', 'other-3', 'unknown-1', 'unknown-2', 'unknown-3', 'reject']; phones catalogue; threshold 0.950; perception detector: detector runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/.claude/worktrees/i114-after/runs/classify-v2; station on, rule fused; git 4c965a1
+RESULT start: 40 phones, 0 non-phone objects; 40 phones in a mound over a 0.14 m square support 0.16 m tall (8 in, 0.20 m top); by brand {'other': 8, 'samsung': 8, 'motorola': 8, 'google': 8, 'apple': 8}; 18 face up, 8 tilted over 45 deg
+RESULT pile height at setup: top 0.203 m (truth: highest phone point within 0.25 m of the pile centre, support block 0.160 m), 10 phones reach above 0.10 m, 1 above 0.20 m
+RESULT first frame: 19 detections for 40 phones, 18 within 50 mm of a phone; centre 12.8 mm mean (max 29.1), top height 10.6 mm, yaw 43.7 deg; 38 of 38 boxes on noisy depth; detector 533 ms
+RESULT   pile heights (before the round): pile top 0.201 m (overhead depth, p99 of 15395 of 15785 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 351 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.204 m (overhead depth, p99 of 15401 of 15784 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 354 mm (top + margin)
+ControllerWarning, code: 14
+RESULT pick 1: cam1:box22 (?) -> unknown-1: FAILED, 13.6 s, no hover candidate reached (codes [100, 100, 100]) (code 100): abandoned before the grip, no vacuum, stack 0
+RESULT   pile heights (before the round): pile top 0.201 m (overhead depth, p99 of 15394 of 15767 patch pixels, frame 14 s old); hover, refine, carry and swing-back TCP 351 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.202 m (overhead depth, p99 of 15382 of 15775 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 352 mm (top + margin)
+RESULT pick 2: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, the second look at the re-hover over the wrist's centre (32 mm from the overhead's estimate) sees a phone 18 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the pick): pile top 0.205 m (overhead depth, p99 of 15420 of 15784 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 355 mm (top + margin)
+RESULT pick 3: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.9 s, the second look at the re-hover over the wrist's centre (29 mm from the overhead's estimate) sees a phone 18 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.202 m (overhead depth, p99 of 15387 of 15784 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 352 mm (top + margin)
+RESULT   tilted pick: tilt 21.7 deg toward 113, tool 15.0 deg, residual 6.7 deg, yaw -171 (12 of 12 yaws reachable)
+RESULT   set-down at pad motorola-1: est top 0.0 mm (count, 0 phones), carry 20.6, target tcp 24.6, stopped 24.7
+RESULT pick 4: cam1:box13 (?) -> motorola-1: FAILED, 28.5 s, station detour 3.7 s, codes [100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; moves [(0, None, None), (0, None, None), (0, 1.6934448460158302, 0.0), (0, 1.857912609477268, 0.0), (0, None, None), (0, 0.43870260861735927, 0.0), (0, None, None), (0, 0.1860000633771444, 0.0), (0, 0.08598911968292977, 0.0)], stack 0
+RESULT   pile heights (before the pick): pile top 0.200 m (overhead depth, p99 of 15378 of 15766 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 350 mm (top + margin)
+RESULT pick 5: cam1:box8 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 6: cam1:box8 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, the second look at the re-hover over the wrist's centre (29 mm from the overhead's estimate) sees a phone 34 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.202 m (overhead depth, p99 of 15410 of 15784 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 352 mm (top + margin)
+RESULT pick 7: cam1:box23 (None) -> unknown-1: SKIPPED at the hover, 11.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.201 m (overhead depth, p99 of 15394 of 15778 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 351 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.202 m (overhead depth, p99 of 15379 of 15784 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 352 mm (top + margin)
+RESULT pick 8: cam1:box8 (None) -> unknown-1: SKIPPED at the hover, 11.6 s, the second look at the re-hover over the wrist's centre (39 mm from the overhead's estimate) sees a phone 24 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.201 m (overhead depth, p99 of 15388 of 15788 patch pixels, frame 12 s old); hover, refine, carry and swing-back TCP 351 mm (top + margin)
+RESULT   tilted pick: tilt 3.5 deg toward 73, tool 3.5 deg, residual 0.0 deg, yaw 1 (12 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 0.0 mm (count, 0 phones), carry 12.6, target tcp 16.6, stopped 16.7
+RESULT pick 9: cam1:box16 (?) -> other-1: FAILED, 28.5 s, codes [0, 0, 0, 100, 0, 0, 0, 0, 0]; moves [(0, None, None), (0, None, None), (0, 0.7829695223025133, 0.056766292814152214), (100, 62.44153419429695, 4.83439411192755), (0, None, None), (0, None, None), (0, 0.18785755346430552, 0.0), (0, 0.08810401452287818, 0.0)], stack 0
+RESULT   pile heights (before the round): pile top 0.203 m (overhead depth, p99 of 15385 of 15766 patch pixels, frame 29 s old); hover, refine, carry and swing-back TCP 353 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.200 m (overhead depth, p99 of 15431 of 15782 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 350 mm (top + margin)
+RESULT pick 10: cam1:box4 (None) -> other-1: SKIPPED at the hover, 5.0 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.201 m (overhead depth, p99 of 15413 of 15772 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 351 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.202 m (overhead depth, p99 of 15422 of 15779 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 352 mm (top + margin)
+RESULT pick 11: cam1:box8 (?) -> unknown-1: FAILED, 0.2 s, no hover candidate reached (codes [10, 10, 10]) (code 10): abandoned before the grip, no vacuum, stack 0
+RESULT   pile heights (before the round): pile top 0.200 m (overhead depth, p99 of 15403 of 15767 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 350 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.202 m (overhead depth, p99 of 15417 of 15785 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 352 mm (top + margin)
+RESULT   tilted pick: tilt 8.9 deg toward -164, tool 8.9 deg, residual 0.0 deg, yaw 138 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 0.0 mm (count, 0 phones), carry 14.6, target tcp 18.6, stopped 18.7
+RESULT pick 12: cam1:box9 (?) -> apple-1: OK, 20.9 s, , stack 1
+RESULT   pile heights (before the round): pile top 0.200 m (overhead depth, p99 of 15403 of 15756 patch pixels, frame 21 s old); hover, refine, carry and swing-back TCP 350 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.201 m (overhead depth, p99 of 15411 of 15796 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 351 mm (top + margin)
+RESULT   tilted pick: tilt 11.3 deg toward 156, tool 11.3 deg, residual 0.0 deg, yaw 21 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 0.0 mm (count, 0 phones), carry 13.5, target tcp 17.5, stopped 17.6
+RESULT pick 13: cam1:box8 (?) -> samsung-1: OK, 19.0 s, station detour 3.7 s, , stack 1
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15407 of 15779 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT pick 14: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15409 of 15800 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 15: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.195 m (overhead depth, p99 of 15447 of 15790 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15409 of 15790 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT pick 16: cam1:box28 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, the second look at the re-hover over the wrist's centre (42 mm from the overhead's estimate) sees a phone 20 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the pick): pile top 0.196 m (overhead depth, p99 of 15426 of 15782 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 17: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.198 m (overhead depth, p99 of 15436 of 15804 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 348 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.196 m (overhead depth, p99 of 15407 of 15763 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT   tilted pick: tilt 9.5 deg toward 132, tool 9.5 deg, residual 0.0 deg, yaw 1 (12 of 12 yaws reachable)
+RESULT   set-down at pad motorola-1: est top 0.0 mm (count, 0 phones), carry 11.8, target tcp 15.8, stopped 15.8
+RESULT pick 18: cam1:box12 (?) -> motorola-1: OK, 21.8 s, , stack 1
+RESULT   pile heights (before the pick): pile top 0.193 m (overhead depth, p99 of 15383 of 15748 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 343 mm (top + margin)
+RESULT pick 19: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, the second look at the re-hover over the wrist's centre (22 mm from the overhead's estimate) sees a phone 15 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.198 m (overhead depth, p99 of 15427 of 15776 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 348 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.197 m (overhead depth, p99 of 15407 of 15780 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 347 mm (top + margin)
+RESULT pick 20: cam1:box23 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.195 m (overhead depth, p99 of 15416 of 15787 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15420 of 15778 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   tilt tilted 60 deg toward -115: the tool reaches 20 deg, residual 40 over 8.5: deferred until the pile changes
+RESULT pick 21: cam1:box21 (None) -> google-1: SKIPPED at the hover, 5.9 s, tilted 60 deg toward -115: the tool reaches 20 deg, residual 40 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.195 m (overhead depth, p99 of 15386 of 15774 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT pick 22: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.194 m (overhead depth, p99 of 15365 of 15720 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15375 of 15756 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT pick 23: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15380 of 15746 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 24: cam1:box28 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, the second look at the re-hover over the wrist's centre (42 mm from the overhead's estimate) sees a phone 21 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.198 m (overhead depth, p99 of 15376 of 15732 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 348 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15450 of 15794 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT pick 25: cam1:box13 (?) -> unknown-1: FAILED, 0.0 s, no hover candidate reached (codes [10, 10, 10]) (code 10): abandoned before the grip, no vacuum, stack 0
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15364 of 15738 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.193 m (overhead depth, p99 of 15373 of 15741 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 343 mm (top + margin)
+RESULT   set-down at pad google-1: est top 0.0 mm (count, 0 phones), carry 13.6, target tcp 17.6, stopped 17.7
+RESULT pick 26: cam1:box2 (?) -> google-1: OK, 20.8 s, , stack 1
+RESULT   pile heights (before the round): pile top 0.194 m (overhead depth, p99 of 15398 of 15746 patch pixels, frame 21 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.197 m (overhead depth, p99 of 15388 of 15742 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 347 mm (top + margin)
+RESULT pick 27: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 9.8 s, the second look at the re-hover over the wrist's centre (19 mm from the overhead's estimate) sees a phone 21 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.195 m (overhead depth, p99 of 15405 of 15775 patch pixels, frame 10 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.196 m (overhead depth, p99 of 15381 of 15734 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 28: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.194 m (overhead depth, p99 of 15394 of 15737 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.196 m (overhead depth, p99 of 15373 of 15758 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 29: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.9 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.193 m (overhead depth, p99 of 15382 of 15758 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 343 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15401 of 15754 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   set-down at pad apple-1: est top 8.0 mm (count, 1 phones), carry 11.5, target tcp 23.5, stopped 23.6
+RESULT pick 30: cam1:box0 (?) -> apple-1: OK, 19.7 s, , stack 2
+RESULT   pile heights (before the round): pile top 0.195 m (overhead depth, p99 of 15366 of 15751 patch pixels, frame 20 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.193 m (overhead depth, p99 of 15382 of 15754 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 343 mm (top + margin)
+RESULT pick 31: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 8.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15374 of 15744 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   tilt tilted 60 deg toward -115: the tool reaches 20 deg, residual 40 over 8.5: deferred until the pile changes
+RESULT pick 32: cam1:box20 (None) -> google-1: SKIPPED at the hover, 5.9 s, tilted 60 deg toward -115: the tool reaches 20 deg, residual 40 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15410 of 15797 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15338 of 15738 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT pick 33: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, the second look at the re-hover over the wrist's centre (31 mm from the overhead's estimate) sees a phone 21 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15350 of 15739 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT   set-down at pad google-1: est top 8.0 mm (count, 1 phones), carry 11.3, target tcp 23.3, stopped 23.4
+RESULT pick 34: cam1:box1 (?) -> google-1: OK, 19.9 s, , stack 2
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15343 of 15729 patch pixels, frame 20 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15376 of 15738 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT pick 35: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15329 of 15714 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT camera rig: auto mode leaves the render products running from capture 157 on (GPU 8217 MiB >= 8156 MiB; results/area-9-gpu-leak.md)
+RESULT pick 36: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   pile heights (before the pick): pile top 0.199 m (overhead depth, p99 of 15390 of 15743 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 349 mm (top + margin)
+RESULT pick 37: cam1:box6 (None) -> samsung-1: SKIPPED at the hover, 5.9 s, no detection at the hover (2 looks)
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15392 of 15752 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 38: cam1:box26 (None) -> samsung-1: SKIPPED at the hover, 6.2 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15420 of 15760 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT pick 39: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.198 m (overhead depth, p99 of 15422 of 15791 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 348 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.193 m (overhead depth, p99 of 15390 of 15755 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 343 mm (top + margin)
+RESULT   tilt tilted 60 deg toward -115: the tool reaches 20 deg, residual 40 over 8.5: deferred until the pile changes
+RESULT pick 40: cam1:box18 (None) -> google-1: SKIPPED at the hover, 5.9 s, tilted 60 deg toward -115: the tool reaches 20 deg, residual 40 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.198 m (overhead depth, p99 of 15370 of 15733 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 348 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15377 of 15727 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT pick 41: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.194 m (overhead depth, p99 of 15431 of 15778 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.196 m (overhead depth, p99 of 15359 of 15720 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 42: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.198 m (overhead depth, p99 of 15351 of 15733 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 348 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.196 m (overhead depth, p99 of 15373 of 15746 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 43: cam1:box14 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT   pile heights (before the pick): pile top 0.195 m (overhead depth, p99 of 15408 of 15787 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 345 mm (top + margin)
+RESULT   tilted pick: tilt 15.9 deg toward 12, tool 15.9 deg, residual 0.0 deg, yaw 88 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 8.0 mm (count, 1 phones), carry 15.2, target tcp 27.2, stopped 27.2
+RESULT pick 44: cam1:box11 (?) -> samsung-1: OK, 23.5 s, station detour 3.5 s, , stack 2
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15377 of 15752 patch pixels, frame 24 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT pick 45: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.197 m (overhead depth, p99 of 15373 of 15730 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 347 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.194 m (overhead depth, p99 of 15358 of 15730 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 344 mm (top + margin)
+RESULT   tilted pick: tilt 26.1 deg toward -132, tool 20.0 deg, residual 6.1 deg, yaw -152 (12 of 12 yaws reachable)
+RESULT   dropped in transit after lift: ?, clean-up at the end
+RESULT pick 46: cam1:box11 (?) -> unknown-1: DROPPED in transit after lift, 13.6 s
+RESULT   pile heights (before the round): pile top 0.196 m (overhead depth, p99 of 15330 of 15694 patch pixels, frame 14 s old); hover, refine, carry and swing-back TCP 346 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.184 m (overhead depth, p99 of 8953 of 20698 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 334 mm (top + margin)
+RESULT   tilted pick: tilt 6.9 deg toward -156, tool 6.9 deg, residual 0.0 deg, yaw 2 (12 of 12 yaws reachable)
+RESULT pick 47: cam1:box19 (?) -> unknown-1: FAILED, 10.5 s, no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, None, None), (0, 1.1034210325218183, 0.0), (0, 1.098525628578754, 0.0), (0, 0.8783612402752278, 0.0), (0, None, None)], stack 0
+RESULT   pile heights (before the pick): pile top 0.193 m (overhead depth, p99 of 8745 of 19463 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 343 mm (top + margin)
+RESULT   tilted pick: tilt 10.7 deg toward 143, tool 10.7 deg, residual 0.0 deg, yaw 16 (12 of 12 yaws reachable)
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 18.8, target tcp 22.8, stopped 24.5
+RESULT pick 48: cam1:box4 (?) -> reject: OK, 15.0 s, not one phone (14.9 mm thick: thicker than any phone (11.6 mm)), to the reject area, stack 0
+RESULT   pile heights (before the round): pile top 0.192 m (overhead depth, p99 of 8733 of 19449 patch pixels, frame 15 s old); hover, refine, carry and swing-back TCP 342 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.177 m (overhead depth, p99 of 15369 of 15706 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 49: cam1:box22 (None) -> samsung-1: SKIPPED at the hover, 6.4 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.174 m (overhead depth, p99 of 15361 of 15721 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.175 m (overhead depth, p99 of 15407 of 15736 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT pick 50: cam1:box10 (None) -> unknown-1: SKIPPED at the hover, 6.3 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.177 m (overhead depth, p99 of 15407 of 15724 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15343 of 15711 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   tilted pick: tilt 19.1 deg toward -122, tool 19.1 deg, residual 0.0 deg, yaw -153 (12 of 12 yaws reachable)
+RESULT   dropped in transit after lift: ?, clean-up at the end
+RESULT pick 51: cam1:box17 (?) -> unknown-1: DROPPED in transit after lift, 13.2 s
+RESULT   pile heights (before the round): pile top 0.177 m (overhead depth, p99 of 15386 of 15725 patch pixels, frame 13 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.167 m (overhead depth, p99 of 8776 of 20210 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 317 mm (top + margin)
+RESULT pick 52: cam1:box20 (?) -> unknown-1: FAILED, 7.4 s, cup closed on /World/pile_support; the hold was not sound after the lift; moves (code, mm, deg) [(0, None, None), (0, 0.12116229458719234, 0.0), (0, 0.1458003827560896, 0.0), (0, 0.14927598143087, 0.0), (0, 0.09934097040777459, 0.0)], stack 0
+RESULT   pile heights (before the pick): pile top 0.172 m (overhead depth, p99 of 11333 of 19688 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 322 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 15 deg, residual 46 over 8.5: deferred until the pile changes
+RESULT pick 53: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 5.5 s, tilted 61 deg toward -123: the tool reaches 15 deg, residual 46 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 11275 of 19642 patch pixels, frame 5 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15413 of 15742 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT pick 54: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, the second look at the re-hover over the wrist's centre (42 mm from the overhead's estimate) sees a phone 15 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15375 of 15723 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.173 m (overhead depth, p99 of 15448 of 15774 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   set-down at pad apple-1: est top 16.0 mm (count, 2 phones), carry 12.1, target tcp 32.1, stopped 32.2
+RESULT pick 55: cam1:box1 (?) -> apple-1: OK, 21.2 s, station detour 3.0 s, , stack 3
+RESULT   pile heights (before the round): pile top 0.174 m (overhead depth, p99 of 15425 of 15733 patch pixels, frame 21 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT pick 56: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15408 of 15718 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.173 m (overhead depth, p99 of 15389 of 15728 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT pick 57: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15373 of 15725 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.176 m (overhead depth, p99 of 15391 of 15739 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT   tilted pick: tilt 17.4 deg toward 21, tool 17.4 deg, residual 0.0 deg, yaw 85 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 16.0 mm (count, 2 phones), carry 15.4, target tcp 35.4, stopped 35.5
+RESULT pick 58: cam1:box5 (?) -> samsung-1: OK, 22.9 s, station detour 3.5 s, , stack 3
+RESULT pick 59: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15364 of 15708 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15380 of 15723 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT pick 60: cam1:box30 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 15374 of 15696 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.176 m (overhead depth, p99 of 15341 of 15696 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT pick 61: cam1:box14 (None) -> unknown-1: SKIPPED at the hover, 6.7 s, covered (wrist view at the hover)
+RESULT   set-down at pad samsung-1: est top 24.0 mm (count, 3 phones), carry 12.2, target tcp 40.2, stopped 40.3
+RESULT pick 62: cam1:box2 (?) -> samsung-1: OK, 19.3 s, , stack 4
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 15369 of 15729 patch pixels, frame 19 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.177 m (overhead depth, p99 of 15399 of 15726 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT pick 63: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.174 m (overhead depth, p99 of 15391 of 15748 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.175 m (overhead depth, p99 of 15382 of 15699 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT pick 64: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, the second look at the re-hover over the wrist's centre (38 mm from the overhead's estimate) sees a phone 65 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.176 m (overhead depth, p99 of 15350 of 15699 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15387 of 15729 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 65: cam1:box25 (None) -> samsung-1: SKIPPED at the hover, 6.8 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 15382 of 15726 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.175 m (overhead depth, p99 of 15404 of 15726 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT pick 66: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 15339 of 15702 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT pick 67: cam1:box28 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.177 m (overhead depth, p99 of 15379 of 15700 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.176 m (overhead depth, p99 of 15418 of 15748 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT pick 68: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 15345 of 15662 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.177 m (overhead depth, p99 of 15335 of 15705 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 69: cam1:box25 (None) -> samsung-1: SKIPPED at the hover, 6.2 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.178 m (overhead depth, p99 of 15354 of 15715 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 328 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.175 m (overhead depth, p99 of 15400 of 15720 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   tilted pick: tilt 9.0 deg toward -167, tool 9.0 deg, residual 0.0 deg, yaw -3 (12 of 12 yaws reachable)
+RESULT   set-down at pad google-1: est top 16.0 mm (count, 2 phones), carry 15.0, target tcp 35.0, stopped 35.1
+RESULT pick 70: cam1:box3 (?) -> google-1: OK, 24.4 s, station detour 3.5 s, , stack 3
+RESULT   pile heights (before the round): pile top 0.173 m (overhead depth, p99 of 15373 of 15712 patch pixels, frame 24 s old); hover, refine, carry and swing-back TCP 323 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15332 of 15682 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 71: cam1:box24 (None) -> samsung-1: SKIPPED at the hover, 6.3 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.177 m (overhead depth, p99 of 15323 of 15670 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15291 of 15666 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT pick 72: cam1:box25 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, the second look at the re-hover over the wrist's centre (36 mm from the overhead's estimate) sees a phone 26 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15345 of 15706 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT pick 73: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15345 of 15655 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 74: cam1:box23 (None) -> samsung-1: SKIPPED at the hover, 6.2 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15347 of 15691 patch pixels, frame 6 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15331 of 15667 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT pick 75: cam1:box14 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.176 m (overhead depth, p99 of 15329 of 15676 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15301 of 15664 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   set-down at pad other-1: est top 0.0 mm (count, 0 phones), carry 16.4, target tcp 20.4, stopped 20.5
+RESULT pick 76: cam1:box4 (?) -> other-1: OK, 21.7 s, , stack 1
+RESULT   pile heights (before the pick): pile top 0.177 m (overhead depth, p99 of 15314 of 15665 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT pick 77: cam1:box25 (None) -> unknown-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15378 of 15715 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.172 m (overhead depth, p99 of 15368 of 15690 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 322 mm (top + margin)
+RESULT pick 78: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.4 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.176 m (overhead depth, p99 of 15335 of 15675 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15346 of 15680 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT pick 79: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.176 m (overhead depth, p99 of 15355 of 15692 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.177 m (overhead depth, p99 of 15373 of 15711 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT pick 80: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15370 of 15713 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT pick 81: cam1:box14 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 21 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the round): pile top 0.177 m (overhead depth, p99 of 15322 of 15685 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 327 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.175 m (overhead depth, p99 of 15309 of 15660 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 82: cam1:box24 (None) -> samsung-1: SKIPPED at the hover, 6.2 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the pick): pile top 0.176 m (overhead depth, p99 of 15333 of 15690 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 326 mm (top + margin)
+RESULT   tilted pick: tilt 12.0 deg toward 126, tool 7.0 deg, residual 5.0 deg, yaw 177 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 24.0 mm (count, 3 phones), carry 20.8, target tcp 48.8, stopped 48.9
+RESULT pick 83: cam1:box2 (?) -> apple-1: OK, 22.5 s, station detour 3.5 s, , stack 4
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15363 of 15681 patch pixels, frame 22 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT pick 84: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 4.9 s, the second look at the re-hover over the wrist's centre (22 mm from the overhead's estimate) sees a phone 25 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15361 of 15666 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   tilt tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT pick 85: cam1:box23 (None) -> samsung-1: SKIPPED at the hover, 6.6 s, tilted 61 deg toward -123: the tool reaches 20 deg, residual 41 over 8.5: deferred until the pile changes
+RESULT   pile heights (before the round): pile top 0.175 m (overhead depth, p99 of 15383 of 15701 patch pixels, frame 7 s old); hover, refine, carry and swing-back TCP 325 mm (top + margin)
+RESULT   pile heights (before the pick): pile top 0.174 m (overhead depth, p99 of 15341 of 15678 patch pixels, frame 0 s old); hover, refine, carry and swing-back TCP 324 mm (top + margin)
+RESULT   tilted pick: tilt 15.1 deg toward 49, tool 15.1 deg, residual 0.0 deg, yaw -58 (12 of 12 yaws reachable)
+RESULT   set-down at pad unknown-1: est top 0.0 mm (count, 0 phones), carry 15.2, target tcp 19.2, stopped 19.3
+RESULT pick 86: cam1:box23 (?) -> unknown-1: OK, 26.2 s, station detour 3.6 s, , stack 1
+RESULT clean-up: starting, 2 dropped phone(s), 15 set-downs recorded
+RESULT   clean-up: predicted spot (-0.006, 0.592): 12 detection(s)
+RESULT   clean-up: pose 2 (-546, -546, 350): 3 detection(s)
+RESULT   clean-up: pose 3 (-546, -195, 350): 6 detection(s)
+RESULT   clean-up: pose 4 (-546, 155, 350): 6 detection(s)
+RESULT   clean-up: pose 5 (-546, 506, 350): 9 detection(s)
+RESULT   clean-up: pose 6 (-182, 506, 350): 12 detection(s)
+RESULT   clean-up: pose 7 (-182, 155, 350): 5 detection(s)
+RESULT   clean-up: pose 8 (-182, -195, 350): 5 detection(s)
+RESULT   clean-up: pose 9 (-182, -546, 350): 3 detection(s)
+RESULT   clean-up: pose 10 (182, -546, 350): 2 detection(s)
+RESULT   clean-up: pose 11 (182, -195, 350): 4 detection(s)
+RESULT   clean-up: pose 12 (182, 155, 350): 4 detection(s)
+RESULT   clean-up: pose 13 (182, 506, 350): 6 detection(s)
+RESULT   clean-up: pose 14 (546, 506, 350): 1 detection(s)
+RESULT   clean-up: pose 15 (546, 155, 350): 1 detection(s)
+RESULT   clean-up: pose 16 (546, -195, 350): 3 detection(s)
+RESULT   clean-up: pose 17 (546, -546, 350): 3 detection(s)
+RESULT   clean-up: ignored 8 detection(s) that are not loose phones: {'in the station': 2, 'in the reject area': 1, 'at the base': 3, 'too flat': 1, 'overhead only, on a pad': 1}
+RESULT clean-up: 2 drop(s), 1 predicted spot(s) (2 seen by the wrist at the loss, the rest from the TCP ground point); strays found at a predicted spot 6, by the full scan 24
+RESULT clean-up: 85 wrist detections in 17 frames, 21 overhead, 36 after merging (31 seen by the wrist, 5 by the overhead only), 5 are placements, 31 strays
+RESULT   stray: wrist:box0 at (0.081, 0.618) top 19 mm, seen by wrist, brand motorola
+RESULT   stray: wrist:box1 at (-0.057, 0.693) top 19 mm, seen by wrist, brand other
+RESULT   stray: wrist:box0 at (-0.135, 0.549) top 41 mm, seen by wrist, brand google
+RESULT   stray: wrist:box1 at (-0.317, 0.736) top 9 mm, seen by wrist, brand None
+RESULT   stray: wrist:box0 at (0.027, 0.336) top 80 mm, seen by wrist, brand None
+RESULT   stray: wrist:box2 at (-0.312, 0.255) top 11 mm, seen by wrist, brand None
+RESULT   stray: wrist:box1 at (0.396, -0.238) top 20 mm, seen by wrist, brand other
+RESULT   stray: wrist:box3 at (0.115, 0.691) top 8 mm, seen by wrist, brand samsung
+RESULT   stray: wrist:box4.0 at (-0.110, 0.800) top 17 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box4.1 at (-0.035, 0.793) top 8 mm, seen by wrist, brand samsung
+RESULT   stray: wrist:box4 at (0.272, -0.372) top 19 mm, seen by wrist, brand motorola
+RESULT   stray: wrist:box5 at (0.067, 0.852) top 18 mm, seen by wrist, brand None
+RESULT   stray: wrist:box4 at (-0.183, 0.765) top 11 mm, seen by wrist, brand None
+RESULT   stray: wrist:box0 at (0.424, -0.278) top 19 mm, seen by wrist, brand None
+RESULT   stray: wrist:box6 at (-0.177, 0.827) top 25 mm, seen by wrist, brand None
+RESULT   stray: wrist:box5 at (-0.116, 0.475) top 86 mm, seen by wrist, brand None
+RESULT   stray: wrist:box2 at (0.080, 0.341) top 62 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box11 at (-0.024, 0.560) top 40 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box7 at (-0.070, 0.579) top 54 mm, seen by wrist, brand None
+RESULT   stray: wrist:box12 at (-0.067, 0.750) top 10 mm, seen by wrist, brand None
+RESULT   stray: wrist:box6 at (0.104, 0.425) top 24 mm, seen by wrist, brand None
+RESULT   stray: wrist:box9 at (0.354, -0.222) top 19 mm, seen by wrist, brand None
+RESULT   stray: wrist:box5 at (-0.042, 0.387) top 47 mm, seen by wrist, brand None
+RESULT   stray: wrist:box13 at (-0.070, 0.869) top 14 mm, seen by wrist, brand None
+RESULT   stray: wrist:box15 at (-0.258, 0.866) top 13 mm, seen by wrist, brand None
+RESULT   stray: cam1:box4 at (-0.066, 0.938) top 13 mm, seen by overhead, brand screen
+RESULT   stray: cam1:box8 at (-0.240, 0.933) top 15 mm, seen by overhead, brand google
+RESULT   stray: cam1:box18 at (0.099, 0.016) top 5 mm, seen by overhead, brand screen
+RESULT   stray: cam1:box19 at (0.048, 0.904) top 11 mm, seen by overhead, brand other
+RESULT   stray: cam1:box20 at (-0.070, 0.627) top 30 mm, seen by overhead, brand screen
+RESULT   stray: cam1:box20 at (0.053, 0.445) top 157 mm, seen by stub, brand screen
+RESULT clean-up: re-picking ? / None at (-0.312, 0.255)
+RESULT clean-up try 87: wrist:box2 (None -> unknown-1) at (-0.312, 0.255) top 10.6 mm (max 12.9), yaw 40, tilt 0 deg, face ?, 31 candidates
+RESULT   set-down at pad other-1: est top 8.0 mm (count, 1 phones), carry 11.8, target tcp 23.8, stopped 23.8
+RESULT pick 87: wrist:box2 (?) -> other-1: OK, 22.4 s, , stack 2
+RESULT clean-up: re-picking ? / google at (-0.135, 0.549)
+RESULT clean-up try 88: wrist:box0 (None -> unknown-1) at (-0.135, 0.549) top 41.2 mm (max 71.2), yaw 78, tilt 26 deg, face ?, 31 candidates
+RESULT   tilted pick: tilt 26.2 deg toward -103, tool 20.0 deg, residual 6.2 deg, yaw 108 (12 of 12 yaws reachable)
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 24.0, target tcp 28.0, stopped 27.7
+RESULT pick 88: wrist:box0 (?) -> reject: OK, 18.9 s, not one phone (14.0 mm thick: thicker than any phone (11.6 mm)), to the reject area, stack 0
+RESULT clean-up: re-picking ? / None at (-0.116, 0.475)
+RESULT clean-up try 89: wrist:box5 (None -> unknown-1) at (-0.116, 0.475) top 85.8 mm (max 145.0), yaw 31, tilt 90 deg, face ?, 31 candidates
+RESULT   tilt tilted 83 deg toward 135: the tool reaches 20 deg, residual 63 over 8.5: deferred until the pile changes
+RESULT pick 89: wrist:box5 (None) -> google-1: SKIPPED at the hover, 4.7 s, tilted 83 deg toward 135: the tool reaches 20 deg, residual 63 over 8.5: deferred until the pile changes
+RESULT clean-up: re-picking ? / None at (-0.070, 0.579)
+RESULT clean-up try 90: wrist:box7 (None -> unknown-1) at (-0.070, 0.579) top 53.9 mm (max 69.8), yaw 178, tilt 24 deg, face ?, 31 candidates
+RESULT   tilted pick: tilt 25.1 deg toward -104, tool 20.0 deg, residual 5.1 deg, yaw 178 (12 of 12 yaws reachable)
+RESULT   dropped in transit after lift: ?, clean-up at the end
+RESULT pick 90: wrist:box7 (?) -> unknown-1: DROPPED in transit after lift, 13.6 s
+RESULT clean-up: re-picking ? / screen at (-0.070, 0.627)
+RESULT clean-up try 91: cam1:box20 (None -> unknown-1) at (-0.070, 0.627) top 30.4 mm (max 83.9), yaw 179, tilt 0 deg, face ?, 31 candidates
+RESULT pick 91: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 3.7 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / None at (-0.067, 0.750)
+RESULT clean-up try 92: wrist:box12 (None -> unknown-1) at (-0.067, 0.750) top 10.1 mm (max 17.4), yaw 179, tilt 9 deg, face ?, 31 candidates
+RESULT pick 92: wrist:box12 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, the second look at the re-hover over the wrist's centre (41 mm from the overhead's estimate) sees a phone 44 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT clean-up: re-picking ? / other at (-0.057, 0.693)
+RESULT clean-up try 93: wrist:box1 (None -> other-1) at (-0.057, 0.693) top 19.1 mm (max 25.2), yaw 18, tilt 5 deg, face ?, 31 candidates
+RESULT   tilted pick: tilt 4.4 deg toward 76, tool 4.4 deg, residual 0.0 deg, yaw -162 (12 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 16.0 mm (count, 2 phones), carry 15.7, target tcp 35.7, stopped 35.8
+RESULT pick 93: wrist:box1 (?) -> other-1: OK, 23.1 s, , stack 3
+RESULT clean-up: re-picking ? / None at (-0.042, 0.387)
+RESULT clean-up try 94: wrist:box5 (None -> unknown-1) at (-0.042, 0.387) top 46.6 mm (max 106.5), yaw 179, tilt 90 deg, face ?, 31 candidates
+RESULT pick 94: wrist:box5 (None) -> unknown-1: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / screen at (-0.024, 0.560)
+RESULT clean-up try 95: wrist:box11 (None -> unknown-1) at (-0.024, 0.560) top 39.6 mm (max 59.0), yaw 178, tilt 39 deg, face ?, 31 candidates
+RESULT   tilted pick: tilt 7.7 deg toward -141, tool 7.7 deg, residual 0.0 deg, yaw 178 (12 of 12 yaws reachable)
+RESULT   dropped in transit after lift: ?, clean-up at the end
+RESULT pick 95: wrist:box11 (?) -> unknown-1: DROPPED in transit after lift, 12.2 s
+RESULT clean-up: re-picking ? / None at (0.027, 0.336)
+RESULT clean-up try 96: wrist:box0 (None -> unknown-1) at (0.027, 0.336) top 80.0 mm (max 136.0), yaw 51, tilt 61 deg, face ?, 31 candidates
+RESULT pick 96: wrist:box0 (None) -> unknown-1: SKIPPED at the hover, 7.2 s, the second look at the re-hover over the wrist's centre (29 mm from the overhead's estimate) sees a phone 25 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT clean-up: re-picking ? / screen at (0.053, 0.445)
+RESULT clean-up try 97: cam1:box20 (None -> unknown-1) at (0.053, 0.445) top 156.5 mm (max 178.7), yaw 80, tilt 0 deg, face ?, 31 candidates
+RESULT pick 97: cam1:box20 (?) -> unknown-1: FAILED, 8.5 s, cup closed on /World/pile_support; the hold was not sound after the lift; moves (code, mm, deg) [(0, None, None), (0, 0.12060696826179075, 0.0), (0, 0.15108507236389185, 0.0), (0, 0.14942429593340417, 0.0), (0, 0.09573740232645045, 0.0)], stack 1
+RESULT clean-up: re-picking ? / screen at (0.080, 0.341)
+RESULT clean-up try 98: wrist:box2 (None -> unknown-1) at (0.080, 0.341) top 61.6 mm (max 125.2), yaw 63, tilt 60 deg, face ?, 31 candidates
+RESULT pick 98: wrist:box2 (None) -> unknown-1: SKIPPED at the hover, 3.9 s, the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 19 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT clean-up: re-picking ? / motorola at (0.081, 0.618)
+RESULT clean-up try 99: wrist:box0 (None -> unknown-1) at (0.081, 0.618) top 19.0 mm (max 29.1), yaw 139, tilt 14 deg, face ?, 31 candidates
+RESULT   set-down at pad motorola-1: est top 8.0 mm (count, 1 phones), carry 15.5, target tcp 27.5, stopped 27.5
+RESULT pick 99: wrist:box0 (?) -> motorola-1: OK, 19.3 s, , stack 2
+RESULT clean-up: re-picking ? / screen at (0.099, 0.016)
+RESULT clean-up try 100: cam1:box18 (None -> unknown-1) at (0.099, 0.016) top 5.4 mm (max 69.3), yaw 159, tilt 0 deg, face ?, 31 candidates
+RESULT pick 100: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 4.1 s, no detection at the hover (2 looks)
+RESULT   clean-up: nothing at (0.099, 0.016) under the wrist camera, a false detection (seen by overhead)
+RESULT clean-up: re-picking ? / None at (0.104, 0.425)
+RESULT clean-up try 101: wrist:box6 (None -> unknown-1) at (0.104, 0.425) top 23.9 mm (max 53.8), yaw 65, tilt 80 deg, face ?, 31 candidates
+RESULT pick 101: wrist:box6 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / samsung at (0.115, 0.691)
+RESULT clean-up try 102: wrist:box3 (None -> unknown-1) at (0.115, 0.691) top 8.5 mm (max 10.6), yaw 138, tilt 0 deg, face ?, 31 candidates
+RESULT   set-down at pad samsung-1: est top 32.0 mm (count, 4 phones), carry 15.2, target tcp 51.2, stopped 51.3
+RESULT pick 102: wrist:box3 (?) -> samsung-1: OK, 19.0 s, , stack 5
+RESULT clean-up: re-picking ? / motorola at (0.272, -0.372)
+RESULT clean-up try 103: wrist:box4 (None -> motorola-1) at (0.272, -0.372) top 18.7 mm (max 20.9), yaw 125, tilt 0 deg, face ?, 31 candidates
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 30.9, target tcp 34.9, stopped 37.0
+RESULT pick 103: wrist:box4 (?) -> reject: OK, 19.0 s, not one phone (26.7 mm thick: thicker than any phone (11.6 mm)), to the reject area, stack 0
+RESULT clean-up: re-picking ? / None at (0.354, -0.222)
+RESULT clean-up try 104: wrist:box9 (None -> unknown-1) at (0.354, -0.222) top 19.4 mm (max 21.9), yaw 96, tilt 0 deg, face ?, 31 candidates
+RESULT   set-down at pad other-1: est top 24.0 mm (count, 3 phones), carry 12.0, target tcp 40.0, stopped 40.1
+RESULT pick 104: wrist:box9 (?) -> other-1: OK, 16.5 s, , stack 4
+RESULT clean-up: re-picking ? / other at (0.396, -0.238)
+RESULT clean-up try 105: wrist:box1 (None -> other-1) at (0.396, -0.238) top 19.6 mm (max 21.8), yaw 153, tilt 0 deg, face ?, 31 candidates
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 41.9, target tcp 45.9, stopped 47.6
+RESULT pick 105: wrist:box1 (?) -> reject: OK, 23.9 s, not one phone (37.2 mm thick: thicker than any phone (11.6 mm)), to the reject area, stack 0
+RESULT clean-up: re-picking ? / None at (0.424, -0.278)
+RESULT clean-up try 106: wrist:box0 (None -> unknown-1) at (0.424, -0.278) top 19.4 mm (max 21.6), yaw 170, tilt 0 deg, face ?, 31 candidates
+RESULT   set-down at pad other-1: est top 32.0 mm (count, 4 phones), carry 12.2, target tcp 48.2, stopped 48.3
+RESULT pick 106: wrist:box0 (?) -> other-1: OK, 16.6 s, , stack 5
+RESULT clean-up: 16 poses planned, 17 flown (0 refused), 17 frames, 85 wrist and 21 overhead detections, 31 strays, 6 re-sorted, 1 false detections; scan 31 s, clean-up 288 s
+RESULT operator: 21 phone(s) to collect by hand: (-317, 736) mm out of reach (801 mm from the base); (-258, 866) mm out of reach (904 mm from the base); (-240, 933) mm out of reach (963 mm from the base); (-183, 765) mm out of reach (787 mm from the base); (-177, 827) mm out of reach (846 mm from the base); (-105, 461) mm not picked up: tilted 83 deg toward 135: the tool reaches 20 deg, residual 63 over 8.5: deferred until the pile changes; (-110, 800) mm out of reach (807 mm from the base); (-45, 559) mm not picked up: dropped in transit; (-72, 633) mm not picked up: covered (wrist view at the hover); (-70, 869) mm out of reach (872 mm from the base); (-106, 797) mm not picked up: the second look at the re-hover over the wrist's centre (41 mm from the overhead's estimate) sees a phone 44 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum; (-66, 938) mm out of reach (940 mm from the base); (-42, 380) mm not picked up: covered (wrist view at the hover); (-35, 793) mm out of reach (794 mm from the base); (-24, 560) mm not picked up: dropped in transit; (60, 373) mm not picked up: the second look at the re-hover over the wrist's centre (29 mm from the overhead's estimate) sees a phone 25 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum; (48, 904) mm out of reach (905 mm from the base); (38, 459) mm an object that is not a phone, the hold was not sound twice; (67, 852) mm out of reach (854 mm from the base); (71, 382) mm not picked up: the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 19 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum; (95, 430) mm not picked up: covered (wrist view at the hover)
+RESULT accounting: placed 20 + rejected 11 (11 phones in refused units, 0 non-phone objects) + operator 21 (not seen 0, non-phone 1) + unaccounted 0 = N 40 + non-phone objects 1; OVER by 11: more items than phones, some counted twice
+RESULT ceiling check: 262 planned joint transits checked against 1.120 m, 0 would cross; highest planned point link3 0.909 m (pick) at (0.079, 0.137, 0.909), 211 mm under the ceiling
+RESULT ceiling phase pick: highest planned point 0.909 m
+RESULT ceiling phase clean-up scan: highest planned point 0.904 m
+RESULT ceiling phase loop other: highest planned point 0.903 m
+RESULT ceiling phase clean-up pick: highest planned point 0.900 m
+RESULT ceiling phase station detour: highest planned point 0.897 m
+RESULT ceiling phase carry: highest planned point 0.890 m
+RESULT ceiling phase transit to pile: highest planned point 0.887 m
+RESULT ceiling phase pick/place other: highest planned point 0.887 m
+RESULT ceiling phase clean-up carry: highest planned point 0.880 m
+RESULT ceiling phase clean-up pick/place other: highest planned point 0.879 m
+RESULT ceiling phase clean-up transit to pile: highest planned point 0.879 m
+RESULT record: pick 1: ? ? face ?; views cam1 -> screen; detour no; pad unknown-1: ?; FAILED other 13.6 s
+RESULT record: pick 2: pixel google face up; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.1 s
+RESULT record: pick 3: pixel google face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.9 s
+RESULT record: pick 4: droid_razr motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola-1: wrong; FAILED set-down 28.5 s
+RESULT record: pick 5: galaxy_s8 samsung face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 6: galaxy_s8 samsung face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.8 s
+RESULT record: pick 7: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 11.5 s
+RESULT record: pick 8: galaxy_s8 samsung face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 11.6 s
+RESULT record: pick 9: lg_g4 other face down; views cam1+wrist -> other; detour no; pad other-1: wrong; FAILED set-down 28.5 s
+RESULT record: pick 10: ? ? face ?; views cam1+wrist -> other; detour no; pad other-1: skipped; FAILED skipped: covered 5.0 s
+RESULT record: pick 11: ? ? face ?; views cam1 -> screen; detour no; pad unknown-1: ?; FAILED other 0.2 s
+RESULT record: pick 12: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; OK 20.9 s
+RESULT record: pick 13: galaxy_s2 samsung face up; views cam1+wrist+wrist+station -> samsung; detour yes; pad samsung-1: wrong; OK 19.0 s
+RESULT record: pick 14: moto_g5_plus motorola face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 15: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 16: pixel_4a google face down; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.7 s
+RESULT record: pick 17: pixel google face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 18: moto_g motorola face down; views cam1+wrist -> motorola; detour no; pad motorola-1: wrong; OK 21.8 s
+RESULT record: pick 19: moto_g5_plus motorola face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.2 s
+RESULT record: pick 20: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 21: ? ? face ?; views cam1+wrist -> google; detour no; pad google-1: skipped; FAILED skipped: not seen 5.9 s
+RESULT record: pick 22: pixel google face up; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 23: pixel google face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 24: pixel_4a google face down; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.7 s
+RESULT record: pick 25: ? ? face ?; views cam1 -> screen; detour no; pad unknown-1: ?; FAILED other 0.0 s
+RESULT record: pick 26: nexus_5 google face down; views cam1+wrist -> google; detour no; pad google-1: wrong; OK 20.8 s
+RESULT record: pick 27: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: not seen 9.8 s
+RESULT record: pick 28: moto_g5_plus motorola face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.7 s
+RESULT record: pick 29: moto_g5_plus motorola face up; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.9 s
+RESULT record: pick 30: iphone_11 apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; OK 19.7 s
+RESULT record: pick 31: moto_g5_plus motorola face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 8.5 s
+RESULT record: pick 32: ? ? face ?; views cam1+wrist -> google; detour no; pad google-1: skipped; FAILED skipped: not seen 5.9 s
+RESULT record: pick 33: pixel google face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.4 s
+RESULT record: pick 34: pixel_3 google face down; views cam1+wrist -> google; detour no; pad google-1: wrong; OK 19.9 s
+RESULT record: pick 35: moto_g5_plus motorola face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.3 s
+RESULT record: pick 36: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 37: oneplus_7t other face up; views cam1 -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 5.9 s
+RESULT record: pick 38: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.2 s
+RESULT record: pick 39: pixel google face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 40: ? ? face ?; views cam1+wrist -> google; detour no; pad google-1: skipped; FAILED skipped: not seen 5.9 s
+RESULT record: pick 41: moto_g5_plus motorola face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.6 s
+RESULT record: pick 42: ? ? face ?; views cam1+wrist+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.6 s
+RESULT record: pick 43: ? ? face ?; views cam1+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 44: galaxy_s8 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung-1: wrong; OK 23.5 s
+RESULT record: pick 45: ? ? face ?; views cam1+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 46: htc_one_m8 other face down; views - -> ?; detour no; pad unknown-1: wrong; FAILED other 13.6 s
+RESULT record: pick 47: galaxy_s8 samsung face up; views - -> ?; detour no; pad unknown-1: wrong; FAILED grip 10.5 s
+RESULT record: pick 48: moto_g motorola face up; views cam1+wrist+wrist -> screen; detour no; pad reject: rejected; OK 15.0 s
+RESULT record: pick 49: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.4 s
+RESULT record: pick 50: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.3 s
+RESULT record: pick 51: htc_one_m8 other face down; views - -> ?; detour no; pad unknown-1: wrong; FAILED other 13.2 s
+RESULT record: pick 52: oneplus_7t other face up; views - -> ?; detour no; pad unknown-1: wrong; FAILED wrong object 7.4 s
+RESULT record: pick 53: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: not seen 5.5 s
+RESULT record: pick 54: htc_one_m8 other face down; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.7 s
+RESULT record: pick 55: iphone_6 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple-1: wrong; OK 21.2 s
+RESULT record: pick 56: galaxy_s8 samsung face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.7 s
+RESULT record: pick 57: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.6 s
+RESULT record: pick 58: galaxy_s5 samsung face down; views cam1+wrist+station -> samsung; detour yes; pad samsung-1: wrong; OK 22.9 s
+RESULT record: pick 59: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 60: galaxy_s8 samsung face up; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 61: galaxy_s8 samsung face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.7 s
+RESULT record: pick 62: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: wrong; OK 19.3 s
+RESULT record: pick 63: galaxy_s8 samsung face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.7 s
+RESULT record: pick 64: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.4 s
+RESULT record: pick 65: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.8 s
+RESULT record: pick 66: pixel google face up; views cam1+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 67: galaxy_s8 samsung face up; views cam1+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 68: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 69: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.2 s
+RESULT record: pick 70: nexus_5 google face up; views cam1+wrist+wrist+station -> google; detour yes; pad google-1: wrong; OK 24.4 s
+RESULT record: pick 71: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.3 s
+RESULT record: pick 72: pixel google face up; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.5 s
+RESULT record: pick 73: galaxy_s8 samsung face up; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 74: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.2 s
+RESULT record: pick 75: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 76: lg_g4 other face down; views cam1+wrist+wrist -> other; detour no; pad other-1: wrong; OK 21.7 s
+RESULT record: pick 77: pixel google face up; views cam1+wrist+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 78: galaxy_s8 samsung face up; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.4 s
+RESULT record: pick 79: htc_one_m8 other face down; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 80: ? ? face ?; views cam1+wrist -> apple; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 81: ? ? face ?; views cam1+wrist+wrist -> motorola; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.5 s
+RESULT record: pick 82: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.2 s
+RESULT record: pick 83: iphone_11 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple-1: wrong; OK 22.5 s
+RESULT record: pick 84: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: not seen 4.9 s
+RESULT record: pick 85: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.6 s
+RESULT record: pick 86: iphone_4 apple face down; views cam1+wrist+wrist+station -> other; detour yes; pad unknown-1: wrong; OK 26.2 s
+RESULT record: pick 87: lumia_920 other face down; views wrist+wrist -> other; detour no; pad other-1: wrong; OK 22.4 s
+RESULT record: pick 88: pixel_3 google face down; views wrist+wrist -> google; detour no; pad reject: rejected; OK 18.9 s
+RESULT record: pick 89: pixel_4a google face up; views wrist+wrist -> google; detour no; pad google-1: skipped; FAILED skipped: not seen 4.7 s
+RESULT record: pick 90: galaxy_s8 samsung face up; views - -> ?; detour no; pad unknown-1: wrong; FAILED other 13.6 s
+RESULT record: pick 91: htc_one_m8 other face down; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 3.7 s
+RESULT record: pick 92: moto_g5_plus motorola face up; views wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.6 s
+RESULT record: pick 93: oneplus_7t other face down; views wrist+wrist+wrist -> other; detour no; pad other-1: wrong; OK 23.1 s
+RESULT record: pick 94: ? ? face ?; views wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.4 s
+RESULT record: pick 95: galaxy_s8 samsung face up; views - -> ?; detour no; pad unknown-1: wrong; FAILED other 12.2 s
+RESULT record: pick 96: galaxy_s20 samsung face down; views wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 7.2 s
+RESULT record: pick 97: oneplus_7t other face up; views - -> ?; detour no; pad unknown-1: wrong; FAILED wrong object 8.5 s
+RESULT record: pick 98: pixel google face up; views wrist+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 3.9 s
+RESULT record: pick 99: moto_g_power motorola face down; views wrist+wrist -> motorola; detour no; pad motorola-1: wrong; OK 19.3 s
+RESULT record: pick 100: ? ? face ?; views cam1 -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 4.1 s
+RESULT record: pick 101: oneplus_7t other face up; views wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 102: galaxy_s2 samsung face down; views wrist+wrist -> samsung; detour no; pad samsung-1: wrong; OK 19.0 s
+RESULT record: pick 103: moto_g_power motorola face down; views wrist+wrist -> motorola; detour no; pad reject: rejected; OK 19.0 s
+RESULT record: pick 104: oneplus_7t other face down; views wrist+wrist -> other; detour no; pad other-1: wrong; OK 16.5 s
+RESULT record: pick 105: oneplus_7t other face down; views wrist+wrist -> other; detour no; pad reject: rejected; OK 23.9 s
+RESULT record: pick 106: lumia_920 other face down; views wrist+wrist -> other; detour no; pad other-1: wrong; OK 16.6 s
+RESULT drops: {'hold_watch': True, 'drops_injected': 0, 'drops_seen_by_loop': 4, 'detected_by_step': 0, 'detected_by_segment': 4, 'detect_delay_s': [], 'mean_detect_delay_s': None, 'seen_by_wrist_at_loss': 4, 'seen_vs_rest_mm': [], 'found_at_predicted_spot': 6, 'found_by_full_scan': 24, 'cleanup_s': 288.21666666640465, 'full_scan_skipped': False}
+RESULT view: {'view': 'down', 'rounds': 0, 'extra_sim_s': 0.0, 'extra_wall_s': 0.0, 'gpu_mb_max': 8791, 'gpu_mb_start': 1498, 'gpu_mb_end': 8791}
+RESULT summary: 24 of 36 picks succeeded; mean cycle 20.7 s (min 15.0, max 26.2), 174 phones/hour; station detours 8, mean 3.5 s; 70 skipped at the hover (446.2 s); dropped 4; tilted picks 18 (11 OK), deferred 13; 1155 s simulated
+RESULT pads: by truth 18 placed on a pad, 1 on unknown ['iphone_4'], 0 on a wrong pad []; pad stacks {'samsung-1': {'n': 5, 'max_z_m': 0.037}, 'reject': {'n': 4, 'max_z_m': 0.024}, 'other-1': {'n': 3, 'max_z_m': 0.025}, 'google-1': {'n': 3, 'max_z_m': 0.021}, 'apple-1': {'n': 4, 'max_z_m': 0.026}, 'motorola-1': {'n': 2, 'max_z_m': 0.013}, 'unknown-1': {'n': 1, 'max_z_m': 0.005}}
+RESULT where phones ended: 40 phones: pad 22, in the pile patch 18 (10 under another phone), loose in cam1's view 0, loose outside cam1's view 0, off the table 0, still in the cup 0; loose in view []; outside []; off table []
+RESULT final states: {'left': 18, 'pad': 22}; left ['phone_00', 'phone_03', 'phone_05', 'phone_06', 'phone_07', 'phone_09', 'phone_10', 'phone_14', 'phone_17', 'phone_20', 'phone_28', 'phone_29', 'phone_31', 'phone_32', 'phone_33', 'phone_36', 'phone_37', 'phone_38']; clutter {}
+RESULT pile disturbance: 29 pile phones moved more than 20 mm over 106 picks (20 picks moved at least one), largest 1061 mm
+RESULT pile top: wired True; 232 overhead frames, 0 without a valid top; first 0.204 m, highest filter 0.255 m; 106 of 106 picks at derived heights, hover 317 to 355 mm; 30 transits raised to the floor; 0 refused under the top
+RESULT seals: grips 36, sealed 34, timed out 2, leaks 0, on a non-phone 4
+RESULT loop report: {'drops': 4, 'cleanup_ran': True, 'strays_found': 31, 'strays_sorted': 6, 'operator_items': ['(-317, 736) mm out of reach (801 mm from the base)', '(-258, 866) mm out of reach (904 mm from the base)', '(-240, 933) mm out of reach (963 mm from the base)', '(-183, 765) mm out of reach (787 mm from the base)', '(-177, 827) mm out of reach (846 mm from the base)', '(-105, 461) mm not picked up: tilted 83 deg toward 135: the tool reaches 20 deg, residual 63 over 8.5: deferred until the pile changes', '(-110, 800) mm out of reach (807 mm from the base)', '(-45, 559) mm not picked up: dropped in transit', '(-72, 633) mm not picked up: covered (wrist view at the hover)', '(-70, 869) mm out of reach (872 mm from the base)', "(-106, 797) mm not picked up: the second look at the re-hover over the wrist's centre (41 mm from the overhead's estimate) sees a phone 44 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum", '(-66, 938) mm out of reach (940 mm from the base)', '(-42, 380) mm not picked up: covered (wrist view at the hover)', '(-35, 793) mm out of reach (794 mm from the base)', '(-24, 560) mm not picked up: dropped in transit', "(60, 373) mm not picked up: the second look at the re-hover over the wrist's centre (29 mm from the overhead's estimate) sees a phone 25 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum", '(48, 904) mm out of reach (905 mm from the base)', '(38, 459) mm an object that is not a phone, the hold was not sound twice', '(67, 852) mm out of reach (854 mm from the base)', "(71, 382) mm not picked up: the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 19 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum", '(95, 430) mm not picked up: covered (wrist view at the hover)'], 'cleanup_log': {'poses': 16, 'flown': 17, 'refused': 0, 'frames': 17, 'wrist_detections': 85, 'overhead_detections': 21, 'merged': 36, 'strays': 31, 'sorted': 6, 'false_detections': 1, 'predicted_spots': 1, 'found_predicted': 6, 'found_full_scan': 24, 'full_scan_skipped': False, 'operator': 21, 'scan_s': 30.533333333305563, 'total_s': 288.21666666640465}, 'accounting': {'N': 40, 'placed': 20, 'operator': 21, 'unaccounted': 0, 'over': 11, 'operator_not_seen': 0, 'rejected': 11, 'rejected_phones': 11, 'rejected_objects': 0, 'non_phone_objects': 1}, 'pad_full': 0, 'stop_reason': '', 'stop_code': 0, 'pads_full_stop': {}, 'rejected': [{'kind': 'unit', 'reason': '14.9 mm thick: thicker than any phone (11.6 mm)', 'phones': 2, 'from': (-0.01109847737105249, 0.4925268319202589), 'spot': (-0.6961653267577913, 0.07316992428735761), 'pick': 48, 'cleanup': False}, {'kind': 'unit', 'reason': '14.0 mm thick: thicker than any phone (11.6 mm)', 'phones': 2, 'from': (-0.13490584075704515, 0.5492826715192273), 'spot': (-0.6464392319893777, 0.06794350112397493), 'pick': 88, 'cleanup': True}, {'kind': 'unit', 'reason': '26.7 mm thick: thicker than any phone (11.6 mm)', 'phones': 3, 'from': (0.271884588096417, -0.3722027794582831), 'spot': (-0.7458914215262049, 0.07839634745074028), 'pick': 103, 'cleanup': True}, {'kind': 'unit', 'reason': '37.2 mm thick: thicker than any phone (11.6 mm)', 'phones': 4, 'from': (0.39563676697603084, -0.2383366404347142), 'spot': (-0.7029596768701888, 0.008526001088419846), 'pick': 105, 'cleanup': True}], 'on_top': {'looks': 38, 'marked': 20, 'errors': 0}}; cover {'covered_skips': 38, 'hovers': 106, 'fallback_rounds': 0, 'choices_scored': 86, 'under_another': 64, 'under_another_any': 64}
+RESULT perception: 232 overhead frames, 253 detector calls at 39 ms, 7081 boxes on noisy depth, 2804 detections dropped outside the pile; wrist captures 250, split looks 167 (47 applied, 199 ms each); events {'wrist_looks': 167, 'not_seen': 4, 'moved': 75, 'wrist_covered': 95, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 4, 'wrist_split': 47, 'seam_straddle': 2, 'scan_frames': 21}
+RESULT scenario: tall_pile20 seed 100: picks_ok 24/36, skipped 70, unknown 1, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 23, cycle_s 20.7, wall_min 52.3, failures: grip 1; other 7; set-down 2; skipped (covered) 1; skipped (not seen) 1; wrong object 2; left 18; lone phone in reject 4; loop reports 21 operator item(s); clean-up found 31 strays, re-sorted 6; picks under another phone 64 of 86 while a free one was there; covered skips 38 of 106 hovers, fallback rounds 0
+RESULT done.
+2026-12-21T08:44:18Z [6,039ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_11836524431207831106/link2
+
+2026-12-21T08:44:18Z [6,041ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-21T08:44:20Z [7,317ms] [Warning] [origin.print] ControllerWarning, code: 14
+2026-12-21T08:44:31Z [18,949ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-21T08:44:35Z [22,922ms] [Warning] [origin.print] ControllerWarning, code: 14
+2026-12-21T08:44:45Z [32,809ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 1391 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=1391
+[3144.543s] Simulation App Shutting Down
