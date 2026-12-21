@@ -149,6 +149,22 @@ with no request in between the footer read ssh data 42 s old (the ticker had fir
 stop later refreshes and is logged, a failure keeps the old value, a stuck refresh is re-armed, the red
 age); 23 pass.
 
+### Site menu (owner feedback "There should be a site menu", 2026-12-20 02:00 UTC)
+
+Commits 38321ad and 3c95391: every page now opens with the same bar, Recordings, Status, Decisions with
+the open `needs-owner` count as a badge (from the cache, no badge until loaded), Feedback log, then
+Scenarios and Compare greyed out and marked "planned". The current page is underlined and carries
+`aria-current`; plain HTML and CSS (flex-wrap), no JavaScript. The per-page back links stay; only the
+index drops its own "All recordings" row. Verified from 100.70.199.49 after the restart: `/`,
+`/rec/scn-drop_30`, `/scenario/scenario-dim-100.log`, `/status`, `/decisions`, `/feedback` all 200 with the
+bar, the right item marked and badge 5 (7 on 2026-12-21). Headless Chrome at 390 px wide:
+`figures/review-nav-phone-v1.png` (the bar wraps onto three lines, the table scrolls sideways); at 1200 px
+it is one row. Fixture test on the bar and on the status, decisions and feedback pages; 24 pass; CI green.
+The stale-cache fix (e23cab0) held: on 2026-12-20 02:00 the cloud row showed the force-guard run queue
+(`tight_stack@ft_guard`, `tight_stack@ft_old` tickets) and on 2026-12-21 05:51 the set D run
+(`high40@old@t1b63eb5-3300`, `topness` queued, plan "running set D … ends about 07:45 UTC"), ssh data
+20 s old with no request for hours before.
+
 Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safety, matching, the cache,
 options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
 the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on
