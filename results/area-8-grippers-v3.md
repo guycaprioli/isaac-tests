@@ -335,6 +335,130 @@ pile tool on the current loop. Its uses stay where decision 14 put it (a phone s
 needs a grasp planner (#68: grip height per edge, tilt-aligned jaws, the other yaw), the opening-dependent TCP and a wrist
 view its body does not shade before it is one.
 
+### 5e. The BIO Gripper G2 as built (`bio_l`), seed 100 (snapshot 3dfdeb5)
+
+The tool-frame check at the start of each run: TCP minus flange (32, -135, -50) mm at SDK yaw -0.2 with the arm in its
+start pose; cell.jaw_check expects -135 along y, which agrees (the 148 mm length matches the spec's off-axis TCP; x and z
+differ by the start pose's tool tilt).
+
+| scene (phones) | camera | placed | pile picks attempted | pre-check refusals / tries | of the skips: refused / covered / second look / not seen | wall min |
+|---|---|---|---|---|---|---|
+| high40 (40) | over the pads | 1 | 0 | 13 / 28 (46 %) | 25 / 23 / 4 / 2 | 11.7 |
+| high40 (40) | **the real stand, behind the body** | **0** | 0 | 0 / 27 | 0 / 0 / 0 / **58** | 16.4 |
+| heap_covered (20) | over the pads | 1 | 0 | 9 / 12 (75 %) | 14 / 9 / 6 / 0 | 4.8 |
+| tight_stack (12) | over the pads | 0 | 0 | 1 / 8 (12 %) | 2 / 14 / 5 / 0 | 3.4 |
+| stuck_pair (8) | over the pads | 0 | 2 | 8 / 10 (80 %) | 15 / 0 / 0 / 0 | 2.9 |
+| clutter (10) | over the pads | 1 | 0 | 5 / 10 (50 %) | 10 / 10 / 3 / 0 | 3.8 |
+| on_edge (12) | over the pads | 1 | 0 | 5 / 10 (50 %) | 10 / 8 / 1 / 2 | 3.7 |
+
+(A pick refused on both visits counts once per visit in the skip column, once per try in the refusal column.)
+
+- **With the camera on the real stand the BIO sees nothing to pick:** on the real BIO the stand can only sit behind the
+  body, 187 mm from the grip, and at the hover the phone it is to pick projects outside the D405's image (the first
+  estimate at pixel row 1491); all 58 hovers end "no detection". The real BIO needs its own camera mount before the
+  wrist view the loop depends on can work.
+- **With a camera over the pads it is refused or covered almost every time:** every refusal is "edge" (a neighbour within
+  the BIO's 18 mm pad slot: 13 mm pads plus 3 mm clearance plus 2 mm), never "body" (the body over the phone's end clears
+  everything in these scenes, as the owner said it would). The four phones placed over the five scenes and high40 were
+  all clean-up picks of phones lying loose after the pile was given up.
+- The BIO's wrist width, with the camera over the pads, read -6.7 to +1.6 mm mean against the truth (the overhead box
+  +1.5 to +6.9 mm); high40's -6.7 +- 9.8 mm comes from faces split from touching neighbours.
+
+## Step 6: the tool x scene table, the counts, and the recommendation
+
+### Tool x scene, seed 100, detector perception (placed by truth / phones)
+
+| scene (phones) | cup30 (camera as built) | G2, stand-in view (camera across, body hidden) | BIO as built (camera over the pads) | BIO coaxial, as modelled before 5b' (stand-in view) |
+|---|---|---|---|---|
+| high40 (40) | 30 | 1 | 1 | 4 |
+| heap_covered (20) | 18 | 3 | 1 | - |
+| tight_stack (12) | 8 | 1 | 0 | - |
+| stuck_pair (8) | 4 + both pairs to reject | 1 | 0 | - |
+| clutter (10 + 5 objects) | 8 | 3 | 1 | - |
+| on_edge (12) | 10 | 4 | 1 | - |
+| **all (102)** | **78** | **13** | **4** | - |
+
+Cycle of the cup's good picks 12.6 to 14.2 s per scene. One run per cell: #158 measured a spread of about 15 good picks
+between repeats of one seed on identical code (results/area-11-regression-158.md), so differences of a few phones are not
+findings; differences of 13 against 78 are.
+
+### Refusal rates (the jaw pre-check, tries refused for a neighbour in a pad slot)
+
+| scene | G2 | BIO as built |
+|---|---|---|
+| high40 | 38 % (15 / 40) | 46 % (13 / 28) |
+| heap_covered | 49 % (20 / 41) | 75 % (9 / 12) |
+| tight_stack | 21 % (6 / 29) | 12 % (1 / 8) |
+| stuck_pair | 75 % (6 / 8) | 80 % (8 / 10) |
+| clutter | 19 % (5 / 26) | 50 % (5 / 10) |
+| on_edge | 23 % (7 / 30) | 50 % (5 / 10) |
+
+All refusals are for a neighbour within the pad slot (1.5 to 2 mm off a long edge on the ones checked against an ideal
+cloud from the stage, which agreed); none for the gripper body; none for an unseen slot once the view is unshaded.
+
+### Carry losses and fouling
+
+| | cup30 | G2 (stand-in) | BIO coaxial (5c) | BIO as built |
+|---|---|---|---|---|
+| drops in the carry, six scenes | 3 (high40), 2 (heap_covered), 2 (on_edge), 1 (clutter) | 2, 1, 3, 1, 0, 5 | 23 on high40 (22 on the lift) | 0 (nothing carried from the pile) |
+| descents that moved a neighbour over 5 mm | 0 in every scene | 0 to 3 per scene (11 phones on high40) | 4 (30 phones) on high40 | 0 |
+| closes on nothing | - | 6 / 12, 6 / 10, 16 / 21, 2 / 4, 17 / 26, 17 / 28 | 5 / 32 | 0 / 4 |
+
+### The finger spacing (step 3, summarised)
+
+Open to the wrist face width (inside 55 to 80 mm) plus 3 mm a side: the measured wrist width error with an unshaded view
+was -1.1 to +1.6 mm mean (sd 1.0 to 6.5) over 8 to 54 picks per run, the overhead box +1.5 to +6.9 mm; 3 mm covers the
+wrist's spread and would not cover the overhead's. The BIO needs its reversed mounting (4 to 83 mm) for the catalogue lot
+with 0.9 mm to spare on the widest phone; cased lots need the default mounting; mixed lots must be split.
+
+### What the sim still cannot show
+
+- Pad friction on glass and on rounded edges, soft-finger bending (F12): PhysX friction is not glass; the BIO's drops on
+  the lift (coaxial model) are the sim's version, not a measurement.
+- The real gripper bodies against the wrist camera and the stand (collision): the shading is ray geometry with the vendor
+  envelopes and the measured G2 body; the real BIO's camera position needs a mount design.
+- The G2's opening-dependent TCP (167 to 170 mm at phone widths, the sim's 172 fixed) and its linkage swinging to 150 to
+  170 mm across: not in the sim's G2.
+- Cases, cracked glass, curved edges; real lots' width spread beyond the catalogue.
+- The closes on nothing (5d) are not diagnosed frame by frame.
+
+### Recommendation against decision 14 (for the owner; nothing here changes a default)
+
+**Keep decision 14: suction is the tool.** On six scenes the cup placed 78 of 102 phones; neither jaw tool is a pile tool
+on this loop (G2 13 of 102 with an idealised view, the real BIO 4 of 102 with an idealised view and 0 of 40 with the real
+camera stand).
+
+**Change the fallback conditions in decision 14's reversal clause:**
+1. The G2 fallback is for **a single phone the cup cannot hold, lying alone** (no neighbour within 15 mm of either long
+   edge), not "cases and cracked backs under 78 mm with free long edges" in general: in piles a third to three quarters of
+   jaw tries have a neighbour in a pad slot.
+2. Before the G2 is that fallback on the real arm it needs: the opening-dependent TCP from the manual's formula; a grip
+   height per long edge and tilt-aligned jaws, or a refusal on tilted and stacked targets (the closes on nothing); and a
+   wrist view its body does not shade, or the loop not re-centring on a face clipped at one end (the real stand sees 61
+   to 66 % of the face with the measured body, the far end hidden, about 20 to 25 mm of centre error).
+3. **Drop the BIO Gripper G2 for cracked screens in this cell as built:** it is an L-shaped side tool whose pads need an
+   18 mm slot each side, and on the UFACTORY stand its wrist camera cannot see the phone it is picking. If gentle
+   gripping matters, revisit with a camera mounted on the BIO body over the pads and a lot of loose phones, not a pile.
+4. Decide the fallback rule itself under #177 (a set-aside area for phones suction cannot take, or the operator); the
+   grasp planner (#68) is the place for the jaw path's choices (the other yaw for the BIO's body, an off-centre grip
+   point, the tilt).
+
 ## Hand-over
 
-(at the end)
+**Done**: FMEA rows E10 to E12, F10 to F12 and J12 before the loop code; finger spacing per phone width (`cell.tools`:
+clearance budget, `jaw_pick_width` from the wrist face, `jaw_width_check`, `bio_mount_for_lot`, `spec_with_mount`); the
+jaw pre-check from the wrist cloud (`cell/jaw_check.py`, the loop hook, refusal holds without a miss); the real BIO as
+built (`BIO_L`: off-axis TCP, body and finger bars, on the tool stack); scenario-v1 `TOOL`, `WRIST_MOUNT`, `TOOL_BODY`
+and the per-pick truth (condition, fouling, closes, width); the SimArm jaw hold read fixed (it read HOLDING after every
+release); runs: high40 for the cup, the G2 (three camera variants) and the BIO (coaxial, as built with two cameras), and
+the five dense scenes for the cup, the G2 stand-in and the BIO as built, seed 100 (37 runs, logs and JSON under
+logs/ and results/scenarios/ with the @tool-<name>[@cam<m>][@bodyhidden]@v3 tags); the tables above.
+**Numbers**: cup 78 of 102 placed over six scenes, G2 (idealised view) 13, BIO as built (idealised view) 4 and 0 of 40
+with the real stand; jaw refusals 12 to 80 % per scene, all for a neighbour in a pad slot.
+**Not done**: seeds 101 and 102 (one run per cell; the #158 spread of about 15 picks per repeat is larger than the small
+differences); the closes on nothing not diagnosed; the G2's opening-dependent TCP and linkage width not in the sim; the
+"extra" close read acts on nothing (logged only, owner decision).
+**Next step starts in**: #68 (grasp planner: grip height per edge, tilt, the other yaw, off-centre grip points, on the
+scene model #172), #177 (the fallback rule), and a BIO camera mount if the owner keeps the BIO in view. Rerun with
+`RUN_FROM=<snapshot> scripts/grippers-v3.sh scene:seed:tool[:mount[:body]]`, tables with `python grippers-v3-table.py`.
+
