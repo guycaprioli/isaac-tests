@@ -165,6 +165,24 @@ The stale-cache fix (e23cab0) held: on 2026-12-20 02:00 the cloud row showed the
 (`high40@old@t1b63eb5-3300`, `topness` queued, plan "running set D … ends about 07:45 UTC"), ssh data
 20 s old with no request for hours before.
 
+### Recordings baseline, page side (issue #90, 2026-12-21 06:20 UTC)
+
+Commit c58c4d7. (1) `demo-record-v1.py` writes `commit` (`git rev-parse --short HEAD` when the run starts),
+`layout` (`reject-18pads-cap8`, from `pad_layout()` minus the reject area and `SortSettings.max_stack`) and a
+`commit_note` into the recording JSON; not exercised in a run (nothing re-recorded, the re-record is the
+owner's after #21), the expression was checked in the CPU venv. (2) The index lists Current recordings (JSON
+names a commit, `git merge-base --is-ancestor aa6f962 <commit>` says it is at or after the reject-area
+layout, and no newer current recording of the same scene exists) and, folded under a disclosure, Archived
+recordings with the reason: no commit, older or unknown tree, or superseded. Both newest first; git is asked
+once per commit and remembered. Cards say "made on tree <commit or unknown>"; picks, feedback and issues are
+untouched. (3) The recording page shows "made on tree <commit> · layout <name>" with the commit linked to
+GitHub, plus the archived reason. Live from 100.70.199.49 after the restart: `/` 200, "25 recordings in
+demo/ (6 current, 19 archived)": the six base2-* on 62a1eda are current, the six base-* (290c4cd..e06d5a7)
+are superseded by them, the 13 recordings of 2026-12-18/19 have no commit; `/rec/base-high40` shows tree
+290c4cd, current layout, archived as superseded; `/rec/high40` shows tree unknown. Three fixture tests
+(classification with a fake tree oracle, `tree_state` on a scratch git repository including an unknown sha,
+the index sections and tree line on a temp demo/); 27 pass.
+
 Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safety, matching, the cache,
 options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
 the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on
