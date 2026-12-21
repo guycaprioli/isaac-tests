@@ -71,21 +71,21 @@ over the table by hand or on a stand; its real work waits for the arm.
 ## 2b. Fiducials on the table (owner decision 2026-12-21, issue #142)
 
 The tags and where they go are decided: results/area-6-fiducials.md, figure `figures/fiducials-layout-v1.png`, positions in
-`cell/fiducials.py` (`LAYOUT`). AprilTag family 36h11, nineteen tags in two sizes.
+`cell/fiducials.py` (`LAYOUT`). AprilTag family 36h11, twenty-three tags in two sizes, laid out for the overhead D455 pair at **1.2 m** (issue #162; the footprint at that height is 2.28 x 1.28 m and the table corners are outside it, so the tags stand inside x = +-1.08 m).
 
-1. Print `figures/fiducials-print-v1.pdf` (A4, 11 pages: ten 150 mm overhead tags, ids 0 to 9, one per page; one page of
-   nine 50 mm wrist tags, ids 10 to 18) at 100 percent, matt paper, no "fit to page". Measure one black square with
-   calipers per size and write it in results/area-6-cameras.md (150 mm and 50 mm nominal): the solve scales with it.
-   Reprint at 200 mm on A3 (`BIG_M = 0.200` in `cell/fiducials.py`; the layout leaves room) if the first frames read
-   fewer than seven overhead tags per camera: a tag needs about 5 px per cell and the worst of the layout has 4.8.
+1. Print `figures/fiducials-print-v1.pdf` (A4, 15 pages: fourteen 130 mm overhead tags, ids 0 to 13, one per page; one page of
+   nine 50 mm wrist tags, ids 14 to 22) at 100 percent, matt paper, no "fit to page". Measure one black square with
+   calipers per size and write it in results/area-6-cameras.md (130 mm and 50 mm nominal): the solve scales with it.
+   Reprint at 160 mm (`BIG_M = 0.160` in `cell/fiducials.py`; run `fiducials-layout-v1.py` to see the plates still fit the frame) if the first frames read
+   fewer than seven overhead tags per camera: a tag needs about 5 px per cell and the worst of the layout has 5.2.
 2. Stick every tag flat (spray adhesive, no bubbles or lifted corners), top edge toward +y, white margin left on. Measure
    each tag's centre from the arm base mark with the tape (+-1 mm) and write the surveyed x, y into the same file; if a
    surveyed centre is more than 3 mm from the design value, put the surveyed one in `LAYOUT` (the check is only as good
    as these numbers). Measure the sticker thickness and set `TAG_Z` (0.2 mm assumed).
 3. Keep the tags off the pile patch, the pads, the reject area and the station: the layout already does; do not add one
-   "just there". The ten overhead tags are all beyond 1.05 m from the base, out of the arm's reach; the nine wrist
-   tags are close to the pile (ids 10 to 12, 35 to 45 mm from the patch) and 0.90 m out behind the pads (13 to 18).
-4. Each overhead camera must read at least three tags (the layout gives seven each, four shared). After the cameras are
+   "just there". The fourteen overhead tags are all more than 0.98 m from the base, out of the arm's reach; the nine wrist
+   tags are close to the pile (ids 14 to 16, 39 mm from the patch) and 0.90 m out behind the pads (17 to 22).
+4. Each overhead camera must read at least three tags (the layout gives seven each, none shared: at 1.2 m the two footprints meet at the seam). After the cameras are
    up and levelled: run the first-frame check on a real colour frame (below), before the board calibration of step 7.
    Then step 7's table-frame calibration is checked against the tag solve, and the tags give the runtime drift check.
 
@@ -101,7 +101,8 @@ print(rep.line(), rep.flags)
 ```
 
 Read: tags seen against expected, reprojection under about 1 px, and the deviation at the table, which on the first day
-is the mounting error (compare with check 5b of step 7) and later the drift. Thresholds: flag over 3 mm, proposed
+is the mounting error (compare with check 5b of step 7) and later the drift. The layout is for cameras at 1.2 m: if they
+are mounted at another height, set `FIDUCIALS_CAMERA_Z` (or `F.OVERHEAD_Z`) to the measured one and re-run `fiducials-layout-v1.py` to see which tags are still wholly in the frame. Thresholds: flag over 3 mm, proposed
 refusal over 10 mm (results/area-6-fiducials.md).
 
 ## 3. Mounting the cameras

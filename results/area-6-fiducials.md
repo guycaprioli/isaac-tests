@@ -189,7 +189,7 @@ the loop numbers as the detector's.
    stuck down; that is loop behaviour and not part of this piece. **Decision for the owner:** (a) keep the tags and train the detector and the clean-up with them on the
    table (hard negatives, or a fixture mask from `LAYOUT`), (b) as (a) without ids 10 to 12, which also stand where the pile is picked, (c) no wrist tags at all, the wrist
    checked by the hand-eye board only. A new issue for the detector or mask is the follow-up either way.
-2. **The arm in its start pose covers one overhead tag per camera** (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
+2. **The arm in its start pose covers one overhead tag per camera** (first layout, h = 1.64 m; at 1.2 m the camera is lower, the rays more oblique, and the short-side tags 6 to 13, 134 to 268 mm beyond the reach, are the exposed ones; seven per camera leaves four with two covered) (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
    beyond the 0.85 m reach, but the arm is at 0.3 to 0.5 m height and the camera is at 1.64 m, so a point on the arm at 0.8 m from the base hides a table point
    at 1.05 m on the far side of it (ray from cam1 at (0, 0.457, 1.64 m) to id 9 at (1.05, -0.25) is at (0.79, -0.08) at 0.4 m height, 0.80 m from the base). Every
    check of the run read six tags for that reason, never fewer. The check needs three, so it works; but "beyond the reach" is not "never covered".
