@@ -13,8 +13,8 @@ controller error injected after a number of grips.
 
 FIDUCIALS=1 (issue #142) puts the AprilTags of cell.fiducials on the table (FIDUCIALS_TAGS=overhead, the default: the ten that stand beyond the arm's reach; all: with the wrist tags) and checks the two overhead cameras' extrinsics against them
 on the first pile-camera capture and every FIDUCIALS_EVERY-th (default 5) and at the end: one `RESULT fiducials:` line per camera (checks, tags
-seen, worst deviation at the table, flags), the same in the row's "fiducials". It renders two extra cameras in the capture's own warm-up
-steps and changes nothing the loop does.
+seen, worst deviation at the table, flags), the same in the row's "fiducials". It renders two extra cameras (the tags are hidden from the
+loop's cameras unless FIDUCIALS_VISIBLE=1: the detector reads them as phones, results/area-6-fiducials.md) and changes nothing the loop does.
 
 Knobs: SCENARIO, SEED (the pile's seed, default 100), N_PHONES (default per scenario), HEADLESS=1,
 STATION=1, CLASSIFIER, THRESHOLD, DETECTOR, CONF, DROP_RATE and SEAL_FAIL_RATE (override the
@@ -183,7 +183,10 @@ if FIDUCIALS:
     _tags = os.environ.get("FIDUCIALS_TAGS", "overhead")
     B.fiducial_tags(stage, os.path.join(OUT, "logs", "fiducial-textures"),
                     layout={i: t for i, t in FID.LAYOUT.items() if _tags == "all" or t.role == "overhead"})
-    print(f"RESULT fiducials: tags on the table: {_tags} ({'all 19' if _tags == 'all' else 'ids 0 to 9'}), check every {FIDUCIALS_EVERY} captures", flush=True)
+    FIDUCIALS_VISIBLE = os.environ.get("FIDUCIALS_VISIBLE", "0") == "1"   # 1: the tags stand on the table for every camera (the real cell: the loop's detector sees them); 0 (default): only for the fiducial cameras
+    if not FIDUCIALS_VISIBLE:
+        UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeInvisible()
+    print(f"RESULT fiducials: tags on the table: {_tags} ({'all 19' if _tags == 'all' else 'ids 0 to 9'}), {'visible to every camera' if FIDUCIALS_VISIBLE else 'shown to the fiducial cameras only'}, check every {FIDUCIALS_EVERY} captures", flush=True)
     for _n, (_x, _y, _z) in G.OVERHEAD_CAMERAS.items():      # two extra render-only cameras at the overhead poses with the D455's field of view: the loop's cam1 is untouched
         B.camera(stage, f"/World/fid_{_n}", FID.D455_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(_x, _y, _z)))
         cams[f"fid_{_n}"] = f"/World/fid_{_n}"
@@ -210,16 +213,24 @@ if FIDUCIALS:
         return FID.nominal_pose(cam)
 
     def _capture_with_fiducials(step, names=None, warmup=None, keep_running=False):
-        """The loop's capture of the pile camera also renders the two fiducial cameras on a check frame, in the same warm-up steps
-        (no extra simulation time, so the loop's trajectory is the one it would have had), and runs the check on them."""
+        """The loop's capture of the pile camera is followed, on a check frame, by the two fiducial cameras.
+        FIDUCIALS_VISIBLE=1: the tags are always on the table, for every camera; the fiducial cameras are rendered in the loop's own capture
+        (the same warm-up steps, no extra simulation time). Default: the tags are invisible except while the fiducial cameras render, in a capture
+        of their own (one more warm-up of simulation steps per check), so the loop's cameras, detector and clean-up scan never see them."""
         check = names is not None and G.PILE_CAMERA in names and fid.due()
-        if check:
+        if check and FIDUCIALS_VISIBLE:
             names = list(names) + [f"fid_{n}" for n in G.OVERHEAD_CAMERAS]
         out = _orig_capture(step, names, warmup, keep_running)
         if check:
+            if FIDUCIALS_VISIBLE:
+                frames = {n: out.pop(f"fid_{n}") for n in G.OVERHEAD_CAMERAS}
+            else:
+                UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeVisible()
+                frames = _orig_capture(step, [f"fid_{n}" for n in G.OVERHEAD_CAMERAS], warmup, False)
+                UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeInvisible()
+                frames = {n: frames[f"fid_{n}"] for n in G.OVERHEAD_CAMERAS}
             for n in G.OVERHEAD_CAMERAS:
-                frame = out.pop(f"fid_{n}")
-                fid.add(n, np.asarray(frame["rgb"])[:, :, :3], _fid_nominal(n))
+                fid.add(n, np.asarray(frames[n]["rgb"])[:, :, :3], _fid_nominal(n))
         return out
     rig.capture = _capture_with_fiducials
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)

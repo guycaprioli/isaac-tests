@@ -132,34 +132,41 @@ scenario would flag), for cam2 the design pose. A flagged frame prints `RESULT f
 and `row["fiducials"]` in `results/scenarios/<name>.json`. `FIDUCIALS_TAGS=overhead` (default) puts the ten overhead tags on the table,
 `all` adds the wrist tags.
 
-**All 19 tags** (`logs/scenario-clutter@fiducials-100.log`, 9.2 min, `TAG=@fiducials`):
+Four runs of `SCENARIO=clutter SEED=100` on this tree, one after the other under the GPU lock (`logs/scenario-clutter@*-100.log`,
+rows `results/scenarios/clutter@*-100.json`):
 
-```
-RESULT fiducials: cam1: 18 checks, seen 6 to 7 of 7 tags, worst 0.3 mm at the table (mean 0.2), reprojection worst 0.99 px, flags 0 of 18 (ok 18) at drift 3 mm / refuse 10 mm; never seen [9]
-RESULT fiducials: cam2: 18 checks, seen 6 to 7 of 7 tags, worst 0.4 mm at the table (mean 0.3), reprojection worst 0.98 px, flags 0 of 18 (ok 18) at drift 3 mm / refuse 10 mm; never seen [8]
-```
+| | control, no tags (`@nofid`) | the ten overhead tags, visible to every camera (`@fiducials-overhead`, `FIDUCIALS_VISIBLE=1`) | all 19 tags, visible (`@fiducials`) | ten overhead tags, shown to the fiducial cameras only (`@fiducials-hidden`) |
+|---|---|---|---|---|
+| first frame | 10 detections for 10 phones, 13 boxes, detector 40 ms | 10 for 10, **38 boxes**, 524 ms | **13 for 10**, 43 boxes, 529 ms | HIDDEN-FIRST |
+| picks ok of attempted, skipped | 12 / 14, 22 | 12 / 13, 23 | 10 / 13, 25 | HIDDEN-PICKS |
+| strays found by the clean-up scan | 10 | **28** | **27** | HIDDEN-STRAYS |
+| operator items the loop reports | 2 | **18** | **17** | HIDDEN-OPS |
+| wall time | 7.3 min | 11.4 min | 9.2 min | HIDDEN-WALL |
+| fiducial checks | none | cam1 and cam2: 18 each, none flagged, worst 0.3 mm | 18 each, none flagged, worst 0.3 and 0.4 mm | HIDDEN-CHECKS |
 
-The check works on a run: 18 checks per camera (every fifth capture, 90 captures of the pile camera), none flagged, 0.3 and 0.4 mm worst.
-But the run itself is not the run without tags:
+(The older committed row `results/scenarios/clutter-100.json`, git a7aafca, read 12 of 13 and 2 operator items; the loop has changed since, and two
+runs of one tree differ in the details anyway, so the control is the one to compare with.)
 
-| `clutter` seed 100 | no tags (committed row, a7aafca) | all 19 tags |
-|---|---|---|
-| first frame | 10 detections for 10 phones, 13 boxes, detector 93 ms | **13 detections**, 43 boxes, detector 529 ms |
-| picks ok / attempted, skipped | 12 / 13, 19 | 10 / 13, 25 |
-| clean-up strays found | 6 | **27** |
-| operator items reported by the loop | 2 | **17** |
+What the visible-tag runs show is a **detector problem, not a check problem**: the overhead YOLO detector reads the black tags as phones. The clean-up
+scan's strays are at the tags' positions (cam1 boxes at (-0.903, 1.035), (-0.045, 1.033), (0.002, 1.004) at tags 0 and 1, at (1.064, 0.206), (1.019, 0.250),
+(1.099, 0.237), (1.076, 0.286) at tag 8, at (-1.032, 0.203) at tag 6, with a "brand" read off the tag), each becomes a stray, the loop tries to
+re-sort them and reports them. The check itself ran as designed in all of them: 18 checks per camera, none flagged, 0.3 to 0.4 mm worst, six or seven
+tags read, never fewer (the others are under the arm at some capture: cam1 never read id 9 in the all-tags run, ids 7 and 9 in the overhead run; cam2 id 8, ids 6 and 8).
 
-**Overhead tags only** (`FIDUCIALS_TAGS=overhead`, the default) and the control without tags on the same tree: queued on the GPU lock behind other runs when this was written; the numbers follow in the next commit.
+So `FIDUCIALS=1` keeps the tags **hidden from the loop's own cameras by default** (their visibility is switched on only while the two fiducial cameras render, in a
+capture of their own; one more warm-up of simulation steps per check, so the trajectory is not bit-identical to a run without it, as two runs of one tree
+are not either) and `FIDUCIALS_VISIBLE=1` leaves them on the table for everyone, the real cell's case, which needs the detector trained with the tags in view
+(or the loop given a fixture mask) before the real tags go down.
 
 ## 5. What the sim showed that the plan did not say
 
-1. **The wrist tags next to the pile disturb the loop's perception.** With all 19 tags the overhead detector reports three more boxes than phones
-   at the first frame and the end-of-run clean-up scan reports 27 strays (the wrist tags and plates read as objects on the table), 15 more operator
-   items. The three tags 35 to 45 mm from the pile patch are inside the region the loop treats as the pile; the ones behind the pads are inside the
-   clean-up scan's serpentine. This is the sim detector and the sim wrist scan; a real one would be trained with the tags in view, but until then the
-   wrist tags are a perception hazard and the scenario default leaves them off. **Decision for the owner:** (a) keep them and train the detector and
-   the clean-up with the tags on the table, (b) drop ids 10 to 12 and keep the wrist check to the pad side, (c) no wrist tags, check the wrist by
-   the hand-eye board only.
+1. **The detector reads the tags as phones** (section 4): with the ten overhead tags on the table for every camera the end-of-run clean-up scan finds 28 strays against
+   10 and the loop reports 18 operator items against 2; with all 19 the first frame has 13 detections for 10 phones, the three wrist tags 35 to 45 mm from the pile patch
+   being inside the region the loop treats as the pile. The tags are black squares with a white margin, which the sim's phone detector (trained on dark screens) takes for
+   a phone. The same will happen to the real detector unless it is trained with the tags in view, or the loop masks the known tag positions as fixtures, before the tags are
+   stuck down; that is loop behaviour and not part of this piece. **Decision for the owner:** (a) keep the tags and train the detector and the clean-up with them on the
+   table (hard negatives, or a fixture mask from `LAYOUT`), (b) as (a) without ids 10 to 12, which also stand where the pile is picked, (c) no wrist tags at all, the wrist
+   checked by the hand-eye board only. A new issue for the detector or mask is the follow-up either way.
 2. **The arm in its start pose covers one overhead tag per camera** (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
    beyond the 0.85 m reach, but the arm is at 0.3 to 0.5 m height and the camera is at 1.64 m, so a point on the arm at 0.8 m from the base hides a table point
    at 1.05 m on the far side of it (ray from cam1 at (0, 0.457, 1.64 m) to id 9 at (1.05, -0.25) is at (0.79, -0.08) at 0.4 m height, 0.80 m from the base). Every
