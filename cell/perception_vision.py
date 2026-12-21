@@ -376,6 +376,7 @@ class WristDepthRefiner:
         self.splits, self.split_looks, self.split_ms = 0, 0, 0.0
         self.last_hover: dict = {}          # the face at the last hover look: height, yaw, extents, the split's neighbours (held_unit)
         self.last_unit = None               # the last held_unit measurement (cell.unit_check.HeldUnit)
+        self.last_cloud = None              # the points round the face at the last hover look (issue #167: the jaw pre-check)
 
     def capture(self):
         data = dict(self.source() if self.source is not None else self.rig.capture(self.step, [self.cam_name])[self.cam_name])
@@ -415,6 +416,7 @@ class WristDepthRefiner:
         use_split = self.split if split is None else bool(split)
         det.wrist_split_applied, det.wrist_neighbour, det.wrist_seam_straddle, det.wrist_pick_shift_mm = False, None, False, 0.0
         self.last_split = {}
+        self.last_cloud = None
         proj = self.model.world_to_pixel((det.x, det.y, det.z_top + table_z))
         if proj is None:
             return self._not_seen(det, "estimate behind the camera")
@@ -495,6 +497,10 @@ class WristDepthRefiner:
         det.confidence = min(1.0, len(face) / 2000.0)
         det.wrist_seen = True
         det.wrist_camera_xy = (float(self.model.position()[0]), float(self.model.position()[1]))   # which side of the cup the camera is on
+        # issue #167: the jaws open for this width. The extents are the 1st to 99th percentiles of the face points, which
+        # cover 98 % of a uniform spread: divided by 0.98 they are the edge-to-edge size (a flat 70 mm phone reads 68.5 mm
+        # raw, 69.9 corrected, tests/test_perception_vision.py). The length is shortened by the tool's shadow as well.
+        det.wrist_width, det.wrist_length = float(2 * frame["half_c"] / 0.98), float(2 * frame["half_a"] / 0.98)
         det.face_from_seed = bool(from_seed)
         self.last_reason = ""
         if applied:
@@ -512,6 +518,9 @@ class WristDepthRefiner:
         # what came up; a face more than 30 mm above everything round it reads None.
         from cell.unit_check import edge_step_thickness
         det.wrist_unit_thickness = edge_step_thickness(allp, frame)
+        # issue #167: the cloud round the face for the jaw pre-check (cell.jaw_check): every sampled point from the table up
+        # to 60 mm over the face; the tool hangs higher than that at the hover (pads from the 150 mm hover up, faces under 90 mm)
+        self.last_cloud = self._cloud_near(depth, expect, table_z)
         self.last_hover = {"z_top": det.z_top + table_z, "neighbour_pts": [np.asarray(p) for p in info.get("neighbour_pts", [])] if applied else [],
                            "yaw_deg": det.yaw_deg, "length": 2 * frame["half_a"], "width": 2 * frame["half_c"]}
         if self.check_covered:
@@ -531,6 +540,14 @@ class WristDepthRefiner:
                                             or (n_near > 0 and n_near_above > self.cover_near_fraction * n_near))
             self.last_cover = (n_above, n_inside, n_near_above, n_near)
         return det
+
+    def _cloud_near(self, depth, expect: float, table_z: float, step: int = 2, above_m: float = 0.06):
+        H, W = depth.shape[:2]
+        vv, uu = np.mgrid[0:H:step, 0:W:step]
+        dd = depth[::step, ::step]
+        ok = np.isfinite(dd) & (dd > 0.05) & (dd < 1.0)
+        pts = self.model.pixels_to_world(uu[ok], vv[ok], dd[ok])
+        return pts[(pts[:, 2] > table_z - 0.01) & (pts[:, 2] < expect + above_m)]
 
     # --- the split at the wrist -------------------------------------------------------------
     def _split_faces(self, depth, rgb, det: Detection, expect: float, table_z: float, c0, n0, frame) -> dict:

@@ -52,6 +52,8 @@ class Detection:
     wrist_neighbour: Optional[tuple] = None # (x, y) of the nearest coplanar neighbour's visible centre when the split applied
     wrist_seam_straddle: bool = False       # the cup at the pick point would have straddled a seam with a neighbour
     wrist_pick_shift_mm: float = 0.0        # how far the pick point was moved into the kept piece off that seam
+    wrist_width: Optional[float] = None     # the wrist face's width and length (1st-99th percentile extents, m) at the hover (issue #167)
+    wrist_length: Optional[float] = None
     tilt_dir_deg: Optional[float] = None    # the direction (deg about z from +x) the top face's outward normal leans toward (its low side);
                                             # None: unknown (the loop then descends vertically). From the wrist plane fit at the hover, the
                                             # overhead's face fit as the fallback (issue #21; cell.tilt_pick.tilt_of_normal)

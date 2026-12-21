@@ -1,0 +1,3796 @@
+{
+ "scenario": "on_edge@tool-fingers@camy@bodyhidden@v3",
+ "seed": 100,
+ "n_phones": 12,
+ "git": "7e571b6",
+ "summary_text": "a third of the phones stand on a long edge or lean on a neighbour",
+ "expect": "skip or leave the tilted ones; no cup closing on a vertical edge, no fling",
+ "memory": null,
+ "summary": {
+  "picks_ok": 3,
+  "picks_attempted": 18,
+  "skipped": 28,
+  "unknown": 0,
+  "unknown_models": [],
+  "wrong_pad": 1,
+  "wrong_pad_detail": [
+   [
+    "lumia_920",
+    "other",
+    "motorola-1"
+   ]
+  ],
+  "placed": 4,
+  "left": 7,
+  "left_paths": [
+   "/World/phones/phone_00",
+   "/World/phones/phone_02",
+   "/World/phones/phone_03",
+   "/World/phones/phone_04",
+   "/World/phones/phone_05",
+   "/World/phones/phone_09",
+   "/World/phones/phone_10"
+  ],
+  "drops": 0,
+  "strays": 1,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "left": 7,
+   "pad": 4,
+   "stray": 1
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 0,
+  "rejected": 0,
+  "rejected_objects": 0,
+  "rejected_unit_phones": 0,
+  "phone_in_reject": 0,
+  "operator_items": 8,
+  "cycle_s": 15.238888888885972
+ },
+ "audit": null,
+ "failure_causes": "grip 7; other 8; skipped (covered) 1; skipped (not seen) 1; wrong pad 1; strays 1; left 7; loop reports 14 operator item(s); clean-up found 16 strays, re-sorted 2; picks under another phone 13 of 29 while a free one was there; covered skips 12 of 46 hovers, fallback rounds 0",
+ "wall_min": 8.783109025160472,
+ "sim_s": 429.8166666665999,
+ "cut_short": "",
+ "exception": null,
+ "stopped": false,
+ "pad_stacks": {
+  "other-1": {
+   "n": 1,
+   "max_z_m": 0.005
+  },
+  "motorola-1": {
+   "n": 2,
+   "max_z_m": 0.012
+  },
+  "apple-1": {
+   "n": 1,
+   "max_z_m": 0.004
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": true,
+   "xyz": [
+    0.08,
+    0.325,
+    0.005
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "pad:other-1",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": true,
+   "xyz": [
+    0.397,
+    -0.238,
+    0.005
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": false,
+   "xyz": [
+    -0.08,
+    0.503,
+    0.004
+   ]
+  },
+  "/World/phones/phone_03": {
+   "state": "left",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": false,
+   "xyz": [
+    0.01,
+    0.378,
+    0.013
+   ]
+  },
+  "/World/phones/phone_04": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s2",
+   "face_up": false,
+   "xyz": [
+    0.165,
+    0.418,
+    0.004
+   ]
+  },
+  "/World/phones/phone_05": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel",
+   "face_up": true,
+   "xyz": [
+    0.107,
+    0.4,
+    0.015
+   ]
+  },
+  "/World/phones/phone_06": {
+   "state": "pad:motorola-1",
+   "brand": "motorola",
+   "model": "droid_razr",
+   "face_up": true,
+   "xyz": [
+    0.273,
+    -0.372,
+    0.004
+   ]
+  },
+  "/World/phones/phone_07": {
+   "state": "pad:apple-1",
+   "brand": "apple",
+   "model": "iphone_x",
+   "face_up": true,
+   "xyz": [
+    -0.459,
+    -0.065,
+    0.004
+   ]
+  },
+  "/World/phones/phone_08": {
+   "state": "pad:motorola-1",
+   "brand": "other",
+   "model": "lumia_920",
+   "face_up": false,
+   "xyz": [
+    0.287,
+    -0.442,
+    0.012
+   ]
+  },
+  "/World/phones/phone_09": {
+   "state": "left",
+   "brand": "google",
+   "model": "pixel_4a",
+   "face_up": true,
+   "xyz": [
+    -0.1,
+    0.64,
+    0.009
+   ]
+  },
+  "/World/phones/phone_10": {
+   "state": "left",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": false,
+   "xyz": [
+    -0.142,
+    0.549,
+    0.004
+   ]
+  },
+  "/World/phones/phone_11": {
+   "state": "stray",
+   "brand": "samsung",
+   "model": "galaxy_s8",
+   "face_up": true,
+   "xyz": [
+    -0.001,
+    -0.335,
+    0.004
+   ]
+  }
+ },
+ "clutter_finals": {},
+ "records": [
+  {
+   "pick": 1,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "?",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 11.700000000000315,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.810687198753985, 0.0), (0, 0.6585216259846584, 0.0), (0, 1.1709235772599358, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 1.25,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 1.25,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 69.2,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 69.2,
+    "open_mm": 75.2,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 450,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 393,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     9.8,
+     5.7
+    ],
+    "read_mm": 5.7,
+    "read_check": "nothing"
+   },
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_09",
+   "truth_width_mm": 69.4,
+   "truth_tilt_deg": 1.3,
+   "truth_low_mm": 7.5,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5,
+   "descent_moved": [],
+   "target_pushed_mm": 1.9,
+   "after_moved": [
+    [
+     "phone_01",
+     5.1
+    ]
+   ]
+  },
+  {
+   "pick": 2,
+   "held": null,
+   "truth_model": "galaxy_s2",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9850396613061227,
+   "brand": "samsung",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 4.799999999999727,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_04",
+   "truth_width_mm": 66.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 3,
+   "held": null,
+   "truth_model": "pixel",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.20032554375172945,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.899999999999665,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_05",
+   "truth_width_mm": 69.5,
+   "truth_tilt_deg": 12.6,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6
+  },
+  {
+   "pick": 4,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.20008094239734056,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.099999999999657,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_00",
+   "truth_width_mm": 75.8,
+   "truth_tilt_deg": 6.4,
+   "truth_low_mm": 4.5,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 5,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "?",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 12.96666666666593,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1893496762004571, 0.0), (0, 1.5832600596874935, 0.0), (0, 0.1307793276657923, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 3.07,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 3.07,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 74.1,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 74.1,
+    "open_mm": 80.1,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 391,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 473,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     2.8,
+     16.7
+    ],
+    "read_mm": 16.7,
+    "read_check": "nothing"
+   },
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_08",
+   "truth_width_mm": 70.8,
+   "truth_tilt_deg": 3.1,
+   "truth_low_mm": 15.1,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 2.8,
+   "after_moved": [
+    [
+     "phone_00",
+     30.3
+    ],
+    [
+     "phone_03",
+     29.2
+    ],
+    [
+     "phone_05",
+     18.9
+    ],
+    [
+     "phone_06",
+     18.6
+    ],
+    [
+     "phone_07",
+     38.6
+    ],
+    [
+     "phone_10",
+     42.4
+    ],
+    [
+     "phone_11",
+     41.1
+    ]
+   ]
+  },
+  {
+   "pick": 6,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "cam1+wrist+wrist",
+   "confidence": 0.9993325148725922,
+   "brand": "other",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.4333333333330245,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (49 mm from the overhead's estimate) sees a phone 23 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_03",
+   "truth_width_mm": 75.8,
+   "truth_tilt_deg": 10.2,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 7,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "?",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 12.266666666665976,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.18333753602899436, 0.0), (0, 0.29863582022858887, 0.0), (0, 0.12340798351117413, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 1.77,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 1.77,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 71.4,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 71.4,
+    "open_mm": 77.4,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 355,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 433,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     0.7,
+     0.0
+    ],
+    "read_mm": 0.0,
+    "read_check": "nothing"
+   },
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_08",
+   "truth_width_mm": 70.8,
+   "truth_tilt_deg": 1.8,
+   "truth_low_mm": 17.7,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 2.4,
+   "after_moved": [
+    [
+     "phone_07",
+     12.7
+    ]
+   ]
+  },
+  {
+   "pick": 8,
+   "held": "/World/phones/phone_08",
+   "truth_model": "lumia_920",
+   "truth_brand": "other",
+   "face": "down",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 13.033333333332592,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 6.05,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 6.05,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 70.4,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 70.4,
+    "open_mm": 76.4,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 473,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 265,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     1.8,
+     80.1
+    ],
+    "read_mm": 80.1,
+    "read_check": "extra"
+   },
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_08",
+   "truth_width_mm": 70.8,
+   "truth_tilt_deg": 6.1,
+   "truth_low_mm": 8.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5,
+   "descent_moved": [],
+   "target_pushed_mm": 3.7,
+   "after_moved": [
+    [
+     "phone_07",
+     11.1
+    ]
+   ]
+  },
+  {
+   "pick": 9,
+   "held": "/World/phones/phone_09",
+   "truth_model": "pixel_4a",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 8.966666666666157,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 4.84,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 4.84,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 69.2,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 69.2,
+    "open_mm": 75.2,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 441,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 421,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     70.3
+    ],
+    "read_mm": 70.3,
+    "read_check": "ok"
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_09",
+   "truth_width_mm": 69.4,
+   "truth_tilt_deg": 4.9,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 0.2,
+   "after_moved": []
+  },
+  {
+   "pick": 10,
+   "held": null,
+   "truth_model": "pixel_3",
+   "truth_brand": "google",
+   "face": "down",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 16.099999999999085,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.4177801022174838, 0.0), (0, 0.12246581043936056, 0.0), (0, 0.13248257489210913, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 12.06,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 12.06,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 68.5,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.5,
+    "open_mm": 74.5,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 454,
+       "block": 1,
+       "gap_mm": 1.7,
+       "top_mm": 2.9
+      },
+      {
+       "side": -1,
+       "n": 338,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     1.7,
+     0.7
+    ],
+    "read_mm": 0.7,
+    "read_check": "nothing"
+   },
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_08",
+   "truth_width_mm": 70.8,
+   "truth_tilt_deg": 12.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 2.9,
+   "after_moved": [
+    [
+     "phone_06",
+     69.8
+    ],
+    [
+     "phone_07",
+     35.3
+    ],
+    [
+     "phone_09",
+     5.1
+    ],
+    [
+     "phone_10",
+     12.5
+    ]
+   ]
+  },
+  {
+   "pick": 11,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "?",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 13.31666666666591,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.13958568267959862, 0.0), (0, 0.3152913749136925, 0.0), (0, 0.35648886969054056, 0.0), (0, 0.13622497987434423, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 4.66,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 4.66,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 70.9,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 70.9,
+    "open_mm": 76.9,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 456,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 254,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     1.7,
+     8.8
+    ],
+    "read_mm": 8.8,
+    "read_check": "nothing"
+   },
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_08",
+   "truth_width_mm": 70.8,
+   "truth_tilt_deg": 4.7,
+   "truth_low_mm": 6.3,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5,
+   "descent_moved": [
+    [
+     "phone_06",
+     5.8
+    ]
+   ],
+   "target_pushed_mm": 3.5,
+   "after_moved": [
+    [
+     "phone_06",
+     33.8
+    ],
+    [
+     "phone_07",
+     11.9
+    ]
+   ]
+  },
+  {
+   "pick": 12,
+   "held": null,
+   "truth_model": "pixel_4a",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.2017562307139301,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.699999999999676,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 336 points up to 5 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 7.38,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 7.38,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 68.8,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.8,
+    "open_mm": 74.8,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 336 points up to 5 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 455,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 491,
+       "block": 336,
+       "gap_mm": 1.6,
+       "top_mm": 4.5
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_09",
+   "truth_width_mm": 69.4,
+   "truth_tilt_deg": 7.4,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 13,
+   "held": null,
+   "truth_model": "pixel_3",
+   "truth_brand": "google",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9996382398751266,
+   "brand": "other",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.100000000002666,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 60 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 4.17,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 4.17,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 70.8,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 70.8,
+    "open_mm": 76.8,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 60 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 469,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 221,
+       "block": 60,
+       "gap_mm": 1.5,
+       "top_mm": 8.6
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "stacked",
+   "truth_path": "/World/phones/phone_08",
+   "truth_width_mm": 70.8,
+   "truth_tilt_deg": 4.2,
+   "truth_low_mm": 7.4,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6
+  },
+  {
+   "pick": 14,
+   "held": "/World/phones/phone_06",
+   "truth_model": "droid_razr",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist+station",
+   "confidence": 0.9936103180099886,
+   "brand": "motorola",
+   "detour": true,
+   "pad": "motorola-1",
+   "verdict": "wrong",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 19.25000000001532,
+   "fault": "",
+   "note": "",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 3.61,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 3.61,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 68.7,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.7,
+    "open_mm": 74.7,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 388,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 444,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     1.3,
+     68.6
+    ],
+    "read_mm": 68.6,
+    "read_check": "ok"
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_07",
+   "truth_width_mm": 70.9,
+   "truth_tilt_deg": 3.6,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 2.9,
+   "after_moved": []
+  },
+  {
+   "pick": 15,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9992087501527002,
+   "brand": "motorola",
+   "detour": false,
+   "pad": "motorola-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.216666666671614,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 37 points up to 3 mm over the grip bottom, the nearest 10.4 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 10.31,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 10.31,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 74.4,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 74.4,
+    "open_mm": 80.4,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 37 points up to 3 mm over the grip bottom, the nearest 10.4 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 422,
+       "block": 1,
+       "gap_mm": 1.7,
+       "top_mm": 2.4
+      },
+      {
+       "side": -1,
+       "n": 587,
+       "block": 37,
+       "gap_mm": 10.4,
+       "top_mm": 3.0
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_03",
+   "truth_width_mm": 75.8,
+   "truth_tilt_deg": 10.3,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 16,
+   "held": "/World/phones/phone_07",
+   "truth_model": "iphone_x",
+   "truth_brand": "apple",
+   "face": "up",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 12.10000000000963,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 3.61,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 3.61,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 70.6,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 70.6,
+    "open_mm": 76.6,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 447,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 431,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     71.0
+    ],
+    "read_mm": 71.0,
+    "read_check": "ok"
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_07",
+   "truth_width_mm": 70.9,
+   "truth_tilt_deg": 3.6,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 0.0,
+   "after_moved": [
+    [
+     "phone_08",
+     12.0
+    ]
+   ]
+  },
+  {
+   "pick": 17,
+   "held": null,
+   "truth_model": "pixel_4a",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.2991882760127804,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.200000000004934,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 302 points up to 4 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 7.36,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 7.36,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 68.7,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.7,
+    "open_mm": 74.7,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 302 points up to 4 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 450,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 438,
+       "block": 302,
+       "gap_mm": 1.5,
+       "top_mm": 3.9
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_09",
+   "truth_width_mm": 69.4,
+   "truth_tilt_deg": 7.4,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 18,
+   "held": null,
+   "truth_model": "pixel_4a",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.2561380881583888,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.066666666671495,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 340 points up to 4 mm over the grip bottom, the nearest 1.7 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 7.45,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 7.45,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 68.6,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.6,
+    "open_mm": 74.6,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 340 points up to 4 mm over the grip bottom, the nearest 1.7 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 446,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 443,
+       "block": 340,
+       "gap_mm": 1.7,
+       "top_mm": 4.0
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_09",
+   "truth_width_mm": 69.4,
+   "truth_tilt_deg": 7.4,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 19,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "cam1+wrist",
+   "confidence": 0.20005118937091865,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.000000000004775,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge +1 blocked: 12 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.15,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.15,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 75.7,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 75.7,
+    "open_mm": 81.7,
+    "access": {
+     "kind": "edge",
+     "reason": "edge +1 blocked: 12 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 416,
+       "block": 12,
+       "gap_mm": 1.5,
+       "top_mm": 7.9
+      },
+      {
+       "side": -1,
+       "n": 445,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_01",
+   "truth_width_mm": 76.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.7
+  },
+  {
+   "pick": 20,
+   "held": null,
+   "truth_model": "pixel",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.20028516046430145,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.8333333333379755,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_05",
+   "truth_width_mm": 69.5,
+   "truth_tilt_deg": 10.3,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 21,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.20016131193265602,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.933333333338055,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_00",
+   "truth_width_mm": 75.8,
+   "truth_tilt_deg": 11.4,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 22,
+   "held": null,
+   "truth_model": "galaxy_s8",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.9994087218963528,
+   "brand": "samsung",
+   "detour": false,
+   "pad": "samsung-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.866666666671335,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 487 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.06,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.06,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 67.6,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 67.6,
+    "open_mm": 73.6,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 487 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 448,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 493,
+       "block": 487,
+       "gap_mm": 1.5,
+       "top_mm": 8.9
+      }
+     ]
+    }
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_10",
+   "truth_width_mm": 68.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 23,
+   "held": null,
+   "truth_model": "galaxy_s2",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "cam1+wrist+wrist",
+   "confidence": 0.5312619722523878,
+   "brand": "samsung",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.250000000004974,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (47 mm from the overhead's estimate) sees a phone 16 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_04",
+   "truth_width_mm": 66.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 24,
+   "held": null,
+   "truth_model": "pixel_3",
+   "truth_brand": "google",
+   "face": "down",
+   "views": "cam1+wrist",
+   "confidence": 0.856278386813753,
+   "brand": "other",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.000000000004775,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_02",
+   "truth_width_mm": 68.2,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6
+  },
+  {
+   "pick": 25,
+   "held": "/World/phones/phone_11",
+   "truth_model": "galaxy_s8",
+   "truth_brand": "samsung",
+   "face": "up",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 9.43333333334084,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.09,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.09,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 68.9,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.9,
+    "open_mm": 74.9,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 445,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 433,
+       "block": 3,
+       "gap_mm": 1.5,
+       "top_mm": 7.4
+      }
+     ]
+    },
+    "reads_mm": [
+     37.2
+    ],
+    "read_mm": 37.2,
+    "read_check": "narrow"
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_11",
+   "truth_width_mm": 68.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5,
+   "descent_moved": [],
+   "target_pushed_mm": 0.1,
+   "after_moved": [
+    [
+     "phone_00",
+     15.5
+    ],
+    [
+     "phone_03",
+     13.9
+    ],
+    [
+     "phone_05",
+     8.0
+    ]
+   ]
+  },
+  {
+   "pick": 26,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.2001346918496498,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 4.300000000003422,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "tilted",
+   "truth_path": "/World/phones/phone_00",
+   "truth_width_mm": 75.8,
+   "truth_tilt_deg": 10.5,
+   "truth_low_mm": 0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6
+  },
+  {
+   "pick": 27,
+   "held": "/World/phones/phone_11",
+   "truth_model": "galaxy_s8",
+   "truth_brand": "samsung",
+   "face": "up",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 8.183333333339846,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.06,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.06,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 70.6,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 70.6,
+    "open_mm": 76.6,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 444,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 444,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     68.1
+    ],
+    "read_mm": 68.1,
+    "read_check": "ok"
+   },
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_11",
+   "truth_width_mm": 68.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.6,
+   "descent_moved": [],
+   "target_pushed_mm": 0.0,
+   "after_moved": [
+    [
+     "phone_00",
+     8.1
+    ]
+   ]
+  },
+  {
+   "pick": 28,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "cam1+wrist",
+   "confidence": 0.2001712058292859,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.350000000004258,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "edge_touch",
+   "truth_path": "/World/phones/phone_00",
+   "truth_width_mm": 75.8,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": true,
+   "truth_access": "edge",
+   "truth_gap_mm": 1.5
+  },
+  {
+   "pick": 29,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "?",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 11.150000000000972,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.48199430581922564, 0.0), (0, 0.49737788496756985, 0.0), (0, 0.45312393012692515, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 0.07,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.07,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 68.2,
+    "width_source": "wrist",
+    "overhead_width_mm": 75.0,
+    "wrist_width_mm": 68.2,
+    "open_mm": 74.2,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 446,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 442,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     9.0,
+     10.8
+    ],
+    "read_mm": 10.8,
+    "read_check": "nothing"
+   },
+   "cleanup": false,
+   "condition": "flat",
+   "truth_path": "/World/phones/phone_11",
+   "truth_width_mm": 68.1,
+   "truth_tilt_deg": 0.0,
+   "truth_low_mm": -0.0,
+   "edge_touch": false,
+   "truth_access": "edge",
+   "truth_gap_mm": 2.6,
+   "descent_moved": [],
+   "target_pushed_mm": 0.6,
+   "after_moved": []
+  },
+  {
+   "pick": 30,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "cam1",
+   "confidence": 0.20911281220279732,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 3.0333333333305745,
+   "fault": "skipped: not seen",
+   "note": "no detection at the hover (2 looks)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": false,
+   "condition": "?"
+  },
+  {
+   "pick": 31,
+   "held": "/World/phones/phone_07",
+   "truth_model": "iphone_x",
+   "truth_brand": "apple",
+   "face": "up",
+   "views": "wrist+wrist",
+   "confidence": 0.9995416077278944,
+   "brand": "apple",
+   "detour": false,
+   "pad": "apple-1",
+   "verdict": "wrong",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 11.199999999989814,
+   "fault": "",
+   "note": "",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.16,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.16,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 70.5,
+    "width_source": "wrist",
+    "overhead_width_mm": 68.9,
+    "wrist_width_mm": 70.5,
+    "open_mm": 76.5,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 436,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 435,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     70.6
+    ],
+    "read_mm": 70.6,
+    "read_check": "ok"
+   },
+   "cleanup": true,
+   "descent_moved": [],
+   "target_pushed_mm": 0.0,
+   "after_moved": []
+  },
+  {
+   "pick": 32,
+   "held": null,
+   "truth_model": "galaxy_s8",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "wrist+wrist",
+   "confidence": 0.9993702411514547,
+   "brand": "samsung",
+   "detour": false,
+   "pad": "samsung-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 4.766666666662331,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 465 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.07,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.07,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 72.7,
+    "width_source": "wrist",
+    "overhead_width_mm": 95.8,
+    "wrist_width_mm": 72.7,
+    "open_mm": 78.7,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 465 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 440,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 465,
+       "block": 465,
+       "gap_mm": 1.5,
+       "top_mm": 8.1
+      }
+     ]
+    }
+   },
+   "cleanup": true
+  },
+  {
+   "pick": 33,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "wrist+wrist",
+   "confidence": 0.3337363243608705,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.416666666660831,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": true
+  },
+  {
+   "pick": 34,
+   "held": null,
+   "truth_model": "pixel_4a",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "wrist+wrist+wrist",
+   "confidence": 0.23745838800162486,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.449999999994134,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 332 points up to 4 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 7.4,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 7.4,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 68.6,
+    "width_source": "wrist",
+    "overhead_width_mm": 67.6,
+    "wrist_width_mm": 68.6,
+    "open_mm": 74.6,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 332 points up to 4 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 439,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 477,
+       "block": 332,
+       "gap_mm": 1.6,
+       "top_mm": 4.0
+      }
+     ]
+    }
+   },
+   "cleanup": true
+  },
+  {
+   "pick": 35,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "wrist+wrist",
+   "confidence": 0.9993081869416016,
+   "brand": "motorola",
+   "detour": false,
+   "pad": "motorola-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.733333333327209,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge +1 blocked: 16 points up to 8 mm over the grip bottom, the nearest 13.2 mm out (the pad needs 15 mm)",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 8.68,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 8.68,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 74.7,
+    "width_source": "wrist",
+    "overhead_width_mm": 54.4,
+    "wrist_width_mm": 74.7,
+    "open_mm": 80.7,
+    "access": {
+     "kind": "edge",
+     "reason": "edge +1 blocked: 16 points up to 8 mm over the grip bottom, the nearest 13.2 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 446,
+       "block": 16,
+       "gap_mm": 13.2,
+       "top_mm": 8.4
+      },
+      {
+       "side": -1,
+       "n": 375,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    }
+   },
+   "cleanup": true
+  },
+  {
+   "pick": 36,
+   "held": "/World/phones/phone_08",
+   "truth_model": "lumia_920",
+   "truth_brand": "other",
+   "face": "down",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "other-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 12.216666666655556,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.03,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.03,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 71.1,
+    "width_source": "wrist",
+    "overhead_width_mm": 67.7,
+    "wrist_width_mm": 71.1,
+    "open_mm": 77.1,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 465,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 436,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     70.5
+    ],
+    "read_mm": 70.5,
+    "read_check": "ok"
+   },
+   "cleanup": true,
+   "descent_moved": [],
+   "target_pushed_mm": 0.0,
+   "after_moved": []
+  },
+  {
+   "pick": 37,
+   "held": "/World/phones/phone_03",
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "motorola-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 14.46666666665351,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 8.7,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 8.7,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 75.3,
+    "width_source": "wrist",
+    "overhead_width_mm": 39.2,
+    "wrist_width_mm": 75.3,
+    "open_mm": 81.3,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 375,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 468,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     2.9,
+     25.5
+    ],
+    "read_mm": 25.5,
+    "read_check": "narrow"
+   },
+   "cleanup": true,
+   "descent_moved": [],
+   "target_pushed_mm": 1.2,
+   "after_moved": [
+    [
+     "phone_00",
+     15.1
+    ],
+    [
+     "phone_05",
+     6.0
+    ]
+   ]
+  },
+  {
+   "pick": 38,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "down",
+   "views": "wrist+wrist+wrist",
+   "confidence": 0.9999709666566803,
+   "brand": "motorola",
+   "detour": false,
+   "pad": "motorola-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 4.483333333329256,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 7 points up to 7 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 8.66,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 8.66,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "edge",
+   "jaw": {
+    "width_mm": 74.9,
+    "width_source": "wrist",
+    "overhead_width_mm": 32.8,
+    "wrist_width_mm": 74.9,
+    "open_mm": 80.9,
+    "access": {
+     "kind": "edge",
+     "reason": "edge -1 blocked: 7 points up to 7 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 442,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 455,
+       "block": 7,
+       "gap_mm": 1.5,
+       "top_mm": 6.6
+      }
+     ]
+    }
+   },
+   "cleanup": true
+  },
+  {
+   "pick": 39,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "motorola-1",
+   "verdict": "?",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 13.649999999987585,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.6496404917411345, 0.0), (0, 0.43924374587888565, 0.0), (0, 0.6222245716416567, 0.0), (0, 0.6490547155584933, 0.0)]",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    41,
+    0
+   ],
+   "pick_tilt_deg": 8.78,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 8.78,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 74.8,
+    "width_source": "wrist",
+    "overhead_width_mm": 52.8,
+    "wrist_width_mm": 74.8,
+    "open_mm": 80.8,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 441,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 382,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     6.2,
+     5.0
+    ],
+    "read_mm": 5.0,
+    "read_check": "nothing"
+   },
+   "cleanup": true,
+   "descent_moved": [],
+   "target_pushed_mm": 1.4,
+   "after_moved": [
+    [
+     "phone_00",
+     14.5
+    ],
+    [
+     "phone_04",
+     6.3
+    ],
+    [
+     "phone_05",
+     14.6
+    ]
+   ]
+  },
+  {
+   "pick": 40,
+   "held": null,
+   "truth_model": "moto_g_power",
+   "truth_brand": "motorola",
+   "face": "up",
+   "views": "wrist+wrist+wrist",
+   "confidence": 0.2001413066409318,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 4.9333333333288465,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": true
+  },
+  {
+   "pick": 41,
+   "held": null,
+   "truth_model": "pixel",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "wrist+wrist+wrist",
+   "confidence": 0.20562730907238722,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.333333333327573,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (23 mm from the overhead's estimate) sees a phone 28 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": true
+  },
+  {
+   "pick": 42,
+   "held": "/World/phones/phone_01",
+   "truth_model": "lg_g4",
+   "truth_brand": "other",
+   "face": "up",
+   "views": "wrist+wrist+station",
+   "confidence": 0.9993287544188223,
+   "brand": "other",
+   "detour": true,
+   "pad": "other-1",
+   "verdict": "wrong",
+   "ok": true,
+   "skipped": false,
+   "cycle_s": 15.266666666652782,
+   "fault": "",
+   "note": "",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.02,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.02,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 75.9,
+    "width_source": "wrist",
+    "overhead_width_mm": 73.1,
+    "wrist_width_mm": 75.9,
+    "open_mm": 81.9,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 426,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 448,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     75.8
+    ],
+    "read_mm": 75.8,
+    "read_check": "ok"
+   },
+   "cleanup": true,
+   "descent_moved": [],
+   "target_pushed_mm": 0.0,
+   "after_moved": []
+  },
+  {
+   "pick": 43,
+   "held": null,
+   "truth_model": "pixel",
+   "truth_brand": "google",
+   "face": "up",
+   "views": "wrist+wrist",
+   "confidence": 0.2009143301686648,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.233333333328574,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": true
+  },
+  {
+   "pick": 44,
+   "held": null,
+   "truth_model": "galaxy_s2",
+   "truth_brand": "samsung",
+   "face": "down",
+   "views": "wrist+wrist",
+   "confidence": 0.9479395847328193,
+   "brand": "samsung",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 5.63333333332821,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)",
+   "codes": [
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": true
+  },
+  {
+   "pick": 45,
+   "held": null,
+   "truth_model": null,
+   "truth_brand": null,
+   "face": null,
+   "views": "wrist+wrist",
+   "confidence": 0.21247419628258027,
+   "brand": "screen",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "skipped",
+   "ok": false,
+   "skipped": true,
+   "cycle_s": 6.0166666666611945,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 27 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum",
+   "codes": [
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.0,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.0,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": false,
+   "dropped": false,
+   "jaw_refused": "",
+   "jaw": {},
+   "cleanup": true
+  },
+  {
+   "pick": 46,
+   "held": "/World/phones/phone_11",
+   "truth_model": "galaxy_s8",
+   "truth_brand": "samsung",
+   "face": "up",
+   "views": "",
+   "confidence": null,
+   "brand": "",
+   "detour": false,
+   "pad": "unknown-1",
+   "verdict": "wrong",
+   "ok": false,
+   "skipped": false,
+   "cycle_s": 12.349999999988768,
+   "fault": "other",
+   "note": "dropped in transit",
+   "codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "pick_tilt_deg": 0.06,
+   "tilted": false,
+   "tool_tilt_deg": 0.0,
+   "residual_deg": 0.06,
+   "deferred_tilt": false,
+   "nudged": false,
+   "gripped": true,
+   "dropped": true,
+   "jaw_refused": "",
+   "jaw": {
+    "width_mm": 68.3,
+    "width_source": "wrist",
+    "overhead_width_mm": 65.5,
+    "wrist_width_mm": 68.3,
+    "open_mm": 74.3,
+    "access": {
+     "kind": "ok",
+     "reason": "",
+     "body_block": 0,
+     "unseen_sides": 0,
+     "sides": [
+      {
+       "side": 1,
+       "n": 435,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      },
+      {
+       "side": -1,
+       "n": 435,
+       "block": 0,
+       "gap_mm": null,
+       "top_mm": 0.0
+      }
+     ]
+    },
+    "reads_mm": [
+     67.9
+    ],
+    "read_mm": 67.9,
+    "read_check": "ok"
+   },
+   "cleanup": true,
+   "descent_moved": [],
+   "target_pushed_mm": 0.0
+  }
+ ],
+ "rows": [
+  {
+   "n": 1,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 11.700000000000315,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.810687198753985, 0.0), (0, 0.6585216259846584, 0.0), (0, 1.1709235772599358, 0.0)]"
+  },
+  {
+   "n": 2,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 4.799999999999727,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 3,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.899999999999665,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 4,
+   "path": "cam1:box4",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.099999999999657,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 5,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "other-1",
+   "status": "failed",
+   "cycle_s": 12.96666666666593,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.1893496762004571, 0.0), (0, 1.5832600596874935, 0.0), (0, 0.1307793276657923, 0.0)]"
+  },
+  {
+   "n": 6,
+   "path": "cam1:box12",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.4333333333330245,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (49 mm from the overhead's estimate) sees a phone 23 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum"
+  },
+  {
+   "n": 7,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "other-1",
+   "status": "failed",
+   "cycle_s": 12.266666666665976,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.18333753602899436, 0.0), (0, 0.29863582022858887, 0.0), (0, 0.12340798351117413, 0.0)]"
+  },
+  {
+   "n": 8,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "other-1",
+   "status": "failed",
+   "cycle_s": 13.033333333332592,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 9,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 8.966666666666157,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 10,
+   "path": "cam1:box8",
+   "model": "?",
+   "zone": "other-1",
+   "status": "failed",
+   "cycle_s": 16.099999999999085,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.4177801022174838, 0.0), (0, 0.12246581043936056, 0.0), (0, 0.13248257489210913, 0.0)]"
+  },
+  {
+   "n": 11,
+   "path": "cam1:box11",
+   "model": "?",
+   "zone": "other-1",
+   "status": "failed",
+   "cycle_s": 13.31666666666591,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.13958568267959862, 0.0), (0, 0.3152913749136925, 0.0), (0, 0.35648886969054056, 0.0), (0, 0.13622497987434423, 0.0)]"
+  },
+  {
+   "n": 12,
+   "path": "cam1:box4",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.699999999999676,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 336 points up to 5 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 13,
+   "path": "cam1:box4",
+   "model": "?",
+   "zone": "other-1",
+   "status": "skipped",
+   "cycle_s": 6.100000000002666,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 60 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 14,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "ok",
+   "cycle_s": 19.25000000001532,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 15,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "skipped",
+   "cycle_s": 6.216666666671614,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 37 points up to 3 mm over the grip bottom, the nearest 10.4 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 16,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 12.10000000000963,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 17,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.200000000004934,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 302 points up to 4 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 18,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.066666666671495,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 340 points up to 4 mm over the grip bottom, the nearest 1.7 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 19,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.000000000004775,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge +1 blocked: 12 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 20,
+   "path": "cam1:box8",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.8333333333379755,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 21,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.933333333338055,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 22,
+   "path": "cam1:box5",
+   "model": "?",
+   "zone": "samsung-1",
+   "status": "skipped",
+   "cycle_s": 5.866666666671335,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 487 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 23,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.250000000004974,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (47 mm from the overhead's estimate) sees a phone 16 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum"
+  },
+  {
+   "n": 24,
+   "path": "cam1:box10",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.000000000004775,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 25,
+   "path": "cam1:box9",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 9.43333333334084,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 26,
+   "path": "cam1:box6",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 4.300000000003422,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 27,
+   "path": "cam1:box9",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 8.183333333339846,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 28,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.350000000004258,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 29,
+   "path": "cam1:box4",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 11.150000000000972,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.48199430581922564, 0.0), (0, 0.49737788496756985, 0.0), (0, 0.45312393012692515, 0.0)]"
+  },
+  {
+   "n": 30,
+   "path": "cam1:box10",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 3.0333333333305745,
+   "fault": "skipped: not seen",
+   "note": "no detection at the hover (2 looks)"
+  },
+  {
+   "n": 31,
+   "path": "wrist:box0",
+   "model": "?",
+   "zone": "apple-1",
+   "status": "ok",
+   "cycle_s": 11.199999999989814,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 32,
+   "path": "wrist:box5",
+   "model": "?",
+   "zone": "samsung-1",
+   "status": "skipped",
+   "cycle_s": 4.766666666662331,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 465 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 33,
+   "path": "wrist:box6",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.416666666660831,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 34,
+   "path": "wrist:box2",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.449999999994134,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 332 points up to 4 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 35,
+   "path": "wrist:box4",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "skipped",
+   "cycle_s": 6.733333333327209,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge +1 blocked: 16 points up to 8 mm over the grip bottom, the nearest 13.2 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 36,
+   "path": "wrist:box4",
+   "model": "?",
+   "zone": "other-1",
+   "status": "failed",
+   "cycle_s": 12.216666666655556,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 37,
+   "path": "wrist:box2",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "failed",
+   "cycle_s": 14.46666666665351,
+   "fault": "other",
+   "note": "dropped in transit"
+  },
+  {
+   "n": 38,
+   "path": "wrist:box0",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "skipped",
+   "cycle_s": 4.483333333329256,
+   "fault": "skipped: not seen",
+   "note": "jaw refused: edge -1 blocked: 7 points up to 7 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  },
+  {
+   "n": 39,
+   "path": "wrist:box7",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "failed",
+   "cycle_s": 13.649999999987585,
+   "fault": "grip",
+   "note": "no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.6496404917411345, 0.0), (0, 0.43924374587888565, 0.0), (0, 0.6222245716416567, 0.0), (0, 0.6490547155584933, 0.0)]"
+  },
+  {
+   "n": 40,
+   "path": "wrist:box1",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 4.9333333333288465,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 41,
+   "path": "wrist:box1",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.333333333327573,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (23 mm from the overhead's estimate) sees a phone 28 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum"
+  },
+  {
+   "n": 42,
+   "path": "wrist:box1",
+   "model": "?",
+   "zone": "other-1",
+   "status": "ok",
+   "cycle_s": 15.266666666652782,
+   "fault": "",
+   "note": ""
+  },
+  {
+   "n": 43,
+   "path": "wrist:box1",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.233333333328574,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 44,
+   "path": "wrist:box3",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 5.63333333332821,
+   "fault": "skipped: covered",
+   "note": "covered (wrist view at the hover)"
+  },
+  {
+   "n": 45,
+   "path": "wrist:box0",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 6.0166666666611945,
+   "fault": "skipped: not seen",
+   "note": "the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 27 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum"
+  },
+  {
+   "n": 46,
+   "path": "wrist:box3",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 12.349999999988768,
+   "fault": "other",
+   "note": "dropped in transit"
+  }
+ ],
+ "layout_notes": "4 of 12 phones on edge or leaning",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {
+  "drops": 8,
+  "cleanup_ran": true,
+  "strays_found": 16,
+  "strays_sorted": 2,
+  "operator_items": [
+   "(-141, 547) mm not picked up: jaw refused: edge -1 blocked: 465 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "(-103, 506) mm not picked up: covered (wrist view at the hover)",
+   "(-100, 641) mm not picked up: jaw refused: edge -1 blocked: 332 points up to 4 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)",
+   "(-10, 400) mm not picked up: jaw refused: edge +1 blocked: 16 points up to 8 mm over the grip bottom, the nearest 13.2 mm out (the pad needs 15 mm)",
+   "(-49, 493) mm not picked up: dropped in transit",
+   "(-13, 396) mm not picked up: dropped in transit",
+   "(-5, 381) mm not picked up: jaw refused: edge -1 blocked: 7 points up to 7 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "(-5, 381) mm not picked up: no grip (code 41, held None); moves (code, mm, deg) [(0, None, None), (0, 0.6496404917411345, 0.0), (0, 0.43924374587888565, 0.0), (0, 0.6222245716416567, 0.0), (0, 0.6490547155584933, 0.0)]",
+   "(81, 323) mm not picked up: covered (wrist view at the hover)",
+   "(110, 403) mm not picked up: the second look at the re-hover over the wrist's centre (23 mm from the overhead's estimate) sees a phone 28 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum",
+   "(109, 402) mm not picked up: covered (wrist view at the hover)",
+   "(162, 434) mm not picked up: covered (wrist view at the hover)",
+   "(122, 393) mm not picked up: the second look at the re-hover over the wrist's centre (30 mm from the overhead's estimate) sees a phone 27 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum",
+   "(183, 235) mm not picked up: dropped in transit"
+  ],
+  "cleanup_log": {
+   "poses": 16,
+   "flown": 18,
+   "refused": 0,
+   "frames": 18,
+   "wrist_detections": 85,
+   "overhead_detections": 10,
+   "merged": 17,
+   "strays": 16,
+   "sorted": 2,
+   "false_detections": 0,
+   "predicted_spots": 4,
+   "found_predicted": 12,
+   "found_full_scan": 4,
+   "full_scan_skipped": false,
+   "operator": 14,
+   "scan_s": 32.11666666663746,
+   "total_s": 170.93333333317787
+  },
+  "accounting": {
+   "N": 12,
+   "placed": 3,
+   "operator": 14,
+   "unaccounted": 0,
+   "over": 5,
+   "operator_not_seen": 0,
+   "rejected": 0,
+   "rejected_phones": 0,
+   "rejected_objects": 0,
+   "non_phone_objects": 0
+  },
+  "pad_full": 0,
+  "stop_reason": "",
+  "stop_code": 0,
+  "pads_full_stop": {},
+  "rejected": [],
+  "on_top": {
+   "looks": 12,
+   "marked": 13,
+   "errors": 0
+  }
+ },
+ "where": {
+  "pad": 4,
+  "pile": 7,
+  "pile_under_another": 2,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [
+   [
+    "/World/phones/phone_11",
+    -0.001,
+    -0.335,
+    0.004
+   ]
+  ],
+  "off_table": [],
+  "held": []
+ },
+ "cover": {
+  "covered_skips": 12,
+  "hovers": 46,
+  "fallback_rounds": 0,
+  "choices_scored": 29,
+  "under_another": 13,
+  "under_another_any": 13
+ },
+ "view": {
+  "view": "down",
+  "rounds": 0,
+  "extra_sim_s": 0.0,
+  "extra_wall_s": 0.0,
+  "gpu_mb_max": 7452,
+  "gpu_mb_start": 1500,
+  "gpu_mb_end": 7452
+ },
+ "drops_injected": 0,
+ "drop_stats": {
+  "hold_watch": true,
+  "drops_injected": 0,
+  "drops_seen_by_loop": 8,
+  "detected_by_step": 0,
+  "detected_by_segment": 8,
+  "detect_delay_s": [],
+  "mean_detect_delay_s": null,
+  "seen_by_wrist_at_loss": 7,
+  "seen_vs_rest_mm": [],
+  "found_at_predicted_spot": 12,
+  "found_by_full_scan": 4,
+  "cleanup_s": 170.93333333317787,
+  "full_scan_skipped": false
+ },
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "90 overhead frames, 116 detector calls at 27 ms, 1043 boxes on noisy depth, 141 detections dropped outside the pile; wrist captures 109, split looks 61 (28 applied, 88 ms each); events {'wrist_looks': 61, 'not_seen': 2, 'moved': 18, 'wrist_covered': 17, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 9, 'wrist_split': 28, 'seam_straddle': 1, 'scan_frames': 26}",
+ "tilt_pick": true,
+ "stiff_seal": true,
+ "tilt_unsealed": 0,
+ "setdown_faults": 0,
+ "tool": "fingers",
+ "wrist_mount": "y",
+ "tool_body": "hidden",
+ "tool_v3": {
+  "tool": "fingers",
+  "kind": "jaws",
+  "wrist_mount": "y",
+  "tries": 30,
+  "attempted": 12,
+  "ok": 1,
+  "by_condition": {
+   "stacked": {
+    "tries": 7,
+    "attempted": 5,
+    "ok": 0,
+    "refused": 1,
+    "cycle_s": null
+   },
+   "edge_touch": {
+    "tries": 11,
+    "attempted": 5,
+    "ok": 1,
+    "refused": 2,
+    "cycle_s": 19.25
+   },
+   "tilted": {
+    "tries": 10,
+    "attempted": 1,
+    "ok": 0,
+    "refused": 4,
+    "cycle_s": null
+   },
+   "flat": {
+    "tries": 1,
+    "attempted": 1,
+    "ok": 0,
+    "refused": 0,
+    "cycle_s": null
+   },
+   "?": {
+    "tries": 1,
+    "attempted": 0,
+    "ok": 0,
+    "refused": 0,
+    "cycle_s": null
+   }
+  },
+  "refusals": {
+   "edge": 7
+  },
+  "refusal_notes": [
+   "jaw refused: edge -1 blocked: 336 points up to 5 mm over the grip bottom, the nearest 1.6 mm out (the pad needs 15 mm)",
+   "jaw refused: edge -1 blocked: 60 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "jaw refused: edge -1 blocked: 37 points up to 3 mm over the grip bottom, the nearest 10.4 mm out (the pad needs 15 mm)",
+   "jaw refused: edge -1 blocked: 302 points up to 4 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "jaw refused: edge -1 blocked: 340 points up to 4 mm over the grip bottom, the nearest 1.7 mm out (the pad needs 15 mm)",
+   "jaw refused: edge +1 blocked: 12 points up to 8 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)",
+   "jaw refused: edge -1 blocked: 487 points up to 9 mm over the grip bottom, the nearest 1.5 mm out (the pad needs 15 mm)"
+  ],
+  "prechecks": 19,
+  "unseen_sides": 0,
+  "width_source": {
+   "wrist": 19
+  },
+  "width_err_mm": {
+   "wrist": {
+    "n": 19,
+    "mean": -0.14,
+    "sd": 1.3,
+    "min": -2.3,
+    "max": 3.3
+   },
+   "overhead": {
+    "n": 19,
+    "mean": 4.58,
+    "sd": 2.17,
+    "min": -1.1,
+    "max": 6.9
+   }
+  },
+  "read_checks": {
+   "nothing": 6,
+   "extra": 1,
+   "ok": 4,
+   "narrow": 1
+  },
+  "closes_on_nothing": 6,
+  "blocked_descends": 0,
+  "descent_fouls": 1,
+  "descent_moved_phones": 1,
+  "after_fouls": 9,
+  "after_moved_phones": 21,
+  "target_pushed_over_5mm": 0,
+  "drops": 5,
+  "cycle_s_ok": 19.25
+ }
+}

@@ -20,7 +20,9 @@ flat on a plate (cell.fiducials.plate_mask) is not reported by the pile percepti
 it moves nothing and changes no threshold; the number of drops is in the log.
 
 Knobs: SCENARIO, SEED (the pile's seed, default 100), N_PHONES (default per scenario), HEADLESS=1,
-STATION=1, CLASSIFIER, THRESHOLD, DETECTOR, CONF, DROP_RATE and SEAL_FAIL_RATE (override the
+STATION=1, CLASSIFIER, THRESHOLD, DETECTOR, CONF, TOOL (a cell.tools name: cup30, fingers, bio, ...; unset: SimArm's
+default cup, unchanged; set: the files carry @tool-<name>@v3 and the jaw and fouling figures of issue #167), WRIST_MOUNT
+(x: the D405 60 mm along the tool x, the default; y: across it, a jaw-tool study), DROP_RATE and SEAL_FAIL_RATE (override the
 scenario's), WALL_BUDGET_S (default 1380: stop the loop between picks, score what is there and write the
 row, so a shell `timeout 1500` never loses a run). Output: the usual RESULT lines, one
 `RESULT scenario: ...` summary line, results/scenarios/<name>-<seed>.json and the overhead frame before
@@ -113,6 +115,23 @@ git_sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=OUT, captu
 PRESCAN = os.environ.get("PRESCAN", "")           # 1: the wrist pre-scan before every round (SortSettings.prescan), triggered: scan once and rescan on a trigger (prescan_mode, cell/prescan_plan.py), 0: off; empty: the scenario's own setting
 PRESCAN_CAP = int(os.environ.get("PRESCAN_CAP", "0"))   # triggered: most picks on one scan (0: no cap)
 TAG = os.environ.get("TAG", "@prescan" if PRESCAN == "1" and not scn.settings.get("prescan") else "@triggered" if PRESCAN == "triggered" else "")   # a variant of a scenario (a switch set by env): its files and its table row carry the tag
+from cell import tools as T                       # issue #167: TOOL=<cell.tools name> builds SimArm with that spec (unset: the default cup)
+TOOL = os.environ.get("TOOL", "")
+WRIST_MOUNT = os.environ.get("WRIST_MOUNT", "x")  # x: the D405 60 mm along the tool x (G.WRIST_CAMERA_OFFSET, unchanged); y: 60 mm along the tool y
+if TOOL and TOOL not in T.TOOLS:
+    print(f"RESULT error: TOOL={TOOL!r}; choose one of {', '.join(T.TOOLS)}", flush=True)
+    sys.exit(2)
+if WRIST_MOUNT not in ("x", "y", "pad", "standback"):
+    print(f"RESULT error: WRIST_MOUNT={WRIST_MOUNT!r}; x, y, pad (over an off-axis TCP) or standback (the real stand behind the BIO body)", flush=True)
+    sys.exit(2)
+TOOL_BODY = os.environ.get("TOOL_BODY", "shown")    # hidden: a jaw tool's palm box invisible to the cameras (a bound: the camera where the body cannot shade it)
+if TOOL_BODY not in ("shown", "hidden"):
+    print(f"RESULT error: TOOL_BODY={TOOL_BODY!r}; shown or hidden", flush=True)
+    sys.exit(2)
+SPEC = T.TOOLS[TOOL] if TOOL else None
+if TOOL and "@tool-" not in TAG:
+    TAG += (f"@tool-{TOOL}" + ("" if WRIST_MOUNT == "x" else f"@cam{WRIST_MOUNT}") + ("@bodyhidden" if TOOL_BODY == "hidden" else "")
+            + "@v3")
 base = f"{SCENARIO}{TAG}-{SEED}"
 row = {"scenario": SCENARIO + TAG, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
 
@@ -135,7 +154,11 @@ link6 = stage.GetPrimAtPath("/World/uf850/link6")
 FT = os.environ.get("FT", "0") == "1"             # the F/T sensor model on (area 4, force set-down): read in both paths
 GUARDED = os.environ.get("GUARDED", "0") == "1"   # the force backstop on the set-down and the pick (SortSettings.guarded_setdown, guarded_pick)
 CUP_CONTACT = os.environ.get("CUP_CONTACT", "0") == "1"   # the cup gets a compliant collider (SimArm.cup_contact)
-sim = SimArm(app, stage, arm, link6, tool_length=0.20, cup_contact=CUP_CONTACT)
+sim = SimArm(app, stage, arm, link6, tool_length=0.20, cup_contact=CUP_CONTACT, **({"tool": SPEC} if SPEC is not None else {}),
+             **({"wrist_camera_offset": {"y": (0.0, 0.06), "pad": ((SPEC.tcp_xyz[0], SPEC.tcp_xyz[1]) if SPEC is not None else (0.0, 0.0)),
+                                         "standback": (0.009, -0.0515)}[WRIST_MOUNT]} if WRIST_MOUNT != "x" else {}),
+             tool_body_visible=(TOOL_BODY != "hidden"))
+print(f"RESULT tool: {T.describe(sim.tool)}; wrist camera along the tool {WRIST_MOUNT}; tool body {TOOL_BODY}", flush=True)
 row["stack"] = sim.stack.name                    # issue #168: STACK=legacy (default) | stand (cell.tools.ToolStack)
 row["stand_physics"] = os.environ.get("STAND_PHYSICS", "collide") if sim.stack.stand else None   # #168 -913 test switch
 print(f"RESULT tool stack: {sim.stack.name}, tool {sim.tool_length * 1000:.1f} mm flange to TCP, wrist camera at "
@@ -244,6 +267,17 @@ if FIDUCIALS:
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
+if sim.tool.tcp_offset:                             # issue #167: where the off-axis TCP sits against the flange (checks cell.jaw_check's frame)
+    _p6, _R6 = sim._flange()
+    _pt, _ = sim._tcp()
+    _yaw = sim._tcp_pose_sdk()[5]
+    _d = (_pt - _p6)
+    print(f"RESULT tool frame: TCP - flange = ({_d[0] * 1000:.0f}, {_d[1] * 1000:.0f}, {_d[2] * 1000:.0f}) mm at SDK yaw {_yaw:.1f}; "
+          f"cell.jaw_check expects ({1000 * SPEC.tcp_xyz[1] * math.sin(math.radians(_yaw)):.0f}, {-1000 * SPEC.tcp_xyz[1] * math.cos(math.radians(_yaw)):.0f}) in x, y", flush=True)
+if sim.tool.kind == "jaws":                         # issue #167: the jaws enabled and open before the first look
+    sim.set_gripper_enable(True)
+    sim.set_gripper_position(sim.tool.open_pulses, wait=True)
+    print(f"RESULT jaws: opened to {sim.jaw_opening_mm():.1f} mm (stroke {sim.tool.stroke_mm:.0f}, mount {sim.tool.mount or 'fixed'})", flush=True)
 if FT or GUARDED:
     sim.set_ft_sensor_enable(1)
     print(f"RESULT F/T sensor model on (guarded {GUARDED}, cup contact {CUP_CONTACT})", flush=True)
@@ -469,6 +503,117 @@ def guard_hook(kind, info):
 
 if FT or GUARDED:
     settings.guard_hook = guard_hook
+
+
+# --- issue #167: per pick, the target's condition and the neighbours the pick moved (truth, scoring only) ---
+from cell import jaw_check as JC
+REF_JAW = SPEC if SPEC is not None and SPEC.kind == "jaws" else T.FINGERS     # the strips "touching a long edge" is measured with
+
+
+class PickWatch:
+    """Truth for each try: the condition of the phone aimed at (flat, tilted, stacked, a long edge touching a neighbour),
+    what the jaw pre-check says on an ideal cloud from the stage, and the neighbours the pick moved: during the descent
+    (from the "pick_plan" hook to the "pick" hook, before the close) and after it (the close, the lift and everything up to
+    the next try), the phone that was held and phones now on a pad left out. Never read by the loop."""
+    MOVED_MM = 5.0
+
+    def __init__(self):
+        self.try_no, self.per_try, self.cur = 0, {}, None
+
+    def on_log(self, m):
+        mt = re.match(r"RESULT (?:clean-up )?try (\d+):", m)
+        if mt:
+            self.try_no = int(mt.group(1))
+
+    def _snap(self):
+        return {d.path: (d.x, d.y, d.z_centre) for d in truth.find_phones()}
+
+    def _moved(self, before, after, exclude=()):
+        out = []
+        for path, (x, y, z) in before.items():
+            if path in exclude or path not in after:
+                continue
+            a = after[path]
+            if S.pad_of(a[0], a[1], zones) is not None:
+                continue
+            dd = 1000.0 * math.sqrt((a[0] - x) ** 2 + (a[1] - y) ** 2 + (a[2] - z) ** 2)
+            if dd > self.MOVED_MM:
+                out.append((path.rsplit("/", 1)[-1], round(dd, 1)))
+        return out
+
+    def on_attempt(self, det):
+        rec = self.per_try.setdefault(self.try_no, {})
+        try:
+            now = [t for t in truth.find_phones() if t.z_centre < 0.2 and S.pad_of(t.x, t.y, zones) is None]
+            near = sorted(now, key=lambda t: math.hypot(t.x - det.x, t.y - det.y))
+            if not near or math.hypot(near[0].x - det.x, near[0].y - det.y) > 0.06:
+                rec["condition"] = "?"
+                return
+            t = near[0]
+            low = t.z_centre - (t.z_top - t.z_centre)          # an estimate of the lowest point for a flat phone
+            try:
+                _bbox.Clear()
+                low = _bbox.ComputeWorldBound(stage.GetPrimAtPath(t.path)).ComputeAlignedRange().GetMin()[2]
+            except Exception:
+                pass
+            pts = [JC.table_points((t.x, t.y), radius_m=0.11)]
+            for o in now:
+                if math.hypot(o.x - t.x, o.y - t.y) > 0.25:
+                    continue
+                c, axes, half = _frame(o.path)
+                pts.append(JC.box_surface_points(np.array(c), np.array([list(a) for a in axes]), np.array(half)))
+            cloud = np.vstack(pts)
+            ref = JC.jaw_access(cloud, (t.x, t.y), t.yaw_deg, t.width, t.z_top, t.thickness, REF_JAW)
+            touch = any(q.blocked and q.gap_mm <= 2.0 for q in ref.sides)
+            cond = ("stacked" if low > 0.003 else "tilted" if t.tilt_deg > 5.0 else "edge_touch" if touch else "flat")
+            rec.update(condition=cond, truth_path=t.path, truth_width_mm=round(t.width * 1000, 1), truth_tilt_deg=round(t.tilt_deg, 1),
+                       truth_low_mm=round(low * 1000, 1), edge_touch=bool(touch), truth_access=ref.kind,
+                       truth_gap_mm=(None if ref.min_gap_mm == float("inf") else round(ref.min_gap_mm, 1)))
+        except Exception as e:                    # scoring only: never let it stop the loop
+            rec["condition"] = "?"
+            print(f"RESULT   pick watch failed ({type(e).__name__}: {e})", flush=True)
+
+    def _finish(self):
+        cur, self.cur = self.cur, None
+        if cur is None:
+            return
+        held = {str(e.get("object")) for e in sim.grip_events[cur["ev"]:] if e.get("object")}
+        rec = self.per_try.setdefault(cur["try"], {})
+        rec["after_moved"] = self._moved(cur["after_descent"] or cur["before"], self._snap(), exclude=held | {cur["target"]})
+
+    def hook(self, kind, info):
+        try:
+            if kind == "pick_plan":
+                self._finish()
+                before = self._snap()
+                tx, ty = info["x_mm"] / 1000, info["y_mm"] / 1000
+                target = min(before, key=lambda p: math.hypot(before[p][0] - tx, before[p][1] - ty)) if before else ""
+                self.cur = {"try": self.try_no, "before": before, "after_descent": None, "ev": len(sim.grip_events), "target": target}
+            elif kind == "pick" and self.cur is not None:
+                snap = self._snap()
+                self.cur["after_descent"] = snap
+                rec = self.per_try.setdefault(self.cur["try"], {})
+                rec["descent_moved"] = self._moved(self.cur["before"], snap, exclude={self.cur["target"]})
+                tb, ta = self.cur["before"].get(self.cur["target"]), snap.get(self.cur["target"])
+                if tb and ta:
+                    rec["target_pushed_mm"] = round(1000.0 * math.dist(tb, ta), 1)
+        except Exception as e:
+            print(f"RESULT   pick watch hook failed ({type(e).__name__}: {e})", flush=True)
+
+
+watch = PickWatch()
+_prev_guard = settings.guard_hook
+
+
+def _chained_hook(kind, info):
+    watch.hook(kind, info)
+    if _prev_guard is not None:
+        _prev_guard(kind, info)
+
+
+settings.guard_hook = _chained_hook
+settings.attempt_hook = lambda det: (score_choice(det), watch.on_attempt(det))
+settings.jaw_access_hook = loop.jaw_access          # the jaw pre-check on the wrist cloud (the cup path never calls it)
 AUDIT = os.environ.get("AUDIT", "0") == "1"        # issue #52: the post-run auditor (cell/run_audit.py); passive, default off for now
 auditor = None
 if AUDIT:
@@ -620,6 +765,7 @@ def _pile_disturbance(m):
 
 def log(m):
     recorder.on_log(m)
+    watch.on_log(m)
     all_lines.append(m)
     try:
         _pile_disturbance(m)
@@ -632,7 +778,8 @@ def log(m):
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT STOP", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
                      "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded",
-                     "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone", "RESULT   pile heights", "RESULT   transit refused")) or VERBOSE:
+                     "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone", "RESULT   pile heights", "RESULT   transit refused",
+                     "RESULT   jaw", "RESULT   wrist: phone moved", "RESULT   wrist: the split")) or VERBOSE:
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
@@ -817,7 +964,8 @@ if results is not None:
                         "pick_tilt_deg": round(getattr(r, "pick_tilt_deg", 0.0), 2), "tilted": getattr(r, "tilted", False),
                         "tool_tilt_deg": round(getattr(r, "tool_tilt_deg", 0.0), 2), "residual_deg": round(getattr(r, "residual_deg", 0.0), 2),
                         "deferred_tilt": getattr(r, "deferred_tilt", False), "nudged": getattr(r, "nudged", False), "gripped": getattr(r, "gripped", False),
-                        "dropped": r.dropped})
+                        "dropped": r.dropped, "jaw_refused": r.jaw_refused, "jaw": r.jaw, "cleanup": r.cleanup,
+                        **{k: v for k, v in watch.per_try.get(i + 1, {}).items()}})
         print(f"RESULT record: pick {i + 1}: {records[-1]['truth_model'] or '?'} {records[-1]['truth_brand'] or '?'} face {records[-1]['face'] or '?'}; "
               f"views {r.brand_views or '-'} -> {r.brand or '?'}; detour {'yes' if r.station_used else 'no'}; pad {r.zone}: {verdict}; "
               f"{'OK' if r.ok else 'FAILED ' + S.fault_of(r)} {r.cycle_s:.1f} s", flush=True)
@@ -866,6 +1014,70 @@ if results is not None and (results.drops or drop_events):
                   "cleanup_s": (lr.get("cleanup_log") or {}).get("total_s"), "full_scan_skipped": (lr.get("cleanup_log") or {}).get("full_scan_skipped")}
     print(f"RESULT drops: {drop_stats}", flush=True)
 cov = S.cover_stats(rows, all_lines)
+# --- issue #167: the tool-v3 figures (per run; the per-pick ones are in records) ---
+tool_v3 = {}
+try:
+    watch._finish()
+except Exception as e:
+    print(f"RESULT   pick watch finish failed ({type(e).__name__}: {e})", flush=True)
+if results is not None:
+    try:
+        pile = [rec for rec in records if not rec.get("cleanup")]
+        jaws_on = sim.tool.kind == "jaws"
+        tried = [rec for rec in pile if not rec["skipped"]]
+        by_cond = {}
+        for rec in pile:
+            cnd = rec.get("condition", "?")
+            b = by_cond.setdefault(cnd, {"tries": 0, "attempted": 0, "ok": 0, "refused": 0, "cycle_s": []})
+            b["tries"] += 1
+            b["refused"] += bool(rec.get("jaw_refused"))
+            if not rec["skipped"]:
+                b["attempted"] += 1
+                if rec["ok"]:
+                    b["ok"] += 1
+                    b["cycle_s"].append(rec["cycle_s"])
+        for b in by_cond.values():
+            b["cycle_s"] = round(sum(b["cycle_s"]) / len(b["cycle_s"]), 2) if b["cycle_s"] else None
+        refusals = Counter(rec["jaw_refused"] for rec in pile if rec.get("jaw_refused"))
+        reasons = [rec["note"] for rec in pile if rec.get("jaw_refused")]
+        checks = Counter((rec.get("jaw") or {}).get("read_check") for rec in tried if (rec.get("jaw") or {}).get("read_check"))
+        w_err = {"wrist": [], "overhead": []}
+        for rec in pile:
+            jd, tw = rec.get("jaw") or {}, rec.get("truth_width_mm")
+            if not jd or tw is None:
+                continue
+            if jd.get("wrist_width_mm") is not None:
+                w_err["wrist"].append(round(jd["wrist_width_mm"] - tw, 1))
+            if jd.get("overhead_width_mm") is not None:
+                w_err["overhead"].append(round(jd["overhead_width_mm"] - tw, 1))
+        srcs = Counter((rec.get("jaw") or {}).get("width_source") for rec in pile if (rec.get("jaw") or {}).get("width_source"))
+        unseen = sum(((rec.get("jaw") or {}).get("access") or {}).get("unseen_sides", 0) for rec in pile)
+        checked = sum(1 for rec in pile if (rec.get("jaw") or {}).get("access"))
+        descent_fouls = [rec for rec in tried if rec.get("descent_moved")]
+        after_fouls = [rec for rec in tried if rec.get("after_moved")]
+        no_reach = sum(1 for rec in tried if "could not reach the pick pose" in (rec.get("note") or ""))
+        nothing = sum(1 for rec in tried if any(c == 41 for c in rec.get("codes", [])))
+
+        def _stats(v):
+            if not v:
+                return None
+            a = np.asarray(v, dtype=float)
+            return {"n": int(a.size), "mean": round(float(a.mean()), 2), "sd": round(float(a.std()), 2), "min": float(a.min()), "max": float(a.max())}
+        tool_v3 = {"tool": sim.tool.name, "kind": sim.tool.kind, "wrist_mount": WRIST_MOUNT, "tries": len(pile), "attempted": len(tried),
+                   "ok": sum(1 for rec in tried if rec["ok"]), "by_condition": by_cond, "refusals": dict(refusals), "refusal_notes": reasons[:40],
+                   "prechecks": checked, "unseen_sides": unseen, "width_source": dict(srcs),
+                   "width_err_mm": {k: _stats(v) for k, v in w_err.items()}, "read_checks": dict(checks),
+                   "closes_on_nothing": nothing if jaws_on else None, "blocked_descends": no_reach,
+                   "descent_fouls": len(descent_fouls), "descent_moved_phones": sum(len(rec["descent_moved"]) for rec in descent_fouls),
+                   "after_fouls": len(after_fouls), "after_moved_phones": sum(len(rec["after_moved"]) for rec in after_fouls),
+                   "target_pushed_over_5mm": sum(1 for rec in tried if (rec.get("target_pushed_mm") or 0) > 5.0),
+                   "drops": sum(1 for rec in pile if rec.get("dropped")),
+                   "cycle_s_ok": round(float(np.mean([rec["cycle_s"] for rec in tried if rec["ok"]])), 2) if any(rec["ok"] for rec in tried) else None}
+        print(f"RESULT tool-v3: {json.dumps({k: v for k, v in tool_v3.items() if k != 'refusal_notes'}, default=str)}", flush=True)
+    except Exception as e:                            # the figures are scoring: a bug here must not lose the row
+        import traceback
+        traceback.print_exc()
+        print(f"RESULT tool-v3: failed ({type(e).__name__}: {e})", flush=True)
 view_stats["gpu_mb_end"] = gpu_mb()
 view_stats["gpu_mb_max"] = max(view_stats["gpu_mb_max"], view_stats["gpu_mb_end"])
 if loop.prescan is not None:
@@ -950,7 +1162,8 @@ write_row({"memory": memwatch.samples if memwatch is not None else None, "summar
            "rows": [r.__dict__ for r in rows], "layout_notes": layout.notes, "threshold": THRESHOLD, "classifier": CLASSIFIER,
            "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats(),
            "tilt_pick": TILT_PICK, "stiff_seal": STIFF_SEAL, "tilt_unsealed": getattr(sim, "tilt_unsealed", 0),
-           "setdown_faults": sum(1 for l in all_lines if l.startswith("RESULT   set-down fault"))})
+           "setdown_faults": sum(1 for l in all_lines if l.startswith("RESULT   set-down fault")),
+           "tool": sim.tool.name, "wrist_mount": WRIST_MOUNT, "tool_body": TOOL_BODY, "tool_v3": tool_v3})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)

@@ -665,3 +665,19 @@ def test_cover_height_grows_with_the_depth_noise():
         assert r.effective_cover_height(0.25) > 0.0055
     finally:
         DN.PROFILES.update(saved)
+
+
+def test_wrist_reads_the_face_width_and_keeps_its_cloud_for_the_jaw_check():
+    """issue #167: the wrist face's width and length (the jaws open for the width) and the cloud round it (the pre-check)."""
+    from cell import jaw_check as J
+    from cell import tools as T
+    model, depth = wrist_scene([(0.0, 0.0, 0.008, 20.0, 0.15, 0.075)])
+    ref = refiner_over(model, depth)
+    det = ref.refine(_estimate(0.002, -0.001))
+    assert det.wrist_width == pytest.approx(0.075, abs=0.0005) and det.wrist_length == pytest.approx(0.15, abs=0.003)
+    assert ref.last_cloud is not None and len(ref.last_cloud) > 1000
+    assert ref.last_cloud[:, 2].max() < 0.008 + 0.06 + 1e-6
+    acc = J.jaw_access(ref.last_cloud, (det.x, det.y), det.yaw_deg, det.wrist_width, det.z_top, 0.008, T.FINGERS)
+    assert acc.ok and all(s.seen for s in acc.sides), acc.reason
+    ref.refine(_estimate(0.30, 0.30))                                 # nothing there: no cloud kept
+    assert ref.last_cloud is None

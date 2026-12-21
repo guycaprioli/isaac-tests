@@ -91,7 +91,8 @@ class SimArm(FakeArm):
                  lead_rad: float = 0.15, settle_timeout_s: float = 3.0, calibrate_zero: bool = False,
                  gripper: bool = True, tool_visual: bool = True, retry_interval: float = 1.0,
                  joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None,
-                 cup_contact: bool = False, ft_sensor: bool = False, stack: Optional[T.ToolStack] = None):
+                 cup_contact: bool = False, ft_sensor: bool = False, stack: Optional[T.ToolStack] = None,
+                 wrist_camera_offset: Optional[Tuple[float, float]] = None, tool_body_visible: bool = True):
         super().__init__(port="sim")
         # cup_contact: the cup (bellows) gets a collider with a compliant contact (CUP_CONTACT_STIFFNESS),
         # so a cup pressed on a phone pushes it and the F/T sensor feels it. Off: the cup passes through
@@ -111,6 +112,13 @@ class SimArm(FakeArm):
         self.stack = stack if stack is not None else T.get_stack()
         self.tool = T.on_stack(self.tool, self.stack)
         self.tool_length = float(self.tool.tool_length)
+        # Where the wrist D405 sits on the flange, (x, y) m in the levelled camera's frame; None: G.WRIST_CAMERA_OFFSET
+        # (60 mm along the tool x). Issue #167: on a jaw tool the tool x is the jaw axis, so the default puts the camera
+        # over one long edge, behind the near pad and the palm; (0, 0.06) is the mount across the jaw axis (sim study only).
+        self.wrist_camera_offset = None if wrist_camera_offset is None else (float(wrist_camera_offset[0]), float(wrist_camera_offset[1]))
+        # Issue #167: False hides a jaw tool's palm box from the renderer (the cameras), a bound for a wrist camera mounted
+        # where the gripper body cannot shade the face (the pads stay visible; the palm never collides either way).
+        self.tool_body_visible = bool(tool_body_visible)
         self.grip_events: List[dict] = []
         # Drop injection (PLAN.md decisions of 2026-12-18): with drop_rate > 0, a carry move (a
         # joint-space move while the gripper holds a phone; the lift, the station frame's pause
@@ -175,7 +183,10 @@ class SimArm(FakeArm):
         -Z with +Y up the image: its rows are the OpenCV camera's x, -y, -z (cell.tools.ToolStack.camera_rotation)."""
         R = self.stack.camera_rotation()
         x, y, z = R[:, 0], -R[:, 1], -R[:, 2]
-        t = self.flange_offset_local + Gf.Vec3d(*self.stack.camera_offset)
+        cx, cy, cz = self.stack.camera_offset
+        if getattr(self, "wrist_camera_offset", None) is not None:   # issue #167 study mounts: (x, y) moved, the stack's height kept
+            cx, cy = self.wrist_camera_offset
+        t = self.flange_offset_local + Gf.Vec3d(cx, cy, cz)
         return Gf.Matrix4d(float(x[0]), float(x[1]), float(x[2]), 0.0,
                            float(y[0]), float(y[1]), float(y[2]), 0.0,
                            float(z[0]), float(z[1]), float(z[2]), 0.0,
@@ -232,6 +243,23 @@ class SimArm(FakeArm):
         # are the tool's own (bare) length from that face; spec.tool_length (on the stack) stays flange to TCP.
         f = self.flange_offset_local + Gf.Vec3d(0.0, 0.0, self.stack.mount_m)
         L = self.tool_length - self.stack.mount_m
+        if spec.kind == "jaws" and spec.body_box:
+            # Issue #167, the real BIO: the body as measured (the spec's body_box in the TCP frame, from its lower face up
+            # to the tool's mounting face), colliding: part of link6's rigid body, so it shoves what it meets (the fouling
+            # counts). spec.tcp_xyz is from the flange (on_stack adds the stack); the body hangs from the mounting face f.
+            x0, x1, y0, y1, z0 = (float(v) for v in spec.body_box)
+            tx, ty, tz = spec.tcp_xyz
+            h = tz - z0 - self.stack.mount_m
+            body = UsdGeom.Cube.Define(self.stage, base + "/body")
+            body.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(body.GetPrim())
+            xf.AddTranslateOp().Set(f + Gf.Vec3d(tx + (x0 + x1) / 2, ty + (y0 + y1) / 2, h / 2))
+            xf.AddScaleOp().Set(Gf.Vec3f(x1 - x0, y1 - y0, h))
+            body.CreateDisplayColorAttr([Gf.Vec3f(0.85, 0.85, 0.86)])
+            UsdPhysics.CollisionAPI.Apply(body.GetPrim())
+            if not getattr(self, "tool_body_visible", True):
+                UsdGeom.Imageable(body.GetPrim()).MakeInvisible()
+            return
         if spec.kind == "jaws":
             # The gripper body: a palm box from the flange down to just above the pads (visual only;
             # it sits 0.13 m above the fingertips and never reaches a pile).
@@ -242,6 +270,8 @@ class SimArm(FakeArm):
             xf.AddTranslateOp().Set(f + Gf.Vec3d(0, 0, palm_h / 2))
             xf.AddScaleOp().Set(Gf.Vec3f(0.07, 0.045, palm_h))
             palm.CreateDisplayColorAttr([Gf.Vec3f(0.85, 0.85, 0.86)])
+            if not getattr(self, "tool_body_visible", True):
+                UsdGeom.Imageable(palm.GetPrim()).MakeInvisible()
             return
         if spec.body_size:
             # A pad body hanging from the flange, the cups below it.
@@ -340,7 +370,8 @@ class SimArm(FakeArm):
         M = ik.link_world(self.link)
         R, p0 = M.ExtractRotationMatrix(), M.ExtractTranslation()
         f = self.flange_offset_local
-        zc = self.tool_length - spec.pad_height / 2
+        tx, ty, tz = spec.tcp_xyz
+        zc = tz - spec.pad_height / 2
         open_half = spec.stroke_mm / 2000.0
         mat = UsdShade.Material.Define(self.stage, self.JAW_ROOT + "/pad_material")
         pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
@@ -353,7 +384,7 @@ class SimArm(FakeArm):
         for side, sign in (("left", -1), ("right", 1)):
             jpath = f"{self.JAW_ROOT}/{side}"
             jaw = UsdGeom.Xform.Define(self.stage, jpath)
-            local = f + Gf.Vec3d(sign * open_half, 0, zc)
+            local = f + Gf.Vec3d(tx + sign * open_half, ty, zc)
             world = p0 + local * R
             UsdGeom.Xformable(jaw.GetPrim()).AddTransformOp().Set(Gf.Matrix4d(R, world))
             UsdPhysics.RigidBodyAPI.Apply(jaw.GetPrim())
@@ -373,12 +404,22 @@ class SimArm(FakeArm):
                 pad.GetPrim().CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(0.002)
                 pad.GetPrim().CreateAttribute("physxCollision:restOffset", Sdf.ValueTypeNames.Float).Set(0.0)
             UsdShade.MaterialBindingAPI.Apply(pad.GetPrim()).Bind(mat, materialPurpose="physics")
+            if spec.finger_bar:          # issue #167: the BIO's finger bar from the pad back to the body, moving with the pad
+                by0, by1, bz0 = (float(v) for v in spec.finger_bar)
+                bz1 = bz0 + 0.019
+                bar = UsdGeom.Cube.Define(self.stage, jpath + "/bar")
+                bar.CreateSizeAttr(1.0)
+                bxf = UsdGeom.Xformable(bar.GetPrim())
+                bxf.AddTranslateOp().Set(Gf.Vec3d(sign * spec.pad_thickness / 2, (by0 + by1) / 2, spec.pad_height / 2 - (bz0 + bz1) / 2))
+                bxf.AddScaleOp().Set(Gf.Vec3f(spec.pad_thickness, by1 - by0, bz1 - bz0))
+                bar.CreateDisplayColorAttr([Gf.Vec3f(0.3, 0.5, 0.6)])
+                UsdPhysics.CollisionAPI.Apply(bar.GetPrim())
             joint = UsdPhysics.PrismaticJoint.Define(self.stage, f"{self.JAW_ROOT}/joint_{side}")
             joint.CreateAxisAttr("X")
             joint.CreateExcludeFromArticulationAttr().Set(True)
             joint.CreateBody0Rel().SetTargets([link_path])
             joint.CreateBody1Rel().SetTargets([jpath])
-            joint.CreateLocalPos0Attr().Set(Gf.Vec3f(f[0], f[1], f[2] + zc))
+            joint.CreateLocalPos0Attr().Set(Gf.Vec3f(f[0] + tx, f[1] + ty, f[2] + zc))
             joint.CreateLocalRot0Attr().Set(Gf.Quatf(1, 0, 0, 0))
             joint.CreateLocalPos1Attr().Set(Gf.Vec3f(0, 0, 0))
             joint.CreateLocalRot1Attr().Set(Gf.Quatf(1, 0, 0, 0))
@@ -392,6 +433,7 @@ class SimArm(FakeArm):
             self.jaws[side] = {"prim": jaw.GetPrim(), "drive": drive, "sign": sign}
         self._jaw_cmd_mm = spec.stroke_mm
         self._gripper_pos = spec.open_pulses
+        self._jaw_last_close = False      # the last gripper command was a close (the pads squeeze what is between them)
 
     def calibrate_zero(self):
         """Re-measure the frame correction and flange offset at the all-zero pose. Needs the
@@ -594,9 +636,13 @@ class SimArm(FakeArm):
         M = ik.link_world(self.link)
         return M.ExtractTranslation(), M.ExtractRotationMatrix()
 
+    def _tcp_local(self):
+        """The TCP in the flange frame: on the axis at tool_length, or the spec's off-axis offset (issue #167, the BIO)."""
+        return Gf.Vec3d(*self.tool.tcp_xyz)
+
     def _tcp(self):
         p6, R6 = self._flange()
-        return p6 + (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length)) * R6, self.C * R6
+        return p6 + (self.flange_offset_local + self._tcp_local()) * R6, self.C * R6
 
     def _tcp_pose_sdk(self) -> List[float]:
         p, R = self._tcp()
@@ -605,7 +651,7 @@ class SimArm(FakeArm):
 
     def _flange_goal(self, p_tcp_m: Gf.Vec3d, R_tcp: Gf.Matrix3d):
         R6 = self.C.GetInverse() * R_tcp
-        return p_tcp_m - (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length)) * R6, R6
+        return p_tcp_m - (self.flange_offset_local + self._tcp_local()) * R6, R6
 
     def _track(self, p_goal, R_goal, targets):
         """One IK update toward a flange goal; returns new targets and the errors."""
@@ -1053,7 +1099,8 @@ class SimArm(FakeArm):
                 logging.getLogger(__name__).warning("attach_ik_oracle: %s", self.ik_oracle_error)
                 return False
             api.clean_error(); api.motion_enable(True); api.set_mode(0); api.set_state(0)
-            api.set_tcp_offset([0, 0, self.tool_length * 1000, 0, 0, 0]); api.set_state(0)
+            tx, ty, tz = self.tool.tcp_xyz
+            api.set_tcp_offset([tx * 1000, ty * 1000, tz * 1000, 0, 0, 0]); api.set_state(0)
             self.oracle = api
             self.ik_oracle_error = None
             return True
@@ -1152,7 +1199,10 @@ class SimArm(FakeArm):
 
     def gripped_object(self) -> Optional[str]:
         if self.tool.kind == "jaws":
-            return self._jaw_object()
+            # Issue #167: only squeezing jaws hold. After an open command the phone may still lie between the opened pads
+            # (the set-down puts it there), and the opening alone reads above the hold threshold: that is a release, not a
+            # hold. Before this the #73 release check read HOLDING after every jaw release (high40 fingers, 2026-12-21).
+            return self._jaw_object() if getattr(self, "_jaw_last_close", False) else None
         for o in self._cup_objects():
             if o is not None:
                 return o
@@ -1334,20 +1384,33 @@ class SimArm(FakeArm):
         lies nearest the pads' mid-point, within the opening across and a pad height up."""
         if self.jaws is None or not T.jaw_holding(self.jaw_opening_mm(), self.tool):
             return None
-        root = self.stage.GetPrimAtPath("/World/phones")
-        if not root:
-            return None
         p6, R6 = self._flange()
         Ri = R6.GetInverse()
-        mid = p6 + (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length - self.tool.pad_height / 2)) * R6
+        mid = p6 + (self.flange_offset_local + self._tcp_local() - Gf.Vec3d(0, 0, self.tool.pad_height / 2)) * R6
         half_open = self.jaw_opening_mm() / 2000.0
         best, best_d = None, None
-        for prim in root.GetChildren():
-            if not prim.GetAttribute("phone:model"):
+        # phones, and (issue #167) the scenarios' non-phone objects under /World/clutter, which the cup's surface gripper
+        # reports when it holds one: a jaw close on a cable coil is a hold on a non-phone, not a hold on nothing
+        prims = []
+        for root_path in ("/World/phones", "/World/clutter"):
+            root = self.stage.GetPrimAtPath(root_path)
+            if root:
+                prims.extend(root.GetChildren())
+        bbox = None
+        for prim in prims:
+            phone = bool(prim.GetAttribute("phone:model"))
+            if not phone and not str(prim.GetPath()).startswith("/World/clutter/"):
                 continue
             c = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
             d = (c - mid) * Ri
-            size = prim.GetAttribute("phone:size").Get() if prim.GetAttribute("phone:size") else (0.15, 0.075, 0.008)
+            if phone:
+                size = prim.GetAttribute("phone:size").Get() if prim.GetAttribute("phone:size") else (0.15, 0.075, 0.008)
+            else:
+                if bbox is None:
+                    bbox = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
+                rng = bbox.ComputeWorldBound(prim).ComputeAlignedRange()
+                ext = rng.GetMax() - rng.GetMin()
+                size = (max(ext[0], ext[1], 0.02), min(ext[0], ext[1]), max(ext[2], 0.005))
             if abs(d[0]) > half_open + 0.01 or abs(d[1]) > float(size[0]) / 2 or abs(d[2]) > self.tool.pad_height / 2 + float(size[2]):
                 continue
             dist = math.hypot(d[0], d[1])
@@ -1407,6 +1470,7 @@ class SimArm(FakeArm):
         self._jaw_cmd_mm = cmd
         self._gripper_pos = now * spec.pulses_per_mm
         closing = target <= spec.hold_threshold_mm          # a close aims below the hold threshold; anything else sets the opening
+        self._jaw_last_close = closing
         self.grip_events.append({"kind": "close" if closing else "open", "t": self.sim_time, "target_mm": target,
                                  "opening_mm": now, "blocked": blocked, "holding": T.jaw_holding(now, spec) if closing else False,
                                  "object": self._jaw_object() if closing else None})

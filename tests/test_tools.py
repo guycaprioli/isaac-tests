@@ -231,3 +231,163 @@ def test_stiff_cup_tilt_seal_on_the_cup_specs():
     assert T.seal_fraction(loose, 40.0) == 1.0
     bellows = dataclasses.replace(T.CUP30, seal_full_deg=10.0, seal_none_deg=20.0)   # the bench's numbers replace A and B
     assert T.seal_fraction(bellows, 9.0) == 1.0 and 0.0 < T.seal_fraction(bellows, 15.0) < 1.0
+
+
+# ----- finger spacing per phone width (issue #167) -----------------------------------------------
+def test_side_clearance_against_the_error_budget_and_the_strokes():
+    rss, linear = T.clearance_budget_mm()
+    assert 3.0 < rss < 3.5 and linear == pytest.approx(4.2)       # 3 mm covers 1.4 sigma of the budget, not the worst case
+    lo, hi = T.CATALOGUE_WIDTH_MM
+    for spec in (T.FINGERS, T.BIO):
+        assert spec.side_clearance_mm == 3.0                      # unchanged default (owner)
+        assert T.jaw_fits(hi / 1000.0, spec)                      # the widest catalogue phone fits with 3 mm a side
+        assert not T.jaw_fits(hi / 1000.0, spec, clearance_mm=4.0)  # 4 mm a side would not, in either stroke
+    # the most clearance the stroke allows on the widest phone: 3.95 mm (G2), 3.45 mm (BIO reversed)
+    assert (T.FINGERS.stroke_mm - hi) / 2 == pytest.approx(3.95) and (T.BIO.stroke_mm - hi) / 2 == pytest.approx(3.45)
+
+
+def test_jaw_pick_width_prefers_the_wrist_inside_the_window():
+    assert T.jaw_pick_width(0.0700, 0.0712) == (0.0712, "wrist")
+    assert T.jaw_pick_width(0.0700, 0.0312) == (0.0700, "overhead")          # a face clipped by the tool's shadow
+    assert T.jaw_pick_width(0.0700, 0.1400) == (0.0700, "overhead")          # merged with a neighbour
+    assert T.jaw_pick_width(0.0700, 0.0712, wrist_ok=False) == (0.0700, "overhead")
+    assert T.jaw_pick_width(0.0700, None) == (0.0700, "overhead")
+    assert T.jaw_pick_width(0.0700, float("nan")) == (0.0700, "overhead")
+
+
+def test_jaw_width_check_reads_nothing_extra_and_narrow():
+    assert T.jaw_width_check(2.0, 0.070, T.FINGERS) == "nothing"
+    assert T.jaw_width_check(70.4, 0.070, T.FINGERS) == "ok"
+    assert T.jaw_width_check(83.0, 0.070, T.FINGERS) == "extra"               # two phones, or a phone and something else
+    assert T.jaw_width_check(55.0, 0.070, T.FINGERS) == "narrow"
+    assert T.jaw_width_check(63.0, 0.070, T.BIO) == "ok"                      # the BIO's 4 mm compliance squeezes in
+
+
+def test_bio_mount_for_the_catalogue_lot_is_reversed():
+    lo, hi = T.CATALOGUE_WIDTH_MM
+    m = T.bio_mount_for_lot(lo / 1000, hi / 1000, T.BIO)
+    assert m.mount == "reversed"
+    rev = next(r for r in m.rows if r.mount == "reversed")
+    dft = next(r for r in m.rows if r.mount == "default")
+    assert rev.ok and rev.open_margin_mm == pytest.approx(0.9) and rev.close_margin_mm == pytest.approx(50.6)
+    assert not dft.ok and dft.close_margin_mm == pytest.approx(-16.4)     # 71 mm closed cannot squeeze a 58.6 mm phone
+
+
+def test_bio_mount_for_cased_lots():
+    m = T.bio_mount_for_lot(0.075, 0.090, T.BIO)                             # cased phones, all over 75 mm
+    assert m.mount == "default"
+    split = T.bio_mount_for_lot(0.062, 0.082, T.BIO)                         # bare and cased mixed: neither mounting
+    assert split.mount is None and "split the lot" in split.note and "77" in split.note and "75" in split.note
+    d = T.spec_with_mount(T.BIO, "default")
+    assert (d.min_opening_mm, d.stroke_mm, d.mount) == (71.0, 150.0, "default")
+    assert T.BIO.mount == "reversed" and (T.BIO.min_opening_mm, T.BIO.stroke_mm) == (4.0, 83.0)
+    with pytest.raises(ValueError):
+        T.spec_with_mount(T.FINGERS, "reversed")
+    one = T.bio_mount_for_lot(0.0586, 0.0761, T.FINGERS)                     # a fixed-range tool: one row
+    assert one.mount == "fixed" and len(one.rows) == 1
+
+
+# ----- the jaw path with the pre-check and the wrist width (issue #167) ---------------------------------
+def _jaw_det(**kw):
+    d = Detection("/World/phones/p0", "galaxy_s5", 0.5, -0.2, 0.0081, 0.00405, 30.0, True, length=0.142, width=0.0725, thickness=0.0081)
+    for k, v in kw.items():
+        setattr(d, k, v)
+    return d
+
+
+def test_jaw_precheck_refusal_skips_before_any_jaw_or_descent():
+    from cell import jaw_check as J
+    arm = ready_fake(T.FINGERS, stop_pulses=720)
+    seen = []
+
+    def hook(det, tool, width_m, unseen):
+        seen.append((tool.name, round(width_m, 4), unseen))
+        side = J.SideAccess(1, 120, 40, 2.0, 7.0, True, True)
+        return J.JawAccess(False, "edge +1 blocked: 40 points", "edge", (side, J.SideAccess(-1, 90, 0, float("inf"), 0.0, True, False)),
+                           0, 0.001, (30.0, 1.5, 15.0))
+    s = SortSettings(); s.jaw_access_hook = hook
+    res = pick_and_place(arm, _jaw_det(), G.legacy_pad_layout()["samsung"], 0.0, s)
+    assert res.skipped and not res.ok and res.jaw_refused == "edge" and "jaw refused: edge +1 blocked" in res.note
+    assert seen == [("fingers", 0.0725, "allow")]
+    assert "set_gripper_position" not in names(arm)                       # the jaws never moved
+    assert not [kw for name, kw in arm.calls if name == "set_position" and kw["z"] is not None and kw["z"] < 50]
+    assert res.jaw["access"]["kind"] == "edge" and res.jaw["access"]["sides"][0]["block"] == 40
+
+
+def test_jaw_precheck_off_or_no_cloud_goes_ahead():
+    for setting, reply in ((False, "refuse"), (True, None)):
+        arm = ready_fake(T.FINGERS, stop_pulses=720)
+        s = SortSettings(); s.jaw_precheck = setting
+        s.jaw_access_hook = lambda *a: (_ for _ in ()).throw(AssertionError("called")) if not setting else reply
+        res = pick_and_place(arm, _jaw_det(), G.legacy_pad_layout()["samsung"], 0.0, s)
+        assert res.ok, res.note
+        assert not res.jaw_refused
+
+
+def test_jaw_opens_for_the_wrist_width_when_it_saw_the_face():
+    arm = ready_fake(T.FINGERS, stop_pulses=712)
+    res = pick_and_place(arm, _jaw_det(wrist_seen=True, wrist_width=0.0712), G.legacy_pad_layout()["samsung"], 0.0, SortSettings())
+    assert res.ok, res.note
+    grip_calls = [kw for name, kw in arm.calls if name == "set_gripper_position"]
+    assert grip_calls[0]["pos"] == pytest.approx(772.0)                    # 71.2 + 2 x 3 mm, not the overhead's 72.5
+    assert res.jaw["width_source"] == "wrist" and res.jaw["overhead_width_mm"] == 72.5 and res.jaw["read_check"] == "ok"
+    arm = ready_fake(T.FINGERS, stop_pulses=720)
+    res = pick_and_place(arm, _jaw_det(wrist_seen=True, wrist_width=0.031), G.legacy_pad_layout()["samsung"], 0.0, SortSettings())
+    assert res.jaw["width_source"] == "overhead" and res.jaw["width_mm"] == 72.5      # a clipped face falls back
+
+
+def test_jaw_close_reading_too_wide_is_logged_as_extra():
+    arm = ready_fake(T.FINGERS, stop_pulses=830)                          # 83 mm read on a 72.5 mm phone
+    lines = []
+    res = pick_and_place(arm, _jaw_det(), G.legacy_pad_layout()["samsung"], 0.0, SortSettings(), log=lines.append)
+    assert res.jaw["read_check"] == "extra" and res.jaw["read_mm"] == 83.0
+    assert any("jaw close: read 83.0 mm against 72.5 mm (overhead): extra" in l for l in lines)
+
+
+def test_cup_path_never_calls_the_jaw_hook():
+    arm = ready_fake()
+    s = SortSettings(); s.jaw_access_hook = lambda *a: (_ for _ in ()).throw(AssertionError("called"))
+    res = pick_and_place(arm, Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True), G.drop_zones()["bravo"], 0.0, s)
+    assert res.ok and res.jaw == {} and res.jaw_refused == ""
+
+
+def test_sort_pile_holds_a_refused_phone_without_a_miss_and_stops():
+    """A jaw refusal is a fact about the pile (like a covered phone): the phone is held until the pile changes, never
+    counted as a miss; with nothing else to pick the loop ends instead of retrying it."""
+    from cell import jaw_check as J
+    from cell.perception import Perception
+    from cell.sorting import sort_pile
+
+    class One(Perception):
+        def __init__(self, dets):
+            self.dets = dets
+
+        def find_phones(self):
+            return self.dets
+
+    arm = ready_fake(T.FINGERS, stop_pulses=720)
+    calls = []
+
+    def refuse(det, tool, width_m, unseen):
+        calls.append(det.path)
+        s_ = J.SideAccess(1, 100, 30, 1.0, 8.0, True, True)
+        return J.JawAccess(False, "edge +1 blocked", "edge", (s_,), 0, 0.001, (30.0, 1.5, 15.0))
+    s = SortSettings(max_picks=6); s.jaw_access_hook = refuse
+    zones = G.legacy_pad_layout()
+    res = sort_pile(arm, One([_jaw_det(x=0.45, y=0.10)]), zones, s, log=lambda m: None, zone_of=lambda d: "samsung", stacks={})
+    assert len(calls) == 1 and len(res) == 1
+    assert res[0].skipped and res[0].jaw_refused == "edge" and not res[0].ok
+    assert "set_gripper_position" not in names(arm)
+
+
+def test_jaw_precheck_hook_gets_the_pick_yaw_when_it_asks_for_it():
+    """issue #167: an asymmetric tool (the real BIO) needs the tool yaw to place its body; a hook taking tool_yaw gets it."""
+    arm = ready_fake(T.FINGERS, stop_pulses=720)
+    got = []
+
+    def hook(det, tool, width_m, unseen, tool_yaw=None):
+        got.append(tool_yaw)
+        return None
+    s = SortSettings(); s.jaw_access_hook = hook
+    res = pick_and_place(arm, _jaw_det(), G.legacy_pad_layout()["samsung"], 0.0, s)
+    assert res.ok and got == [pytest.approx(120.0)]                      # the phone's 30 deg plus a quarter turn

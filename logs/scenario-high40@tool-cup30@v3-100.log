@@ -1,0 +1,781 @@
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 6 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 6 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-high40 2026-12-21T06:24:56+00:00 pid 2053286; 6 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-142 2026-12-21T07:01:14+00:00 pid 2054309; 5 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-142 2026-12-21T07:08:41+00:00 pid 2054737; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-142 2026-12-21T07:08:41+00:00 pid 2054737; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-before-tall_pile20 2026-12-21T07:20:15+00:00 pid 2056949; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-high40 2026-12-21T08:04:54+00:00 pid 2068660; 4 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+lock-gpu: waiting for /home/guy/.cell-locks/gpu (held by issue-114-after-tall_pile20 2026-12-21T08:44:12+00:00 pid 2072527; 3 in queue)
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1797845799.666989 2268134 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797845799.667017 2268134 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD129 (VK_ERROR_INCOMPATIBLE_DRIVER)
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
+2026-12-21T09:36:39Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261221_093639.log
+[0.042s] [ext: omni.assets.plugins-0.0.0] startup
+[0.043s] [ext: omni.blobkey-1.1.2] startup
+[0.043s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.133s] [ext: omni.client.lib-1.1.1] startup
+[0.143s] [ext: omni.client-1.3.0] startup
+[0.146s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.147s] [ext: omni.grpc.lib-1.0.1] startup
+[0.152s] [ext: omni.metrics.core-0.0.3] startup
+[0.152s] [ext: omni.datastore-0.0.0] startup
+[0.153s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.156s] [ext: omni.hsscclient-1.1.4] startup
+[0.156s] [ext: omni.stats-1.0.1] startup
+[0.157s] [ext: omni.ujitso.default-1.0.0] startup
+[0.161s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.319s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.320s] [ext: omni.kit.renderer.init-1.0.1] startup
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 615.71.09     | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5060 Ti       | Yes: 0 |     | 16311   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2d04      | d9304b5f.. |
+|     |                                  |        |     |            | 95        |            |
+|=============================================================================================|
+| OS: 26.04.1 LTS (Resolute Raccoon) ubuntu, Version: 26.04.1, Kernel: 7.0.0-38-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101022 (1.21.1.22)
+| Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+| Cores: 16 | Logical Cores: 32
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 124123 | Free Memory: 114891
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
+|---------------------------------------------------------------------------------------------|
+2026-12-21T09:36:40Z [899ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-21T09:36:40Z [909ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[1.058s] [ext: omni.kit.pipapi-0.0.0] startup
+[1.059s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.102s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.103s] [ext: omni.kit.test-2.2.3] startup
+[1.141s] [ext: omni.materialx.libs-1.0.9] startup
+[1.146s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.147s] [ext: omni.usd.config-1.0.8] startup
+[1.149s] [ext: omni.usd.libs-1.0.3] startup
+[1.206s] [ext: omni.iray.libs-0.0.1] startup
+[1.209s] [ext: omni.mdl-57.0.6] startup
+[1.244s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.245s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.317s] [ext: omni.appwindow-1.2.2] startup
+[1.319s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.362s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.364s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.536s] [ext: omni.ui-3.3.10] startup
+[1.544s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.545s] [ext: carb.audio-0.1.0] startup
+[1.548s] [ext: omni.uiaudio-1.0.0] startup
+[1.548s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.548s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.550s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.552s] [ext: omni.usd_resolver-1.0.0] startup
+[1.554s] [ext: omni.usd.core-1.10.42] startup
+[1.556s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.556s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.557s] [ext: isaacsim.common-6.2.0] startup
+[1.557s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.568s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.570s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.573s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.574s] [ext: omni.activity.core-1.0.4] startup
+[1.575s] [ext: omni.cubric-0.1.0] startup
+[1.575s] [ext: omni.graph.exec-0.9.6] startup
+[1.575s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.577s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.593s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.597s] [ext: omni.inspect-1.0.2] startup
+[1.598s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.599s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.600s] [ext: omni.kit.commands-1.6.2] startup
+[1.602s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.603s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.603s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.605s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.609s] [ext: omni.timeline-1.1.2] startup
+[1.610s] [ext: omni.usd-1.19.11] startup
+[1.641s] [ext: omni.graph.core-3.1.8] startup
+[1.643s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.644s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.644s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.645s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.647s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.648s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.648s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.649s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.649s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.649s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-21T09:36:41Z [1,636ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
+    return _import_public(ext_module.path, ext_module.name, reload_enabled)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 111, in _import_public
+    module = import_module(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/__init__.py", line 8, in <module>
+    from .impl import *
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/__init__.py", line 2, in <module>
+    from .extension import AssetImporterExtension, get_instance
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/omni/kit/asset_converter/impl/extension.py", line 12, in <module>
+    import asset_converter_native_bindings
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4/asset_converter_native_bindings/__init__.py", line 115, in <module>
+    ctypes.CDLL(os.path.join(_libs_dir, "libusd_convert_asset.so"))
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/ctypes/__init__.py", line 379, in __init__
+    self._handle = _dlopen(self._name, mode)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: libxml2.so.2: cannot open shared object file: No such file or directory
+
+2026-12-21T09:36:41Z [1,637ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /tmp/claude-1000/s/308832758750/scratchpad/snap-6c79943/scenario-v1.py(55): <module>
+
+2026-12-21T09:36:41Z [1,637ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
+[1.680s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.682s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.683s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.683s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.683s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.683s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.684s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.689s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.691s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.693s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.712s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.714s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.714s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.715s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.719s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.724s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.725s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.726s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.727s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.728s] [ext: omni.warp.core-1.17.0] startup
+[1.826s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.827s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.829s] [ext: omni.physics-110.4.4] startup
+[1.830s] [ext: omni.physx.gpu-110.4.4] startup
+[1.831s] [ext: omni.physx.foundation-110.4.4] startup
+[1.832s] [ext: omni.usdphysics-110.4.4] startup
+[1.833s] [ext: omni.physx.cooking-110.4.4] startup
+[1.834s] [ext: omni.physx-110.4.4] startup
+[1.841s] [ext: omni.physics.physx-110.4.4] startup
+[1.842s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.843s] [ext: omni.physics.tensors-110.4.4] startup
+[1.846s] [ext: omni.physx.tensors-110.4.4] startup
+[1.849s] [ext: omni.usdex.libs-3.0.0] startup
+[1.856s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.864s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.866s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[1.999s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[2.000s] [ext: omni.kit.clipboard-1.1.1] startup
+[2.001s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[2.002s] [ext: omni.kit.context_menu-1.10.0] startup
+[2.003s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[2.004s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[2.005s] [ext: omni.kit.search_core-1.0.8] startup
+[2.005s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[2.005s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[2.006s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[2.008s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[2.008s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[2.010s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[2.010s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[2.010s] [ext: omni.ui.scene-2.1.1] startup
+[2.014s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[2.023s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[2.024s] [ext: omni.kit.material.library-3.1.8] startup
+[2.027s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[2.028s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.072s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.082s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.087s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.094s] [ext: isaacsim.core.version-2.2.1] startup
+[2.095s] [ext: isaacsim.app.about-2.3.2] startup
+[2.099s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.101s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.130s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.132s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.137s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.144s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.145s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.147s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.148s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.149s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.151s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.716s] [ext: isaacsim.core.api-5.3.2] startup
+[2.720s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.721s] [ext: omni.graph.tools-1.81.0] startup
+[2.734s] [ext: omni.graph-1.142.6] startup
+[2.756s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.768s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.770s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.770s] [ext: omni.index.libs-392300.2120.0] startup
+[2.770s] [ext: omni.index-1.0.1] startup
+[2.771s] [ext: omni.ujitso.client-0.0.0] startup
+[2.771s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.772s] [ext: omni.volume-0.5.2] startup
+[2.776s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-21T09:36:42Z [2,770ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.798s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.800s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.803s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.805s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.805s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.808s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.811s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.811s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.823s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.823s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.825s] [ext: omni.graph.action_core-1.1.9] startup
+[2.827s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.829s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.846s] [ext: omni.graph.action-2.10.2] startup
+[2.847s] [ext: omni.graph.image.core-0.6.1] startup
+[2.848s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.848s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.852s] [ext: omni.graph.nodes-2.12.1] startup
+[2.856s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.857s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.858s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.859s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.860s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.861s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.861s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.862s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.868s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.868s] [ext: omni.kit.window.file-2.0.17] startup
+[2.870s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.876s] [ext: omni.kit.window.property-1.15.2] startup
+[2.885s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.891s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.898s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.899s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.900s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.903s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.911s] [ext: omni.syntheticdata-0.6.17] startup
+[2.930s] [ext: omni.replicator.nv-1.1.7] startup
+[2.934s] [ext: omni.videoencoding-0.2.1] startup
+[2.935s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-21T09:36:42Z [2,924ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-21T09:36:42Z [2,972ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.072s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.095s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.096s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.097s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.108s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.112s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.115s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.117s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.117s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.119s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.122s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.123s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.126s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.126s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.128s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.129s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.131s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.132s] [ext: omni.kit.search.files-1.0.4] startup
+[3.133s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.134s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.139s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.195s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.197s] [ext: omni.kit.selection-0.1.6] startup
+[3.198s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.203s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.208s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.210s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.211s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.213s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.215s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.218s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.229s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.276s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.306s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.320s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.328s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.336s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.354s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.357s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.371s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.376s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.380s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.381s] [ext: omni.rtx.spg-0.4.0] startup
+[3.386s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.391s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.405s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.411s] [ext: omni.sensors.net-1.4.0] startup
+[3.414s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.423s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.425s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.428s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.429s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.432s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.434s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.568s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.574s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.577s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.583s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.591s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.592s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.599s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.620s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.622s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.623s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.626s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.630s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.632s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.634s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.638s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.639s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.639s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.639s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.641s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.643s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.644s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.646s] [ext: omni.kit.property.light-1.0.16] startup
+[3.671s] [ext: omni.kit.property.material-1.15.1] startup
+[3.675s] [ext: omni.kit.property.render-1.2.2] startup
+[3.676s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.678s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.679s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.681s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-21T09:36:43Z [3,665ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+Traceback (most recent call last):
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
+    return importlib.import_module(name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/guy/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py", line 90, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/__init__.py", line 1, in <module>
+    from .extension import AssetImporterExtension, is_supported_format, register_importer, remove_importer
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/extension.py", line 28, in <module>
+    from .builtin_importer import BuiltinImporter
+  File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1/omni/kit/tool/asset_importer/builtin_importer.py", line 11, in <module>
+    from omni.kit.asset_converter import OmniClientWrapper
+ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
+
+2026-12-21T09:36:43Z [3,665ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+
+At:
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(366): startup_extension
+  PythonExtension.cpp::startup()(2): <module>
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(599): _start_app
+  /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
+  /tmp/claude-1000/s/308832758750/scratchpad/snap-6c79943/scenario-v1.py(55): <module>
+
+2026-12-21T09:36:43Z [3,665ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.860s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.863s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.866s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.867s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.869s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.871s] [ext: omni.kit.window.console-1.1.12] startup
+[3.875s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.876s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.878s] [ext: omni.ocio-0.1.1] startup
+[3.879s] [ext: omni.physx.commands-110.4.4] startup
+[3.881s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.889s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.891s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.893s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.899s] [ext: semantics.schema.editor-2.0.2] startup
+[3.901s] [ext: semantics.schema.property-2.0.2] startup
+[3.902s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.903s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.903s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.904s] Simulation App Starting
+2026-12-21T09:36:43Z [3,893ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.855s] Simulation App Startup Complete
+[4.861s] app ready
+Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
+Passing the following args to the base kit application:  []
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.4
+   Devices:
+     "cpu"      : "CPU"
+     "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/guy/.cache/warp/1.17.0
+RESULT tool: cup30: 1 cup(s) of 30 mm, footprint 30 x 30 mm, 40.0 N pull-off and 20.0 N shear per cup, TCP 200 mm, 250 g; wrist camera along the tool x
+RESULT tilt: approach on, stiff seal on (full 4.763641690726177 / none 10.388857815469612 deg)
+SDK_VERSION: 1.18.16
+ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
+change protocol identifier to 3
+[clean_error], xArm is ready to move
+[SDK][ERROR][2026-12-21 09:36:46][base.py:449] - - API -> clean_error -> code=2
+ControllerWarning, code: 14
+[SDK][ERROR][2026-12-21 09:36:51][base.py:449] - - API -> motion_enable -> code=3
+[SDK][ERROR][2026-12-21 09:36:52][base.py:449] - - API -> set_tcp_offset -> code=2, offset=[0.0, 0.0, 200.0, 0.0, 0.0, 0.0]
+RESULT IK oracle: attached
+ControllerWarning had clean
+RESULT scenario setup: high40 seed 100, 40 phones; 40 phones in a mound (the owner's piled-high recording): the pick order matters; expect: free phones on top first; picks under another phone while a free one is available stay near zero
+RESULT layout: zones brand ['apple-1', 'apple-2', 'apple-3', 'samsung-1', 'samsung-2', 'samsung-3', 'google-1', 'google-2', 'google-3', 'motorola-1', 'motorola-2', 'motorola-3', 'other-1', 'other-2', 'other-3', 'unknown-1', 'unknown-2', 'unknown-3', 'reject']; phones catalogue; threshold 0.950; perception detector: detector ../../../../../../home/guy/code/isaac-tests/runs/phone-detector-v2/weights/best.pt conf 0.25 on cpu; depth noise D435 overhead, D405 wrist (overhead mask box, policy locate); wrist split on; noise factor 1; lamp none; dome 1000; classifier /home/guy/code/isaac-tests/runs/classify-v2; station on, rule fused; git 6c79943
+RESULT start: 40 phones, 0 non-phone objects; 40 phones in a mound (pile kind high, patch 0.18 m); by brand {'other': 8, 'samsung': 8, 'motorola': 8, 'google': 8, 'apple': 8}; 15 face up, 2 tilted over 45 deg
+RESULT first frame: 17 detections for 40 phones, 16 within 50 mm of a phone; centre 10.3 mm mean (max 41.5), top height 10.1 mm, yaw 37.2 deg; 25 of 25 boxes on noisy depth; detector 509 ms
+RESULT   tilted pick: tilt 14.4 deg toward -62, tool 14.4 deg, residual 0.0 deg, yaw -118 (12 of 12 yaws reachable)
+RESULT   set-down at pad unknown-1: est top 0.0 mm (count, 0 phones), carry 12.1, target tcp 16.1, stopped 16.2
+RESULT pick 1: cam1:box8 (?) -> unknown-1: OK, 15.5 s, station detour 3.5 s, , stack 1
+RESULT   tilted pick: tilt 11.5 deg toward 116, tool 11.5 deg, residual 0.0 deg, yaw 180 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 0.0 mm (count, 0 phones), carry 12.2, target tcp 16.2, stopped 16.3
+RESULT pick 2: cam1:box9 (?) -> apple-1: OK, 12.8 s, , stack 1
+RESULT   wrist: the split re-centred the pick 19 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 16.8 deg toward 150, tool 16.8 deg, residual 0.0 deg, yaw 30 (11 of 12 yaws reachable)
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 12.3, target tcp 16.3, stopped 18.1
+RESULT pick 3: cam1:box18 (?) -> reject: OK, 11.0 s, not one phone (face 151 x 114 mm: wider than any phone (76 mm)), to the reject area, stack 0
+RESULT pick 4: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 4.2 s, covered (wrist view at the hover)
+RESULT   set-down at pad other-1: est top 0.0 mm (count, 0 phones), carry 14.4, target tcp 18.4, stopped 18.4
+RESULT pick 5: cam1:box8 (?) -> other-1: OK, 12.1 s, , stack 1
+RESULT   wrist: the split re-centred the pick 19 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilt tilted 31 deg toward 155: the tool reaches 20 deg, residual 11 over 8.5: deferred until the pile changes
+RESULT pick 6: cam1:box29 (None) -> unknown-1: SKIPPED at the hover, 8.3 s, tilted 31 deg toward 155: the tool reaches 20 deg, residual 11 over 8.5: deferred until the pile changes
+RESULT   tilted pick: tilt 10.0 deg toward 28, tool 10.0 deg, residual 0.0 deg, yaw -119 (12 of 12 yaws reachable)
+RESULT   set-down at pad motorola-1: est top 0.0 mm (count, 0 phones), carry 14.3, target tcp 18.3, stopped 18.4
+RESULT pick 7: cam1:box19 (?) -> motorola-1: OK, 16.2 s, station detour 3.4 s, , stack 1
+RESULT   wrist: the split re-centred the pick 18 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 8: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, the second look at the re-hover over the wrist's centre (18 mm from the overhead's estimate) sees a phone 26 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   wrist: the split re-centred the pick 41 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 9: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 17.9 deg toward 78, tool 17.9 deg, residual 0.0 deg, yaw 2 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 8.0 mm (count, 1 phones), carry 15.3, target tcp 27.3, stopped 27.4
+RESULT pick 10: cam1:box19 (?) -> apple-1: OK, 12.1 s, , stack 2
+RESULT   wrist: the split re-centred the pick 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 11: cam1:box24 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, the second look at the re-hover over the wrist's centre (16 mm from the overhead's estimate) sees a phone 35 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   wrist: the split re-centred the pick 90 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 21.6 deg toward 152, tool 20.0 deg, residual 1.6 deg, yaw -90 (12 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 8.0 mm (count, 1 phones), carry 17.1, target tcp 29.1, stopped 29.2
+RESULT pick 12: cam1:box13 (?) -> other-1: OK, 16.5 s, , stack 2
+RESULT   wrist: phone moved 26 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 13: cam1:box21 (None) -> unknown-1: SKIPPED at the hover, 5.9 s, covered (wrist view at the hover)
+RESULT   wrist: phone moved 35 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 14: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 6.8 s, the second look at the re-hover over the wrist's centre (35 mm from the overhead's estimate) sees a phone 28 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT pick 15: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 5.4 s, covered (wrist view at the hover)
+RESULT pick 16: cam1:box26 (None) -> unknown-1: SKIPPED at the hover, 6.2 s, covered (wrist view at the hover)
+RESULT pick 17: cam1:box32 (None) -> unknown-1: SKIPPED at the hover, 6.0 s, covered (wrist view at the hover)
+RESULT   wrist: the split re-centred the pick 50 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 10.0 deg toward 24, tool 10.0 deg, residual 0.0 deg, yaw 90 (12 of 12 yaws reachable)
+RESULT pick 18: cam1:box34 (?) -> set back in the pile: NOT ONE PHONE, 14.8 s, not one phone (13.2 mm thick: thicker than any phone (11.6 mm)): set back down at (0.117, 0.390)
+RESULT   wrist: phone moved 23 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilt tilted 29 deg toward 159: the tool reaches 20 deg, residual 9 over 8.5: deferred until the pile changes
+RESULT pick 19: cam1:box21 (None) -> other-1: SKIPPED at the hover, 6.4 s, tilted 29 deg toward 159: the tool reaches 20 deg, residual 9 over 8.5: deferred until the pile changes
+RESULT   tilt tilted 30 deg toward 67: the tool reaches 20 deg, residual 10 over 8.5: deferred until the pile changes
+RESULT pick 20: cam1:box6 (None) -> samsung-1: SKIPPED at the hover, 6.1 s, tilted 30 deg toward 67: the tool reaches 20 deg, residual 10 over 8.5: deferred until the pile changes
+RESULT   tilted pick: tilt 17.5 deg toward 79, tool 17.5 deg, residual 0.0 deg, yaw 2 (9 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 16.0 mm (count, 2 phones), carry 14.3, target tcp 34.3, stopped 34.3
+RESULT pick 21: cam1:box23 (?) -> other-1: OK, 15.1 s, station detour 3.5 s, , stack 3
+RESULT   wrist: the split re-centred the pick 58 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 22: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 19.2 deg toward 87, tool 19.2 deg, residual 0.0 deg, yaw 178 (12 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 24.0 mm (count, 3 phones), carry 16.2, target tcp 44.2, stopped 44.4
+RESULT pick 23: cam1:box9 (?) -> other-1: OK, 12.9 s, , stack 4
+RESULT   wrist: the split re-centred the pick 62 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 16.0 deg toward 57, tool 16.0 deg, residual 0.0 deg, yaw 1 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 0.0 mm (count, 0 phones), carry 14.9, target tcp 18.9, stopped 19.0
+RESULT pick 24: cam1:box16 (?) -> samsung-1: OK, 12.4 s, , stack 1
+RESULT   tilted pick: tilt 20.0 deg toward 68, tool 20.0 deg, residual 0.0 deg, yaw 1 (12 of 12 yaws reachable)
+RESULT   set-down at pad motorola-1: est top 8.0 mm (count, 1 phones), carry 14.7, target tcp 26.7, stopped 26.8
+RESULT pick 25: cam1:box9 (?) -> motorola-1: OK, 12.2 s, , stack 2
+RESULT pick 26: cam1:box19 (None) -> unknown-1: SKIPPED at the hover, 5.7 s, covered (wrist view at the hover)
+RESULT pick 27: cam1:box14 (None) -> unknown-1: SKIPPED at the hover, 6.1 s, covered (wrist view at the hover)
+RESULT pick 28: cam1:box18 (None) -> unknown-1: SKIPPED at the hover, 8.7 s, the second look at the turned hover sees a phone 24 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   tilted pick: tilt 11.6 deg toward -25, tool 11.6 deg, residual 0.0 deg, yaw 133 (11 of 12 yaws reachable)
+RESULT   set-down at pad google-1: est top 0.0 mm (count, 0 phones), carry 13.8, target tcp 17.8, stopped 17.9
+RESULT pick 29: cam1:box6 (?) -> google-1: OK, 13.4 s, , stack 1
+RESULT pick 30: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 4.7 s, covered (wrist view at the hover)
+RESULT pick 31: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 9.1 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 11.9 deg toward 144, tool 11.9 deg, residual 0.0 deg, yaw 176 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 16.0 mm (count, 2 phones), carry 16.1, target tcp 36.1, stopped 36.2
+RESULT pick 32: cam1:box15 (?) -> apple-1: OK, 15.1 s, station detour 3.3 s, , stack 3
+RESULT pick 33: cam1:box11 (None) -> unknown-1: SKIPPED at the hover, 5.2 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 11.5 deg toward 124, tool 11.5 deg, residual 0.0 deg, yaw 94 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 24.0 mm (count, 3 phones), carry 16.1, target tcp 44.1, stopped 44.2
+RESULT pick 34: cam1:box0 (?) -> apple-1: OK, 12.1 s, , stack 4
+RESULT camera rig: auto mode leaves the render products running from capture 169 on (GPU 8163 MiB >= 8156 MiB; results/area-9-gpu-leak.md)
+RESULT pick 35: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT   wrist: phone moved 22 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 25.0 deg toward 161, tool 20.0 deg, residual 5.0 deg, yaw 30 (12 of 12 yaws reachable)
+RESULT   dropped in transit after pad transit: ?, clean-up at the end
+RESULT pick 36: cam1:box20 (?) -> other-1: DROPPED in transit after pad transit, 11.3 s
+RESULT   wrist: phone moved 35 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 37: cam1:box27 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, the second look at the re-hover over the wrist's centre (35 mm from the overhead's estimate) sees a phone 16 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT pick 38: cam1:box20 (None) -> unknown-1: SKIPPED at the hover, 8.8 s, the second look at the turned hover sees a phone 26 mm from the target (bound 15 mm): moved again or another phone; abandoned before the descent, no vacuum
+RESULT   wrist: the split re-centred the pick 29 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 39: cam1:box22 (None) -> unknown-1: SKIPPED at the hover, 9.8 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 19.3 deg toward 152, tool 19.3 deg, residual 0.0 deg, yaw 37 (12 of 12 yaws reachable)
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 19.2, target tcp 23.2, stopped 24.6
+RESULT pick 40: cam1:box17 (?) -> reject: OK, 11.9 s, not one phone (15.0 mm thick: thicker than any phone (11.6 mm)), to the reject area, stack 0
+RESULT pick 41: cam1:box17 (None) -> unknown-1: SKIPPED at the hover, 6.6 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 5.6 deg toward 78, tool 5.6 deg, residual 0.0 deg, yaw 92 (12 of 12 yaws reachable)
+RESULT   set-down at pad google-1: est top 8.0 mm (count, 1 phones), carry 14.7, target tcp 26.7, stopped 26.8
+RESULT pick 42: cam1:box10 (?) -> google-1: OK, 13.9 s, station detour 3.2 s, , stack 2
+RESULT pick 43: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 6.5 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 7.1 deg toward 173, tool 7.1 deg, residual 0.0 deg, yaw 30 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 8.0 mm (count, 1 phones), carry 12.3, target tcp 24.3, stopped 24.4
+RESULT pick 44: cam1:box12 (?) -> samsung-1: OK, 12.2 s, , stack 2
+RESULT   tilted pick: tilt 10.0 deg toward 174, tool 10.0 deg, residual 0.0 deg, yaw -150 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 16.0 mm (count, 2 phones), carry 12.2, target tcp 32.2, stopped 32.3
+RESULT pick 45: cam1:box12 (?) -> samsung-1: OK, 14.1 s, station detour 3.5 s, , stack 3
+RESULT pick 46: cam1:box16 (None) -> unknown-1: SKIPPED at the hover, 5.8 s, covered (wrist view at the hover)
+RESULT   set-down at pad motorola-1: est top 16.0 mm (count, 2 phones), carry 12.2, target tcp 32.2, stopped 31.8
+RESULT pick 47: cam1:box10 (?) -> motorola-1: OK, 13.8 s, station detour 3.5 s, , stack 3
+RESULT pick 48: cam1:box15 (None) -> unknown-1: SKIPPED at the hover, 5.6 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 10.0 deg toward -160, tool 10.0 deg, residual 0.0 deg, yaw 29 (12 of 12 yaws reachable)
+RESULT   set-down at pad motorola-1: est top 24.0 mm (count, 3 phones), carry 12.2, target tcp 40.2, stopped 40.5
+RESULT pick 49: cam1:box11 (?) -> motorola-1: OK, 17.6 s, station detour 3.5 s, , stack 4
+RESULT   tilted pick: tilt 8.3 deg toward -133, tool 8.3 deg, residual 0.0 deg, yaw 28 (12 of 12 yaws reachable)
+RESULT   set-down at pad samsung-1: est top 24.0 mm (count, 3 phones), carry 12.2, target tcp 40.2, stopped 40.3
+RESULT pick 50: cam1:box12 (?) -> samsung-1: OK, 14.3 s, , stack 4
+RESULT pick 51: cam1:box13 (None) -> unknown-1: SKIPPED at the hover, 5.5 s, covered (wrist view at the hover)
+RESULT   tilted pick: tilt 9.2 deg toward 169, tool 9.2 deg, residual 0.0 deg, yaw 89 (12 of 12 yaws reachable)
+RESULT   set-down at pad apple-1: est top 32.0 mm (count, 4 phones), carry 15.3, target tcp 51.3, stopped 51.4
+RESULT pick 52: cam1:box6 (?) -> apple-1: OK, 10.9 s, , stack 5
+RESULT pick 53: cam1:box12 (None) -> unknown-1: SKIPPED at the hover, 5.2 s, covered (wrist view at the hover)
+RESULT   wrist: the split re-centred the pick 65 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 7.7 deg toward 108, tool 7.7 deg, residual 0.0 deg, yaw 179 (12 of 12 yaws reachable)
+RESULT   set-down at pad google-1: est top 16.0 mm (count, 2 phones), carry 15.4, target tcp 35.4, stopped 35.5
+RESULT pick 54: cam1:box22 (?) -> google-1: OK, 13.2 s, , stack 3
+RESULT   tilted pick: tilt 7.1 deg toward 1, tool 7.1 deg, residual 0.0 deg, yaw 60 (12 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 32.0 mm (count, 4 phones), carry 12.2, target tcp 48.2, stopped 48.7
+RESULT pick 55: cam1:box7 (?) -> other-1: OK, 15.1 s, station detour 3.9 s, , stack 5
+RESULT   tilted pick: tilt 6.8 deg toward 35, tool 6.8 deg, residual 0.0 deg, yaw 0 (12 of 12 yaws reachable)
+RESULT   dropped in transit after pad transit: ?, clean-up at the end
+RESULT pick 56: cam1:box12 (?) -> motorola-1: DROPPED in transit after pad transit, 12.0 s
+RESULT   set-down at pad samsung-1: est top 32.0 mm (count, 4 phones), carry 15.5, target tcp 51.5, stopped 51.6
+RESULT pick 57: cam1:box5 (?) -> samsung-1: OK, 13.7 s, , stack 5
+RESULT   tilted pick: tilt 4.7 deg toward -24, tool 4.7 deg, residual 0.0 deg, yaw 1 (12 of 12 yaws reachable)
+RESULT   set-down at pad other-1: est top 40.0 mm (count, 5 phones), carry 14.2, target tcp 58.2, stopped 58.3
+RESULT   warning: pad other-1 holds 6 phones, the limit is 8
+RESULT pick 58: cam1:box9 (?) -> other-1: OK, 14.6 s, station detour 3.5 s, , stack 6
+RESULT pick 59: cam1:box0 (?) -> unknown-1: FAILED, 7.6 s, descent gate closed: the arm does not read at the verified hover None (code 0): abandoned before the grip, no vacuum, stack 1
+RESULT pick 60: cam1:box2 (?) -> apple-1: FAILED, 8.3 s, descent gate closed: the arm does not read at the verified hover None (code 0): abandoned before the grip, no vacuum, stack 5
+RESULT   set-down at pad apple-1: est top 40.0 mm (count, 5 phones), carry 14.0, target tcp 58.0, stopped 58.1
+RESULT   warning: pad apple-1 holds 6 phones, the limit is 8
+RESULT pick 61: cam1:box3 (?) -> apple-1: OK, 14.1 s, station detour 3.0 s, , stack 6
+RESULT pick 62: cam1:box1 (?) -> apple-1: FAILED, 8.5 s, descent gate closed: the arm does not read at the verified hover None (code 0): abandoned before the grip, no vacuum, stack 6
+RESULT   wrist: the split re-centred the pick 45 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT pick 63: cam1:box14 (?) -> unknown-1: FAILED, 6.5 s, re-hover over the wrist's centre soft (code 100): abandoned before the grip, no vacuum, stack 1
+RESULT   dropped in transit after pad transit: ?, clean-up at the end
+RESULT pick 64: cam1:box6 (?) -> motorola-1: DROPPED in transit after pad transit, 10.8 s
+RESULT pick 65: cam1:box0 (?) -> unknown-1: FAILED, 8.2 s, descent gate closed: the arm does not read at the verified hover None (code 0): abandoned before the grip, no vacuum, stack 1
+RESULT   wrist: the split re-centred the pick 66 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   set-down at pad other-1: est top 48.0 mm (count, 6 phones), carry 12.1, target tcp 64.1, stopped 64.6
+RESULT   warning: pad other-1 holds 7 phones, the limit is 8
+RESULT pick 66: cam1:box18 (?) -> other-1: OK, 13.5 s, station detour 3.5 s, , stack 7
+RESULT   set-down at pad samsung-1: est top 40.0 mm (count, 5 phones), carry 11.6, target tcp 55.6, stopped 55.7
+RESULT   warning: pad samsung-1 holds 6 phones, the limit is 8
+RESULT pick 67: cam1:box5 (?) -> samsung-1: OK, 11.1 s, , stack 6
+RESULT   set-down at pad google-1: est top 24.0 mm (count, 3 phones), carry 11.5, target tcp 39.5, stopped 39.6
+RESULT pick 68: cam1:box7 (?) -> google-1: OK, 17.6 s, station detour 6.7 s, , stack 4
+RESULT stop: perception offers 2 phones, 2 out of tries, 0 held as covered, 0 in a zone
+RESULT clean-up: starting, 3 dropped phone(s), 30 set-downs recorded
+RESULT   clean-up: predicted spot (0.186, -0.495): 5 detection(s)
+RESULT   clean-up: pose 2 (-546, -546, 350): 4 detection(s)
+RESULT   clean-up: pose 3 (-546, -195, 350): 8 detection(s)
+RESULT   clean-up: pose 4 (-546, 155, 350): 6 detection(s)
+RESULT   clean-up: pose 5 (-546, 506, 350): 2 detection(s)
+RESULT   clean-up: pose 6 (-182, 506, 350): 3 detection(s)
+RESULT   clean-up: pose 7 (-182, 155, 350): 3 detection(s)
+RESULT   clean-up: pose 8 (-182, -195, 350): 6 detection(s)
+RESULT   clean-up: pose 9 (-182, -546, 350): 5 detection(s)
+RESULT   clean-up: pose 10 (182, -546, 350): 6 detection(s)
+RESULT   clean-up: pose 11 (182, -195, 350): 7 detection(s)
+RESULT   clean-up: pose 12 (182, 155, 350): 1 detection(s)
+RESULT   clean-up: pose 13 (182, 506, 350): 2 detection(s)
+RESULT   clean-up: pose 14 (546, 506, 350): 1 detection(s)
+RESULT   clean-up: pose 15 (546, 155, 350): 1 detection(s)
+RESULT   clean-up: pose 16 (546, -195, 350): 7 detection(s)
+RESULT   clean-up: pose 17 (546, -546, 350): 5 detection(s)
+RESULT   clean-up: ignored 12 detection(s) that are not loose phones: {'in the station': 3, 'at the base': 4, 'in the reject area': 2, 'too flat': 1, 'overhead only, on a pad': 2}
+RESULT clean-up: 3 drop(s), 1 predicted spot(s) (3 seen by the wrist at the loss, the rest from the TCP ground point); strays found at a predicted spot 3, by the full scan 8
+RESULT clean-up: 72 wrist detections in 17 frames, 13 overhead, 20 after merging (16 seen by the wrist, 4 by the overhead only), 9 are placements, 11 strays
+RESULT   stray: wrist:box0 at (-0.070, 0.592) top 10 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box1 at (-0.342, 0.290) top 8 mm, seen by wrist, brand None
+RESULT   stray: wrist:box1 at (0.398, -0.234) top 67 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box3 at (0.180, -0.440) top 10 mm, seen by wrist, brand screen
+RESULT   stray: wrist:box2 at (0.151, 0.755) top 8 mm, seen by wrist, brand None
+RESULT   stray: wrist:box0 at (0.186, -0.500) top 9 mm, seen by wrist, brand other
+RESULT   stray: wrist:box0 at (0.267, -0.375) top 40 mm, seen by wrist, brand screen
+RESULT   stray: cam1:box3 at (0.259, 0.875) top 10 mm, seen by overhead, brand apple
+RESULT   stray: cam1:box4 at (-0.196, 0.922) top 5 mm, seen by overhead, brand google
+RESULT   stray: cam1:box6 at (0.311, 1.005) top 5 mm, seen by overhead, brand samsung
+RESULT   stray: cam1:box9 at (0.193, 1.050) top 11 mm, seen by overhead, brand None
+RESULT clean-up: re-picking ? / None at (-0.342, 0.290)
+RESULT clean-up try 69: wrist:box1 (None -> unknown-1) at (-0.342, 0.290) top 7.8 mm (max 10.1), yaw 46, tilt 0 deg, face ?, 11 candidates
+RESULT   dropped in transit after pad transit: ?, clean-up at the end
+RESULT pick 69: wrist:box1 (?) -> google-1: DROPPED in transit after pad transit, 11.5 s
+RESULT clean-up: re-picking ? / screen at (-0.070, 0.592)
+RESULT clean-up try 70: wrist:box0 (None -> unknown-1) at (-0.070, 0.592) top 9.6 mm (max 11.8), yaw 28, tilt 0 deg, face ?, 11 candidates
+RESULT   set-down at pad motorola-1: est top 32.0 mm (count, 4 phones), carry 14.4, target tcp 50.4, stopped 50.2
+RESULT pick 70: wrist:box0 (?) -> motorola-1: OK, 13.7 s, station detour 3.4 s, , stack 5
+RESULT clean-up: re-picking ? / screen at (0.180, -0.440)
+RESULT clean-up try 71: wrist:box3 (None -> unknown-1) at (0.180, -0.440) top 10.5 mm (max 18.2), yaw 71, tilt 3 deg, face ?, 11 candidates
+RESULT   wrist: the split re-centred the pick 28 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   tilted pick: tilt 24.2 deg toward -159, tool 20.0 deg, residual 4.2 deg, yaw 11 (12 of 12 yaws reachable)
+RESULT   dropped in transit after lift: ?, clean-up at the end
+RESULT pick 71: wrist:box3 (?) -> unknown-1: DROPPED in transit after lift, 7.3 s
+RESULT clean-up: re-picking ? / other at (0.186, -0.500)
+RESULT clean-up try 72: wrist:box0 (None -> other-1) at (0.186, -0.500) top 9.5 mm (max 11.8), yaw 109, tilt 0 deg, face ?, 11 candidates
+RESULT pick 72: wrist:box0 (None) -> other-1: SKIPPED at the hover, 3.5 s, covered (wrist view at the hover)
+RESULT clean-up: re-picking ? / screen at (0.267, -0.375)
+RESULT clean-up try 73: wrist:box0 (None -> unknown-1) at (0.267, -0.375) top 40.1 mm (max 43.7), yaw 109, tilt 1 deg, face ?, 11 candidates
+RESULT   wrist: phone moved 16 mm from the overhead's estimate; trusting the wrist, re-hovering
+RESULT   dropped in transit after pad transit: ?, clean-up at the end
+RESULT pick 73: wrist:box0 (?) -> reject: DROPPED in transit after pad transit, 6.1 s
+RESULT clean-up: re-picking ? / screen at (0.398, -0.234)
+RESULT clean-up try 74: wrist:box1 (None -> unknown-1) at (0.398, -0.234) top 66.9 mm (max 68.9), yaw 160, tilt 0 deg, face ?, 11 candidates
+RESULT   set-down at pad reject: est top 0.0 mm (flat, 0 phones), carry 31.5, target tcp 35.5, stopped 37.5
+RESULT pick 74: wrist:box1 (?) -> reject: OK, 8.8 s, not one phone (27.2 mm thick: thicker than any phone (11.6 mm)), to the reject area, stack 0
+RESULT clean-up: 16 poses planned, 17 flown (0 refused), 17 frames, 72 wrist and 13 overhead detections, 11 strays, 1 re-sorted, 0 false detections; scan 28 s, clean-up 80 s
+RESULT operator: 9 phone(s) to collect by hand: (-342, 290) mm not picked up: dropped in transit; (-196, 922) mm out of reach (943 mm from the base); (151, 755) mm out of reach (770 mm from the base); (186, -410) mm not picked up: dropped in transit; (180, -502) mm not picked up: covered (wrist view at the hover); (193, 1050) mm out of reach (1068 mm from the base); (259, 875) mm out of reach (913 mm from the base); (280, -369) mm not picked up: dropped in transit; (311, 1005) mm out of reach (1052 mm from the base)
+RESULT accounting: placed 29 + rejected 7 (7 phones in refused units, 0 non-phone objects) + operator 9 (not seen 0, non-phone 0) + unaccounted 0 = N 40 + non-phone objects 0; OVER by 5: more items than phones, some counted twice
+RESULT record: pick 1: galaxy_s2 samsung face down; views cam1+wrist+wrist+station -> google; detour yes; pad unknown-1: wrong; OK 15.5 s
+RESULT record: pick 2: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; OK 12.8 s
+RESULT record: pick 3: pixel_3 google face up; views cam1+wrist+wrist -> screen; detour no; pad reject: rejected; OK 11.0 s
+RESULT record: pick 4: ? ? face ?; views cam1+wrist -> other; detour no; pad unknown-1: skipped; FAILED skipped: covered 4.2 s
+RESULT record: pick 5: lumia_920 other face down; views cam1+wrist -> other; detour no; pad other-1: wrong; OK 12.1 s
+RESULT record: pick 6: ? ? face ?; views cam1+wrist+wrist+wrist -> other; detour no; pad unknown-1: skipped; FAILED skipped: not seen 8.3 s
+RESULT record: pick 7: droid_razr motorola face down; views cam1+wrist+wrist+station -> motorola; detour yes; pad motorola-1: wrong; OK 16.2 s
+RESULT record: pick 8: ? ? face ?; views cam1+wrist+wrist -> other; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.8 s
+RESULT record: pick 9: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.8 s
+RESULT record: pick 10: iphone_4 apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; OK 12.1 s
+RESULT record: pick 11: ? ? face ?; views cam1+wrist+wrist -> other; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.0 s
+RESULT record: pick 12: oneplus_7t other face down; views cam1+wrist+wrist+wrist -> other; detour no; pad other-1: wrong; OK 16.5 s
+RESULT record: pick 13: ? ? face ?; views cam1+wrist+wrist -> other; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.9 s
+RESULT record: pick 14: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.8 s
+RESULT record: pick 15: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.4 s
+RESULT record: pick 16: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.2 s
+RESULT record: pick 17: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.0 s
+RESULT record: pick 18: lg_g4 other face down; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: wrong; FAILED other 14.8 s
+RESULT record: pick 19: ? ? face ?; views cam1+wrist+wrist -> other; detour no; pad other-1: skipped; FAILED skipped: not seen 6.4 s
+RESULT record: pick 20: ? ? face ?; views cam1+wrist -> samsung; detour no; pad samsung-1: skipped; FAILED skipped: not seen 6.1 s
+RESULT record: pick 21: lumia_920 other face up; views cam1+wrist+station -> other; detour yes; pad other-1: wrong; OK 15.1 s
+RESULT record: pick 22: ? ? face ?; views cam1+wrist+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 23: htc_one_m8 other face down; views cam1+wrist -> other; detour no; pad other-1: wrong; OK 12.9 s
+RESULT record: pick 24: galaxy_s5 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: wrong; OK 12.4 s
+RESULT record: pick 25: moto_g_power motorola face down; views cam1+wrist -> motorola; detour no; pad motorola-1: wrong; OK 12.2 s
+RESULT record: pick 26: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.7 s
+RESULT record: pick 27: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.1 s
+RESULT record: pick 28: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 8.7 s
+RESULT record: pick 29: nexus_5 google face down; views cam1+wrist -> google; detour no; pad google-1: wrong; OK 13.4 s
+RESULT record: pick 30: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 4.7 s
+RESULT record: pick 31: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 9.1 s
+RESULT record: pick 32: iphone_4 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple-1: wrong; OK 15.1 s
+RESULT record: pick 33: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.2 s
+RESULT record: pick 34: iphone_6 apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; OK 12.1 s
+RESULT record: pick 35: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 36: htc_one_m8 other face down; views - -> ?; detour no; pad other-1: wrong; FAILED other 11.3 s
+RESULT record: pick 37: ? ? face ?; views cam1+wrist+wrist -> google; detour no; pad unknown-1: skipped; FAILED skipped: not seen 6.5 s
+RESULT record: pick 38: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: not seen 8.8 s
+RESULT record: pick 39: ? ? face ?; views cam1+wrist+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 9.8 s
+RESULT record: pick 40: pixel_4a google face down; views cam1+wrist -> google; detour no; pad reject: rejected; OK 11.9 s
+RESULT record: pick 41: ? ? face ?; views cam1+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.6 s
+RESULT record: pick 42: nexus_5 google face up; views cam1+wrist+station -> google; detour yes; pad google-1: wrong; OK 13.9 s
+RESULT record: pick 43: ? ? face ?; views cam1+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 6.5 s
+RESULT record: pick 44: galaxy_s8 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: wrong; OK 12.2 s
+RESULT record: pick 45: galaxy_s2 samsung face up; views cam1+wrist+station -> samsung; detour yes; pad samsung-1: wrong; OK 14.1 s
+RESULT record: pick 46: ? ? face ?; views cam1+wrist -> samsung; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.8 s
+RESULT record: pick 47: moto_g motorola face up; views cam1+wrist+station -> motorola; detour yes; pad motorola-1: wrong; OK 13.8 s
+RESULT record: pick 48: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.6 s
+RESULT record: pick 49: moto_g motorola face up; views cam1+wrist+wrist+station -> motorola; detour yes; pad motorola-1: wrong; OK 17.6 s
+RESULT record: pick 50: galaxy_s20 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: wrong; OK 14.3 s
+RESULT record: pick 51: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.5 s
+RESULT record: pick 52: iphone_x apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; OK 10.9 s
+RESULT record: pick 53: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: skipped; FAILED skipped: covered 5.2 s
+RESULT record: pick 54: pixel_4a google face down; views cam1+wrist+wrist -> google; detour no; pad google-1: wrong; OK 13.2 s
+RESULT record: pick 55: lg_g4 other face down; views cam1+wrist+station -> other; detour yes; pad other-1: wrong; OK 15.1 s
+RESULT record: pick 56: moto_g5_plus motorola face up; views - -> ?; detour no; pad motorola-1: wrong; FAILED other 12.0 s
+RESULT record: pick 57: galaxy_s5 samsung face down; views cam1+wrist+wrist -> samsung; detour no; pad samsung-1: wrong; OK 13.7 s
+RESULT record: pick 58: lg_g4 other face up; views cam1+wrist+station -> other; detour yes; pad other-1: wrong; OK 14.6 s
+RESULT record: pick 59: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: ?; FAILED other 7.6 s
+RESULT record: pick 60: iphone_x apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; FAILED other 8.3 s
+RESULT record: pick 61: iphone_11 apple face up; views cam1+wrist+station -> apple; detour yes; pad apple-1: wrong; OK 14.1 s
+RESULT record: pick 62: iphone_x apple face down; views cam1+wrist -> apple; detour no; pad apple-1: wrong; FAILED other 8.5 s
+RESULT record: pick 63: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: ?; FAILED other 6.5 s
+RESULT record: pick 64: droid_razr motorola face up; views - -> ?; detour no; pad motorola-1: wrong; FAILED other 10.8 s
+RESULT record: pick 65: ? ? face ?; views cam1+wrist -> screen; detour no; pad unknown-1: ?; FAILED other 8.2 s
+RESULT record: pick 66: oneplus_7t other face up; views cam1+wrist+wrist+station -> other; detour yes; pad other-1: wrong; OK 13.5 s
+RESULT record: pick 67: galaxy_s20 samsung face down; views cam1+wrist -> samsung; detour no; pad samsung-1: wrong; OK 11.1 s
+RESULT record: pick 68: pixel google face up; views cam1+wrist+station -> google; detour yes; pad google-1: wrong; OK 17.6 s
+RESULT record: pick 69: pixel_3 google face up; views - -> ?; detour no; pad google-1: wrong; FAILED other 11.5 s
+RESULT record: pick 70: moto_g_power motorola face up; views wrist+wrist+station -> motorola; detour yes; pad motorola-1: wrong; OK 13.7 s
+RESULT record: pick 71: droid_razr motorola face up; views - -> ?; detour no; pad unknown-1: wrong; FAILED other 7.3 s
+RESULT record: pick 72: htc_one_m8 other face down; views wrist+wrist -> other; detour no; pad other-1: skipped; FAILED skipped: covered 3.5 s
+RESULT record: pick 73: moto_g_power motorola face up; views - -> ?; detour no; pad reject: rejected; FAILED other 6.1 s
+RESULT record: pick 74: oneplus_7t other face up; views wrist+wrist -> screen; detour no; pad reject: rejected; OK 8.8 s
+RESULT drops: {'hold_watch': True, 'drops_injected': 0, 'drops_seen_by_loop': 6, 'detected_by_step': 5, 'detected_by_segment': 1, 'detect_delay_s': [], 'mean_detect_delay_s': None, 'seen_by_wrist_at_loss': 6, 'seen_vs_rest_mm': [], 'found_at_predicted_spot': 3, 'found_by_full_scan': 8, 'cleanup_s': 79.71666666659416, 'full_scan_skipped': False}
+RESULT tool-v3: {"tool": "cup30", "kind": "cup", "wrist_mount": "x", "tries": 68, "attempted": 39, "ok": 30, "by_condition": {"stacked": {"tries": 16, "attempted": 12, "ok": 11, "refused": 0, "cycle_s": 13.02}, "tilted": {"tries": 35, "attempted": 13, "ok": 11, "refused": 0, "cycle_s": 13.96}, "edge_touch": {"tries": 16, "attempted": 13, "ok": 7, "refused": 0, "cycle_s": 14.41}, "?": {"tries": 1, "attempted": 1, "ok": 1, "refused": 0, "cycle_s": 13.48}}, "refusals": {}, "prechecks": 0, "unseen_sides": 0, "width_source": {}, "width_err_mm": {"wrist": null, "overhead": null}, "read_checks": {}, "closes_on_nothing": null, "blocked_descends": 0, "descent_fouls": 0, "descent_moved_phones": 0, "after_fouls": 13, "after_moved_phones": 61, "target_pushed_over_5mm": 0, "drops": 3, "cycle_s_ok": 13.7}
+RESULT view: {'view': 'down', 'rounds': 0, 'extra_sim_s': 0.0, 'extra_wall_s': 0.0, 'gpu_mb_max': 8801, 'gpu_mb_start': 1498, 'gpu_mb_end': 8801}
+RESULT summary: 32 of 44 picks succeeded; mean cycle 13.6 s (min 8.8, max 17.6), 266 phones/hour; station detours 14, mean 3.7 s; 30 skipped at the hover (189.8 s); dropped 6; tilted picks 27 (23 OK), deferred 3; 787 s simulated
+RESULT pads: by truth 30 placed on a pad, 1 on unknown ['galaxy_s2'], 0 on a wrong pad []; pad stacks {'reject': {'n': 3, 'max_z_m': 0.012}, 'samsung-1': {'n': 6, 'max_z_m': 0.045}, 'motorola-1': {'n': 6, 'max_z_m': 0.034}, 'google-1': {'n': 5, 'max_z_m': 0.03}, 'other-1': {'n': 6, 'max_z_m': 0.054}, 'apple-1': {'n': 6, 'max_z_m': 0.045}, 'unknown-1': {'n': 1, 'max_z_m': 0.004}}
+RESULT where phones ended: 40 phones: pad 33, in the pile patch 5 (0 under another phone), loose in cam1's view 0, loose outside cam1's view 2, off the table 0, still in the cup 0; loose in view []; outside [('phone_07', 0.16, -0.49), ('phone_29', 0.19, -0.5)]; off table []
+RESULT final states: {'pad': 33, 'stray': 2, 'left': 5}; left ['phone_23', 'phone_26', 'phone_28', 'phone_36', 'phone_38']; clutter {}
+RESULT seals: grips 39, sealed 39, timed out 0, leaks 0, on a non-phone 0
+RESULT loop report: {'drops': 6, 'cleanup_ran': True, 'strays_found': 11, 'strays_sorted': 1, 'operator_items': ['(-342, 290) mm not picked up: dropped in transit', '(-196, 922) mm out of reach (943 mm from the base)', '(151, 755) mm out of reach (770 mm from the base)', '(186, -410) mm not picked up: dropped in transit', '(180, -502) mm not picked up: covered (wrist view at the hover)', '(193, 1050) mm out of reach (1068 mm from the base)', '(259, 875) mm out of reach (913 mm from the base)', '(280, -369) mm not picked up: dropped in transit', '(311, 1005) mm out of reach (1052 mm from the base)'], 'cleanup_log': {'poses': 16, 'flown': 17, 'refused': 0, 'frames': 17, 'wrist_detections': 72, 'overhead_detections': 13, 'merged': 20, 'strays': 11, 'sorted': 1, 'false_detections': 0, 'predicted_spots': 1, 'found_predicted': 3, 'found_full_scan': 8, 'full_scan_skipped': False, 'operator': 9, 'scan_s': 27.73333333330811, 'total_s': 79.71666666659416}, 'accounting': {'N': 40, 'placed': 29, 'operator': 9, 'unaccounted': 0, 'over': 5, 'operator_not_seen': 0, 'rejected': 7, 'rejected_phones': 7, 'rejected_objects': 0, 'non_phone_objects': 0}, 'pad_full': 0, 'stop_reason': '', 'stop_code': 0, 'pads_full_stop': {}, 'rejected': [{'kind': 'unit', 'reason': 'face 151 x 114 mm: wider than any phone (76 mm)', 'phones': 2, 'from': (0.006593443299246576, 0.4186996054031882), 'spot': (-0.6961653267577913, 0.07316992428735761), 'pick': 3, 'cleanup': False}, {'kind': 'unit', 'reason': '15.0 mm thick: thicker than any phone (11.6 mm)', 'phones': 2, 'from': (-0.06370194540461557, 0.4236003126296263), 'spot': (-0.6464392319893777, 0.06794350112397493), 'pick': 40, 'cleanup': False}, {'kind': 'unit', 'reason': '27.2 mm thick: thicker than any phone (11.6 mm)', 'phones': 3, 'from': (0.3979994884982474, -0.2337089107558156), 'spot': (-0.7458914215262049, 0.07839634745074028), 'pick': 74, 'cleanup': True}], 'on_top': {'looks': 21, 'marked': 7, 'errors': 0}}; cover {'covered_skips': 21, 'hovers': 74, 'fallback_rounds': 0, 'choices_scored': 67, 'under_another': 22, 'under_another_any': 22}
+RESULT perception: 168 overhead frames, 191 detector calls at 32 ms, 4807 boxes on noisy depth, 1943 detections dropped outside the pile; wrist captures 203, split looks 102 (79 applied, 218 ms each); events {'wrist_looks': 102, 'not_seen': 0, 'moved': 26, 'wrist_covered': 31, 'wrong_phone': 2, 'identify_far': 0, 'hang_unseen': 1, 'wrist_split': 79, 'seam_straddle': 2, 'scan_frames': 23}
+RESULT scenario: high40 seed 100: picks_ok 32/44, skipped 30, unknown 1, rejected 0, wrong_pad 0, drops 2, strays 2, operator_items 11, cycle_s 13.6, wall_min 33.2, failures: other 12; skipped (covered) 1; skipped (not seen) 1; strays 2; left 5; lone phone in reject 3; loop reports 9 operator item(s); clean-up found 11 strays, re-sorted 1; picks under another phone 22 of 67 while a free one was there; covered skips 21 of 74 hovers, fallback rounds 0
+RESULT done.
+2026-12-21T09:36:45Z [6,145ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_3276974448866322484/link3
+
+2026-12-21T09:36:45Z [6,146ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-21T09:36:46Z [7,360ms] [Warning] [origin.print] ControllerWarning, code: 14
+2026-12-21T09:36:57Z [18,232ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-21T09:37:02Z [23,300ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 552 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=552
+[2000.685s] Simulation App Shutting Down
