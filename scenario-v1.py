@@ -124,9 +124,14 @@ if TOOL and TOOL not in T.TOOLS:
 if WRIST_MOUNT not in ("x", "y"):
     print(f"RESULT error: WRIST_MOUNT={WRIST_MOUNT!r}; x or y", flush=True)
     sys.exit(2)
+TOOL_BODY = os.environ.get("TOOL_BODY", "shown")    # hidden: a jaw tool's palm box invisible to the cameras (a bound: the camera where the body cannot shade it)
+if TOOL_BODY not in ("shown", "hidden"):
+    print(f"RESULT error: TOOL_BODY={TOOL_BODY!r}; shown or hidden", flush=True)
+    sys.exit(2)
 SPEC = T.TOOLS[TOOL] if TOOL else None
 if TOOL and "@tool-" not in TAG:
-    TAG += f"@tool-{TOOL}" + ("" if WRIST_MOUNT == "x" else f"@cam{WRIST_MOUNT}") + "@v3"
+    TAG += (f"@tool-{TOOL}" + ("" if WRIST_MOUNT == "x" else f"@cam{WRIST_MOUNT}") + ("@bodyhidden" if TOOL_BODY == "hidden" else "")
+            + "@v3")
 base = f"{SCENARIO}{TAG}-{SEED}"
 row = {"scenario": SCENARIO + TAG, "seed": SEED, "n_phones": N_PHONES, "git": git_sha, "summary_text": scn.summary, "expect": scn.expect}
 
@@ -150,8 +155,8 @@ FT = os.environ.get("FT", "0") == "1"             # the F/T sensor model on (are
 GUARDED = os.environ.get("GUARDED", "0") == "1"   # the force backstop on the set-down and the pick (SortSettings.guarded_setdown, guarded_pick)
 CUP_CONTACT = os.environ.get("CUP_CONTACT", "0") == "1"   # the cup gets a compliant collider (SimArm.cup_contact)
 sim = SimArm(app, stage, arm, link6, tool_length=0.20, cup_contact=CUP_CONTACT, **({"tool": SPEC} if SPEC is not None else {}),
-             **({"wrist_camera_offset": (0.0, 0.06)} if WRIST_MOUNT == "y" else {}))
-print(f"RESULT tool: {T.describe(sim.tool)}; wrist camera along the tool {WRIST_MOUNT}", flush=True)
+             **({"wrist_camera_offset": (0.0, 0.06)} if WRIST_MOUNT == "y" else {}), tool_body_visible=(TOOL_BODY != "hidden"))
+print(f"RESULT tool: {T.describe(sim.tool)}; wrist camera along the tool {WRIST_MOUNT}; tool body {TOOL_BODY}", flush=True)
 row["stack"] = sim.stack.name                    # issue #168: STACK=legacy (default) | stand (cell.tools.ToolStack)
 row["stand_physics"] = os.environ.get("STAND_PHYSICS", "collide") if sim.stack.stand else None   # #168 -913 test switch
 print(f"RESULT tool stack: {sim.stack.name}, tool {sim.tool_length * 1000:.1f} mm flange to TCP, wrist camera at "
@@ -1149,7 +1154,7 @@ write_row({"memory": memwatch.samples if memwatch is not None else None, "summar
            "loop_report": lr, "where": where, "cover": cov, "view": view_stats, "drops_injected": len(drop_events), "drop_stats": drop_stats, "noise_factor": scn.noise_factor, "drop_rate": DROP_RATE, "seal_fail_rate": SEAL_FAIL_RATE, "loop_stats": loop.stats(),
            "tilt_pick": TILT_PICK, "stiff_seal": STIFF_SEAL, "tilt_unsealed": getattr(sim, "tilt_unsealed", 0),
            "setdown_faults": sum(1 for l in all_lines if l.startswith("RESULT   set-down fault")),
-           "tool": sim.tool.name, "wrist_mount": WRIST_MOUNT, "tool_v3": tool_v3})
+           "tool": sim.tool.name, "wrist_mount": WRIST_MOUNT, "tool_body": TOOL_BODY, "tool_v3": tool_v3})
 restore_noise()
 loop.close()
 print("RESULT done.", flush=True)

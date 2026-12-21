@@ -1,8 +1,16 @@
-RESULT fingers cam on tool x, face 10 mm: face visible 33 %, across-axis visible span -19 to 35 mm; pad slot +x seen 90 %, -x 0 %
-RESULT fingers cam on tool x, face 40 mm: face visible 31 %, across-axis visible span -19 to 35 mm; pad slot +x seen 70 %, -x 0 %
-RESULT fingers cam on tool y, face 10 mm: face visible 55 %, across-axis visible span -35 to 35 mm; pad slot +x seen 82 %, -x 82 %
-RESULT fingers cam on tool y, face 40 mm: face visible 51 %, across-axis visible span -35 to 35 mm; pad slot +x seen 64 %, -x 64 %
-RESULT bio cam on tool x, face 10 mm: face visible 28 %, across-axis visible span -19 to 35 mm; pad slot +x seen 100 %, -x 0 %
-RESULT bio cam on tool x, face 40 mm: face visible 27 %, across-axis visible span -19 to 35 mm; pad slot +x seen 100 %, -x 0 %
-RESULT bio cam on tool y, face 10 mm: face visible 58 %, across-axis visible span -35 to 35 mm; pad slot +x seen 91 %, -x 91 %
-RESULT bio cam on tool y, face 40 mm: face visible 52 %, across-axis visible span -35 to 35 mm; pad slot +x seen 64 %, -x 64 %
+RESULT fingers body shown, cam on tool x, face 10 mm: face visible 33 %, across-axis visible span -19 to 35 mm; pad slot +x seen 90 %, -x 0 %
+RESULT fingers body shown, cam on tool x, face 40 mm: face visible 31 %, across-axis visible span -19 to 35 mm; pad slot +x seen 70 %, -x 0 %
+RESULT fingers body shown, cam on tool y, face 10 mm: face visible 55 %, across-axis visible span -35 to 35 mm; pad slot +x seen 82 %, -x 82 %
+RESULT fingers body shown, cam on tool y, face 40 mm: face visible 51 %, across-axis visible span -35 to 35 mm; pad slot +x seen 64 %, -x 64 %
+RESULT fingers body hidden, cam on tool x, face 10 mm: face visible 91 %, across-axis visible span -35 to 35 mm; pad slot +x seen 90 %, -x 100 %
+RESULT fingers body hidden, cam on tool x, face 40 mm: face visible 93 %, across-axis visible span -35 to 35 mm; pad slot +x seen 70 %, -x 100 %
+RESULT fingers body hidden, cam on tool y, face 10 mm: face visible 100 %, across-axis visible span -35 to 35 mm; pad slot +x seen 100 %, -x 100 %
+RESULT fingers body hidden, cam on tool y, face 40 mm: face visible 100 %, across-axis visible span -35 to 35 mm; pad slot +x seen 100 %, -x 100 %
+RESULT bio body shown, cam on tool x, face 10 mm: face visible 28 %, across-axis visible span -19 to 35 mm; pad slot +x seen 100 %, -x 0 %
+RESULT bio body shown, cam on tool x, face 40 mm: face visible 27 %, across-axis visible span -19 to 35 mm; pad slot +x seen 100 %, -x 0 %
+RESULT bio body shown, cam on tool y, face 10 mm: face visible 58 %, across-axis visible span -35 to 35 mm; pad slot +x seen 91 %, -x 91 %
+RESULT bio body shown, cam on tool y, face 40 mm: face visible 52 %, across-axis visible span -35 to 35 mm; pad slot +x seen 64 %, -x 64 %
+RESULT bio body hidden, cam on tool x, face 10 mm: face visible 81 %, across-axis visible span -35 to 35 mm; pad slot +x seen 100 %, -x 100 %
+RESULT bio body hidden, cam on tool x, face 40 mm: face visible 84 %, across-axis visible span -35 to 35 mm; pad slot +x seen 100 %, -x 100 %
+RESULT bio body hidden, cam on tool y, face 10 mm: face visible 100 %, across-axis visible span -35 to 35 mm; pad slot +x seen 100 %, -x 100 %
+RESULT bio body hidden, cam on tool y, face 40 mm: face visible 100 %, across-axis visible span -35 to 35 mm; pad slot +x seen 100 %, -x 100 %

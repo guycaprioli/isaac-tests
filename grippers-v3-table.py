@@ -14,7 +14,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAT = re.compile(r"^(?P<scene>[a-z0-9_]+)@tool-(?P<tool>[a-z0-9_]+)(?:@cam(?P<cam>[xy]))?@v3-(?P<seed>\d+)\.json$")
+PAT = re.compile(r"^(?P<scene>[a-z0-9_]+)@tool-(?P<tool>[a-z0-9_]+)(?:@cam(?P<cam>[xy]))?(?P<hid>@bodyhidden)?@v3-(?P<seed>\d+)\.json$")
 TOOL_ORDER = ["cup30", "fingers", "bio", "vacuum5"]
 COND = ["flat", "tilted", "stacked", "edge_touch"]
 
@@ -26,7 +26,7 @@ def load(scenes=None):
         if not m or (scenes and m["scene"] not in scenes):
             continue
         d = json.load(open(f))
-        d["_file"], d["_scene"], d["_tool"], d["_cam"], d["_seed"] = os.path.basename(f), m["scene"], m["tool"], m["cam"] or "x", int(m["seed"])
+        d["_file"], d["_scene"], d["_tool"], d["_cam"], d["_seed"] = os.path.basename(f), m["scene"], m["tool"], (m["cam"] or "x") + (", body hidden" if m["hid"] else ""), int(m["seed"])
         rows.append(d)
     rows.sort(key=lambda d: (d["_scene"], d["_seed"], TOOL_ORDER.index(d["_tool"]) if d["_tool"] in TOOL_ORDER else 9, d["_cam"]))
     return rows

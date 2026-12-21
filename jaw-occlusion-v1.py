@@ -6,10 +6,10 @@ tool x (the jaw axis, G.WRIST_CAMERA_OFFSET, the default) or on the tool y; and 
 import numpy as np, sys
 sys.path.insert(0, ".")
 from cell import tools as T
-def boxes(spec, opening_mm):
+def boxes(spec, opening_mm, palm=True):
     L = spec.tool_length; ph = spec.pad_height
     palm_h = max(0.02, L - ph - 0.01)
-    out = [((-0.035, 0.035), (-0.0225, 0.0225), (L - palm_h, L))]            # (x, y, depth below the flange)
+    out = [((-0.035, 0.035), (-0.0225, 0.0225), (L - palm_h, L))] if palm else []     # (x, y, depth below the flange)
     h = opening_mm / 2000.0; t = spec.pad_thickness; w = spec.pad_width / 2
     out.append(((h, h + t), (-w, w), (L - ph, L)))
     out.append(((-h - t, -h), (-w, w), (L - ph, L)))
@@ -26,12 +26,13 @@ def hit(p0, p1, b):
         if t0 > t1: return False
     return True
 for spec in (T.FINGERS, T.BIO):
+  for palm in (True, False):
     for mount in ("x", "y"):
         for top in (0.010, 0.040):
             hover = 0.150; flange_z = hover + spec.tool_length       # TCP at the hover, tool vertical
             cam = np.array([0.06, 0.0, 0.0]) if mount == "x" else np.array([0.0, 0.06, 0.0])   # depth below flange = 0
             W, Lp = 0.070, 0.145
-            bx = boxes(spec, W * 1000 + 6)
+            bx = boxes(spec, W * 1000 + 6, palm)
             # phone: width across the jaw axis = tool x; long axis = tool y; face at depth flange_z - top
             xs, ys = np.meshgrid(np.linspace(-W/2, W/2, 36), np.linspace(-Lp/2, Lp/2, 73))
             vis = np.zeros(xs.shape, bool)
@@ -44,6 +45,6 @@ for spec in (T.FINGERS, T.BIO):
                 sx, sy = np.meshgrid(side * np.linspace(W/2 + 0.0015, W/2 + 0.015, 10), np.linspace(-0.015, 0.015, 11))
                 v = [not any(hit(cam, np.array([a, b_, flange_z - max(0.0, top - 0.009)]), bb) for bb in bx) for a, b_ in zip(sx.ravel(), sy.ravel())]
                 slot[side] = np.mean(v)
-            print(f"RESULT {spec.name} cam on tool {mount}, face {top*1000:.0f} mm: face visible {vis.mean()*100:.0f} %, across-axis visible span "
+            print(f"RESULT {spec.name} body {'shown' if palm else 'hidden'}, cam on tool {mount}, face {top*1000:.0f} mm: face visible {vis.mean()*100:.0f} %, across-axis visible span "
                   f"{(xs[vis].min()*1000 if vis.any() else float('nan')):.0f} to {(xs[vis].max()*1000 if vis.any() else float('nan')):.0f} mm; "
                   f"pad slot +x seen {slot[1]*100:.0f} %, -x {slot[-1]*100:.0f} %")

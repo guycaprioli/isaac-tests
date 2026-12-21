@@ -92,7 +92,7 @@ class SimArm(FakeArm):
                  gripper: bool = True, tool_visual: bool = True, retry_interval: float = 1.0,
                  joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None,
                  cup_contact: bool = False, ft_sensor: bool = False, stack: Optional[T.ToolStack] = None,
-                 wrist_camera_offset: Optional[Tuple[float, float]] = None):
+                 wrist_camera_offset: Optional[Tuple[float, float]] = None, tool_body_visible: bool = True):
         super().__init__(port="sim")
         # cup_contact: the cup (bellows) gets a collider with a compliant contact (CUP_CONTACT_STIFFNESS),
         # so a cup pressed on a phone pushes it and the F/T sensor feels it. Off: the cup passes through
@@ -116,6 +116,9 @@ class SimArm(FakeArm):
         # (60 mm along the tool x). Issue #167: on a jaw tool the tool x is the jaw axis, so the default puts the camera
         # over one long edge, behind the near pad and the palm; (0, 0.06) is the mount across the jaw axis (sim study only).
         self.wrist_camera_offset = None if wrist_camera_offset is None else (float(wrist_camera_offset[0]), float(wrist_camera_offset[1]))
+        # Issue #167: False hides a jaw tool's palm box from the renderer (the cameras), a bound for a wrist camera mounted
+        # where the gripper body cannot shade the face (the pads stay visible; the palm never collides either way).
+        self.tool_body_visible = bool(tool_body_visible)
         self.grip_events: List[dict] = []
         # Drop injection (PLAN.md decisions of 2026-12-18): with drop_rate > 0, a carry move (a
         # joint-space move while the gripper holds a phone; the lift, the station frame's pause
@@ -250,6 +253,8 @@ class SimArm(FakeArm):
             xf.AddTranslateOp().Set(f + Gf.Vec3d(0, 0, palm_h / 2))
             xf.AddScaleOp().Set(Gf.Vec3f(0.07, 0.045, palm_h))
             palm.CreateDisplayColorAttr([Gf.Vec3f(0.85, 0.85, 0.86)])
+            if not getattr(self, "tool_body_visible", True):
+                UsdGeom.Imageable(palm.GetPrim()).MakeInvisible()
             return
         if spec.body_size:
             # A pad body hanging from the flange, the cups below it.
