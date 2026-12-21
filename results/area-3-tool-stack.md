@@ -71,7 +71,7 @@ H = 61.6 mm (F/T sensor, vendor STEP), mount = H + 3 mm = 64.6 mm.
 | quantity | where | legacy | stand |
 |---|---|---|---|
 | TOOL_LENGTH_MAX (the 0.20 m cup) | cell/geometry.py | 0.200 m | 0.2646 m |
-| tool_length cup30 / vacuum5 / fingers / bio | cell/tools.py | 200 / 95 / 172 / 160 mm | 264.6 / 191.1 / 240.9 / 224.6 mm (vacuum5 and fingers from their STEPs, 126.5 and 176.3 mm own length; cup30 a design, bio the estimate) |
+| tool_length cup30 / vacuum5 / fingers / bio | cell/tools.py | 200 / 95 / 172 / 160 mm | 264.6 / 191.1 / 240.9 / 224.6 mm (vacuum5 and fingers from their STEPs, 126.5 and 176.3 mm own length; cup30 a design; bio the old estimate, and the wrong shape: its fingers are perpendicular to the tool axis, section 7, re-modelled by #167) |
 | TCP offset on the controller (MirrorArm, IK oracle, the real arm), cup | `set_tcp_offset` | 200 mm | 264.6 mm |
 | flange height at a tool-down TCP pose, cup | everywhere | TCP + 200 mm | TCP + 264.6 mm |
 | wrist camera height at the loop hover (TCP 150 mm), cup | SortSettings.hover_mm | 350 mm | **330.7 mm** (TCP + 200 + 3 + H - H - 22.3: independent of H) |
@@ -146,9 +146,30 @@ finder, small-hole lister), the manuals with pdftotext -layout and pdftoppm.
 | F/T sensor manual v2.7.0 | no dimensioned drawing; 600 g including the adapter | mass already in `FT_SENSOR_MASS_KG` |
 | D400 datasheet (March 2026) | D405 42 x 42 x 23 mm, 58 g (table 3-54); depth start 3.7 mm behind the front glass (table 4-17); left imager 9 mm from the 1/4-20 centreline (table 4-22); back M3 pair 20.0 mm apart, centred (figure 10-14) | camera pose, section 1 |
 | Vacuum Gripper AS1200 STEP | 75.0 x 131.5 x 91.6 mm with a 5 mm Ø31.5 pilot boss; mounting face (74.4 x 71 mm) to the cup lips **126.5 mm** (estimate 95); body 106 mm long; five cups, 31 mm lips, centre on the mounting axis, corners at (+-18.0, +-26.45) mm (estimate +-22, +-22); M6 slots at +-31.5 mm on one axis | `CAD_TOOLS["vacuum5"]` on "stand" |
-| Gripper G2 AG1200 STEP (with fingers) | 130.9 x 181.3 x 75.0 mm; ISO 50 bolt circle on the axis; mounting face to the pad ends **176.3 mm** at the modelled 29.2 mm opening (estimate 172; web page 175.9 closed); pads 32 mm wide x 40 mm long; body 108.9 x 75 mm across, 101 mm long | `CAD_TOOLS["fingers"]` tool_length on "stand"; pads left to #167 |
-| BIO Gripper G2 STEP | part **AB1100** (our docs say AB1200), 177.0 x 65.4 x 195.0 mm, its ISO 50 adapter on the side: the flange axis at a right angle to the fingers. The G2 manual (v2.8.0, 2.2) shows the adapter on top, fingers along the flange axis | not used: the wrong part or a side-mount variant; ask UFACTORY or the owner |
+| Gripper G2 AG1200 STEP (with fingers) | 130.9 x 181.3 x 75.0 mm; tool axis STEP +y, jaw axis STEP x; mounting face the Ø74.4 ring at y -41.5 (the Ø31.5 recess bottom at -39.5 is 2 mm deeper; a Ø30.5 spigot to -46.5); the body shell ends **104 mm** below the face, fingers alone from 136.3; mounting face to the pad ends **176.3 mm** at the modelled 29.2 mm opening; the manual's L = 121.606 + sqrt(55^2 - (0.5 d - 8.997)^2) gives the same, so L = 168.6 / 167.0 mm at a 75 / 80 mm opening; pads 32 x 40 mm; body section up to 109.6 (jaw axis) x 64.9 mm, linkage out to 131 mm; cross-sections below | `CAD_TOOLS["fingers"]` tool_length on "stand"; pads and finger pose left to #167 |
+| BIO Gripper G2 STEP | part **AB1100** (our docs say AB1200), 177.0 x 65.4 x 195.0 mm; mounting face the adapter plate at y 39.76 (Ø73 ring, 4 x M6 on the 50 mm PCD, flange axis at x -9.2, z 255.0); the fingers are **perpendicular to the tool axis**, as the BIO manual's installation figure (v2.8.0, 2.2) shows: body 5.5 to 45.5 mm below the face, pads 40.5 to 59.5 mm below it and 113.5 to 157.5 mm off the axis; the sim's BIO, a 160 mm jaw pointing down, is the wrong shape. (A first reading of mine took a wrong circle for the axis and called it a side-mount variant; withdrawn after Main-issac's check.) | not used here: the #167 session re-models the BIO and owns its constants |
 | UF850 STEP, 850-Mounting-Tool STEP | not read: no number here depends on them (the flange face is the reference throughout) | - |
+
+### Gripper cross-sections (vendor STEPs; posted on #168)
+Depth is along the tool axis from the robot-side mounting face; widths are full widths about the flange axis; the
+depths are the slices actually cut (cadquery, scratch scripts slice_mount.py, slice_g2.py and slice_g2_at.py).
+
+Gripper G2 at the modelled 29.2 mm opening (along the jaw axis x across z):
+
+| d (mm) | 0-10 | 10.5 | 22.5 | 42.5 | 57.5 | 82.5 | 92.5 | 103.5 | 106.5 | 122.5 | 132.5 | 137.5-167.5 | 172.5 | 176.3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| width (mm) | Ø75 plate | 98.4 x 62.0 | 102 x 63 | 107.9 x 64.9 | 109.6 x 64.2 | 107.2 x 59.5 | 118.0 x 56.8 | 129.8 x 49.4 (last of the shell) | 130.8 x 27.0 (linkage, finger bases) | 83.8 x 24.4 | 63.8 x 24.4 | 57.2 x 32.0 (fingers) | 43.2 x 32.0 | tip |
+
+The linkage swings out as the jaws open. The manual's drawing at 85 mm gives 170.8 across the linkage elbows and 113
+across the finger outsides, so at a phone-width opening the 104-136 mm band is wider than the STEP's pose shows.
+
+Vacuum Gripper AS1200 (x across the M6 slots, z):
+
+| d (mm) | 0-10 | 12.5-77.5 | 82.5 | 87.5-102.5 | 107.5-122.5 | 126.5 |
+|---|---|---|---|---|---|---|
+| width (mm) | 75 x 75 adapter | 46 x 73 neck | 58 x 86 | 63.6 x 91.6 body | 55.8 x 72.7, five cups | Ø31 lips, about 67 x 84 |
+
+BIO Gripper G2: see the table row above and the #168 comment; the #167 session owns its geometry.
 
 Fit of the D405 next to the tools (from the readings, not simulated as a collision): the D405 body's inner edge is 30.5
 mm from the flange axis and spans the first 23 mm below the plate. The vacuum gripper's mounting end is 74.4 x 71 mm

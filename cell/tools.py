@@ -237,9 +237,12 @@ STAND_CAMERA_RADIAL_M = 0.0515                          # D405 slot pair centre 
 #   +-22, +-22). The body's 75 mm side is put along flange x (the stand's tab) here: an assumption.
 # * xArm Gripper G2 AG1200 with fingers (Gripper-G2-AG1200-20250710-with-fingers.STEP): mounting face to the fingertip
 #   pads' ends 176.3 mm at the modelled 29 mm opening (the estimate was 172; the web page gives 175.9 closed, 165.2 at
-#   85 mm); body 108.9 x 75 mm across, 101 mm long. Pads (32 x 40 mm) are #167's to change, not done here.
-# * BIO Gripper G2: the STEP supplied is part AB1100 with a side adapter (flange axis at a right angle to the fingers),
-#   while the G2 manual (v2.8.0, section 2.2) shows the adapter on top, fingers along the flange axis; not used.
+#   85 mm; L = 121.606 + sqrt(55^2 - (0.5 d - 8.997)^2) mm, the manual's formula, agrees with the STEP); body shell up to
+#   109.6 x 64.9 mm in section, ending 104 mm below the face; fingers alone from 136.3 mm. Pads (32 x 40 mm) and the
+#   finger pose are #167's to change, not done here.
+# * BIO Gripper G2 (STEP part AB1100): the fingers are perpendicular to the tool axis (pads 40.5 to 59.5 mm below the
+#   mounting face, 113.5 to 157.5 mm off the axis), as the BIO manual's installation figure shows; the ``bio`` spec's
+#   160 mm down-pointing jaw is the wrong shape. The #167 session re-models it; not used here.
 CAD_TOOLS = {
     "vacuum5": dict(tool_length=0.1265, cup_height=0.0205, body_size=(0.075, 0.0916, 0.106),
                     cups=((0.0, 0.0), (0.018, 0.02645), (-0.018, 0.02645), (-0.018, -0.02645), (0.018, -0.02645))),
