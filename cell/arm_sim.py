@@ -186,7 +186,9 @@ class SimArm(FakeArm):
         its own image (and the near clip is 10 mm)."""
         if not self.stack.stand:
             return
-        base = str(self.link.GetPath()) + "/stand"
+        # Under link6/tool, so the ceiling check's hull (link_fk, the "tool" part) carries the plate's tab and the body.
+        UsdGeom.Xform.Define(self.stage, str(self.link.GetPath()) + "/tool")
+        base = str(self.link.GetPath()) + "/tool/stand"
         UsdGeom.Xform.Define(self.stage, base)
         for name, (centre, size), colour in (("plate", self.stack.plate_box(), (0.75, 0.76, 0.78)),
                                              ("d405", self.stack.camera_body_box(), (0.15, 0.15, 0.16))):
@@ -201,7 +203,8 @@ class SimArm(FakeArm):
     def _build_tool(self, spec):
         """The tool's visible (and, for a pad body, colliding) geometry under the flange."""
         base = str(self.link.GetPath()) + "/tool"
-        UsdGeom.Xform.Define(self.stage, base)
+        if not self.stage.GetPrimAtPath(base):
+            UsdGeom.Xform.Define(self.stage, base)
         # The tool's own mounting face: the flange, or the stand plate's tool face (stack.mount_m out). Lengths below
         # are the tool's own (bare) length from that face; spec.tool_length (on the stack) stays flange to TCP.
         f = self.flange_offset_local + Gf.Vec3d(0.0, 0.0, self.stack.mount_m)
