@@ -299,13 +299,23 @@ station_view = StationView(stage, rig, sim._step, clf).view
 if scn.keep == "wide":
     loop.in_pile = S.wide_keep
     loop.perception.keep = S.wide_keep
-mask_drops = {}
+mask_drops, mask_tall = {}, {}
 if FIDUCIALS and FIDUCIALS_VISIBLE and FIDUCIALS_MASK:       # the fixture mask (issue #142): a perception filter on the detections, layered on whatever keep each perception has
     from cell import fiducials as FID
     _mask = FID.plate_mask(layout={i: t for i, t in FID.LAYOUT.items() if _tags == "all" or t.role == "overhead"},
-                           on_drop=lambda det, tid: mask_drops.__setitem__(tid, mask_drops.get(tid, 0) + 1))
+                           on_drop=lambda det, tid: mask_drops.__setitem__(tid, mask_drops.get(tid, 0) + 1),
+                           on_tall=lambda det, tid: mask_tall.setdefault(tid, []).append(round(det.z_top * 1000, 1)))
     loop.perception.keep = FID.and_keep(loop.perception.keep, _mask)
     loop.scan_perception.keep = FID.and_keep(loop.scan_perception.keep, _mask)
+
+    def _overhead_all_masked():
+        """DetectorLoop.overhead_all (the clean-up's whole-table overhead frame) swaps the pile filter for `z_top < 0.10`; the mask rides along."""
+        keep, loop.perception.keep = loop.perception.keep, FID.and_keep(lambda det: det.z_top < 0.10, _mask)
+        try:
+            return loop.perception.find_phones()
+        finally:
+            loop.perception.keep = keep
+    loop.overhead_all = _overhead_all_masked           # the clean-up hooks are taken from the loop after this point (scan_hooks)
 calib_note = ""
 if scn.calib:
     true_m = loop.frames.model.matrix()
@@ -705,9 +715,12 @@ if fid is not None:
         print(_l, flush=True)
     row["fiducials"] = fid.as_dict()
     _vis = FIDUCIALS_VISIBLE
-    row["fiducials"]["mask"] = {"on": bool(_vis and FIDUCIALS_MASK), "visible": bool(_vis), "tags": _tags, "drops_by_tag": {str(k): v for k, v in sorted(mask_drops.items())}, "drops": sum(mask_drops.values())}
+    row["fiducials"]["mask"] = {"on": bool(_vis and FIDUCIALS_MASK), "visible": bool(_vis), "tags": _tags, "drops_by_tag": {str(k): v for k, v in sorted(mask_drops.items())}, "drops": sum(mask_drops.values()),
+                              "kept_on_plate_z_mm": {str(k): v for k, v in sorted(mask_tall.items())}}
     print(f"RESULT fiducials: h={FID.OVERHEAD_Z:.2f} m tags {_tags} visible={int(_vis)} mask={'on' if _vis and FIDUCIALS_MASK else 'off'}: {sum(mask_drops.values())} detections dropped on a plate"
-          f"{' (' + ', '.join(f'id {k}: {v}' for k, v in sorted(mask_drops.items())) + ')' if mask_drops else ''}", flush=True)
+          f"{' (' + ', '.join(f'id {k}: {v}' for k, v in sorted(mask_drops.items())) + ')' if mask_drops else ''}; "
+          f"{sum(len(v) for v in mask_tall.values())} on a plate but over {FID.MASK_MAX_Z_M * 1000:.0f} mm, kept"
+          f"{' (z_top mm ' + ', '.join(f'id {k}: {v[:8]}' for k, v in sorted(mask_tall.items())) + ')' if mask_tall else ''}", flush=True)
 
 # --- scoring against the stage (truth is read here, never by the loop) ---
 rows = S.rows_from_results(results) if results is not None else [r for r in (S.parse_pick_line(l) for l in pick_lines) if r]

@@ -124,17 +124,22 @@ def on_plate(x: float, y: float, layout: Optional[Dict[int, Tag]] = None, margin
 
 
 def plate_mask(layout: Optional[Dict[int, Tag]] = None, margin: float = MASK_MARGIN_M, max_z: float = MASK_MAX_Z_M,
-               on_drop=None):
+               on_drop=None, on_tall=None):
     """A `keep(det)` for cell.perception_detector.DetectorPerception: False for a detection that is a tag plate, True for
     everything else. The sim-side stand-in for a fixture mask: the plates are fixed and known (LAYOUT), the detector reads
     their black squares as phones (results/area-6-fiducials.md section 4). A detection is dropped only when its centre is
     on a plate (within `margin`) AND its top face is flat on the table (z_top <= `max_z`): a phone lying on or across a
     plate stands several mm proud, so it is kept and the loop still sees it. This is a perception filter on what the
     detector reports; it changes no motion, no pick order and no threshold. `on_drop(det, tag_id)` is called for each drop
-    (a counter in the run's log)."""
+    (a counter in the run's log); `on_tall(det, tag_id)` for each detection on a plate that was kept because it stands higher
+    than `max_z` (a phone on the plate, or a plate whose height the noisy depth over-reads)."""
     def keep(det) -> bool:
         tid = on_plate(det.x, det.y, layout, margin)
-        if tid is None or det.z_top > max_z:
+        if tid is None:
+            return True
+        if det.z_top > max_z:
+            if on_tall is not None:
+                on_tall(det, tid)
             return True
         if on_drop is not None:
             on_drop(det, tid)
