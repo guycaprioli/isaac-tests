@@ -88,7 +88,7 @@ CODE_CEILING = -920
 # The overhead cameras' underside in world z (= the SDK base frame's z: the arm base sits on the tabletop, z = 0): lens
 # reference 1.20 m minus the 30 mm camera body (cell.link_watch.CAMERA_BODY_M). Since the owner's decision of 2026-12-21
 # (issue #162) the 1.17 m comes from the D455 pair at 1.2 m (cell.geometry.OVERHEAD_CAMERA_HEIGHTS; a D455 housing is
-# 124 x 29 x 26 mm), not from the quad of D435s it was first worked out for (results/area-3-quad-ceiling.md); the value, and
+# 124 x 26 x 29 mm), not from the quad of D435s it was first worked out for (results/area-3-quad-ceiling.md); the value, and
 # so the 1.12 m ceiling below, does not change. The constant keeps its name for the callers and the results files.
 QUAD_UNDERSIDE_Z_M = 1.17
 # Clearance under the underside: 20 mm for the quad's as-built height (not yet measured on the frame), 20 mm for the

@@ -220,15 +220,29 @@ def test_pile_inside_reach():
 def test_overhead_camera_above_tables_inside_frame(name):
     x, y, z = G.OVERHEAD_CAMERAS[name]
     assert z > 0.0                                    # above the tabletop plane
-    # the underside (lens minus the ~30 mm housing) clears what the arm may reach: the 1.50 m of the pre-ceiling build rule for
-    # the D435 at 1.64 m; for the D455 pair at 1.2 m (issue #162) it is the 1.17 m the arm's z ceiling is worked out from
-    from cell.arm import QUAD_UNDERSIDE_Z_M
+    # the underside (lens minus the ~30 mm housing) clears the arm's ceiling by 50 mm: 46 in = 1.168 m (frame v4)
+    from cell.arm import DEFAULT_CEILING_Z_M, QUAD_UNDERSIDE_Z_M
     from cell.link_watch import CAMERA_BODY_M
-    assert z - CAMERA_BODY_M >= (G.CAMERA_MIN_UNDERSIDE_Z if G.OVERHEAD_CAMERA_MODEL == "D435" else QUAD_UNDERSIDE_Z_M) - 1e-9
-    assert z < G.CAMERA_PIPE_Z                        # hangs below the pipe it clamps to
+    assert G.CAMERA_MIN_UNDERSIDE_Z == pytest.approx(DEFAULT_CEILING_Z_M + 0.05, abs=0.003)     # 46 in is 1.168 m, the ceiling plus 50 mm to the nearest 2 mm
+    assert z - CAMERA_BODY_M >= G.CAMERA_MIN_UNDERSIDE_Z - 1e-9
+    assert z - CAMERA_BODY_M >= QUAD_UNDERSIDE_Z_M - 1e-9
+    if G.OVERHEAD_CAMERA_MODEL == "D455":
+        assert z < G.CAMERA_PIPE_Z                    # hangs below the pipe it clamps to (the D435 option's 1.64 m was the v3 frame's)
     assert abs(x) < G.COLUMN_X and abs(y) < G.COLUMN_Y   # inside the column rectangle
     assert abs(x) < G.TABLE_HALF_LENGTH and abs(y) < G.TABLE_HALF_SPAN   # over the table tops
     assert abs(abs(y) - G.CAMERA_PIPE_Y) < 1e-9       # on one of the two camera pipes
+
+
+def test_frame_v4_heights():
+    """docs/frame-build-v4-2026-12-21.md: the whole frame comes down with the cameras (columns 48-3/4 in)."""
+    assert G.COLUMN_HEIGHT == pytest.approx(1.238, abs=0.001) and G.TOP_RING_Z == G.COLUMN_HEIGHT
+    assert G.CAMERA_PIPE_Z == pytest.approx(1.280, abs=0.001)
+    assert G.LOWER_RING_Z == pytest.approx(0.629, abs=0.001)           # 24 in below the top ring (the doc's 0.627 m is 24-3/4 in)
+    assert G.LIGHT_BAR_Z == pytest.approx(0.671, abs=0.001)
+    # the cover and eave of cell.build sit above the cameras' bodies (D455 up to 1.2 + 0.029 m) by the 60 and 80 mm over the pipe tops
+    cam_z = G.OVERHEAD_CAMERA_HEIGHTS["D455"]                         # the D435 option's 1.64 m is the v3 frame's: no cover under it
+    for cover in (G.CAMERA_PIPE_Z + G.PIPE_R + 0.06, G.CAMERA_PIPE_Z + G.PIPE_R + 0.08):
+        assert cover > cam_z + 0.029 + 0.10
 
 
 def test_overhead_cameras_on_both_pipes():

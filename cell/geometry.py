@@ -33,7 +33,9 @@ PIPE_R = PIPE_OD / 2
 COLUMN_INSET = inches(4)         # column centre in from the table edge
 COLUMN_X = TABLE_HALF_LENGTH - COLUMN_INSET     # +-1.117 m
 COLUMN_Y = TABLE_HALF_SPAN - COLUMN_INSET       # +-1.117 m (plus half the seam gap)
-COLUMN_HEIGHT = inches(66)       # flange to top, above the tabletop
+# Frame v4 (owner 2026-12-21, docs/frame-build-v4-2026-12-21.md): the whole frame comes down with the cameras, columns 48-3/4 in
+# (the v3 frame of 2026-12-15 had 66 in): top ring 1.238 m, camera pipes 1.280 m, lower ring 0.627 m, light bars on it at 0.67 m.
+COLUMN_HEIGHT = inches(48.75)    # flange to top, above the tabletop
 TOP_RING_Z = COLUMN_HEIGHT       # rail axis, taken at the column top
 LOWER_RING_DROP = inches(24)
 LOWER_RING_Z = TOP_RING_Z - LOWER_RING_DROP
@@ -47,7 +49,9 @@ FLANGE_THICKNESS = inches(0.5)
 CAMERA_PIPE_LENGTH = inches(96)
 CAMERA_PIPE_Y = inches(18)       # each side of the arm centre, parallel to the seam
 CAMERA_PIPE_Z = TOP_RING_Z + PIPE_OD   # rests on top of the side rails in a crossover
-CAMERA_MIN_UNDERSIDE_Z = inches(59)
+# Lowest a camera's underside may hang: 46 in = 1.168 m, the 1.12 m software ceiling (cell.arm.DEFAULT_CEILING_Z_M) plus a 50 mm
+# budget (v3 had 59 in = 1.50 m, set by the arm's own reach; the ceiling refuses everything above 1.12 m now).
+CAMERA_MIN_UNDERSIDE_Z = inches(46)
 # Which camera the overhead pair (cam1, cam2) is. OVERHEAD_CAMERA_MODEL picks its field of view, its depth-noise profile
 # (cell.depth_noise.PROFILES key of the same name) and its lens height everywhere the sim reads them for an overhead camera;
 # the wrist D405 and the station camera are not affected. The default is D455 (owner 2026-12-20, issue #152, after the smoke
@@ -58,10 +62,10 @@ OVERHEAD_CAMERA_MODEL = os.environ.get("OVERHEAD_CAMERA_MODEL", "D455").strip().
 if OVERHEAD_CAMERA_MODEL not in OVERHEAD_CAMERA_MODELS:
     raise ValueError(f"OVERHEAD_CAMERA_MODEL={OVERHEAD_CAMERA_MODEL!r}: choose one of {', '.join(OVERHEAD_CAMERA_MODELS)}")
 # The overhead pair's lens height per model. D455: 1.2 m since the owner's decision of 2026-12-21 (issue #162, after #150): the
-# pair hangs at the height the quad of D435s would have had, a D455 housing (124 x 29 x 26 mm) with its underside about
+# pair hangs at the height the quad of D435s would have had, a D455 housing (124 x 26 x 29 mm: x along the pipe, y, z) with its underside about
 # 1.17 m (lens reference 1.20 m minus the ~30 mm housing; cell.arm.QUAD_UNDERSIDE_Z_M and the 1.12 m z ceiling derive from
-# it, the 1.50 m CAMERA_MIN_UNDERSIDE_Z of the pre-ceiling frame rule does not apply to it). D435: the 1.64 m of the cell
-# before that decision (D435 body 90 x 25 x 25 mm under the camera pipe, underside above 1.50 m), kept so the old cell and
+# it, CAMERA_MIN_UNDERSIDE_Z is now 1.168 m, the ceiling plus 50 mm). D435: the 1.64 m of the cell
+# before that decision (D435 body 90 x 25 x 25 mm under the camera pipe of the v3 frame, underside above 1.50 m), kept so the old cell and
 # the 1.64 m rows of results/area-3-d455-cell.md can be reproduced: OVERHEAD_CAMERA_MODEL=D435, or OVERHEAD_CAMERA_Z=1.64
 # (the environment overrides the height for a D455 at any other mount).
 OVERHEAD_CAMERA_HEIGHTS = {"D435": 1.64, "D455": 1.2}

@@ -41,6 +41,20 @@ over `pad_layout()`); the 1.64 m columns are as run then.
 
 ## Changed sites (found with `grep -rnE "D435_HFOV|HFOV_DEG|-0.18|OVERHEAD_CAMERAS"`)
 
+Frame v4 (owner 2026-12-21, `docs/frame-build-v4-2026-12-21.md`: the whole frame comes down with the cameras), in `cell/geometry.py`:
+`COLUMN_HEIGHT = inches(48.75)` (was 66 in), so `TOP_RING_Z` 1.238 m, `CAMERA_PIPE_Z` 1.280 m, `LOWER_RING_Z` 0.629 m and `LIGHT_BAR_Z`
+0.671 m follow (the doc rounds the lower ring to 0.627 m); `CAMERA_MIN_UNDERSIDE_Z = inches(46)` = 1.168 m, the 1.12 m ceiling plus
+50 mm (comment says so; v3's 59 in was the arm's reach). `cell/build.py`: the camera body is the D455's 124 x 26 x 29 mm
+(x, y, z) under the D455 model (D435 90 x 25 x 25 mm otherwise), and the clamp is skipped when the body is not under the pipe (a D435 at
+its old 1.64 m is above the v4 pipes: that option reproduces the old optics, not the old frame). The cover and eave heights derive
+from `CAMERA_PIPE_Z` (+ `PIPE_R` + 0.06 m for the flat cover, + 0.08 m for the canopy light): 1.361 m and 1.381 m, 0.13 m or more above
+the D455 bodies (top at 1.229 m), so they still clear the cameras; the doc's "cover about 1.30 m" is the pipe tops (1.301 m), the
+60 and 80 mm in `build.py` sit above that, left for `light-v3.py` on v4 (issue #162). `clearance-v1.py` and `light-v3.py` were not
+re-run here. The smoke rows below were run with the frame at v3 heights: the sim's arm never reaches either ring (0.84 m reach
+against the rails at 1.1 m), so no pick depends on them, but they were not repeated on the v4 frame. Tests that pinned heights were
+fixed (`tests/test_geometry.py`: the underside rule, new `test_frame_v4_heights`); none pinned 1.719 m, and `test_depth_noise.py`
+keeps its sigma values at 1.64 m (they test the model, not the cell).
+
 Library:
 - `cell/geometry.py`: `D455_HFOV_DEG`, `D455_COLOUR_HFOV_DEG`, `D455_DEPTH_VFOV_DEG`, `OVERHEAD_CAMERA_FOVS`,
   `OVERHEAD_CAMERA_MODEL`, `overhead_hfov_deg()`, `overhead_depth_profile()`, `OVERHEAD_HFOV_DEG`; `in_camera_view` default
@@ -79,7 +93,7 @@ cam1 sees the legacy unknown pad and the scripted perception would answer the re
 is the 1.50 m rule for the D435 at 1.64 m and the arm's 1.17 m for the D455 at 1.2 m), `tests/test_calibration.py` (a
 `k_overhead` fixture, the overhead intrinsics of the model, for the overhead pose planning, solve and table-camera tests; with
 the D435's intrinsics at 1.2 m the board left the view: 8 poses against the 12 asked, 18 corners against 30). The suite passes
-under both models: `~/env_mujoco/bin/python -m pytest -q tests` and with `OVERHEAD_CAMERA_MODEL=D435`: 1059 passed, 25 skipped each.
+under both models: `~/env_mujoco/bin/python -m pytest -q tests` and with `OVERHEAD_CAMERA_MODEL=D435`: 1063 passed, 25 skipped each.
 
 Behaviour that follows from the wider view, not a bug: a D455 cam1 **at 1.64 m** saw 7 of the 19 pads with the sorting loop's
 0.14 m margin (1 for a D435), so the after-placement read-back (`verify_view_margin_m`) ran for those 7. At 1.2 m the footprint
@@ -174,9 +188,9 @@ Done: the overhead pair's field of view, depth profile and lens height follow `O
 decided 2026-12-21, issue #162; D435 at 1.64 m with `OVERHEAD_CAMERA_MODEL=D435`; `OVERHEAD_CAMERA_Z` overrides the height) in the
 library, `scenario-v1.py` and the scripts that build an overhead prim; `CAM1_Y_RANGE` and the `off_camera` spots are computed from
 the model and its height (cam1's southern edge is y = -0.183 m at 1.2 m, as the D435's was at 1.64 m, and -0.418 m for a D455 left at
-1.64 m); 16 new unit tests and fixed fixtures, the suite green under both models (1059 passed, 25 skipped each); six smoke runs (two seeds: D435
+1.64 m); 16 new unit tests and fixed fixtures, the suite green under both models (1063 passed, 25 skipped each); six smoke runs (two seeds: D435
 and D455 at 1.64 m, D455 at 1.2 m), logs and RESULT lines above; the arm ceiling comment says the 1.17 m underside comes from the
-D455 housings at 1.2 m (values unchanged). Numbers: at 1.2 m the D455 `backs_up` seed 100 is 6 of 6 (it was 6 of 10 at 1.64 m) and
+D455 housings at 1.2 m (values unchanged); the frame constants are v4 (columns 48-3/4 in, `CAMERA_MIN_UNDERSIDE_Z` 46 in; smoke rows not repeated on them). Numbers: at 1.2 m the D455 `backs_up` seed 100 is 6 of 6 (it was 6 of 10 at 1.64 m) and
 seed 101 is 6 of 8 (6 of 8 at 1.64 m, D435 6 of 6). Not done: the seed 101 skips and the two dropped tilted picks at 1.2 m are not
 examined (`VERBOSE=1` on that run is the start); the detector (`runs/phone-detector-v2`, trained at the 69.4 deg D435 framing) has not
 been retrained at the 87 deg framing (`dataset-v1.py` renders at the model's FOV); `off_camera` has not been run on the GPU
