@@ -155,12 +155,17 @@ v2.4.0 (results/control-stack.md).
 - [ ] Reduced mode for the first days: `set_reduced_max_tcp_speed(200)`,
       `set_reduced_max_joint_speed(60)`, `set_reduced_tcp_boundary([x_max,
       x_min, y_max, y_min, z_max, z_min])` with the tables and frame as the
-      cell knows them: x and y within +-1100 mm (the table edges are at
-      +-1219 mm, the columns at 1117 mm in from the corners), z from -50 mm
-      (below the tabletop, so a wrong TCP offset still stops) to 1300 mm
-      (the camera undersides are at 1627 mm). Then `set_reduced_mode(True)`
-      (the boundary takes effect only on re-enabling the mode).
-- [ ] Test the boundary: a deliberate slow move (speed 30) toward (1150, 0,
+      cell knows them: x and y within +-1050 mm (owner, 2026-12-21, frame v4,
+      docs/frame-build-v4-2026-12-21.md: the lower ring rails' inner surface is
+      1097 mm from the centre at 0.627 m up and a tool-horizontal stretch
+      reaches 1079 mm there, so this boundary is what keeps the tip off the
+      rails; the table edges are at +-1219 mm), z from -50 mm (below the
+      tabletop, so a wrong TCP offset still stops) to 1150 mm (the software
+      ceiling is 1120 mm and the camera undersides 1188 mm on frame v4). Then
+      `set_reduced_mode(True)` (the boundary takes effect only on re-enabling
+      the mode). The #107 read-back refuses to run if the controller reports a
+      wider box.
+- [ ] Test the boundary: a deliberate slow move (speed 30) toward (1100, 0,
       100) must stop with an error; clear it with `clean_error()`.
 - [ ] The error-recovery policy switch is in (results/area-6-hardware.md):
       `SortSettings.auto_recover` (default True) is ANDed with the backend's
