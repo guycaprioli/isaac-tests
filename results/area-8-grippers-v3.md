@@ -234,12 +234,18 @@ the body's 177 mm length. Two ways to pick top-down with it:
 
 | approach | what happens | wrist camera (stand on the flange, looking along the tool axis) | pick from a pile? |
 |---|---|---|---|
-| tool axis vertical (as every pick in the loop) | the fingers are horizontal: the pads close on the phone's edges at table height while the body (177 x 45 mm in plan, its lowest face about 15 mm above the pads) hangs 130 to 165 mm beside the phone, 16 to 23 mm above the table | looks down at the body and the table under the flange, 130 to 165 mm from the phone: never at the target | **no**: the body lands on whatever lies beside the target; only an isolated phone on a clear table |
+| tool axis vertical (as every pick in the loop) | the fingers are horizontal: the pads grip the phone's long sides (owner, 2026-12-21: it picks parallel to the table, the grips along the sides) and the body lies **beyond the phone's end**, its underside 15 mm above the pad bottoms, i.e. about 8 mm above an 8 mm phone's top | the stand fits only behind the body (the body fills the space toward the fingers), 195 mm from the grip | **yes, for a phone with nothing taller than itself beyond the end the body takes** (corrected; my first reading put the body beside the phone at table height) |
 | wrist turned 90 deg (the last link horizontal over the pile) | the fingers point down, a top-down jaw grasp; the body's lower edge about 55 mm above the pad tops (more clearance than the G2's) | looks sideways along the horizontal tool axis: the hover look, the cover check, the jaw pre-check and the held-phone measurement are all gone unless a second camera looks down from the body | **only with a second, downward camera and a TCP off the flange axis** (about 150 mm sideways, rotated 90 deg), which the loop's coaxial tool model (`tool_length` along the axis) and the sim's IK oracle do not express |
 
-**Verdict: as built, the BIO Gripper G2 is unsuitable for top-down picking from a pile in this cell.** Its geometry is
-the reason: tool-down puts the body into the pile, and wrist-turned removes the wrist view the loop depends on and needs a
-tool model the loop does not have. Not run with a corrected model. Every BIO row in this file (5a, 5c, the tables of
+**Corrected verdict (owner, 2026-12-21):** with the tool pointing down the BIO picks parallel to the table, pads along
+the phone's long sides, and the body over the far side of one end, 8 mm above the phone's top: a top-down pick from a
+pile is geometrically possible. My first verdict ("unsuitable") had the body beside the phone at table height; that was
+wrong. Modelled as built in `cell.tools.BIO_L` (`bio_l`: TCP 143 mm off the tool axis and 60 mm under the flange, pads
+45 x 18 x 12 mm, finger bars back to a 177 mm colliding body; commit 527d7d3), with the pre-check placing the body and the
+bars in the tool frame from the pick yaw. Its wrist camera: the stand fits only behind the body, 195 mm from the grip
+(`WRIST_MOUNT=standback`); the stand-in is a camera on a bracket over the pads (`WRIST_MOUNT=pad`), where nothing of the
+tool hangs over the phone. Runs queued after the cup and G2 scenes (step 5d). Still not modelled: which end the body
+goes to is the first yaw candidate (a grasp planner, #68, would try the other end when one is blocked). Every BIO row in this file (5a, 5c, the tables of
 steps 3 and 4, and the mount table) is **as modelled (coaxial jaws on the tool axis), not the real geometry**; the BIO
 mount arithmetic (reversed 4 to 83 mm for the catalogue lot) still holds for the finger range, but not for the tool.
 The remaining lock time goes to the cup against the G2 over the five scenes.
