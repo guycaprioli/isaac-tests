@@ -149,6 +149,40 @@ with no request in between the footer read ssh data 42 s old (the ticker had fir
 stop later refreshes and is logged, a failure keeps the old value, a stuck refresh is re-armed, the red
 age); 23 pass.
 
+### Site menu (owner feedback "There should be a site menu", 2026-12-20 02:00 UTC)
+
+Commits 38321ad and 3c95391: every page now opens with the same bar, Recordings, Status, Decisions with
+the open `needs-owner` count as a badge (from the cache, no badge until loaded), Feedback log, then
+Scenarios and Compare greyed out and marked "planned". The current page is underlined and carries
+`aria-current`; plain HTML and CSS (flex-wrap), no JavaScript. The per-page back links stay; only the
+index drops its own "All recordings" row. Verified from 100.70.199.49 after the restart: `/`,
+`/rec/scn-drop_30`, `/scenario/scenario-dim-100.log`, `/status`, `/decisions`, `/feedback` all 200 with the
+bar, the right item marked and badge 5 (7 on 2026-12-21). Headless Chrome at 390 px wide:
+`figures/review-nav-phone-v1.png` (the bar wraps onto three lines, the table scrolls sideways); at 1200 px
+it is one row. Fixture test on the bar and on the status, decisions and feedback pages; 24 pass; CI green.
+The stale-cache fix (e23cab0) held: on 2026-12-20 02:00 the cloud row showed the force-guard run queue
+(`tight_stack@ft_guard`, `tight_stack@ft_old` tickets) and on 2026-12-21 05:51 the set D run
+(`high40@old@t1b63eb5-3300`, `topness` queued, plan "running set D … ends about 07:45 UTC"), ssh data
+20 s old with no request for hours before.
+
+### Recordings baseline, page side (issue #90, 2026-12-21 06:20 UTC)
+
+Commit c58c4d7. (1) `demo-record-v1.py` writes `commit` (`git rev-parse --short HEAD` when the run starts),
+`layout` (`reject-18pads-cap8`, from `pad_layout()` minus the reject area and `SortSettings.max_stack`) and a
+`commit_note` into the recording JSON; not exercised in a run (nothing re-recorded, the re-record is the
+owner's after #21), the expression was checked in the CPU venv. (2) The index lists Current recordings (JSON
+names a commit, `git merge-base --is-ancestor aa6f962 <commit>` says it is at or after the reject-area
+layout, and no newer current recording of the same scene exists) and, folded under a disclosure, Archived
+recordings with the reason: no commit, older or unknown tree, or superseded. Both newest first; git is asked
+once per commit and remembered. Cards say "made on tree <commit or unknown>"; picks, feedback and issues are
+untouched. (3) The recording page shows "made on tree <commit> · layout <name>" with the commit linked to
+GitHub, plus the archived reason. Live from 100.70.199.49 after the restart: `/` 200, "25 recordings in
+demo/ (6 current, 19 archived)": the six base2-* on 62a1eda are current, the six base-* (290c4cd..e06d5a7)
+are superseded by them, the 13 recordings of 2026-12-18/19 have no commit; `/rec/base-high40` shows tree
+290c4cd, current layout, archived as superseded; `/rec/high40` shows tree unknown. Three fixture tests
+(classification with a fake tree oracle, `tree_state` on a scratch git repository including an unknown sha,
+the index sections and tree line on a temp demo/); 27 pass.
+
 Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safety, matching, the cache,
 options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
 the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on

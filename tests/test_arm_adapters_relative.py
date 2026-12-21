@@ -88,6 +88,7 @@ def test_real_relative_joint_valid_is_sent_as_asked():
 
 def test_real_relative_pose_checks_the_resolved_target():
     a = ready_real()
+    a.set_ceiling(None)          # this case is the 850's TCP envelope (-6 above 1300 mm), which lies over the quad ceiling (#66)
     assert a.move_to_pose_mm(400, 0, 1200) == CODE_OK
     a.calls.clear()
     assert a.set_position(z=200, relative=True, wait=True) == CODE_TCP_LIMIT    # 1400 > 1300
@@ -105,6 +106,8 @@ def viam_self(move_result=None):
     a.get_position.return_value = 0, list(CUR)
     a.check_pose_args = ViamArm.check_pose_args
     a.check_joint_args = ViamArm.check_joint_args
+    a.check_ceiling_poses.return_value = CODE_OK          # the ceiling (issue #66) has its own tests in test_arm_ceiling.py
+    a.check_ceiling_joints.return_value = CODE_OK
     a._do.return_value = move_result
     return a
 

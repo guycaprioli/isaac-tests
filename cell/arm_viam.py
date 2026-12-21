@@ -195,6 +195,25 @@ class ViamArm(Arm):
     # ran every transit clean at 1.67 s against 3.05 s at the old 40 deg/s cap.
     MAX_SERVO_DEG_S = 60.0
     TABLE_TOP_MARGIN_MM = 15.0      # the declared table top sits this far below the real one: the cup works down to 10 mm
+    # The ceiling as an obstacle (issue #66 layer 2): a slab whose underside is the arm's ceiling_z_m, over the whole
+    # cell, in every WorldState the motion service plans against, so a planned path that would take any link (the
+    # module's 850 kinematics boxes) or the cup (the config's capsule) above the ceiling has no solution. None: no slab.
+    CEILING_SLAB_MM = (4000.0, 4000.0, 100.0)
+
+    def set_ceiling(self, ceiling_z_m) -> None:
+        """Set or clear the ceiling (cell.arm.Arm.set_ceiling); the planner's slab follows it."""
+        super().set_ceiling(ceiling_z_m)
+        self._static_geoms = None
+        self._world_state = None
+
+    def ceiling_geometry(self):
+        """The ceiling slab as a Viam Geometry in the world frame (None with the ceiling off)."""
+        if self.ceiling_z_m is None:
+            return None
+        from viam.proto.common import Geometry, RectangularPrism, Pose, Vector3
+        sx, sy, sz = self.CEILING_SLAB_MM
+        return Geometry(center=Pose(x=0, y=0, z=self.ceiling_z_m * 1000.0 + sz / 2, o_z=1),
+                        box=RectangularPrism(dims_mm=Vector3(x=sx, y=sy, z=sz)), label="ceiling")
 
     def world_state(self):
         """The cell as obstacles for the motion service: the two table tops (their top face lowered by
@@ -231,6 +250,9 @@ class ViamArm(Arm):
             geoms.append(Geometry(center=Pose(x=(a[0] + b[0]) / 2, y=(a[1] + b[1]) / 2, z=(a[2] + b[2]) / 2,
                                               o_x=u[0], o_y=u[1], o_z=u[2], theta=0),
                                   capsule=Capsule(radius_mm=G.PIPE_R * 1000, length_mm=L + 2 * G.PIPE_R * 1000), label=name))
+        slab = self.ceiling_geometry()
+        if slab is not None:
+            geoms.append(slab)
         self._static_geoms = geoms
         self.n_obstacles = len(geoms)
         return geoms
@@ -472,6 +494,8 @@ class ViamArm(Arm):
         bad, vals = resolve_pose_target(cur, fields, relative)
         if bad == CODE_OK:
             bad = self.check_pose_args(*vals, speed, mvacc, is_radian)
+        if bad == CODE_OK:
+            bad = self.check_ceiling_poses([vals], "set_position")          # issue #66 layer 1
         if bad != CODE_OK:
             self.last_error = f"set_position refused ({bad}): target {vals} from {fields} relative={relative}"
             return bad
@@ -521,6 +545,8 @@ class ViamArm(Arm):
         bad, target = resolve_joint_target(cur, servo_id, angle, relative, N_JOINTS_850)
         if bad == CODE_OK:
             bad = self.check_joint_args(None, target, speed, mvacc, is_radian)
+        if bad == CODE_OK:
+            bad = self.check_ceiling_joints(cur[:N_JOINTS_850], target, "set_servo_angle")   # no FK here: noted once, passes
         if bad != CODE_OK:
             self.last_error = f"set_servo_angle refused ({bad}): target {target} relative={relative}"
             return bad

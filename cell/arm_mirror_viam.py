@@ -202,6 +202,9 @@ class ViamMirrorArm(MirrorArm):
         if self.oracle is not None:
             from cell.arm import nearest_branch
             roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else self.api.get_position()[1][3:6]
+            code = self.check_ceiling_poses([[x, y, z, roll, pitch, yaw]], "joint-space transit")
+            if code != CODE_OK:
+                return code
             code, angles = self.oracle.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
             if code != CODE_OK:
                 return code

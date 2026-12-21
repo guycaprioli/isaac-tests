@@ -606,6 +606,9 @@ class SimArm(FakeArm):
         for i, v in enumerate((x, y, z, roll, pitch, yaw)):
             if v is not None:
                 target[i] = start[i] + float(v) if relative else float(v)
+        code = self.check_ceiling_poses([target], "set_position")
+        if code != CODE_OK:
+            return code
         if speed is not None:
             self._last_tcp_speed = float(speed)
         if mvacc is not None:
@@ -850,6 +853,9 @@ class SimArm(FakeArm):
             q1[servo_id - 1] = (q0[servo_id - 1] + angle) if relative else angle
         for check in self.transit_checks:
             check(q0.copy(), q1.copy())
+        code = self.check_ceiling_joints(q0, q1, "set_servo_angle")      # issue #66: the detection above, as a refusal
+        if code != CODE_OK:
+            return code
         if speed is not None:
             self._last_joint_speed = float(speed)
         if mvacc is not None:
@@ -1007,6 +1013,9 @@ class SimArm(FakeArm):
             return super().move_joint_space_to_pose_mm(x, y, z, tool_down=tool_down, yaw_deg=yaw_deg, wait=wait, timeout=timeout)
         from cell.arm import nearest_branch, tool_down_rpy
         roll, pitch, yaw = tool_down_rpy(yaw_deg) if tool_down else self._tcp_pose_sdk()[3:6]
+        code = self.check_ceiling_poses([[x, y, z, roll, pitch, yaw]], "joint-space transit")
+        if code != CODE_OK:
+            return code
         code, angles = self.oracle.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
         if code != CODE_OK:
             return code
@@ -1040,6 +1049,15 @@ class SimArm(FakeArm):
                 parts["tool"] = (str(self.link.GetPath()), tool, [])
             self._link_fk = LW.fk_from_usd(self.stage, robot, names, parts)
         return self._link_fk
+
+    def ceiling_can_check_joints(self) -> bool:
+        return True
+
+    def joint_path_top_mm(self, q0_deg, q1_deg):
+        """Every link's and the tool's highest point over the straight joint path, by forward kinematics on the stage's
+        joints and hull points (cell.link_watch.ChainFK.path_max, every 2 degrees of the largest joint's travel)."""
+        z, part, frac, _ = self.link_fk().path_max(np.radians(np.asarray(q0_deg, dtype=float)), np.radians(np.asarray(q1_deg, dtype=float)))
+        return None if part is None else (1000.0 * z, part, frac)
 
     def _statuses(self) -> List[int]:
         if self.gripper is None:

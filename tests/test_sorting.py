@@ -1020,7 +1020,7 @@ def test_station_reroute_to_a_full_pad_goes_to_the_unknown_pad():
 
 
 def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop():
-    """pads_full: 24 apple phones, cap 12: the first twelve on apple, then the unknown pad up to its own cap, then the operator."""
+    """The one-pad layout (a test fixture): apple, then the unknown pad up to its own cap, then the run stops (issue #98)."""
     arm = ready_fake()
     zones = G.legacy_pad_layout()
     dets = [Detection(f"/World/phones/p{i}", "iphone_6", 0.05 * (i % 4), 0.4, 0.008, 0.004, 0.0, True, brand="apple", brand_confidence=0.99)
@@ -1028,8 +1028,8 @@ def test_a_full_brand_pad_sends_the_next_phones_to_the_unknown_pad_in_the_loop()
     per = ScriptedPerception(dets, zones, arm, zone_of=partial(brand_zone_of, threshold=T))
     res = sort_pile(arm, per, zones, SortSettings(max_stack=2), log=lambda m: None, zone_of=partial(brand_zone_of, threshold=T))
     placed = [r.zone for r in res if r.ok]
-    assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth is left for the operator
-    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "apple"
+    assert placed == ["apple", "apple", "unknown", "unknown"]      # the unknown pad has the same cap: the fifth stops the run
+    assert res.stop_reason == "pads full for apple (code -915)" and res.pad_full == []
 
 
 def _d(path, x, y, z, yaw=0.0):
@@ -1251,3 +1251,170 @@ def test_unreachable_pick_pose_without_an_angle_figure_is_reported_not_a_crash()
     res = pick_and_place(arm, det, G.drop_zones()["echo"], 0.0, SortSettings())
     assert not res.ok and "could not reach the pick pose" in res.note and "? deg" in res.note, res.note
     assert not any(c[0] == "set_vacuum_gripper" and c[1].get("on") for c in arm.calls)
+
+
+# ----- issue #98: every pad of a known brand full at pick time stops the run (owner, 2026-12-20 14:50 UTC) -------------
+from cell import capacity as CAP                       # noqa: E402
+from cell import run_audit as RA                       # noqa: E402
+from cell import sorting as SO                         # noqa: E402
+
+PADS3 = G.pad_layout()                                 # three pads per brand, the unknown pads, the reject area
+
+
+def _vac(a):
+    return [kw.get("on") for n, kw in a.calls if n == "set_vacuum_gripper"]
+
+
+class _Pile:
+    """The phones in a fixed pick order; a phone is gone from the view once the cup has let go of it (the n-th release is
+    the n-th phone tried, SortSettings.attempt_hook records the tries)."""
+    def __init__(self, a, dets):
+        self.a, self.dets, self.tried = a, dets, []
+
+    def hook(self, det):
+        self.tried.append(det.path)
+
+    def find_phones(self):
+        gone = set(self.tried[:sum(1 for v in _vac(self.a) if v is False)])
+        return [d for d in self.dets if d.path not in gone]
+
+    def pick_order(self):
+        return self.find_phones()
+
+    def classify(self, d):
+        return d.brand
+
+
+def _phone(i, brand):
+    return Detection(f"p{i}", "x", G.PILE_CENTRE[0] + 0.02 * i, G.PILE_CENTRE[1], 0.008, 0.004, 0.0, True,
+                     brand=brand, brand_confidence=0.99)
+
+
+def _full(brand, cap, stacks):
+    for p in CAP.pads_of(brand, PADS3):
+        stacks[p] = cap
+    return stacks
+
+
+def _run_overflow(brands, stacks, cap=2, **kw):
+    """sort_pile over phones of `brands` (pick order as given) with `stacks` preset; returns (res, log lines, arm, calls at the stop)."""
+    arm = ready_fake()
+    lines, at_stop = [], {}
+
+    def log(m):
+        lines.append(m)
+        if m.startswith("RESULT STOP: pads full"):
+            at_stop["calls"] = len(arm.calls)
+    dets = [_phone(i, b) for i, b in enumerate(brands)]
+    pile = _Pile(arm, dets)
+    s = SortSettings(max_stack=cap, max_picks=len(brands) + 2, expected_phones=len(brands), cleanup=False, attempt_hook=pile.hook, **kw)
+    res = sort_pile(arm, pile, PADS3, s, stacks=stacks, zone_of=lambda d: d.brand, log=log, live=lambda p: None)
+    return res, lines, arm, at_stop
+
+
+def test_pads_full_stops_at_the_first_overflow_phone_and_other_brands_are_not_sorted_first():
+    """samsung, apple, samsung, samsung with every apple pad at the cap: the first samsung is sorted, the run stops at the
+    apple phone; the two samsungs after it are not picked (a capacity problem, not a scheduling one)."""
+    stacks = _full("apple", 2, {p: 0 for p in PADS3})
+    res, lines, arm, at_stop = _run_overflow(["samsung", "apple", "samsung", "samsung"], stacks)
+    assert [r.path for r in res] == ["p0"] and res[0].ok and res[0].zone == "samsung-1"
+    assert stacks["samsung-1"] == 1 and all(stacks[p] == 2 for p in CAP.pads_of("apple", PADS3))
+    assert res.stop_reason == "pads full for apple (code -915)" and res.stop_code == SO.CODE_PADS_FULL == -915
+    assert any(l == "RESULT stop reason: pads full for apple (code -915)" for l in lines)
+    # nothing after the stop: no move, no vacuum call (nothing is held, the last pick ended with the cup open)
+    assert at_stop and len(arm.calls) == at_stop["calls"]
+    assert _vac(arm) == [True, False]                  # the one samsung pick's on and off, nothing for the apple phone
+    pf = res.pads_full_stop
+    assert pf["brand"] == "apple" and pf["path"] == "p1" and pf["where"] == "pile" and pf["left"] == 3
+    assert pf["left_by_brand"] == {"samsung": 2, "apple": 1}
+    assert res.pad_full == [] and res.reservations[-1]["path"] == "p0"     # no reservation for the apple phone
+    items = [o for o in res.operator_items if "pads full for apple" in o]
+    assert len(items) == 1 and len(res.operator_items) == 1
+    assert "3 phone(s) left in the pile (2 samsung, 1 apple)" in items[0] and "empty or swap the apple pads" in items[0]
+    a = res.accounting
+    assert a["placed"] == 1 and a["operator"] == 1 and a["unaccounted"] == 2 and a["left_at_stop"] == 3
+    assert "stop reason: pads full for apple (code -915)" in summarize(res)
+
+
+def test_pads_full_stop_when_the_first_phone_already_overflows():
+    stacks = _full("apple", 2, {p: 0 for p in PADS3})
+    res, lines, arm, _ = _run_overflow(["apple", "samsung"], stacks)
+    assert len(res) == 0 and res.stop_code == -915 and _vac(arm) == []
+    assert not [c for c in arm.calls if c[0] in ("set_position", "set_servo_angle")]     # no motion at all
+
+
+def test_a_brand_filling_up_during_the_run_stops_at_the_phone_after_its_last_slot():
+    """apple has one slot left: the first apple is placed on apple-3, the second apple stops the run."""
+    stacks = _full("apple", 2, {p: 0 for p in PADS3})
+    stacks["apple-3"] = 1
+    res, _, arm, _ = _run_overflow(["apple", "samsung", "apple", "samsung"], stacks)
+    assert [r.zone for r in res if r.ok] == ["apple-3", "samsung-1"]
+    assert res.stop_reason == "pads full for apple (code -915)" and res.pads_full_stop["path"] == "p2"
+    assert res.pads_full_stop["left"] == 2 and _vac(arm) == [True, False, True, False]
+
+
+def test_unknown_phones_with_the_unknown_pads_full_keep_the_old_rule():
+    """The stop is for a known brand: a phone for the unknown bin with every unknown pad full is left (an operator item)
+    and the run goes on."""
+    stacks = _full("unknown", 2, {p: 0 for p in PADS3})
+    res, lines, arm, _ = _run_overflow(["unknown", "samsung", "samsung"], stacks)
+    assert not res.stop_reason and not res.pads_full_stop
+    assert [r.zone for r in res if r.ok] == ["samsung-1", "samsung-1"]
+    assert len(res.pad_full) == 1 and res.pad_full[0]["zone"] == "unknown"
+
+
+def test_the_one_pad_layout_still_diverts_to_the_unknown_pad_then_stops():
+    """The plain one-pad test layout keeps its pick-time diversion to the unknown pad (a test fixture); with the unknown pad
+    full as well the run stops the same way."""
+    arm = ready_fake()
+    zones = G.legacy_pad_layout()
+    pile = _Pile(arm, [_phone(i, "apple") for i in range(5)])
+    res = sort_pile(arm, pile, zones, SortSettings(max_stack=2, max_picks=8, cleanup=False, attempt_hook=pile.hook),
+                    zone_of=lambda d: d.brand, log=lambda m: None, live=lambda p: None)
+    assert [r.zone for r in res if r.ok] == ["apple", "apple", "unknown", "unknown"]
+    assert res.stop_reason == "pads full for apple (code -915)" and res.pads_full_stop["left"] == 1
+
+
+def test_the_clean_up_stops_at_a_stray_of_a_full_brand():
+    """The clean-up pass follows the pile's rule: a stray whose brand's pads are all full stops the pass, no pick."""
+    from test_cleanup import world, run, on_pad
+    w, per, zones = world(n_pile=3)
+    w.drop_carries = {1}                               # the second phone falls in transit: the clean-up finds it
+    res, logs = run(w, per, zones, expected_phones=3, max_stack=2)
+    assert sorted(on_pad(w, zones)) == ["/World/phones/p0", "/World/phones/p2"]
+    assert res.cleanup_ran and res.stop_reason == "pads full for alpha (code -915)" and res.stop_code == -915
+    assert res.pads_full_stop["where"] == "clean-up" and res.pads_full_stop["left"] == 1
+    assert any(l.startswith("RESULT STOP: clean-up: pads full for alpha") for l in logs)
+    assert [o for o in res.operator_items if "pads full for alpha" in o] == res.operator_items and len(res.operator_items) == 1
+    assert "not seen" not in res.operator_items
+    assert res.accounting["placed"] == 2 and res.accounting["unaccounted"] == 0 and res.accounting["over"] == 0
+
+
+def test_the_auditor_reports_the_pads_full_stop(tmp_path):
+    """cell.run_audit reads the stop: from the SortResults (RunState, as cell/audit_sim.py fills it) and from a log's
+    `RESULT stop reason:` line; a stop is reported, not a tripped check."""
+    stacks = _full("apple", 2, {p: 0 for p in PADS3})
+    res, lines, _, _ = _run_overflow(["samsung", "apple"], stacks)
+    log = tmp_path / "scenario-pads_full@x-101.log"
+    log.write_text("\n".join(lines) + "\n")
+    st = RA.state_from_log(str(log))
+    assert (st.stop_reason, st.stop_code) == ("pads full for apple (code -915)", -915)
+    rep = RA.audit_run(st, RA.records_from_log(str(log)))
+    assert not rep.tripped and rep.stop_reason == res.stop_reason and rep.stop_code == -915
+    assert rep.column() == "ok; stopped: pads full for apple (code -915)"
+    out = rep.result_lines()
+    assert out[0].endswith("; stopped: pads full for apple (code -915)")
+    assert out[1] == "RESULT audit:   stop: pads full for apple (code -915); the run ended early, not a check"
+    j = rep.to_json()
+    assert j["stop_reason"] == "pads full for apple (code -915)" and j["stop_code"] == -915 and j["clean"]
+    # the sim recorder's path: RunState built from the SortResults, kept through save_records / load_records
+    st2 = RA.RunState(run="x", stop_reason=res.stop_reason, stop_code=res.stop_code)
+    p = RA.save_records(str(tmp_path / "r.json"), st2, [])
+    st3, _ = RA.load_records(p)
+    assert RA.audit_run(st3, []).stop_reason == res.stop_reason
+    # an unstopped run: nothing added
+    clean = RA.audit_run(RA.RunState(run="y"), [])
+    assert clean.column() == "ok" and len(clean.result_lines()) == 1 + len(clean.checks)
+    # a stop reason that does not name its code (an #71 controller stop) gets the code once
+    other = RA.audit_run(RA.RunState(run="z", stop_reason="controller fault at the set-down", stop_code=-912), [])
+    assert other.result_lines()[1] == "RESULT audit:   stop: controller fault at the set-down (code -912); the run ended early, not a check"

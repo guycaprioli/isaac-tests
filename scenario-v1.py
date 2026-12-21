@@ -500,7 +500,7 @@ def log(m):
         pick_lines.append(m)
         if memwatch is not None:
             memwatch.sample(f"pick {len(pick_lines)}")
-    if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
+    if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT STOP", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
                      "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded",
                      "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone")) or VERBOSE:
@@ -687,6 +687,9 @@ if exc:
     extra.append(f"EXCEPTION ({exc})")
 if stopped:
     extra.append(f"loop stopped on controller error {next(r.error_code for r in results if r.stopped)}")
+elif results is not None and getattr(results, "stop_reason", ""):     # a stop with no pick in progress (issue #98: pads full)
+    _pf = getattr(results, "pads_full_stop", {}) or {}
+    extra.append(f"loop stopped: {results.stop_reason}" + (f", {_pf['left']} phone(s) left in the {_pf['where']}" if _pf else ""))
 if clutter_gripped:
     extra.append(f"gripped {clutter_gripped} non-phone object(s)")
 if leaks:

@@ -174,14 +174,14 @@ def run_brand(n, cap=2, brand="apple"):
     return res, lines
 
 
-def test_a_brand_fills_its_pads_in_order_then_the_brand_goes_to_the_operator_with_a_pads_full_line():
-    res, lines = run_brand(8, cap=2)                       # 3 pads x 2 = 6 fit, the other two are the operator's
+def test_a_brand_fills_its_pads_in_order_then_the_run_stops_with_pads_full():
+    res, lines = run_brand(8, cap=2)                       # 3 pads x 2 = 6 fit; the seventh stops the run (issue #98)
     zones = [r.zone for r in res if r.ok]
     assert zones == ["apple-1", "apple-1", "apple-2", "apple-2", "apple-3", "apple-3"]
-    assert len(res.pad_full) == 2 and all(p["zone"] == "apple" for p in res.pad_full)
-    assert any("pads full for apple (3 pad(s)" in l for l in lines)
-    assert len(res.operator_items) == 2 and all("pads full for apple" in o for o in res.operator_items)
-    assert res.accounting["placed"] == 6 and res.accounting["operator"] == 2 and res.accounting["unaccounted"] == 0
+    assert res.stop_reason == "pads full for apple (code -915)" and res.pad_full == []
+    assert any("STOP: pads full for apple (3 pad(s), 6 phones, limit 2 each)" in l for l in lines)
+    assert len(res.operator_items) == 1 and "2 phone(s) left in the pile (2 apple)" in res.operator_items[0]
+    assert res.accounting["placed"] == 6 and res.accounting["operator"] == 1 and res.accounting["unaccounted"] == 1
 
 
 def test_the_default_stack_cap_is_8_per_pad_and_24_per_brand():

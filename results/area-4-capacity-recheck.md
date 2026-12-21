@@ -90,6 +90,8 @@ passed before too, so the new cases above are what check this finding).
    operator as "pads full" and is not sent to the unknown pads. Pad overflow is the separate challenge #79. The
    one-pad layout keeps its old diversion to the unknown pad. The fallback reservation only covers reclassification
    *after* the lift.
+   **Superseded 2026-12-20 14:50 UTC (owner, issue #98):** a known brand with every pad full now stops the run for the
+   operator (code -915, "pads full for <brand>"); see results/area-4-overflow-stop.md.
 2. **A held phone with no pad goes to the reject area** (kind `no-destination`, counted as one phone in the
    accounting) when the area has room. The alternative is to stop. The reject area then holds a phone the operator
    should re-sort.

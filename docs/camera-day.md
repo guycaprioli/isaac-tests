@@ -8,6 +8,13 @@ exists, from `cell/geometry.py`, `results/phase-1-cell.md`,
 prediction or the design value; the day's job is to measure the real one and
 write it next to it in `results/area-6-cameras.md`.
 
+Decision 2026-12-20 (owner, issue #150): the overhead cameras of the cell will be a PAIR of RealSense D455s at
+1.64 m, one over the pile and one over the pads, no ceiling over the arm, with the triggered wrist pre-scan. The
+D455 has the D435's depth field of view and mounts, so everything below holds with the D435s as stand-ins; the
+one addition is step 5b, measure a D455 beside the D435s at 1.2 and 1.64 m if one has arrived, because the pair
+decision rests on a baseline model (results/area-3-view-fusion-v2.md, "D455 profile") until a real one is measured.
+The quad at 1.2 m is no longer the plan.
+
 Frame of reference, as everywhere in the repo: origin at the arm's base
 centre mark on the seam, tabletop z = 0, x along the seam, y across it, z up.
 Metres in the code, millimetres in the xArm SDK.
@@ -180,6 +187,15 @@ tag solve, and the same tags give the runtime drift check later.
    per pixel; holes (zero depth) under 3 percent of the tabletop. A phone's
    8 mm thickness is not resolved; that is expected (results/area-3-perception.md:
    at this noise the overhead locates and ranks by height, nothing more).
+
+## 5b. A D455 beside the D435s (decision 2026-12-20, issue #150)
+
+If a D455 has arrived, clamp it next to cam1 and repeat the depth-noise capture of step 5 with it at 1.2 m and at
+1.64 m, same flat target and the same dark glossy and light matte phones. Write both cameras' noise against range
+side by side in `results/area-6-cameras.md`. The pair decision expects the D455 at 1.64 m to be about as quiet as
+the D435 at 1.2 m (the model says 6.2 mm against 5.3 mm per pixel on the mound top); if the measured ratio is far
+from the modelled 50/95, say so there, because the layout rests on it. Without a D455 on the day, the D435 pair at
+1.2 and 1.64 m still checks the range-squared half of the model.
 
 ## 6. Intrinsics from the cameras
 

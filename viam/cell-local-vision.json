@@ -110,6 +110,40 @@
           "label": "cup"
         }
       }
+    },
+    {
+      "name": "ceiling",
+      "api": "rdk:component:generic",
+      "model": "rdk:builtin:fake",
+      "frame": {
+        "parent": "world",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 1170
+        },
+        "orientation": {
+          "type": "ov_degrees",
+          "value": {
+            "x": 0,
+            "y": 0,
+            "z": 1,
+            "th": 0
+          }
+        },
+        "geometry": {
+          "type": "box",
+          "x": 4000,
+          "y": 4000,
+          "z": 100,
+          "translation": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "label": "ceiling"
+        }
+      }
     }
   ],
   "services": [

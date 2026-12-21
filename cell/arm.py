@@ -79,6 +79,19 @@ CODE_TCP_LIMIT = -6
 CODE_JOINT_LIMIT = -7
 CODE_OUT_OF_RANGE = -8
 CODE_EMERGENCY_STOP = -9
+# Not an SDK code: a target or planned path above the z ceiling, refused before anything is sent (issue #66 layer 1).
+# Negative, so the sorting loop's auto-recovery never clears it (cell.motion_outcome: a fault, the run stops). Next to
+# cell.guarded's -901..-907 and cell.sorting's -911..-914.
+CODE_CEILING = -920
+
+# --- The z ceiling (issue #66, owner decision 2026-12-20 15:00 UTC; results/area-4-arm-ceiling.md)
+# The quad's camera underside in world z (= the SDK base frame's z: the arm base sits on the tabletop, z = 0): lens
+# reference 1.20 m minus the 30 mm camera body (cell.link_watch.CAMERA_BODY_M), results/area-3-quad-ceiling.md.
+QUAD_UNDERSIDE_Z_M = 1.17
+# Clearance under the underside: 20 mm for the quad's as-built height (not yet measured on the frame), 20 mm for the
+# vacuum hose and cable dress over the wrist (in no model), 10 mm for kinematic model error (results file, "Clearance").
+CEILING_CLEARANCE_M = 0.05
+DEFAULT_CEILING_Z_M = round(QUAD_UNDERSIDE_Z_M - CEILING_CLEARANCE_M, 3)      # 1.12 m: no part of the arm or tool above it
 
 # --- Controller states (get_state / set_state)
 STATE_MOTION = 0        # set_state(0): accept motion commands
@@ -163,6 +176,24 @@ def tool_down_rpy(yaw_deg: float = 0.0) -> Tuple[float, float, float]:
     """(roll, pitch, yaw) in degrees for a tool pointing straight down, turned
     ``yaw_deg`` about the vertical. See the module docstring for the source."""
     return (TOOL_DOWN_ROLL, TOOL_DOWN_PITCH, float(yaw_deg))
+
+
+def tool_axis(roll_deg: float, pitch_deg: float, yaw_deg: float) -> Tuple[float, float, float]:
+    """The tool's z axis in the base frame for an SDK roll/pitch/yaw: the third column of Rz(yaw) Ry(pitch) Rx(roll)."""
+    r, p, w = (math.radians(float(v)) for v in (roll_deg, pitch_deg, yaw_deg))
+    return (math.cos(w) * math.sin(p) * math.cos(r) + math.sin(w) * math.sin(r),
+            math.sin(w) * math.sin(p) * math.cos(r) - math.cos(w) * math.sin(r),
+            math.cos(p) * math.cos(r))
+
+
+def pose_heights_mm(pose: Sequence[float], tool_length_mm: float = 0.0) -> List[Tuple[str, float]]:
+    """The heights (mm) a TCP pose puts under the ceiling check: the TCP's z, and with a known tool length the flange's
+    (the tool runs from the flange to the TCP along the tool axis, so the flange is tool_length above a tool-down TCP)."""
+    z = float(pose[2])
+    out = [("TCP", z)]
+    if tool_length_mm > 0 and len(pose) >= 6:
+        out.append(("flange", z - tool_length_mm * tool_axis(pose[3], pose[4], pose[5])[2]))
+    return out
 
 
 def is_finite_number(v: Any) -> bool:
@@ -451,6 +482,9 @@ class Arm(ABC):
         for v in (x, y, z, roll, pitch, yaw):
             if not is_finite_number(v):
                 return CODE_PARAM_ERROR
+        code = self.check_ceiling_poses([[x, y, z, roll, pitch, yaw]], "joint-space move to pose")
+        if code != CODE_OK:
+            return code
         code, q = self.inverse_kinematics(x, y, z, roll, pitch, yaw)
         if code == CODE_NOT_READY and q is None:
             return self.move_to_pose_rpy_mm(x, y, z, roll, pitch, yaw, wait=wait, timeout=timeout)
@@ -474,6 +508,140 @@ class Arm(ABC):
         self.motion_enable(True)
         self.set_mode(0)
         return self.set_state(0)
+
+    # ----- the z ceiling (issue #66 layer 1) ----------------------------------------------------------------------------
+    #: World z (m) above which no target, waypoint or planned path may take the TCP, the flange or (with forward
+    #: kinematics) any part of the arm; None switches the check off. One setting per arm: set_ceiling(). Refusals return
+    #: CODE_CEILING before anything is sent, print one RESULT line (ceiling_log) and are kept in ceiling_refusals.
+    #: What each backend checks: every TCP target (set_position, the pose moves, the joint-space transit helpers' target
+    #: pose), the flange point when the tool length is known, and a joint move's whole straight joint path when the
+    #: backend has forward kinematics (joint_path_top_mm: SimArm and MirrorArm every link and the tool from the stage,
+    #: RealArm the controller's TCP by SDK get_forward_kinematics, FakeArm a test stub). A straight TCP line's highest
+    #: TCP point is one of its ends, and the start is where the arm already is, so checking the target covers the line.
+    ceiling_z_m: Optional[float] = DEFAULT_CEILING_Z_M
+    #: Refuse a joint move whose path height cannot be computed (no forward kinematics, or it failed) instead of letting
+    #: it through with a once-only RESULT note. True on a RealArm that drives hardware.
+    ceiling_fail_closed: bool = False
+
+    def set_ceiling(self, ceiling_z_m: Optional[float]) -> None:
+        """Set (metres, world z) or clear (None) the ceiling."""
+        if ceiling_z_m is not None and not _real(ceiling_z_m):
+            raise ValueError(f"ceiling_z_m must be a finite number of metres or None, not {ceiling_z_m!r}")
+        self.ceiling_z_m = None if ceiling_z_m is None else float(ceiling_z_m)
+
+    def ceiling_tool_length_mm(self) -> float:
+        """The flange-to-TCP distance along the tool axis (mm) when the backend knows it (tool_length_mm, or tool_length
+        in metres), else 0: then only the TCP is checked for a pose."""
+        for name, scale in (("tool_length_mm", 1.0), ("tool_length", 1000.0)):
+            v = getattr(self, name, None)
+            if _real(v) and float(v) > 0:
+                return float(v) * scale
+        return 0.0
+
+    def _ceiling_limit_mm(self) -> Optional[float]:
+        c = self.ceiling_z_m
+        return None if c is None else round(float(c) * 1000.0, 6)
+
+    def _ceiling_log(self, msg: str) -> None:
+        log = getattr(self, "ceiling_log", None)
+        if log is None:
+            print(msg, flush=True)
+        else:
+            log(msg)
+
+    def _ceiling_refuse(self, what: str, part: str, z_mm: float, target: Any, where: str = "") -> int:
+        lim = self._ceiling_limit_mm()
+        tgt = [round(float(v), 1) for v in target] if isinstance(target, (list, tuple)) else target
+        rec = {"what": what, "part": part, "z_mm": round(float(z_mm), 1), "ceiling_mm": lim, "target": tgt, "where": where}
+        if "ceiling_refusals" not in self.__dict__:
+            self.ceiling_refusals = []
+        self.ceiling_refusals.append(rec)
+        if math.isfinite(float(z_mm)):
+            how = f"would take the {part} to z {z_mm:.1f} mm, {z_mm - lim:.1f} mm above the {lim:.1f} mm ceiling"
+        else:
+            how = f"has a path height that cannot be computed ({part}) under the {lim:.1f} mm ceiling"
+        self._ceiling_log(f"RESULT ceiling refused: {what} {how}{where}; target {tgt}; code {CODE_CEILING}, nothing sent")
+        return CODE_CEILING
+
+    def check_ceiling_poses(self, poses: Sequence[Sequence[float]], what: str = "set_position") -> int:
+        """CODE_OK, or CODE_CEILING (logged, recorded) when a TCP pose [x, y, z, roll, pitch, yaw] (mm, degrees) in
+        `poses` (the target and any waypoints) puts the TCP or the flange above the ceiling. At the ceiling passes."""
+        lim = self._ceiling_limit_mm()
+        if lim is None:
+            return CODE_OK
+        L = self.ceiling_tool_length_mm()
+        for pose in poses:
+            for part, z in pose_heights_mm(pose, L):
+                if z > lim:
+                    return self._ceiling_refuse(what, part, z, list(pose))
+        return CODE_OK
+
+    def ceiling_can_check_joints(self) -> bool:
+        """Whether joint_path_top_mm can answer on this backend (forward kinematics available)."""
+        return False
+
+    def joint_path_top_mm(self, q0_deg: Sequence[float], q1_deg: Sequence[float]) -> Optional[Tuple[float, str, float]]:
+        """(z mm, part, fraction of the path) of the highest point over the straight joint path q0 -> q1 (degrees),
+        or None when this backend has no forward kinematics."""
+        return None
+
+    @staticmethod
+    def sampled_path_top_mm(fk_pose, q0_deg, q1_deg, tool_length_mm: float = 0.0, step_deg: float = 2.0):
+        """joint_path_top_mm from a TCP forward kinematics fk_pose(q_deg) -> SDK pose (or None): the TCP and flange
+        heights at samples every step_deg of the largest joint's travel, both ends included."""
+        q0 = [float(v) for v in q0_deg]
+        q1 = [float(v) for v in q1_deg]
+        span = max(abs(b - a) for a, b in zip(q0, q1)) if q0 else 0.0
+        n = max(2, int(math.ceil(span / step_deg)) + 1)
+        best = None
+        for i in range(n):
+            s = i / (n - 1)
+            pose = fk_pose([a + (b - a) * s for a, b in zip(q0, q1)])
+            if pose is None:
+                return None
+            for part, z in pose_heights_mm(pose, tool_length_mm):
+                if best is None or z > best[0]:
+                    best = (z, part, s)
+        return best
+
+    def check_ceiling_joints(self, q0_deg: Optional[Sequence[float]], q1_deg: Sequence[float],
+                             what: str = "set_servo_angle") -> int:
+        """CODE_OK, or CODE_CEILING when the joint path from q0 (None: the target alone) to q1 (degrees) takes any part
+        the backend can compute above the ceiling. A backend with no forward kinematics passes (one RESULT note per arm)
+        unless ceiling_fail_closed."""
+        lim = self._ceiling_limit_mm()
+        if lim is None:
+            return CODE_OK
+        q1 = [float(v) for v in q1_deg]
+        q0 = q1 if q0_deg is None else [float(v) for v in q0_deg]
+        top, err = None, ""
+        try:
+            top = self.joint_path_top_mm(q0, q1) if self.ceiling_can_check_joints() else None
+        except Exception as exc:
+            err = f"{type(exc).__name__}: {exc}"
+        if top is None:
+            if self.ceiling_fail_closed:
+                return self._ceiling_refuse(what, err or "no forward kinematics", float("nan"), q1)
+            if not self.__dict__.get("_ceiling_unchecked_noted"):
+                self._ceiling_unchecked_noted = True
+                self._ceiling_log(f"RESULT ceiling: {type(self).__name__} cannot compute joint-path heights ({err or 'no forward kinematics'}); "
+                                  f"joint moves are not checked against the {lim:.1f} mm ceiling here, pose targets are")
+            return CODE_OK
+        z, part, frac = top
+        if z <= lim:
+            return CODE_OK
+        # Over the ceiling somewhere on the path. Refuse unless the arm is already up there and the move only takes it
+        # down: the target under the ceiling and the path never higher than the start (the line rule: a line's top is
+        # its start or its end), so an arm a person jogged over the ceiling can still be brought down.
+        end = self.joint_path_top_mm(q1, q1)
+        start = self.joint_path_top_mm(q0, q0)
+        if end is not None and end[0] > lim:
+            return self._ceiling_refuse(what, end[1], end[0], q1, where=" at the target")
+        if start is None or z > start[0] + 1.0:
+            return self._ceiling_refuse(what, part, z, q1, where=f" at {frac:.0%} of the joint path")
+        self._ceiling_log(f"RESULT ceiling: {what} starts over the {lim:.1f} mm ceiling ({start[1]} at {start[0]:.1f} mm) and only "
+                          f"comes down (path top {z:.1f} mm, target {end[0] if end else float('nan'):.1f} mm): allowed")
+        return CODE_OK
 
     # ----- shared checks for backends ---------------------------------------
     @staticmethod

@@ -140,6 +140,8 @@ def recording_info(name, j):
         "poster": poster if os.path.isfile(poster) else None, "log": log if log and os.path.isfile(log) else None,
         "scenario": j.get("scenario") or "", "seed": j.get("seed"), "subtitle": j.get("subtitle") or j.get("scenario_line") or "",
         "picks": picks, "fps": fps, "size_mb": os.path.getsize(mp4) / 1e6 if os.path.isfile(mp4) else None,
+        "commit": (str(j.get("commit")).strip() or None) if j.get("commit") else None, "layout": j.get("layout") or "",
+        "commit_note": j.get("commit_note") or "", "archived": None, "tree": None,
     }
 
 
@@ -155,12 +157,91 @@ def find_log_for_clip(clip_basename):
     return None
 
 
+# --- current and archived recordings (issue #90) ---------------------------------------------------------
+# A recording is current when its JSON names the tree commit it was made on, that commit is at or after
+# LAYOUT_COMMIT (the reject-area layout), and no newer recording of the same scene exists. Archived
+# recordings keep their picks, feedback and issues; the page just files them under Archived.
+
+LAYOUT_COMMIT = "aa6f962"                      # merge of issue-2-reject-zone: reject area, 18 pads, stack cap 8
+_TREE = {}                                     # commit -> "current" | "older" | "unknown" (git asked once per commit)
+
+
+def tree_state(commit, base=None, repo=None):
+    """'current' when LAYOUT_COMMIT is an ancestor of commit, 'older' when it is not, 'unknown' when git does
+    not know the commit (a shallow clone, a typo) or fails."""
+    base = base or LAYOUT_COMMIT
+    key = (commit, base, repo)
+    if key in _TREE:
+        return _TREE[key]
+    try:
+        r = subprocess.run(["git", "-C", repo or REPO, "merge-base", "--is-ancestor", base, commit], capture_output=True, text=True, timeout=10)
+        state = "current" if r.returncode == 0 else ("older" if r.returncode == 1 else "unknown")
+    except Exception:
+        state = "unknown"
+    _TREE[key] = state
+    return state
+
+
+def scene_key(r):
+    """What a recording is a recording of: its scenario name, else the pile name (the stem without base/base2 tags)."""
+    return r.get("scenario") or re.sub(r"^(base\d*|scn)-", "", r["name"])
+
+
+def classify_recordings(recs, state_fn=None):
+    """Sets r['tree'] and r['archived'] (None or the reason) on each entry and returns (current, archived), both newest
+    first. Archived: no commit in the JSON, a commit older than LAYOUT_COMMIT or unknown to git, or a newer current
+    recording of the same scene (superseded)."""
+    state_fn = state_fn or tree_state
+    current, archived = [], []
+    for r in recs:
+        c = r.get("commit")
+        if not c:
+            r["tree"], r["archived"] = None, "no tree commit in the recording JSON (made before commits were written)"
+        else:
+            r["tree"] = state_fn(c)
+            if r["tree"] == "older":
+                r["archived"] = f"made on tree {c}, before the current layout ({LAYOUT_COMMIT})"
+            elif r["tree"] == "unknown":
+                r["archived"] = f"tree {c} is not known to this repository"
+            else:
+                r["archived"] = None
+        (archived if r["archived"] else current).append(r)
+    newest = {}
+    for r in sorted(current, key=lambda r: (r["recorded"], r["mtime"]), reverse=True):
+        k = scene_key(r)
+        if k in newest:
+            r["archived"] = f"superseded by {newest[k]['name']} ({newest[k]['recorded']}, tree {newest[k]['commit']})"
+            archived.append(r)
+        else:
+            newest[k] = r
+    current = [r for r in current if not r["archived"]]
+    key = lambda r: (r["recorded"], r["mtime"])
+    return sorted(current, key=key, reverse=True), sorted(archived, key=key, reverse=True)
+
+
+def tree_line_html(r):
+    """'made on tree <commit> · layout <name>' with the commit linked to GitHub, or the unknown note."""
+    c = r.get("commit")
+    if not c:
+        return "<span class='muted'>made on tree unknown</span> <span class='small muted'>(no commit in the recording JSON)</span>"
+    link = f"<a href='https://github.com/{GH_REPO}/commit/{e(c)}' title='{e(r.get('commit_note') or '')}'><code>{e(c)}</code></a>"
+    lay = f" · layout {e(r['layout'])}" if r.get("layout") else ""
+    st = {"current": "<span class='ok'>current layout</span>", "older": "<span class='warn'>before the current layout</span>",
+          "unknown": "<span class='warn'>not in this repository</span>"}.get(r.get("tree"), "")
+    return f"made on tree {link}{lay} {st}"
+
+
 def recording(name):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name.startswith("highlight"):
         return None
     p = os.path.join(REPO, "demo", f"phone-sort-{name}.json")
     j = _read_json(p) if os.path.isfile(p) else None
-    return recording_info(name, j) if isinstance(j, dict) else None
+    if not isinstance(j, dict):
+        return None
+    for r in sum(classify_recordings(recordings()), []):     # the supersession check needs the others
+        if r["name"] == name:
+            return r
+    return recording_info(name, j)
 
 
 def pick_blocks(log):
@@ -1031,6 +1112,7 @@ def status_html():
 # --- HTML ---------------------------------------------------------------------------------------
 
 CSS = """
+.card.archived{opacity:.72}.card.archived:hover{opacity:1}details>summary{cursor:pointer;margin:14px 0 6px}
 nav.site{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px 0;border-bottom:1px solid #30363d;margin-bottom:8px;font-size:1rem}
 nav.site a{color:#c9d1d9;padding:4px 0;border-bottom:2px solid transparent}nav.site a:hover{text-decoration:none;color:#e6edf3}
 nav.site a.cur{color:#e6edf3;font-weight:700;border-bottom-color:#58a6ff}
@@ -1114,17 +1196,34 @@ def rel(p):
     return "/files/" + urllib.parse.quote(os.path.relpath(p, REPO)) if p else ""
 
 
-def index_html():
-    recs = recordings()
-    cards = []
-    for r in recs:
-        j = r["json"]
-        pph = j.get("phones_per_hour")
-        cards.append(f"""<div class="card"><a href="/rec/{e(urllib.parse.quote(r['name']))}">{'<img src="' + e(rel(r['poster'])) + '" alt="">' if r['poster'] else ''}</a>
+def rec_card_html(r):
+    j = r["json"]
+    pph = j.get("phones_per_hour")
+    tree = (f"<div class='small muted'>made on tree {e(r['commit'] or 'unknown')}{' · ' + e(r['layout']) if r['layout'] else ''}</div>"
+            + (f"<div class='small warn'>archived: {e(r['archived'])}</div>" if r["archived"] else ""))
+    return f"""<div class="card{' archived' if r['archived'] else ''}"><a href="/rec/{e(urllib.parse.quote(r['name']))}">{'<img src="' + e(rel(r['poster'])) + '" alt="">' if r['poster'] else ''}</a>
 <div class="t"><a href="/rec/{e(urllib.parse.quote(r['name']))}">{e(r['name'])}</a> <span class="muted small">{e(r['recorded'])}</span></div>
 <div class="small">{e(r['scenario'] + (f' seed {r["seed"]}' if r['seed'] is not None else '') if r['scenario'] else 'pile ' + r['name'])}</div>
 <div class="small">picks OK {e(j.get('picks_ok'))} of {e(j.get('picks'))}, skipped {e(j.get('skipped', 0))}, {e(f'{pph:.0f}' if isinstance(pph, (int, float)) else '?')} phones/h</div>
-<div class="small muted">{len(r['picks'])} pick marks · {'highlight clip' if r['highlight'] else 'no highlight'} · {'log' if r['log'] else 'no log'}{e(f' · {r["size_mb"]:.0f} MB' if r['size_mb'] else ' · no mp4')}</div></div>""")
+<div class="small muted">{len(r['picks'])} pick marks · {'highlight clip' if r['highlight'] else 'no highlight'} · {'log' if r['log'] else 'no log'}{e(f' · {r["size_mb"]:.0f} MB' if r['size_mb'] else ' · no mp4')}</div>{tree}</div>"""
+
+
+def recordings_sections_html(recs):
+    """Current recordings as cards, then the archived ones under a <details> (open when nothing is current)."""
+    current, archived = classify_recordings(recs)
+    cur = "".join(rec_card_html(r) for r in current) or "<div class='muted'>none yet: the baseline re-record after #21 fills this section</div>"
+    arc = "".join(rec_card_html(r) for r in archived)
+    out = (f"<h2>Current recordings <span class='small muted'>({len(current)}; made on the current layout, tree at or after {LAYOUT_COMMIT}, newest per scene)</span></h2>"
+           f"<div class='cards'>{cur}</div>")
+    if archived:
+        out += (f"<details{' open' if not current else ''}><summary><h2 style='display:inline'>Archived recordings</h2> <span class='small muted'>({len(archived)}; an older tree, "
+                f"no tree commit, or superseded; picks, feedback and issues are kept)</span></summary><div class='cards'>{arc}</div></details>")
+    return out, len(current), len(archived)
+
+
+def index_html():
+    recs = recordings()
+    sections, n_cur, n_arc = recordings_sections_html(recs)
     runs = scenario_runs()
     run_rows = "".join(
         f"<tr><td><a href=\"/scenario/{e(urllib.parse.quote(s['log']))}\">{e(s['log'])}</a></td><td class=\"muted\">{e(time.strftime('%Y-%m-%d %H:%M', time.localtime(s['mtime'])))}</td>"
@@ -1143,9 +1242,9 @@ def index_html():
             trs.append("<tr>" + "".join(tds) + "</tr>")
         tables.append(f"<h3 class='small muted'>{e(section)}</h3><div style='overflow:auto'><table><tr>" + "".join(f"<th>{e(h)}</th>" for h in header) + "</tr>" + "".join(trs) + "</table></div>")
     body = f"""<h1>Isaac cell: sorting recordings</h1>
-<div class="muted small">{len(recs)} recordings in demo/, {len(runs)} scenario runs in logs/. Click a recording to play it and leave feedback; each observation becomes a GitHub issue labelled owner-feedback.</div>
+<div class="muted small">{len(recs)} recordings in demo/ ({n_cur} current, {n_arc} archived), {len(runs)} scenario runs in logs/. Click a recording to play it and leave feedback; each observation becomes a GitHub issue labelled owner-feedback.</div>
 {index_panels_html()}
-<h2>Recordings</h2><div class="cards">{''.join(cards) or '<div class="muted">none: demo-record-v1.py writes demo/phone-sort-*.json</div>'}</div>
+{sections}
 <h2>Scenario runs (logs/scenario-*.log)</h2><div style="overflow:auto"><table><tr><th>log</th><th>when</th><th>RESULT scenario</th></tr>{run_rows}</table></div>
 <h2>results/area-11-edge-cases.md</h2>{''.join(tables) or '<div class="muted">no scenario tables found</div>'}"""
     return page("Isaac cell: sorting recordings", body, current="recordings", home=True)
@@ -1219,6 +1318,7 @@ def rec_html(r):
     nums = f"picks OK {e(j.get('picks_ok'))} of {e(j.get('picks'))}, skipped {e(j.get('skipped', 0))}, unknown {e(j.get('unknown', '?'))}, wrong pad {e(j.get('wrong_pad', '?'))}, {e(f'{pph:.0f}' if isinstance(pph, (int, float)) else '?')} phones/h, cycle {e(f'{j.get("cycle_s", 0):.1f}')} s, {e(j.get('n_phones', '?'))} phones, {e(f'{j.get("duration_s", 0):.0f}')} s of video at {e(r['fps'])} fps"
     body = f"""<h1>{e(r['name'])} <span class="muted small">{e(r['recorded'])}</span></h1>
 <div>{e(r['subtitle'] or ('pile ' + r['name']))}{e(f' (seed {r["seed"]})' if r['seed'] is not None and 'seed' not in (r['subtitle'] or '') else '')}</div>
+<div class="small">{tree_line_html(r)}{(" · <span class='warn'>archived</span>: " + e(r['archived'])) if r.get('archived') else ''}</div>
 <div class="small muted">{nums}</div>
 <div class="row small" style="margin:8px 0">{'<a href="#" id="src_full">full clip</a>' if r['mp4'] else '<span class=err>no mp4 for this recording</span>'} {'· <a href="#" id="src_hl">highlight clip</a>' if r['highlight'] else ''} {'· <a href="' + e(rel(r['log'])) + '">log</a>' if r['log'] else '· <span class=warn>no log found</span>'} {'· <a href="' + e(rel(r['poster'])) + '">poster</a>' if r['poster'] else ''}</div>
 <video id="v" controls preload="metadata" playsinline {'poster="' + e(rel(r['poster'])) + '"' if r['poster'] else ''} {'src="' + e(rel(r['mp4'])) + '"' if r['mp4'] else ''}></video>

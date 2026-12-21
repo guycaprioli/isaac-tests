@@ -34,6 +34,13 @@ that lands in the GitHub work queue.
   shows that pick's `RESULT try 20:` .. `RESULT pick 20:` block from
   `logs/demo-record-<name>.log` (green border: OK, amber: skipped or failed).
   `?t=<s>&pick=<n>` in the URL opens at that time and pick.
+- The recordings list has a Current section (recordings whose JSON names a tree commit at or
+  after `aa6f962`, the reject-area layout, newest per scene) and an Archived section folded
+  under a disclosure (no commit, an older or unknown commit, or superseded by a newer recording
+  of the same scene). Archived entries keep their picks, feedback and issues and say "made on
+  tree <commit or unknown>" with the reason; the recording page shows the tree commit, linked
+  to GitHub, and the layout profile. `demo-record-v1.py` writes `commit`, `layout` and
+  `commit_note` into the recording JSON since issue #90; git is asked once per commit.
 - Every page starts with the same menu bar: Recordings, Status, Decisions (open count as a
   badge), Feedback log, and the planned panels Scenarios and Compare greyed out; the current
   page is underlined. Plain HTML and CSS, wraps on a phone width.

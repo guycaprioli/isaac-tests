@@ -356,5 +356,6 @@ class AuditRecorder:
         cc = getattr(self.sim, "ceiling_check", None)
         state = RA.RunState(run=run, phones=self.all_boxes(), pads=self.pads, pad_size=self.pad_size, pad_counts=counts,
                             marks=marks or {}, video_fps=video_fps, ceiling_events=list(getattr(cc, "events", []) or []),
-                            log_path=log_path, source="sim")
+                            log_path=log_path, source="sim", stop_reason=str(getattr(results, "stop_reason", "") or ""),
+                            stop_code=int(getattr(results, "stop_code", 0) or 0))
         return state, sorted(recs, key=lambda r: int(r.get("pick", 0)))

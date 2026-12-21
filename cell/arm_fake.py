@@ -82,6 +82,9 @@ class FakeArm(Arm):
         self._ft_zero = [0.0] * 6
         # IK stub (tests): ik_fn(x, y, z, roll, pitch, yaw) -> (code, [j1..j6]); None: no IK (CODE_NOT_READY).
         self.ik_fn = None
+        # FK stub (tests, issue #66): fk_fn([j1..j6]) -> TCP pose [x, y, z, roll, pitch, yaw]; with it the ceiling check
+        # follows a joint move's path (joint_path_top_mm). None: no forward kinematics, joint paths are not checked.
+        self.fk_fn = None
         self.calls: List[Tuple[str, dict]] = []
         if not do_not_open:
             self.connect()
@@ -293,6 +296,9 @@ class FakeArm(Arm):
             self._last_tcp_speed = float(speed)
         if mvacc is not None:
             self._last_tcp_acc = float(mvacc)
+        code = self.check_ceiling_poses([target], "set_position")
+        if code != CODE_OK:
+            return code
         dist = math.dist(self._position[:3], target[:3])
         ang = max(abs((a - b + 180) % 360 - 180) for a, b in zip(self._position[3:], target[3:]))
         duration = max(dist / self._last_tcp_speed, ang / 90.0)   # orientation at a nominal 90 deg/s
@@ -336,6 +342,9 @@ class FakeArm(Arm):
             target = [float(a) for a in absolute[:self.n_joints]]
         else:
             target[servo_id - 1] = float(absolute)
+        code = self.check_ceiling_joints(self._angles, target, "set_servo_angle")
+        if code != CODE_OK:
+            return code
         if speed is not None:
             self._last_joint_speed = float(speed)
         if mvacc is not None:
@@ -407,6 +416,15 @@ class FakeArm(Arm):
         if not self._connected:
             return CODE_NOT_CONNECTED, 0.0
         return CODE_OK, self._gripper_pos
+
+    # ----- ceiling: forward kinematics from the stub ------------------------------
+    def ceiling_can_check_joints(self) -> bool:
+        return self.fk_fn is not None
+
+    def joint_path_top_mm(self, q0_deg, q1_deg):
+        if self.fk_fn is None:
+            return None
+        return self.sampled_path_top_mm(self.fk_fn, q0_deg, q1_deg, self.ceiling_tool_length_mm())
 
     # ----- IK stub and the full-pose joint move ---------------------------------
     def inverse_kinematics(self, x, y, z, roll, pitch, yaw):

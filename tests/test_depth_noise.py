@@ -40,3 +40,14 @@ def test_oakdpro_profile_scales_the_d435_by_the_baseline():
     assert 0.007 < sigma(1.64, "OAKDPRO") < 0.0085 < sigma(1.64, "D435")
     n = realsense_like(np.full((50, 50), 1.64), "OAKDPRO", np.random.default_rng(3))
     assert 0.9 < (n > 0).mean() <= 1.0
+
+
+def test_d455_profile_scales_the_d435_by_the_95_mm_baseline():
+    p, d = PROFILES["D455"], PROFILES["D435"]
+    assert abs(p["b"] / d["b"] - 50 / 95) < 1e-9
+    assert p["a"] == d["a"] and p["step"] == d["step"] and p["edge_mm"] == d["edge_mm"]
+    # 6.2 mm at 1.64 m: below the OAK-D Pro's 75 mm baseline and above a D435 at 1.2 m (6.3 mm) only just
+    assert 0.0055 < sigma(1.64, "D455") < 0.0068 < sigma(1.64, "OAKDPRO")
+    n = realsense_like(np.full((50, 50), 1.64), "D455", np.random.default_rng(5))
+    ok = n[n > 0]
+    assert 0.003 < ok.std() < 0.012
