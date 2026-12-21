@@ -86,6 +86,32 @@ H = 61.6 mm (F/T sensor, vendor STEP), mount = H + 3 mm = 64.6 mm.
 | tip inside the rail at the +-1050 mm TCP boundary (ICD ARM-18) | | 46 mm | 46 mm if the controller's TCP offset carries the 64.6 mm; **18.6 mm past the rail** if it is left at the bare tool |
 | highest point of a routine sort | results/area-3-quad-ceiling.md | 0.903 m (link3) | link3 is upstream of the flange: unchanged; the tool's own top (flange + sensor) rises 64.6 mm at every TCP pose (GPU runs below) |
 
+Vacuum gripper (vacuum5), the biggest tool change in the stack: the STEP's 126.5 mm against the 95 mm estimate,
+**+31.5 mm** of its own, on top of the stack's 64.6 mm, so **+96.1 mm** in all. The three columns separate the two: legacy
+(today's estimate, no stack), the real tool without the stack, the real tool on the stand. Arithmetic as in the rows
+above; the wrist-view numbers are measured (section 4).
+
+| quantity (vacuum5) | legacy (95 estimate) | real tool, no stack (126.5) | stand (126.5 + 64.6 = 191.1) |
+|---|---|---|---|
+| TCP offset on the controller / `tool_length_mm` | 95 mm | 126.5 mm | **191.1 mm** |
+| flange at the loop hover (TCP 150 mm) / at a bare-pad set-down (TCP 16 mm) | 245 / 111 mm | 276.5 / 142.5 mm | 341.1 / 207.1 mm |
+| wrist camera at the hover: height, range to a 0.10 m pile top | 245 mm, 145 mm (camera at the flange) | 276.5 mm, 176.5 mm | 257.2 mm, 157.2 mm (D405 83.9 mm toward the TCP; measured 256 mm) |
+| arm and tool in the wrist image at the hover: whole image / refiner's 120 px patch (wrist-view-v1, 5 views) | 40.2 % / 96.7 % | not run | 31.6 % / 81.7 % |
+| pre-scan TCP z for a mound top t (`prescan_poses`) | max(0.15, t + 0.255) | max(0.15, t + 0.2235) | max(0.15, t + 0.1589) |
+| pre-scan camera range with that formula | 0.350 m | 0.350 m | 0.266 m (the flange still lands at t + 0.35 m) |
+| pre-scan TCP z that keeps 0.35 m range | t + 0.255 m | t + 0.2235 m | t + 0.2428 m (flange t + 0.434 m) |
+| tip reach, tool horizontal, at the lower ring height / 0.25 m below (v4 frame, sim IK flange reach 0.879 / 0.919 m from the clearance-v1 row above) | 0.974 / 1.014 m | 1.006 / 1.046 m | 1.070 / 1.110 m |
+| lower ring rail (1.096 m): arm centred / 50 mm off centre | 122 / 72 mm clear | 90 / 40 mm clear | **26 mm clear / 24 mm past** |
+| tip past the +-1050 mm TCP boundary (ICD ARM-18) if the controller keeps the 95 mm estimate | 0 (46 mm inside the rail) | tip 31.5 mm beyond the TCP: 14.5 mm inside the rail | tip 96.1 mm beyond the TCP: **50.1 mm past the rail** |
+| real-arm ceiling check (`pose_heights_mm`) with `tool_length_mm` left at 95 | exact | flange computed 31.5 mm low | flange computed **96.1 mm low**: every flange-limited margin overstated by 96.1 mm |
+| worst case for TOOL_LENGTH_MAX and the docs' reach rows | the cup (0.200) | the cup (0.200) | the cup (0.2646): the vacuum gripper stays shorter, so the bound rows above still hold |
+
+So with the vacuum gripper, the two numbers that must be right on the controller are the same as for the cup, but the
+error if they are left at today's value is larger: the TCP offset (191.1, not 95) and `tool_length_mm`. Left at 95,
+the tip ends 50 mm past the lower ring rail at the reduced-mode boundary, and the ceiling check reads the flange 96 mm
+low. The vacuum gripper's body also hides most of the refiner's patch at the hover on both stacks (82 to 97 %): the
+wrist view through a vacuum5 is close to useless for the refine step. That is for #167 and the owner, not a change here.
+
 The pre-scan rows, carefully: `prescan_poses` puts the camera on the flange (TCP + tool_length). With tool_length on the
 stack the flange still lands at t + 0.35 m (so the pose's flange, and its ceiling margin, are unchanged), but the D405
 sits H + 22.3 mm = 83.9 mm toward the TCP from the flange, so its range is 0.266 m, and at low mounds the 0.15 m TCP
