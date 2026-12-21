@@ -70,14 +70,40 @@ over the table by hand or on a stand; its real work waits for the arm.
 
 ## 2b. Fiducials on the table (owner decision 2026-12-21, issue #142)
 
-The owner decided sim first, now: tags are rendered on the sim table and `cell/fiducials.py` (detection, a per-camera pose
-solve, a drift flag) is tested in scenario runs before camera day (ICD v2 CAL-08). Before the cameras go up, glue the printed
-AprilTags (family and size from issue #142; sized for 0.56 px/mm, the D455 at 1.2 m) to the table: the corners and the
-pad-side edge, none under the pile patch, the pads or the station. Each camera's footprint is 2.28 x 1.33 m, so the table
-corners at 1.22 m along the seam are just outside the view: the corner tags go inside 1.1 m from the arm centre along x. Measure
-each tag's centre from the base mark with the tape (+-2 mm) and write the positions in results/area-6-cameras.md. Every
-overhead camera must see at least three tags; the table-frame calibration in step 7 is then checked against the tag solve,
-and the same tags give the runtime drift check later.
+The tags and where they go are decided: results/area-6-fiducials.md, figure `figures/fiducials-layout-v1.png`, positions in
+`cell/fiducials.py` (`LAYOUT`). AprilTag family 36h11, twenty-three tags in two sizes, laid out for the overhead D455 pair at **1.2 m** (issue #162; the footprint at that height is 2.28 x 1.28 m and the table corners are outside it, so the tags stand inside x = +-1.08 m).
+
+1. Print `figures/fiducials-print-v1.pdf` (A4, 15 pages: fourteen 130 mm overhead tags, ids 0 to 13, one per page; one page of
+   nine 50 mm wrist tags, ids 14 to 22) at 100 percent, matt paper, no "fit to page". Measure one black square with
+   calipers per size and write it in results/area-6-cameras.md (130 mm and 50 mm nominal): the solve scales with it.
+   Reprint at 160 mm (`BIG_M = 0.160` in `cell/fiducials.py`; run `fiducials-layout-v1.py` to see the plates still fit the frame) if the first frames read
+   fewer than seven overhead tags per camera: a tag needs about 5 px per cell and the worst of the layout has 5.2.
+2. Stick every tag flat (spray adhesive, no bubbles or lifted corners), top edge toward +y, white margin left on. Measure
+   each tag's centre from the arm base mark with the tape (+-1 mm) and write the surveyed x, y into the same file; if a
+   surveyed centre is more than 3 mm from the design value, put the surveyed one in `LAYOUT` (the check is only as good
+   as these numbers). Measure the sticker thickness and set `TAG_Z` (0.2 mm assumed).
+3. Keep the tags off the pile patch, the pads, the reject area and the station: the layout already does; do not add one
+   "just there". The fourteen overhead tags are all more than 0.98 m from the base, out of the arm's reach; the nine wrist
+   tags are close to the pile (ids 14 to 16, 39 mm from the patch) and 0.90 m out behind the pads (17 to 22).
+4. Each overhead camera must read at least three tags (the layout gives seven each, none shared: at 1.2 m the two footprints meet at the seam). After the cameras are
+   up and levelled: run the first-frame check on a real colour frame (below), before the board calibration of step 7.
+   Then step 7's table-frame calibration is checked against the tag solve, and the tags give the runtime drift check.
+
+The first-frame check, once a colour frame of each overhead camera is saved (PNG) with its intrinsics:
+
+```python
+import cv2, numpy as np
+from cell import fiducials as F, calibration as C
+img = cv2.cvtColor(cv2.imread("cam1.png"), cv2.COLOR_BGR2RGB)
+K = ...   # the RealSense colour intrinsics of that serial (step 6), as a 3x3; dist = its 5 coefficients (or None)
+rep = F.check_frame(img, K, F.nominal_pose("cam1"), "cam1", dist=None)   # or the calibrated pose from step 7 instead of nominal
+print(rep.line(), rep.flags)
+```
+
+Read: tags seen against expected, reprojection under about 1 px, and the deviation at the table, which on the first day
+is the mounting error (compare with check 5b of step 7) and later the drift. The layout is for cameras at 1.2 m: if they
+are mounted at another height, set `FIDUCIALS_CAMERA_Z` (or `F.OVERHEAD_Z`) to the measured one and re-run `fiducials-layout-v1.py` to see which tags are still wholly in the frame. Thresholds: flag over 3 mm, proposed
+refusal over 10 mm (results/area-6-fiducials.md).
 
 ## 3. Mounting the cameras
 

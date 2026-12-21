@@ -11,6 +11,14 @@ pile or the scene (lamp, dome, extra objects), the depth-noise factor, an error 
 the perception uses, a SortSettings override, a drop rate or seal-failure rate on the arm, a
 controller error injected after a number of grips.
 
+FIDUCIALS=1 (issue #142) puts all 23 AprilTags of cell.fiducials on the table (14 overhead of 130 mm, beyond the arm's reach, and nine 50 mm wrist tags; FIDUCIALS_TAGS=overhead
+leaves out the wrist tags) and checks the two overhead cameras' extrinsics against them on the first pile-camera capture and every FIDUCIALS_EVERY-th
+(default 5) and at the end: one `RESULT fiducials:` line per camera (height h, checks, tags seen, worst deviation at the table, flags), the same in the row's
+"fiducials". It renders two extra cameras at FID.OVERHEAD_Z (1.2 m). Owner decision 2026-12-21: the tags stay on the table for every camera (FIDUCIALS_VISIBLE=1, the
+default; 0 hides them from the loop's cameras) and the loop's detector gets a fixture mask (FIDUCIALS_MASK=1, the default; 0 shows what it does without): a detection that is
+flat on a plate (cell.fiducials.plate_mask) is not reported by the pile perception or the clean-up scan; a phone on a plate still is. The mask filters detections,
+it moves nothing and changes no threshold; the number of drops is in the log.
+
 Knobs: SCENARIO, SEED (the pile's seed, default 100), N_PHONES (default per scenario), HEADLESS=1,
 STATION=1, CLASSIFIER, THRESHOLD, DETECTOR, CONF, DROP_RATE and SEAL_FAIL_RATE (override the
 scenario's), WALL_BUDGET_S (default 1380: stop the loop between picks, score what is there and write the
@@ -168,6 +176,25 @@ row["overhead_camera_z"] = G.OVERHEAD_CAMERA_Z
 cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
 st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
 cams[B.STATION_CAMERA_NAME] = st["camera"]
+FIDUCIALS = os.environ.get("FIDUCIALS", "0") == "1"      # issue #142: AprilTags on the table and the extrinsics check on the overhead captures (reports only, never moves the arm)
+FIDUCIALS_EVERY = int(os.environ.get("FIDUCIALS_EVERY", "5"))   # a check on the first capture of the pile camera and on every Nth
+fid = None
+if FIDUCIALS:
+    from cell import fiducials as FID
+    # FIDUCIALS_TAGS: "all" (default, the owner's decision) the 14 overhead tags and the nine wrist tags, three of which stand 35 to 45 mm from the pile patch;
+    # "overhead": only the 14 beyond the arm's reach (results/area-6-fiducials.md: the overhead detector reads unmasked tags as extra objects)
+    _tags = os.environ.get("FIDUCIALS_TAGS", "all")
+    B.fiducial_tags(stage, os.path.join(OUT, "logs", "fiducial-textures"),
+                    layout={i: t for i, t in FID.LAYOUT.items() if _tags == "all" or t.role == "overhead"})
+    FIDUCIALS_VISIBLE = os.environ.get("FIDUCIALS_VISIBLE", "1") == "1"   # 1 (default): the tags stand on the table for every camera (the real cell: the loop's detector sees them); 0: only for the fiducial cameras
+    FIDUCIALS_MASK = os.environ.get("FIDUCIALS_MASK", "1") == "1"         # 1 (default): the loop's detector ignores flat detections on a tag plate (the fixture mask); 0: it does not
+    if not FIDUCIALS_VISIBLE:
+        UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeInvisible()
+    print(f"RESULT fiducials: camera height h = {FID.OVERHEAD_Z:.2f} m; tags on the table: {_tags} ({'all 23: ids 0 to 22' if _tags == 'all' else 'ids 0 to 13'}), {'visible to every camera' if FIDUCIALS_VISIBLE else 'shown to the fiducial cameras only'}, fixture mask {'on' if FIDUCIALS_MASK and FIDUCIALS_VISIBLE else 'off'}, check every {FIDUCIALS_EVERY} captures", flush=True)
+    for _n in G.OVERHEAD_CAMERAS:      # two extra render-only cameras at the overhead pipe positions, FID.OVERHEAD_Z = 1.2 m up (issue #162; geometry.py still says 1.64 until that branch lands), with the D455's field of view: the loop's cam1 is untouched
+        _x, _y, _z = FID.overhead_xyz(_n)
+        B.camera(stage, f"/World/fid_{_n}", FID.D455_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(_x, _y, _z)))
+        cams[f"fid_{_n}"] = f"/World/fid_{_n}"
 VIEW = os.environ.get("VIEW", "down")             # down | oblique | corners | wrist_prescan: the source of the topness ranking
 OBLIQUE_POS = {"obl_ne": (1.03, 1.03, 1.2), "obl_nw": (-1.03, 1.03, 1.2),     # the pick side's two uprights (the columns stand at 1.117 m: 85 mm in from them so the lens is not inside the pipe), 1.2 m up
                "obl_n": (0.0, 1.117, 1.4),                                         # the north top rail, middle, 1.4 m
@@ -180,6 +207,35 @@ for _n in obl_names:
     cams[_n] = f"/World/{_n}"
     print(f"RESULT view camera {_n} at {OBLIQUE_POS[_n]}: elevation {TP.elevation_deg(OBLIQUE_POS[_n], (G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.02)):.0f} deg", flush=True)
 rig = B.CameraRig(cams, annotators=("rgb", "distance_to_image_plane"))
+if FIDUCIALS:
+    fid = FID.RunCheck(FID.overhead_K(FID.D455_HFOV_DEG), every=FIDUCIALS_EVERY, log=lambda m: print(m, flush=True))
+    _orig_capture = rig.capture
+
+    def _fid_nominal(cam):
+        """The pose of the fiducial camera the loop's calibration implies: the design pose at FID.OVERHEAD_Z. (The loop's own cam1 model is at geometry.py's height, so it is not the reference here.)"""
+        return FID.nominal_pose(cam)
+
+    def _capture_with_fiducials(step, names=None, warmup=None, keep_running=False):
+        """The loop's capture of the pile camera is followed, on a check frame, by the two fiducial cameras.
+        FIDUCIALS_VISIBLE=1: the tags are always on the table, for every camera; the fiducial cameras are rendered in the loop's own capture
+        (the same warm-up steps, no extra simulation time). Default: the tags are invisible except while the fiducial cameras render, in a capture
+        of their own (one more warm-up of simulation steps per check), so the loop's cameras, detector and clean-up scan never see them."""
+        check = names is not None and G.PILE_CAMERA in names and fid.due()
+        if check and FIDUCIALS_VISIBLE:
+            names = list(names) + [f"fid_{n}" for n in G.OVERHEAD_CAMERAS]
+        out = _orig_capture(step, names, warmup, keep_running)
+        if check:
+            if FIDUCIALS_VISIBLE:
+                frames = {n: out.pop(f"fid_{n}") for n in G.OVERHEAD_CAMERAS}
+            else:
+                UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeVisible()
+                frames = _orig_capture(step, [f"fid_{n}" for n in G.OVERHEAD_CAMERAS], warmup, False)
+                UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeInvisible()
+                frames = {n: frames[f"fid_{n}"] for n in G.OVERHEAD_CAMERAS}
+            for n in G.OVERHEAD_CAMERAS:
+                fid.add(n, np.asarray(frames[n]["rgb"])[:, :, :3], _fid_nominal(n))
+        return out
+    rig.capture = _capture_with_fiducials
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
@@ -243,6 +299,23 @@ station_view = StationView(stage, rig, sim._step, clf).view
 if scn.keep == "wide":
     loop.in_pile = S.wide_keep
     loop.perception.keep = S.wide_keep
+mask_drops, mask_tall = {}, {}
+if FIDUCIALS and FIDUCIALS_VISIBLE and FIDUCIALS_MASK:       # the fixture mask (issue #142): a perception filter on the detections, layered on whatever keep each perception has
+    from cell import fiducials as FID
+    _mask = FID.plate_mask(layout={i: t for i, t in FID.LAYOUT.items() if _tags == "all" or t.role == "overhead"},
+                           on_drop=lambda det, tid: mask_drops.__setitem__(tid, mask_drops.get(tid, 0) + 1),
+                           on_tall=lambda det, tid: mask_tall.setdefault(tid, []).append(round(det.z_top * 1000, 1)))
+    loop.perception.keep = FID.and_keep(loop.perception.keep, _mask)
+    loop.scan_perception.keep = FID.and_keep(loop.scan_perception.keep, _mask)
+
+    def _overhead_all_masked():
+        """DetectorLoop.overhead_all (the clean-up's whole-table overhead frame) swaps the pile filter for `z_top < 0.10`; the mask rides along."""
+        keep, loop.perception.keep = loop.perception.keep, FID.and_keep(lambda det: det.z_top < 0.10, _mask)
+        try:
+            return loop.perception.find_phones()
+        finally:
+            loop.perception.keep = keep
+    loop.overhead_all = _overhead_all_masked           # the clean-up hooks are taken from the loop after this point (scan_hooks)
 calib_note = ""
 if scn.calib:
     true_m = loop.frames.model.matrix()
@@ -634,7 +707,20 @@ if ceil is not None:
                       "by_phase": {k: round(v, 4) for k, v in ceil.by_label.items()}, "events": ceil.events}
 stopped = bool(results) and any(r.stopped for r in results)
 if not stopped and not cut_short and exc is None:
+    if fid is not None:
+        fid.force = True                          # the last frame of the run is checked too
     rig.save(sim._step, RES_DIR, f"{base}-after", names=[G.PILE_CAMERA])
+if fid is not None:
+    for _l in fid.summary_lines():
+        print(_l, flush=True)
+    row["fiducials"] = fid.as_dict()
+    _vis = FIDUCIALS_VISIBLE
+    row["fiducials"]["mask"] = {"on": bool(_vis and FIDUCIALS_MASK), "visible": bool(_vis), "tags": _tags, "drops_by_tag": {str(k): v for k, v in sorted(mask_drops.items())}, "drops": sum(mask_drops.values()),
+                              "kept_on_plate_z_mm": {str(k): v for k, v in sorted(mask_tall.items())}}
+    print(f"RESULT fiducials: h={FID.OVERHEAD_Z:.2f} m tags {_tags} visible={int(_vis)} mask={'on' if _vis and FIDUCIALS_MASK else 'off'}: {sum(mask_drops.values())} detections dropped on a plate"
+          f"{' (' + ', '.join(f'id {k}: {v}' for k, v in sorted(mask_drops.items())) + ')' if mask_drops else ''}; "
+          f"{sum(len(v) for v in mask_tall.values())} on a plate but over {FID.MASK_MAX_Z_M * 1000:.0f} mm, kept"
+          f"{' (z_top mm ' + ', '.join(f'id {k}: {v[:8]}' for k, v in sorted(mask_tall.items())) + ')' if mask_tall else ''}", flush=True)
 
 # --- scoring against the stage (truth is read here, never by the loop) ---
 rows = S.rows_from_results(results) if results is not None else [r for r in (S.parse_pick_line(l) for l in pick_lines) if r]
