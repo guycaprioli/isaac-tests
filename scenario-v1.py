@@ -136,6 +136,9 @@ FT = os.environ.get("FT", "0") == "1"             # the F/T sensor model on (are
 GUARDED = os.environ.get("GUARDED", "0") == "1"   # the force backstop on the set-down and the pick (SortSettings.guarded_setdown, guarded_pick)
 CUP_CONTACT = os.environ.get("CUP_CONTACT", "0") == "1"   # the cup gets a compliant collider (SimArm.cup_contact)
 sim = SimArm(app, stage, arm, link6, tool_length=0.20, cup_contact=CUP_CONTACT)
+row["stack"] = sim.stack.name                    # issue #168: STACK=legacy (default) | stand (cell.tools.ToolStack)
+print(f"RESULT tool stack: {sim.stack.name}, tool {sim.tool_length * 1000:.1f} mm flange to TCP, wrist camera at "
+      f"({', '.join(f'{v * 1000:.1f}' for v in sim.stack.camera_offset)}) mm yaw {sim.stack.camera_yaw_deg:.0f} deg", flush=True)
 if "drops" in scn.needs or DROP_RATE > 0:
     if not hasattr(sim, "set_drops"):                 # an older checkout without the drop-recovery merge
         msg = "SimArm has no set_drops (the drop-recovery branch is not merged here)"
