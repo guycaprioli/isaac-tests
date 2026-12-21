@@ -212,6 +212,36 @@ is a default (`G.WRIST_CAMERA_OFFSET`, SimArm's palm and every default are uncha
 What the bound hides is itself a finding for the owner: with the D405 on the flange 60 mm off-axis, neither UFACTORY jaw
 tool can use the wrist view the loop is built on (E12), whichever side of the jaw axis it sits.
 
+### 5c. high40 seed 100, the jaw tools as the bound (camera across the axis, body hidden; snapshot 7e571b6)
+
+| tool | placed / 40 | good picks / attempted (pile) | operator items | drops | cycle s | tilted | stacked | edge touching | wall min |
+|---|---|---|---|---|---|---|---|---|---|
+| cup30 (as built, 5a) | 30 | 30 / 39 | 9 | 3 | 13.7 | 11/13 | 11/12 | 7/13 | 33.2 |
+| fingers (bound) | 1 | 0 / 5 | 36 | 3 | - | 0/3 | 0/1 | 0/1 | 21.5 |
+| bio (bound) | 4 | 1 / 26 | 41 | 23 | 10.6 | 0/17 | 1/4 | 0/5 | 44.4 |
+
+| tool | tries | pre-check refusals | covered skips | wrist width err (mm) | overhead width err (mm) | close reads | descents that moved a neighbour (phones) |
+|---|---|---|---|---|---|---|---|
+| fingers (bound) | 40 | 15 (38 %), all "edge" | 23 | -2.1 +- 5.6 (n 20) | +2.8 +- 2.3 (n 20) | 12 closes: 6 on nothing | 3 (11) |
+| bio (bound) | 86 | 28 (33 %), all "edge" | 39 | -0.7 +- 1.9 (n 54) | +4.5 +- 4.5 (n 54) | 32 closes: 13 ok, 8 extra, 3 narrow, 5 on nothing | 4 (30) |
+
+(The placed counts include clean-up picks of phones that fell; good picks / attempted counts the pile only.)
+
+Reading:
+- **With the view unshaded the jaw tools still do not work on a 40-phone mound.** A third of the tries are refused
+  because a neighbour lies within 1.5 to 2 mm of a long edge (the truth check agrees on the ones compared in 5b), a
+  third are covered, and most of what is attempted fails.
+- **The BIO's grip lets go as it lifts a phone out of the mound:** 22 of its 23 drops are "after lift", 16 of them on
+  tilted phones. Its 20 N (22 N friction capacity at the assumed pad friction) against a phone that neighbours rest on
+  or wedge is the sim's version of F12; on the loose 8-phone piles of tool-v2 it held 24 of 24.
+- **The close read predicts the drops:** all 8 "extra" reads (wider than the width opened for plus 8 mm: a second phone
+  or a corner grip) and all 3 "narrow" reads ended in a drop. FMEA F11's proposed action (release and refuse on
+  "extra") would have saved 8 carries; it stays logged-only until the owner decides.
+- **The wrist width is the right source once the face is in view:** -0.7 +- 1.9 mm against the truth on 54 BIO picks
+  (fingers -2.1 +- 5.6 on 20), the overhead box +4.5 +- 4.5 mm and +2.8 +- 2.3 mm. The 3 mm side clearance covers the
+  wrist's spread; it would not cover the overhead's.
+- One fingers pick ended with the phone still in the jaws after a confirmed release (FMEA J12).
+
 ## Hand-over
 
 (at the end)
