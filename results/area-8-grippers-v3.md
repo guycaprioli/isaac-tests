@@ -145,10 +145,33 @@ the 20 mm hold threshold), so the #73 release check read HOLDING and stopped the
 33). Fixed in 4016dbe (jaws hold only while their last command was a close); tool-v2 predates the #73 check. The bio run of
 this pass was stopped in the queue before it started (same two problems).
 
-Decision for the rest of the runs (mine, written down here): the jaw tools run with the D405 across the jaw axis
-(`WRIST_MOUNT=y`, 60 mm along the tool y), which the ray geometry says sees the whole width and both pad slots; the cup
-keeps the camera as built (its stalk shades a 24 mm strip only). The camera position is a sim study variable, not a
-default: `G.WRIST_CAMERA_OFFSET` is unchanged and nothing changes without WRIST_MOUNT.
+### 5b. high40 seed 100, the camera across the jaw axis (snapshot 4016dbe)
+
+| tool (camera) | placed / 40 | attempted (pile) | skipped at the hover | of them: second look abandoned / covered / jaw refused | wall min |
+|---|---|---|---|---|---|
+| fingers (y) | 0 | 0 | 55 | 29 / 14 / 12 | 9.6 |
+
+With the D405 60 mm along the tool y (`WRIST_MOUNT=y`) the jaws turned across the phone put the camera over one *end* of
+it, and the sim's palm box (70 x 45 mm from the flange to 10 mm over the pads: an estimate of a gripper body, drawn as a
+solid block where a real gripper has two fingers with space between) hides the far end instead of the far edge: the
+wrist centre still lands 16 to 49 mm off ("phone moved", "the split re-centred the pick") and the second look abandons.
+jaw-occlusion-v1.py had said 51 to 55 % of the face in view for this mount; the runs agree with it, not with my reading
+of it as a fix. The 12 pre-check refusals are real: on each, the same check on an ideal cloud from the stage (the truth
+width, every phone's surface) also refuses, with the nearest blocker 1.5 to 1.8 mm off a long edge (a touching
+neighbour): in this mound the pads have nowhere to go on those phones.
+
+The bio run of this pass and the scenes were stopped in the queue (none had started): with this body model they would
+measure the camera, not the gripper.
+
+### Decision for the remaining runs (mine, written down here)
+
+The jaw tools run as a **bound**: the camera across the jaw axis and the palm box hidden from the renderer
+(`WRIST_MOUNT=y TOOL_BODY=hidden`; the pads stay visible and collide as before; the palm never collided). That stands for
+a wrist camera mounted where the gripper body cannot shade the face (below the body, or on a bracket beside the fingers):
+jaw-occlusion-v1.py gives 100 % of the face and both pad slots for it. The cup keeps the camera as built. Neither switch
+is a default (`G.WRIST_CAMERA_OFFSET`, SimArm's palm and every default are unchanged); the files carry `@camy@bodyhidden`.
+What the bound hides is itself a finding for the owner: with the D405 on the flange 60 mm off-axis, neither UFACTORY jaw
+tool can use the wrist view the loop is built on (E12), whichever side of the jaw axis it sits.
 
 ## Hand-over
 
