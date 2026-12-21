@@ -81,7 +81,7 @@ if flew:
 
 # Park the wrist camera 0.25 m over the pile centre.
 R_down = ik.tool_down_rotation(ik.link_world(link6).ExtractRotationMatrix())
-off = Gf.Vec3d(*G.WRIST_CAMERA_OFFSET)
+off = Gf.Vec3d(*G.WRIST_CAMERA_OFFSET_LEGACY)
 cams["wrist"][1].Set(Gf.Matrix4d(1.0).SetTranslate(off) * Gf.Matrix4d(R_down, Gf.Vec3d(0, 0, 0)).GetInverse())
 res = ik.move_link(app, arm, link6, arm.link_names.index("link6") - 1,
                    Gf.Vec3d(PILE_CENTRE[0], PILE_CENTRE[1], 0.25) - off, R_down, lead=0.15)

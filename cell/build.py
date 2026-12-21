@@ -578,7 +578,7 @@ def describe(world):
             f"looking ({look[0]:.2f}, {look[1]:.2f}, {look[2]:.2f}), {tilt:.1f} deg off straight down")
 
 
-def level_local(link_world, offset=G.WRIST_CAMERA_OFFSET):
+def level_local(link_world, offset=G.WRIST_CAMERA_OFFSET_LEGACY):
     """Camera transform in a link's frame: at link + offset, looking straight down, x to world x."""
     want = Gf.Matrix4d(1.0).SetTranslate(link_world.ExtractTranslation() + Gf.Vec3d(*offset))
     return want * link_world.GetInverse()

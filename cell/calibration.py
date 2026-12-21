@@ -749,10 +749,19 @@ def nominal_overhead_camera(name="cam1"):
     return transform(rot_x(180.0), [x, y, z])
 
 
-def nominal_wrist_camera(offset=G.WRIST_CAMERA_OFFSET):
-    """Design pose of the D405 on the flange (T_flange_cam): looking along the
-    tool (camera z = flange z), offset 60 mm along flange x."""
-    return transform(np.eye(3), offset)
+def nominal_wrist_camera(offset=None, yaw_deg=None, stack=None):
+    """Design pose of the wrist D405 (T_flange_cam, OpenCV camera axes): looking
+    along the tool (camera z = flange z). From the tool stack (cell.tools,
+    issue #168): `stack` a name or a ToolStack, None the STACK environment
+    variable (default "legacy": 60 mm along flange x, image x along flange x).
+    The real cell's design is stack "stand": the D405 on the UFACTORY camera
+    stand, depth origin at cell.geometry.WRIST_CAMERA_OFFSET (51.5, -9, 26 mm
+    plus the F/T sensor's height), image x along flange +y (yaw 90 deg).
+    `offset` (m) and `yaw_deg` override the stack's values."""
+    from cell import tools as T
+    st = stack if isinstance(stack, T.ToolStack) else T.get_stack(stack)
+    R = st.camera_rotation() if yaw_deg is None else rot_z(float(yaw_deg))
+    return transform(R, st.camera_offset if offset is None else offset)
 
 
 def nominal_board_on_flange(spec, standoff_m=0.010):

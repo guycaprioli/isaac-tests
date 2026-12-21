@@ -108,7 +108,7 @@ for j in (0, 3, 5):
 # Tool straight down with the least rotation from the ready pose; wrist camera levelled for that pose.
 R_now = ik.link_world(link6).ExtractRotationMatrix()
 R_down = ik.tool_down_rotation(R_now)
-off = Gf.Vec3d(*G.WRIST_CAMERA_OFFSET)
+off = Gf.Vec3d(*G.WRIST_CAMERA_OFFSET_LEGACY)
 cam_local = Gf.Matrix4d(1.0).SetTranslate(off) * Gf.Matrix4d(R_down, Gf.Vec3d(0, 0, 0)).GetInverse()
 # link_eef shares link6's pose in this asset; if it did not, the camera would need link_eef's rotation here.
 cams["wrist"][1].Set(cam_local)

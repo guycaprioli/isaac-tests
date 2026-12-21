@@ -90,7 +90,7 @@ class SimArm(FakeArm):
                  lead_rad: float = 0.15, settle_timeout_s: float = 3.0, calibrate_zero: bool = False,
                  gripper: bool = True, tool_visual: bool = True, retry_interval: float = 1.0,
                  joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None,
-                 cup_contact: bool = False, ft_sensor: bool = False):
+                 cup_contact: bool = False, ft_sensor: bool = False, stack: Optional[T.ToolStack] = None):
         super().__init__(port="sim")
         # cup_contact: the cup (bellows) gets a collider with a compliant contact (CUP_CONTACT_STIFFNESS),
         # so a cup pressed on a phone pushes it and the F/T sensor feels it. Off: the cup passes through
@@ -104,6 +104,11 @@ class SimArm(FakeArm):
         self._ft_t = -1.0
         self.app, self.stage, self.arm, self.link = app, stage, articulation, link_prim
         self.tool = tool if tool is not None else T.cup_spec(tool_length, cup_radius, coaxial_force_limit, shear_force_limit, max_grip_distance)
+        # The tool stack (issue #168, cell.tools.ToolStack): None reads STACK (default "legacy", every earlier run). On
+        # "stand" the tool sits on the camera stand plate (and the F/T sensor once its height is known): tool_length,
+        # the TCP and the cup joints move out by stack.mount_m, the wrist camera sits on the plate.
+        self.stack = stack if stack is not None else T.get_stack()
+        self.tool = T.on_stack(self.tool, self.stack)
         self.tool_length = float(self.tool.tool_length)
         self.grip_events: List[dict] = []
         # Drop injection (PLAN.md decisions of 2026-12-18): with drop_rate > 0, a carry move (a
@@ -144,6 +149,7 @@ class SimArm(FakeArm):
         if calibrate_zero:
             self.calibrate_zero()         # only with the simulation already running
         if tool_visual:
+            self._build_stand()
             self._build_tool(self.tool)
         if self.tool.kind == "jaws":
             if gripper:
@@ -154,26 +160,56 @@ class SimArm(FakeArm):
 
     # ----- construction -------------------------------------------------------
     def wrist_camera_path(self):
-        """A D405 on the flange, 60 mm along the tool's x, looking along the tool; created on first use."""
+        """The wrist D405, looking along the tool, at the stack's camera pose (legacy: 60 mm along flange x in the
+        flange plane; stand: the depth origin on the camera stand, cell.geometry.WRIST_CAMERA_OFFSET, image x along
+        flange +y); created on first use."""
         path = str(self.link.GetPath()) + "/wrist_cam"
         if not self.stage.GetPrimAtPath(path):
             from cell import build as B, geometry as G
-            from pxr import Gf as _Gf
-            # Camera looks down its -Z. Tool axis is link +Z, so turn the camera to look along +Z.
-            R = _Gf.Matrix3d(_Gf.Rotation(_Gf.Vec3d(1, 0, 0), 180.0))
-            m = _Gf.Matrix4d(R, self.flange_offset_local + _Gf.Vec3d(G.WRIST_CAMERA_OFFSET[0], G.WRIST_CAMERA_OFFSET[1], 0.0))
-            B.camera(self.stage, path, G.D405_HFOV_DEG, m)
+            B.camera(self.stage, path, G.D405_HFOV_DEG, self.wrist_camera_local())
         return path
+
+    def wrist_camera_local(self):
+        """The wrist camera prim's transform in the flange link's frame (Gf, row vectors). A USD camera looks down its
+        -Z with +Y up the image: its rows are the OpenCV camera's x, -y, -z (cell.tools.ToolStack.camera_rotation)."""
+        R = self.stack.camera_rotation()
+        x, y, z = R[:, 0], -R[:, 1], -R[:, 2]
+        t = self.flange_offset_local + Gf.Vec3d(*self.stack.camera_offset)
+        return Gf.Matrix4d(float(x[0]), float(x[1]), float(x[2]), 0.0,
+                           float(y[0]), float(y[1]), float(y[2]), 0.0,
+                           float(z[0]), float(z[1]), float(z[2]), 0.0,
+                           float(t[0]), float(t[1]), float(t[2]), 1.0)
+
+    def _build_stand(self):
+        """The camera stand plate and the D405 body under the flange (stack "stand" only), colliding like the vacuum
+        pad's body. The camera prim sits on the body's front face looking away from it, so the body never shows in
+        its own image (and the near clip is 10 mm)."""
+        if not self.stack.stand:
+            return
+        base = str(self.link.GetPath()) + "/stand"
+        UsdGeom.Xform.Define(self.stage, base)
+        for name, (centre, size), colour in (("plate", self.stack.plate_box(), (0.75, 0.76, 0.78)),
+                                             ("d405", self.stack.camera_body_box(), (0.15, 0.15, 0.16))):
+            cube = UsdGeom.Cube.Define(self.stage, f"{base}/{name}")
+            cube.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(cube.GetPrim())
+            xf.AddTranslateOp().Set(self.flange_offset_local + Gf.Vec3d(*centre))
+            xf.AddScaleOp().Set(Gf.Vec3f(*size))
+            cube.CreateDisplayColorAttr([Gf.Vec3f(*colour)])
+            UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
 
     def _build_tool(self, spec):
         """The tool's visible (and, for a pad body, colliding) geometry under the flange."""
         base = str(self.link.GetPath()) + "/tool"
         UsdGeom.Xform.Define(self.stage, base)
-        f = self.flange_offset_local
+        # The tool's own mounting face: the flange, or the stand plate's tool face (stack.mount_m out). Lengths below
+        # are the tool's own (bare) length from that face; spec.tool_length (on the stack) stays flange to TCP.
+        f = self.flange_offset_local + Gf.Vec3d(0.0, 0.0, self.stack.mount_m)
+        L = self.tool_length - self.stack.mount_m
         if spec.kind == "jaws":
             # The gripper body: a palm box from the flange down to just above the pads (visual only;
             # it sits 0.13 m above the fingertips and never reaches a pile).
-            palm_h = max(0.02, self.tool_length - spec.pad_height - 0.01)
+            palm_h = max(0.02, L - spec.pad_height - 0.01)
             palm = UsdGeom.Cube.Define(self.stage, base + "/palm")
             palm.CreateSizeAttr(1.0)
             xf = UsdGeom.Xformable(palm.GetPrim())
@@ -194,13 +230,13 @@ class SimArm(FakeArm):
                 UsdPhysics.CollisionAPI.Apply(body.GetPrim())
         else:
             stalk = UsdGeom.Cylinder.Define(self.stage, base + "/stalk")
-            stalk.CreateRadiusAttr(0.012); stalk.CreateHeightAttr(self.tool_length - spec.cup_height); stalk.CreateAxisAttr("Z")
-            UsdGeom.Xformable(stalk.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(0, 0, (self.tool_length - spec.cup_height) / 2))
+            stalk.CreateRadiusAttr(0.012); stalk.CreateHeightAttr(L - spec.cup_height); stalk.CreateAxisAttr("Z")
+            UsdGeom.Xformable(stalk.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(0, 0, (L - spec.cup_height) / 2))
             stalk.CreateDisplayColorAttr([Gf.Vec3f(0.2, 0.2, 0.22)])
         for i, (cx, cy) in enumerate(spec.cups):
             cup = UsdGeom.Cylinder.Define(self.stage, base + ("/cup" if i == 0 else f"/cup_{i}"))
             cup.CreateRadiusAttr(spec.cup_radius); cup.CreateHeightAttr(spec.cup_height); cup.CreateAxisAttr("Z")
-            UsdGeom.Xformable(cup.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(cx, cy, self.tool_length - spec.cup_height / 2))
+            UsdGeom.Xformable(cup.GetPrim()).AddTranslateOp().Set(f + Gf.Vec3d(cx, cy, L - spec.cup_height / 2))
             cup.CreateDisplayColorAttr([Gf.Vec3f(0.1, 0.1, 0.1)])
             if self.cup_contact:
                 self._cup_collider(cup.GetPrim())
