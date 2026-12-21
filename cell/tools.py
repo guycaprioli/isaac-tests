@@ -49,8 +49,10 @@ works in millimetres, in pulses where the SDK does (``pulses_per_mm``).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import List, Optional, Sequence, Tuple
+
+import numpy as np
 
 
 @dataclass(frozen=True)
@@ -194,12 +196,161 @@ BENCH_TOOLS = ("cup30", "vacuum5", "fingers", "bio")
 DEFAULT_TOOL = CUP30
 
 # The UFACTORY six-axis F/T sensor (docs/force-sensor-2026-12-19.md) mounts between the flange and
-# the tool and lengthens the tool by its own height, which UFACTORY does not publish. Measure it
-# flange to flange when the sensor arrives and add it to every tool_length above (and the TCP offset
-# on the controller). Until then None: no tool here includes it, and the sim's sensor model
-# (cell/arm_sim.py) sits at the flange.
-FT_SENSOR_HEIGHT_M = None
+# the tool and lengthens the tool by its own height. FROM THE VENDOR STEP, CONFIRM ON THE REAL SENSOR:
+# FT-Sensor-AI1500-20260413.STEP (docs/vendor/README.md), robot mounting face (z 62.7, a 2 mm Ø30.5 pilot
+# boss below it) to the tool mounting face (z 124.3, raised Ø61 disc with the Ø31.5 pilot hole) = 61.6 mm;
+# 77.6 mm across. The manual (v2.7.0) has no dimensioned drawing. This one constant moves every tool on
+# the "stand" stack (tool_length, the TCP offset, the wrist camera, the stand geometry) out by it; None
+# leaves the sensor out. The legacy stack never takes it, and the sim's sensor model (cell/arm_sim.py)
+# still sits at the flange.
+FT_SENSOR_HEIGHT_M = 0.0616
+FT_SENSOR_DIAMETER_M = 0.0776
 FT_SENSOR_MASS_KG = 0.6        # including the adapter (published); not added to any tool mass yet
+
+
+# ----- the tool stack (issue #168, results/area-3-tool-stack.md) -----------------------
+# What sits between the flange face and the tool: flange -> F/T sensor (FT_SENSOR_HEIGHT_M) -> the UFACTORY xArm
+# Camera Stand plate (3 mm; the D405 on its tab) -> the tool. Every catalogue tool_length above is flange to TCP for
+# the tool bolted straight on the flange; on_stack() adds the stack. Two stacks, chosen with the STACK environment
+# variable (one switch for a before/after):
+#   legacy  every run before issue #168: the tool on the flange, the wrist camera a point 60 mm along flange x in the
+#           flange plane, no stand geometry. THE DEFAULT, until the owner decides otherwise: the stand moves the TCP
+#           3 mm (plus the F/T height) out, which shifts the flange against the ceiling and the pre-scan's TCP height,
+#           loop paths that need their FMEA row first (results/area-3-tool-stack.md, "Default").
+#   stand   the real cell's design: the stand plate (and the F/T sensor once its height is known) under every tool,
+#           the D405 on the plate at cell.geometry.WRIST_CAMERA_OFFSET, the plate and the D405 body as colliding
+#           geometry under the flange.
+STACK_ENV = "STACK"
+DEFAULT_STACK = "legacy"
+# The stand plate, from the CAD (scripts/step-holes-v1.py): 113 mm along the camera tab (flange x), 75 mm across, 3 mm
+# thick; it reaches 75.5 mm past the flange axis on the camera side and 37.5 mm on the other, 37.5 mm either side across.
+STAND_PLATE_M = 0.003
+STAND_PLATE_SIZE_M = (0.113, 0.075, STAND_PLATE_M)
+STAND_PLATE_CENTRE_X_M = (0.0755 - 0.0375) / 2          # 19 mm toward the camera tab
+STAND_CAMERA_RADIAL_M = 0.0515                          # D405 slot pair centre from the flange axis (51.48 mm in the CAD)
+
+# Vendor CAD for the tools (2026-12-21, ~/vendor-cad/ufactory, docs/vendor/README.md; read with cadquery, results file
+# section 7), used on the "stand" stack only (the legacy stack keeps the catalogue estimates every earlier run used):
+# * xArm Vacuum Gripper AS1200 (Vacuum-Gripper-AS1200-20250930.STEP): mounting face (behind a 5 mm Ø31.5 pilot boss)
+#   to the cup lips 126.5 mm (the estimate was 95); body 75 x 91.6 mm across, 106 mm long, then 20.5 mm of cups; five
+#   cups with 31 mm lips, the centre one on the mounting axis and four at (+-18.0, +-26.45) mm (the estimate was
+#   +-22, +-22). The body's 75 mm side is put along flange x (the stand's tab) here: an assumption.
+# * xArm Gripper G2 AG1200 with fingers (Gripper-G2-AG1200-20250710-with-fingers.STEP): mounting face to the fingertip
+#   pads' ends 176.3 mm at the modelled 29 mm opening (the estimate was 172; the web page gives 175.9 closed, 165.2 at
+#   85 mm; L = 121.606 + sqrt(55^2 - (0.5 d - 8.997)^2) mm, the manual's formula, agrees with the STEP); body shell up to
+#   109.6 x 64.9 mm in section, ending 104 mm below the face; fingers alone from 136.3 mm. Pads (32 x 40 mm) and the
+#   finger pose are #167's to change, not done here.
+# * BIO Gripper G2 (STEP part AB1100): the fingers are perpendicular to the tool axis (pads 40.5 to 59.5 mm below the
+#   mounting face, 113.5 to 157.5 mm off the axis), as the BIO manual's installation figure shows; the ``bio`` spec's
+#   160 mm down-pointing jaw is the wrong shape. The #167 session re-models it; not used here.
+CAD_TOOLS = {
+    "vacuum5": dict(tool_length=0.1265, cup_height=0.0205, body_size=(0.075, 0.0916, 0.106),
+                    cups=((0.0, 0.0), (0.018, 0.02645), (-0.018, 0.02645), (-0.018, -0.02645), (0.018, -0.02645))),
+    "fingers": dict(tool_length=0.1763),
+}
+
+
+@dataclass(frozen=True)
+class ToolStack:
+    """What lies between the flange face and the tool, and where the wrist camera sits on it.
+
+    `camera_on_mount` is the D405 depth origin (x, y, z) in metres in the flange frame from the face the stand sits on
+    (the flange face, or the F/T sensor's tool face), `camera_yaw_deg` the turn of the image x axis from flange x about
+    the tool axis. `ft_sensor_m` None leaves the sensor out (height unknown); `stand` builds the plate and the D405 body."""
+    name: str
+    plate_m: float = 0.0
+    ft_sensor_m: Optional[float] = None
+    camera_on_mount: Tuple[float, float, float] = (0.06, 0.0, 0.0)
+    camera_yaw_deg: float = 0.0
+    stand: bool = False
+    cad_tools: bool = False      # swap the catalogue estimates for the vendor-CAD values in CAD_TOOLS
+
+    @property
+    def ft_m(self) -> float:
+        return float(self.ft_sensor_m) if self.ft_sensor_m is not None else 0.0
+
+    @property
+    def mount_m(self) -> float:
+        """Flange face to the tool's own mounting face along the tool axis, m: what every tool_length gains."""
+        return self.ft_m + self.plate_m
+
+    @property
+    def camera_offset(self) -> Tuple[float, float, float]:
+        """The wrist camera's depth origin from the flange face (x, y, z), m, flange frame (z along the tool)."""
+        x, y, z = self.camera_on_mount
+        return (x, y, self.ft_m + z)
+
+    def camera_rotation(self) -> np.ndarray:
+        """R_flange_cam (3 x 3, columns the camera's x, y, z in the flange frame), OpenCV axes: z the optical axis
+        (along the tool), x the image's rows direction to the right, y down the image."""
+        c, s = math.cos(math.radians(self.camera_yaw_deg)), math.sin(math.radians(self.camera_yaw_deg))
+        return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+
+    def plate_box(self) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+        """The stand plate as (centre, size) in the flange frame, m; size (0, 0, 0) without a stand."""
+        if not self.stand:
+            return (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+        return (STAND_PLATE_CENTRE_X_M, 0.0, self.ft_m + self.plate_m / 2), STAND_PLATE_SIZE_M
+
+    def ft_cylinder(self) -> Tuple[float, float, float]:
+        """The F/T sensor as (centre z, radius, height) in the flange frame, m; height 0 without a known sensor."""
+        if not self.stand or self.ft_m <= 0.0:
+            return 0.0, 0.0, 0.0
+        return self.ft_m / 2, FT_SENSOR_DIAMETER_M / 2, self.ft_m
+
+    def camera_body_box(self) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
+        """The D405 body as (centre, size) in the flange frame, m: back on the plate's tool face, centred on the slot
+        pair; size (0, 0, 0) without a stand."""
+        if not self.stand:
+            return (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+        from cell import geometry as G
+        bw, bh, bd = G.D405_BODY_M
+        return (STAND_CAMERA_RADIAL_M, 0.0, self.mount_m + bd / 2), (bh, bw, bd)
+
+
+def _stand_stack(ft_sensor_m: Optional[float] = None) -> ToolStack:
+    from cell import geometry as G
+    return ToolStack(name="stand", plate_m=STAND_PLATE_M, ft_sensor_m=ft_sensor_m,
+                     camera_on_mount=tuple(G.WRIST_CAMERA_OFFSET), camera_yaw_deg=G.WRIST_CAMERA_YAW_DEG, stand=True,
+                     cad_tools=True)
+
+
+def stacks(ft_sensor_m=...) -> dict:
+    """The named stacks; `ft_sensor_m` (default: FT_SENSOR_HEIGHT_M as it is when called) goes into "stand" only."""
+    from cell import geometry as G
+    if ft_sensor_m is ...:
+        ft_sensor_m = FT_SENSOR_HEIGHT_M
+    legacy = ToolStack(name="legacy", camera_on_mount=tuple(G.WRIST_CAMERA_OFFSET_LEGACY),
+                       camera_yaw_deg=G.WRIST_CAMERA_YAW_DEG_LEGACY)
+    return {"legacy": legacy, "stand": _stand_stack(ft_sensor_m)}
+
+
+def get_stack(name: Optional[str] = None) -> ToolStack:
+    """The stack by name; None reads the STACK environment variable (default "legacy")."""
+    import os
+    key = (name if name is not None else os.environ.get(STACK_ENV, "") or DEFAULT_STACK).strip().lower()
+    table = stacks()
+    if key not in table:
+        raise ValueError(f"tool stack {key!r}: expected one of {sorted(table)} (environment {STACK_ENV})")
+    return table[key]
+
+
+def on_stack(spec: ToolSpec, stack: Optional[ToolStack] = None) -> ToolSpec:
+    """The spec with the stack's height added to its tool_length (flange face to TCP), and on a stack with cad_tools
+    the vendor-CAD values (CAD_TOOLS) in place of the catalogue estimates; unchanged on "legacy"."""
+    stack = get_stack() if stack is None else stack
+    if stack.cad_tools and spec.name in CAD_TOOLS:
+        spec = replace(spec, estimates=tuple(spec.estimates) + ("tool length and body from the vendor CAD (issue #168)",),
+                       **CAD_TOOLS[spec.name])
+    if stack.mount_m == 0.0:
+        return spec
+    return replace(spec, tool_length=spec.tool_length + stack.mount_m)
+
+
+def bare_tool_length(spec: ToolSpec, stack: Optional[ToolStack] = None) -> float:
+    """The tool's own length (its mounting face to the TCP) of a spec already on `stack`."""
+    stack = get_stack() if stack is None else stack
+    return spec.tool_length - stack.mount_m
 
 
 def cup_spec(tool_length: float = 0.20, cup_radius: float = 0.015, coaxial: float = 40.0, shear: float = 20.0,
