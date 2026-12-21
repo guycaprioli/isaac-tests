@@ -6,11 +6,11 @@ Builds the cell as scenario-v1.py does (uf850, tables, frame, pads, station, the
 poses, the D405 on the flange), puts the 19 tags of cell.fiducials.LAYOUT on the table as textured quads
 (cell.build.fiducial_tags), then:
   1. renders cam1 and cam2 with the arm at rest, detects the tags, solves each camera's pose in the table frame and
-     compares it with the stage's camera pose (the solver's accuracy on a real render) and with the nominal pose (the
-     check), for both principal-point conventions;
+     compares it with the renderer's camera pose (the solver's accuracy on a real render) and with the nominal pose
+     (the check), for both principal-point conventions;
   2. nudges cam1 by 5 mm and 0.5 deg in the stage and renders again (the check must flag it);
   3. parks the arm at the pile hover, at four tool yaws, and at the google-3 and motorola-2 pad hovers radially, renders
-     the wrist, detects the wrist tags and solves the wrist pose against the stage's;
+     the wrist, detects the wrist tags and solves the wrist pose against the renderer's;
   4. saves annotated frames to figures/fiducials-v1-*.png.
 HEADLESS=1 for no window. TAGS=0 builds the table without tags (the control: nothing may be detected).
 Prints RESULT lines. Never moves anything but the arm to its hovers and cam1 for the nudge.
@@ -82,8 +82,14 @@ sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 res(f"IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available'}")
 sim.tune_drives()
 
-K = {"isaac": F.overhead_K(D455_HFOV), "pixel": F.overhead_K(D455_HFOV, principal=((W - 1) / 2, (H - 1) / 2))}
-K_W = {"isaac": F.overhead_K(G.D405_HFOV_DEG), "pixel": F.overhead_K(G.D405_HFOV_DEG, principal=((W - 1) / 2, (H - 1) / 2))}
+# both principal-point conventions: "pixel" ((W - 1) / 2, the default of F.overhead_K) and "isaac" (W / 2, calibration.camera_matrix_from_fov)
+K = {"pixel": F.overhead_K(D455_HFOV), "isaac": F.overhead_K(D455_HFOV, principal=(W / 2, H / 2))}
+K_W = {"pixel": F.overhead_K(G.D405_HFOV_DEG), "isaac": F.overhead_K(G.D405_HFOV_DEG, principal=(W / 2, H / 2))}
+import omni.replicator.core as rep_core
+params = {}
+for _n in cams:                                   # the renderer's own camera pose: the stage's prim pose can differ from it for a camera on a moving link (two_cams-v3.py)
+    params[_n] = rep_core.AnnotatorRegistry.get_annotator("camera_params")
+    params[_n].attach([rig.rps[_n]])
 
 
 def rgb_of(name):
@@ -93,6 +99,15 @@ def rgb_of(name):
 
 def stage_pose(name, hfov):
     return F.pose_from_usd(CameraModel(stage, cams[name], hfov).matrix())
+
+
+def render_pose(name):
+    """Camera-to-table pose as the renderer used it for its last frame (camera_params annotator)."""
+    view = np.array(params[name].get_data()["cameraViewTransform"], dtype=float).reshape(4, 4)
+    world = np.linalg.inv(view)
+    if np.allclose(world[3, :3], 0) and not np.allclose(world[:3, 3], 0):
+        world = world.T
+    return F.pose_from_usd(world)
 
 
 def annotate(img, det, path, label):
@@ -106,10 +121,13 @@ def annotate(img, det, path, label):
 
 
 def report(cam, img, T_nominal, K_set, ids, hfov, tag_png=None, label="", min_tags=F.MIN_TAGS, probe=(0.8, 0.35)):
-    """Detect, check against the nominal pose, and score the solve against the stage's pose of the camera."""
-    T_stage = stage_pose(cam, hfov)
+    """Detect, check against the nominal pose, and score the solve against the renderer's pose of the camera."""
+    T_stage = render_pose(cam)                      # truth: the pose the renderer used for this frame
+    T_usd = stage_pose(cam, hfov)
     det = F.detect_tags(img, ids)
-    expected = F.expected_ids(T_stage, K_set["isaac"], G.CAMERA_RES, ids)
+    expected = F.expected_ids(T_stage, K_set["pixel"], G.CAMERA_RES, ids)
+    res(f"{label or cam}: the stage prim's pose is {np.linalg.norm(T_usd[:3, 3] - T_stage[:3, 3]) * 1000:.2f} mm and "
+        f"{C.rotation_angle_deg(T_usd[:3, :3].T @ T_stage[:3, :3]):.3f} deg from the renderer's pose")
     out = {}
     for conv, Kc in K_set.items():
         rep = F.check_frame(img, Kc, T_nominal, cam, ids=ids, min_tags=min_tags, probe=probe)
@@ -121,7 +139,7 @@ def report(cam, img, T_nominal, K_set, ids, hfov, tag_png=None, label="", min_ta
     res(f"{label or cam}: detected {sorted(det)}; expected from the stage pose {expected}; missing {[i for i in expected if i not in det]}; "
         f"unexpected {[i for i in det if i not in expected]}")
     for conv, (rep, err) in out.items():
-        res(f"  principal point {conv}: {rep.line()}" + ("" if err is None else f"; against the stage's camera pose: {err[0]:.2f} mm, {err[1]:.3f} deg, {err[2]:.2f} mm at the table"))
+        res(f"  principal point {conv}: {rep.line()}" + ("" if err is None else f"; against the renderer's camera pose: {err[0]:.2f} mm, {err[1]:.3f} deg, {err[2]:.2f} mm at the table"))
     if tag_png:
         annotate(img, det, tag_png, f"{label or cam}: tags {sorted(det)}")
     return det, out, T_stage
@@ -137,7 +155,7 @@ for cam in ("cam1", "cam2"):
     det, out, T_stage = report(cam, img, F.nominal_pose(cam), K, F.OVERHEAD_IDS, D455_HFOV, os.path.join(FIG, f"fiducials-v1-{cam}.png"))
     over[cam] = (det, out)
     # the pose the stage holds is the nominal one, to a micron
-    res(f"{cam}: stage pose differs from cell.calibration.nominal_overhead_camera by {np.linalg.norm(T_stage[:3, 3] - F.nominal_pose(cam)[:3, 3]) * 1000:.3f} mm, "
+    res(f"{cam}: renderer pose differs from cell.calibration.nominal_overhead_camera by {np.linalg.norm(T_stage[:3, 3] - F.nominal_pose(cam)[:3, 3]) * 1000:.3f} mm, "
         f"{C.rotation_angle_deg(T_stage[:3, :3].T @ F.nominal_pose(cam)[:3, :3]):.3f} deg")
 both = sorted(set(over["cam1"][0]) & set(over["cam2"][0]))
 res(f"tags seen by both cameras: {both}")
@@ -151,7 +169,7 @@ for _ in range(10):
     app.update()
 img = rgb_of("cam1")
 det, out, T_stage = report("cam1", img, F.nominal_pose("cam1"), K, F.OVERHEAD_IDS, D455_HFOV, os.path.join(FIG, "fiducials-v1-cam1-nudged.png"), label="cam1 nudged 5 mm and 0.5 deg")
-rep = out["isaac"][0]
+rep = out["pixel"][0]
 res(f"cam1 nudged 5 mm in x and 0.5 deg about y: status {rep.status}, {rep.table_mm:.1f} mm at the table, flagged {rep.flagged}")
 cam_ops["cam1"].Set(Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 for _ in range(10):
@@ -168,7 +186,7 @@ for label, (hx, hy), yaw in hovers:
     for _ in range(20):
         app.update()
     img = rgb_of("wrist")
-    T_w = stage_pose("wrist", G.D405_HFOV_DEG)
+    T_w = render_pose("wrist")
     zc = T_w[2, 3]
     tilt_deg = math.degrees(math.acos(max(-1.0, min(1.0, float(-T_w[2, 2])))))      # optical axis against straight down
     res(f"{label}: move code {code}; wrist camera at ({T_w[0, 3]:+.3f}, {T_w[1, 3]:+.3f}, {zc:.3f}) m, {tilt_deg:.1f} deg off vertical")

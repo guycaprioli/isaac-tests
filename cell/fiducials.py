@@ -318,9 +318,12 @@ def check_frame(image: np.ndarray, K, T_nominal: np.ndarray, camera: str = "cam"
 
 # --- Nominal poses and intrinsics -------------------------------------------------------------------------------
 def overhead_K(hfov_deg: float, size=G.CAMERA_RES, principal=None) -> np.ndarray:
-    """Pinhole matrix of a sim camera (square pixels). `principal` (cx, cy) overrides the centre, which defaults to
-    (W / 2, H / 2) as cell.calibration.camera_matrix_from_fov has it; for the Isaac render the difference to
-    ((W - 1) / 2, (H - 1) / 2) is half a pixel, 1.2 mm at the table (see results/area-6-fiducials.md)."""
+    """Pinhole matrix of a sim camera (square pixels). The principal point defaults to the pixel-centre convention,
+    ((W - 1) / 2, (H - 1) / 2): against the Isaac render this solved the overhead cameras to 0.7 mm and 0.02 degree of the
+    stage pose, where cell.calibration.camera_matrix_from_fov's (W / 2, H / 2) was 1.5 mm worse (fiducials-v1.py,
+    results/area-6-fiducials.md). A real camera brings its own intrinsics (ppx, ppy)."""
+    if principal is None:
+        principal = ((size[0] - 1) / 2.0, (size[1] - 1) / 2.0)
     return C.camera_matrix_from_fov(size[0], size[1], hfov_deg, principal)[0]
 
 
