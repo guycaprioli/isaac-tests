@@ -127,3 +127,28 @@ RESULT audit: phone-sort-base2b-high40: FLAGGED phone_penetration (2 over 3 mm, 
 
 Reading for #153: the repeat placed 19 of 40, against 23 (first recorder run on this tree), 34 (recorder on 290c4cd) and 32 and 33 (runner on this tree). The two recorder runs on 62a1eda differ by 4 placed, 9 good picks and 4 operator items, and both sit 9 to 15 placed below the runner on the same tree and the recorder on 290c4cd, so recorder run-to-run spread on this tree (4 placed) is smaller than the gap to the runner (9 to 14 placed). The recorder path on 62a1eda (24 fps video, `AUDIT=1`, pre-scan on, real-time factor 0.15 to 0.17) therefore gives 19 and 23, while the runner on the same tree gives 32 and 33; spread alone does not explain the 23, and what in the recorder path (or its interaction with this tree) causes it is not separated by this run.
 
+
+### Pre-scan separation on 62a1eda (2026-12-21, issue #153)
+
+Confound: the recorder forces the every-round wrist pre-scan on (`PRESCAN` defaults to "1"); the two earlier runner checks had it off (the high40 scenario sets none). Both runs below on tree `62a1eda` (detached worktree, `runs/` symlinked), local 5060 Ti, `scripts/with-gpu-lock.sh --wait-max 7200 issue-153-prescan env ...`, no lock wait. `scenario-v1.py` does not read `TIMEOUT`; its stop is `WALL_BUDGET_S` (default 1380), so run 1 used `WALL_BUDGET_S=14400` and no shell `timeout`; no budget stop tripped. Run 2 (the recorder) has no time limit.
+
+Run 1, runner, pre-scan on (03:12 to about 04:01 UTC, 49.3 min wall):
+`HEADLESS=1 SCENARIO=high40 SEED=100 PRESCAN=1 WALL_BUDGET_S=14400 TAG=@prescan@check3@t62a1eda-local python scenario-v1.py`
+(log `logs/scenario-high40@prescan@check3@t62a1eda-local-100.log`, row and frames `results/scenarios/high40@prescan@check3@t62a1eda-local-100*`). `RESULT prescan: on, 3 wrist poses 350 mm over the mound top before each round`; 71 pre-scan rounds, 213 poses flown, 0 failed.
+`RESULT scenario: high40 seed 100: picks_ok 30/39, skipped 49, unknown 2, rejected 0, wrong_pad 0, drops 1, strays 1, operator_items 14, cycle_s 13.8, wall_min 49.3, failures: other 9; skipped (covered) 1; skipped (not seen) 1; strays 1; left 6; lone phone in reject 5; loop reports 14 operator item(s); clean-up found 22 strays, re-sorted 4; picks under another phone 36 of 70 while a free one was there; covered skips 33 of 88 hovers, fallback rounds 0`
+`RESULT accounting: placed 25 + rejected 10 + operator 14 + unaccounted 0 = N 40; OVER by 9: more items than phones, some counted twice` (the same OVER-by-9 line appears in run 2).
+
+Run 2, recorder, pre-scan off (04:03 to 06:03 UTC, 118.7 min wall, exit 0, no Traceback, no `RESULT prescan` line in the log):
+`HEADLESS=1 AUDIT=1 SEED=100 TAG=base2c-high40 SCENARIO=high40 PRESCAN=0 python demo-record-v1.py`
+(log `logs/demo-record-base2c-high40.log`, `demo/phone-sort-base2c-high40.json`, `logs/phone-sort-base2c-high40.audit*.json`; the mp4 files are not committed).
+`RESULT scenario: high40 seed 100: picks_ok 28/30, skipped 71, unknown 3, rejected 0, wrong_pad 0, drops 0, strays 0, operator_items 18, cycle_s 15.0, wall_min 118.7`; accounting placed 25 + rejected 6 + operator 18. Video 797.3 s, 19135 frames, 139.6 MB, real-time factor 0.13. `RESULT audit: FLAGGED` phone_penetration (5 over 3 mm, worst 7.2 mm), press_depth (1, 20.1 mm), neighbour_shift (1, 113.3 mm), final_shift (2, 113.3 mm), topple (1), setdown_force (2 over 40 N, worst 1449.9 N, pick 55), timeout (1, pick 64); 101 picks audited, 7 flagged [12, 15, 32, 55, 56, 64, 65].
+
+| run | tree | pre-scan | placed | good picks | operator | wall min |
+|---|---|---|---|---|---|---|
+| recorder, first run | 62a1eda | on | 23 | 30 | 19 | 179.5 |
+| recorder, repeat | 62a1eda | on | 19 | 21 | 23 | 126.6 |
+| runner check 1 and 2 (A6000) | 62a1eda | off | 32, 33 | 37, 34 | 12, 9 | 17.1, 18.8 |
+| runner, run 1 (local card) | 62a1eda | on | 25 | 30 | 14 | 49.3 |
+| recorder, run 2 (local card) | 62a1eda | off | 25 | 28 | 18 | 118.7 |
+
+Reading: with the pre-scan on, the runner places 25 (30 good, 14 operator), inside the recorder's 19 to 23 plus a spread of about 4, and 7 to 8 below the runner with it off (32, 33). With the pre-scan off, the recorder places 25 (28 good, 18 operator), 2 to 6 above its pre-scan-on runs. So the every-round pre-scan accounts for most of the gap (about 7 placed on the runner, 2 to 6 on the recorder) and the recorder path itself is not the main cause. What remains: runner off 32, 33 against recorder off 25 is 7 to 8 placed from one run each, and the runner checks ran on the A6000 while these two ran on the 5060 Ti; one seed and one run per cell cannot separate card, path and noise.
