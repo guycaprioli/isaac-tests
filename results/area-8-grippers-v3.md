@@ -402,12 +402,13 @@ cloud from the stage, which agreed); none for the gripper body; none for an unse
 |---|---|---|---|---|
 | drops in the carry, six scenes | 3 (high40), 2 (heap_covered), 2 (on_edge), 1 (clutter) | 2, 1, 3, 1, 0, 5 | 23 on high40 (22 on the lift) | 0 (nothing carried from the pile) |
 | descents that moved a neighbour over 5 mm | 0 in every scene | 0 to 3 per scene (11 phones on high40) | 4 (30 phones) on high40 | 0 |
-| closes on nothing | - | 6 / 12, 6 / 10, 16 / 21, 2 / 4, 17 / 26, 17 / 28 | 5 / 32 | 0 / 4 |
+| closes on nothing | - | 6 / 12, 6 / 10, 16 / 21, 2 / 4, 17 / 26, 17 / 28 | 5 / 32 | 0 / 5 |
 
 ### The finger spacing (step 3, summarised)
 
 Open to the wrist face width (inside 55 to 80 mm) plus 3 mm a side: the measured wrist width error with an unshaded view
-was -1.1 to +1.6 mm mean (sd 1.0 to 6.5) over 8 to 54 picks per run, the overhead box +1.5 to +6.9 mm; 3 mm covers the
+was -2.6 to +1.6 mm mean (sd 1.0 to 6.5) over 4 to 54 picks per run (one exception: the BIO on high40, -6.7 +- 9.8 mm on
+faces split from touching neighbours), the overhead box +1.5 to +6.9 mm; 3 mm covers the
 wrist's spread and would not cover the overhead's. The BIO needs its reversed mounting (4 to 83 mm) for the catalogue lot
 with 0.9 mm to spare on the widest phone; cased lots need the default mounting; mixed lots must be split.
 
