@@ -56,12 +56,13 @@ it. Side view `figures/light-v3-flat-side-frame-v4.png` shows the cover resting 
 on a real cover, as the frame doc says.
 
 ## Test changes (cell/geometry.py, tests)
-Only `COLUMN_HEIGHT`, `CAMERA_MIN_UNDERSIDE_Z`, `OVERHEAD_CAMERA_Z` and comments changed. Two assertions moved from
-1.64 m to 1.2 m: D435 footprint (2.27 x 1.28 m to 1.66 x 0.935 m) and pixels per mm (0.56 to 0.77). Four tests still
-fail and were left alone (they pin other consequences, not 1.64 m): `test_geometry::test_reject_inside_the_tool_down_reach_and_under_cam2`
-(reject corners no longer all inside cam2's 1.66 x 0.935 m footprint), and in test_calibration
-`test_plan_calibration_poses[overhead]` (8 poses, the test wants 12), `test_solve_overhead_camera` (8 >= 12) and
-`test_solve_table_camera_on_rendered_placements` (18 markers detected, 30 wanted). These need a decision, not an edit.
+None in this PR after the rebase of 2026-12-21: the frame v4 constants (`COLUMN_HEIGHT` 48.75 in, `CAMERA_MIN_UNDERSIDE_Z`
+46 in, lens 1.2 m) and the D455 optics (87 deg) landed with PR #156, and the four tests that failed on this branch's first
+commit (which had the v4 heights with the D435's 69.4 deg: a 1.66 x 0.935 m footprint) pass with the D455's 2.28 x 1.28 m
+footprint at 1.2 m. On the rebased branch: 1063 passed, 25 skipped (`~/env_mujoco/bin/python -m pytest -q tests`).
+The clearance and lighting runs below were made on the first commit's geometry; the frame heights are the same as on the
+merged base, and neither run depends on the camera optics (clearance-v1 moves the arm against the pipes; light-v3 reads
+the table under the cover with the scene cameras), so the rows stand.
 
 ## Hand-over
 Done: both re-runs on the v4 heights, numbers above. The tool tip reaches the lower ring height out to 1.079 m,
