@@ -150,3 +150,30 @@ def test_transit_under_top_endpoint_rule():
     assert "start" in why and "150" in why
     assert "target" in PT.transit_under_top((*pad, 455.0), (*over, 300.0), 455.0, c)
     assert PT.transit_under_top((*pad, 150.0), (-300.0, -300.0, 150.0), 455.0, c) == ""   # neither end over the pile patch
+
+
+def test_a_frame_with_the_arm_over_the_patch_does_not_move_the_top():
+    """tall_pile30 2026-12-21: an arm left over the pile read as a 0.442 m top. Such a frame is counted, not used."""
+    cam, now = DownCamera(), [0.0]
+    src = PT.PileTopSource(CENTRE, clock=lambda: now[0])
+    src.update(render(cam, mound(0.305)), cam)
+    arm_in = render(cam, mound(0.305))
+    arm_in[60:140, 120:200] = CAM_Z - 0.44
+    src.update(arm_in, cam, occluded="the arm is over the pile patch")
+    e = src()
+    assert e.valid and abs(e.z_m - 0.305) < 0.005 and src.occluded_frames == 1 and src.invalid_frames == 1
+    assert src.filter_height_m() == pytest.approx(0.305 + PT.PILE_FILTER_SLACK_M, abs=0.006)
+
+
+class _Arm:
+    def __init__(self, pos, code=0):
+        self.pos, self.code = pos, code
+
+    def get_position(self):
+        return self.code, self.pos
+
+
+def test_arm_over_patch_from_the_tcp():
+    assert "over the pile patch" in PT.arm_over_patch(_Arm([0.0, 457.0, 475.0, 180, 0, 0]), CENTRE)
+    assert PT.arm_over_patch(_Arm([300.0, -300.0, 150.0, 180, 0, 0]), CENTRE) == ""      # at a pad
+    assert PT.arm_over_patch(_Arm(None, code=-1), CENTRE) == ""

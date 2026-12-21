@@ -35,6 +35,9 @@ PILE_TOP_Z_MAX_M = 0.45             # higher points are not the pile (the arm, t
 PILE_TOP_MIN_VALID = 0.20           # this share of the patch's pixels must hold depth
 PILE_TOP_MIN_POINTS = 200           # and at least this many
 PILE_TOP_MAX_AGE_S = 120.0          # an older frame is stale: about six pick cycles of 12 to 20 s (sim seconds)
+PILE_TOP_ARM_CLEAR_M = 0.15         # a frame taken with the TCP within the patch radius plus this does not update the top:
+                                    # the arm over the pile is in it (tall_pile30, 2026-12-21: an arm left at the hover after
+                                    # a failed re-hover read as a 0.442 m top and stopped the run, results/area-4-pile-heights.md)
 
 # --- The heights -----------------------------------------------------------------------------------------------------
 PILE_TOP_ASSUMED_M = 0.10           # the top the fixed heights were set for (cell.topness.PRESCAN_TOP_DEFAULT_M): today's heights up to it
@@ -121,11 +124,16 @@ class PileTopSource:
         self.centre, self.clock, self.radius_m, self.max_age_s = tuple(centre), clock, radius_m, max_age_s
         self.last: Optional[PileTop] = None           # the last valid estimate
         self.last_frame: Optional[PileTop] = None     # the last frame's estimate, valid or not
-        self.frames = self.invalid_frames = 0
+        self.frames = self.invalid_frames = self.occluded_frames = 0
 
-    def update(self, depth, model, t: Optional[float] = None) -> PileTop:
+    def update(self, depth, model, t: Optional[float] = None, occluded: str = "") -> PileTop:
+        """Feed one frame. `occluded`: why the frame cannot be trusted (the arm over the patch): it is counted, not used."""
         t = float(self.clock() if t is None else t)
-        est = pile_top_from_depth(depth, model, self.centre, self.radius_m, t_frame=t)
+        if occluded:
+            est = PileTop(None, False, reason=occluded, t_frame=t)
+            self.occluded_frames += 1
+        else:
+            est = pile_top_from_depth(depth, model, self.centre, self.radius_m, t_frame=t)
         self.frames += 1
         self.last_frame = est
         if est.valid:
@@ -147,8 +155,8 @@ class PileTopSource:
 
     def filter_height_m(self, default_m: float = 0.10, assumed_m: float = PILE_TOP_ASSUMED_M, slack_m: float = PILE_FILTER_SLACK_M) -> float:
         """The overhead's "higher than this is the arm, not a phone" height: default_m (today's 0.10 m) unless the last
-        frame measured a tall pile, then that top plus slack_m."""
-        e = self.last_frame
+        valid estimate measured a tall pile, then that top plus slack_m."""
+        e = self.last
         if e is None or not e.valid or e.z_m <= assumed_m:
             return default_m
         return max(default_m, e.z_m + slack_m)
@@ -194,6 +202,19 @@ def pile_heights(top: Optional[PileTop], hover_mm: float, margin_mm: float = PIL
         return PileHeights(top, h, tall=True, floor_mm=h, ok=False, code=CODE_PILE_TOO_TALL,
                            reason=f"pile top {top.z_m:.3f} m needs a hover at {h:.0f} mm, above the {hover_max_mm:.0f} mm envelope; no move (code {CODE_PILE_TOO_TALL})")
     return PileHeights(top, h, tall=True, floor_mm=h)
+
+
+def arm_over_patch(arm, centre, radius_m: float = PILE_TOP_RADIUS_M, clear_m: float = PILE_TOP_ARM_CLEAR_M) -> str:
+    """Why a frame taken now cannot be trusted for the top ("" when it can): the TCP within radius_m + clear_m of the
+    patch centre. An arm that does not answer its position is not taken to be over the patch."""
+    try:
+        code, pos = arm.get_position()
+    except Exception:
+        return ""
+    if code != 0 or not pos:
+        return ""
+    d = math.hypot(float(pos[0]) / 1000.0 - centre[0], float(pos[1]) / 1000.0 - centre[1])
+    return f"the arm is over the pile patch (TCP {d:.2f} m from its centre, z {float(pos[2]):.0f} mm)" if d < radius_m + clear_m else ""
 
 
 def over_patch(x_mm: float, y_mm: float, centre, radius_m: float = PILE_TOP_RADIUS_M) -> bool:

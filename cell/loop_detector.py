@@ -72,7 +72,7 @@ class DetectorLoop:
     def _overhead_frame(self):
         """The overhead frame source: RigFrames, then the pile top from the same (noisy) depth and the filters set from it."""
         rgb, depth, model, name = self.frames()
-        est = self.pile_top.update(depth, model)
+        est = self.pile_top.update(depth, model, occluded=PT.arm_over_patch(self.arm, self.pile_top.centre))
         z = self.pile_top.filter_height_m()
         if z != self.z_keep:
             self.log(f"RESULT   overhead filters: phones up to {z:.3f} m (pile top {est.describe()})")
