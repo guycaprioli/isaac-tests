@@ -349,3 +349,32 @@ def test_cup_path_never_calls_the_jaw_hook():
     s = SortSettings(); s.jaw_access_hook = lambda *a: (_ for _ in ()).throw(AssertionError("called"))
     res = pick_and_place(arm, Detection("/World/phones/p0", "bravo", 0.5, -0.2, 0.008, 0.004, 30.0, True), G.drop_zones()["bravo"], 0.0, s)
     assert res.ok and res.jaw == {} and res.jaw_refused == ""
+
+
+def test_sort_pile_holds_a_refused_phone_without_a_miss_and_stops():
+    """A jaw refusal is a fact about the pile (like a covered phone): the phone is held until the pile changes, never
+    counted as a miss; with nothing else to pick the loop ends instead of retrying it."""
+    from cell import jaw_check as J
+    from cell.perception import Perception
+    from cell.sorting import sort_pile
+
+    class One(Perception):
+        def __init__(self, dets):
+            self.dets = dets
+
+        def find_phones(self):
+            return self.dets
+
+    arm = ready_fake(T.FINGERS, stop_pulses=720)
+    calls = []
+
+    def refuse(det, tool, width_m, unseen):
+        calls.append(det.path)
+        s_ = J.SideAccess(1, 100, 30, 1.0, 8.0, True, True)
+        return J.JawAccess(False, "edge +1 blocked", "edge", (s_,), 0, 0.001, (30.0, 1.5, 15.0))
+    s = SortSettings(max_picks=6); s.jaw_access_hook = refuse
+    zones = G.legacy_pad_layout()
+    res = sort_pile(arm, One([_jaw_det(x=0.45, y=0.10)]), zones, s, log=lambda m: None, zone_of=lambda d: "samsung", stacks={})
+    assert len(calls) == 1 and len(res) == 1
+    assert res[0].skipped and res[0].jaw_refused == "edge" and not res[0].ok
+    assert "set_gripper_position" not in names(arm)
