@@ -302,6 +302,39 @@ Reading:
   wrist's spread; it would not cover the overhead's.
 - One fingers pick ended with the phone still in the jaws after a confirmed release (FMEA J12).
 
+### 5d. Cup against G2 over the five scenes, seed 100 (snapshot 7e571b6; the G2 as the bound: camera across the axis, body hidden)
+
+`python grippers-v3-table.py` on results/scenarios/<scene>@tool-{cup30,fingers@camy@bodyhidden}@v3-100.json; logs
+logs/scenario-<same>.log. Placed counts are by truth (pads at the end); good picks / attempted count the pile only.
+
+| scene (phones) | cup30 placed | cup30 good / attempted | cup30 cycle s | G2 placed | G2 good / attempted | G2 refusals / tries | G2 closes on nothing / closes | G2 drops |
+|---|---|---|---|---|---|---|---|---|
+| high40 (40) | 30 | 30 / 39 | 13.7 | 1 | 0 / 5 | 15 / 40 (38 %) | 6 / 12 | 2 |
+| heap_covered (20) | 18 | 18 / 21 | 14.2 | 3 | 2 / 6 | 20 / 41 (49 %) | 6 / 10 | 1 |
+| tight_stack (12) | 8 | 8 / 8 | 13.4 | 1 | 0 / 9 | 6 / 29 (21 %) | 16 / 21 | 3 |
+| stuck_pair (8, two welded pairs) | 4 (+2 pairs to reject) | 6 / 6 | 12.6 | 1 | 0 / 2 | 6 / 8 (75 %) | 2 / 4 | 1 |
+| clutter (10 + 5 objects) | 8 | 8 / 9 | 13.4 | 3 | 1 / 9 | 5 / 26 (19 %) | 17 / 26 | 0 |
+| on_edge (12) | 10 | 8 / 10 | 13.8 | 4 | 1 / 12 | 7 / 30 (23 %) | 17 / 28 | 5 |
+
+Every G2 refusal is "edge" (a neighbour in a pad slot); 0 "body" and 0 "unseen" with the stand-in camera. The G2's width
+read is right (wrist width against the truth -1.1 to +0.3 mm mean, sd 1.1 to 6.5 mm over 8 to 26 picks per scene; the
+overhead box +2.1 to +6.1 mm), and its descents moved a neighbour on 0 to 3 picks per scene.
+
+**New failure, not diagnosed: the G2 closes on nothing.** More than half of its closes in tight_stack (16 of 21), clutter
+(17 of 26) and on_edge (17 of 28) shut to under 20 mm. By condition they are tilted targets (clutter 8 of 8, heap_covered
+4 of 4, high40 4 of 5, tight_stack 4 of 5) and stacked ones (on_edge 9 of 10, tight_stack 10 of 12); flat targets on the
+table close on something. Hypothesis from the geometry, not checked frame by frame: the jaw path comes down vertical (the
+#21 tilt alignment is off for jaw tools) to the phone's bottom plus 1 mm measured at its centre, so on a phone tilted
+across its width the low long edge sits under the pads (6 mm low at 10 deg on a 70 mm phone) and the pads close over it;
+on a stack the first pad to touch pushes the top phone across the slippery phone under it before the second pad meets it.
+Either way it is a jaw path problem (grip height per edge, tilt-aligned jaws, a slower close), not a gripper limit, and it
+belongs to the grasp planner (#68) and a FMEA row (F11 covers the detection, not the cause).
+
+Reading against decision 14: across the six scenes the cup placed 78 of 102 phones and the G2 stand-in 13; the G2 is not a
+pile tool on the current loop. Its uses stay where decision 14 put it (a phone suction cannot hold, picked alone), and it
+needs a grasp planner (#68: grip height per edge, tilt-aligned jaws, the other yaw), the opening-dependent TCP and a wrist
+view its body does not shade before it is one.
+
 ## Hand-over
 
 (at the end)
