@@ -115,7 +115,7 @@ arm's base frame, so sim and SDK coordinates agree (the SDK uses mm).
 | Braces | Eight, 0.559 m, column to top rail, 0.38 and 0.48 m below the top rail |
 | Camera pipes | Two, parallel to the seam, at y = +0.46 and y = -0.46 m, resting on the top ring (axis 1.280 m; v3: about 1.70 m) |
 | Cameras | One RealSense D455 per pipe, in line with the arm centre (x = 0), lens straight down at 1.20 m, underside at 1.168 m or higher (the 1.12 m software ceiling plus 50 mm; v3: D435 at 1.64 m, underside 1.50 m) |
-| Lights | Four LED bars, one per lower-ring rail (0.67 m), centred, aimed up at the diffusing cover on the top ring and camera pipes (about 1.30 m); light-v3 to be re-run at these heights |
+| Lights | Four LED bars, one per lower-ring rail (0.67 m), centred, aimed up at the diffusing cover on the top ring and camera pipes (about 1.36 m); light-v3 on v4 (PR #164): table mean 204, std 6, no saturation, no bands from the camera pipes |
 | Arm | Base at the origin; reach about 0.85 m plus tool |
 
 Numbers that follow from this (to be confirmed by the sim in Phase 1):

@@ -19,8 +19,8 @@ Frame of reference as everywhere in the repo: tabletop z = 0, origin at the arm 
 | Camera clearance (underside) | at least 59 in (1500 mm) | **at least 46 in (1168 mm)**; design about 46-3/4 in (1.187 m) | the 1.12 m software ceiling plus a 50 mm budget; the arm's own reach no longer sets it (see 3) |
 | Lower ring | 24 in below the top ring, at 42 in (1.067 m) | 24 in below the top ring, **at 24-3/4 in (0.627 m)** | unchanged drop keeps the v3 brace geometry; see 3 for the reach consequence |
 | Knee braces | eight, 22 in, sockets 15 and 19 in below the top rail | **unchanged** | the column still has 24 in between the top rail and the lower tee |
-| Light bars | on the lower ring at 1.109 m, aimed up at a cover on the top ring at 1.80 m | on the lower ring at **0.67 m**, aimed up at a cover resting on the top ring and camera pipes at **about 1.30 m** | same bar-to-cover spacing within 60 mm (0.63 m against 0.69 m); the cover is now above the cameras by 0.1 m, which it must be (the cameras look down from under it) |
-| Height off the floor | lower ring 77 in, top 104 in (2.64 m) | lower ring **59-3/4 in (1.52 m)**, top ring **84 in (2.13 m)**, camera pipes **86 in (2.19 m)**, cover about **87 in (2.2 m)** | tabletop at 35 in |
+| Light bars | on the lower ring at 1.109 m, aimed up at a cover on the top ring at 1.80 m | on the lower ring at **0.67 m**, aimed up at a cover resting on the top ring and camera pipes at **about 1.36 m** (pipe axis plus pipe radius plus 60 mm, as `cell/build.py` places it; light-v3 ran at 1.36 m) | same bar-to-cover spacing within 60 mm (0.63 m against 0.69 m); the cover is now above the cameras by 0.1 m, which it must be (the cameras look down from under it) |
+| Height off the floor | lower ring 77 in, top 104 in (2.64 m) | lower ring **59-3/4 in (1.52 m)**, top ring **84 in (2.13 m)**, camera pipes **86 in (2.19 m)**, cover about **89 in (2.25 m)** | tabletop at 35 in |
 | Weight | about 230 lb | about **215 lb** | 69 in less column |
 | Parts list | 14 pipes, 4 flanges, 4 side outlet elbows, 4 side outlet tees, 4 crossovers, 16 swivel sockets, ... | **unchanged** | only the cut list changes |
 
@@ -42,8 +42,8 @@ an upper bound that ignores joint limits (the sim's IK found 0.758 m at the v3 l
 
 | part | height | tip's farthest reach at that height | part's nearest surface | reading |
 |---|---|---|---|---|
-| v4 lower ring rails (midpoints) | 0.627 m | 1.10 m | 1.096 m from the centre | **at the edge of the stretch**: a horizontal-tool stretch straight out could touch the middle of a lower rail; with joint limits the real figure is about 0.1 m less, so it most likely clears, but v3's "beyond reach" guarantee is gone for the lower ring |
-| light bars (tops) | 0.67 m | 1.09 m | 1.096 m | as above |
+| v4 lower ring rails (midpoints) | 0.627 m | 1.10 m (bound); **1.079 m by the sim's IK** (clearance-v1 on v4, PR #164) | 1.096 m from the centre | **reachable in practice**: 18 mm clear with the arm centred, 32 mm past the rail with the arm 50 mm off centre (the allowed base tolerance). v3's "beyond reach" guarantee is gone for the lower ring; the TCP boundary below is required, not optional |
+| light bars (tops) | 0.67 m | 1.09 m (bound) | 1.096 m | as above |
 | v4 top ring rails | 1.238 m | 0.72 m | 1.096 m | clear by 0.38 m |
 | camera pipes (undersides) | 1.259 m | 0.66 m tool-up; tip reaches 1.25 to 1.30 m straight up | over the pile and the pads | **within reach of a tool-up pose; the 1.12 m ceiling refuses those** (code -920, stop for the operator) |
 | camera undersides | 1.187 m | as above | over the pile and the pads | 67 mm above the 1.12 m ceiling |
@@ -52,8 +52,8 @@ an upper bound that ignores joint limits (the sim's IK found 0.758 m at the v3 l
 Controls that make the lower ring safe: (a) the controller's reduced-mode TCP boundary planned for arm day (ARM-18 in the
 ICD, docs/arm-day.md D) tightened from x, y within +-1100 mm to **+-1050 mm**, which keeps the tool tip 46 mm inside the
 rail surface at every height; (b) the sorting loop never commands a tool-horizontal pose, its outermost targets are the
-pads and the reject area at 0.70 m; (c) `clearance-v1.py` re-run on the v4 geometry (GPU) to replace the upper bound with
-the IK's figure. A new FMEA line under A3 (fixtures within reach): "lower ring within a tool-horizontal stretch at 0.63 m".
+pads and the reject area at 0.70 m; (c) `clearance-v1.py` re-run on the v4 geometry (done, PR #164, results/area-7-frame-v4.md: 1.079 m at the ring height,
+1.119 m at 0.25 m below it; the tool-up searches did not converge, as in v3, so the camera-pipe figures stay bounds). A new FMEA line under A3 (fixtures within reach): "lower ring within a tool-horizontal stretch at 0.63 m".
 
 ## 4. Build steps that change (numbering as in v3)
 
@@ -70,7 +70,7 @@ the IK's figure. A new FMEA line under A3 (fixtures within reach): "lower ring w
   the pipe, lens in line with the arm centre mark (plumb line to the seam mark), lens straight down. Check the body's
   underside is at least 46 in (1168 mm) above the tabletop and that the lens is 47 to 47-1/2 in (1195 to 1205 mm):
   shim the clamp if not. Tolerance +-10 mm in x and y.
-- New step 8, cover and bars: the diffusing cover rests on the top ring and camera pipes (about 1.30 m); the four bars on
+- New step 8, cover and bars: the diffusing cover rests on the top ring and camera pipes (about 1.36 m); the four bars on
   the lower ring aim up and slightly inward as before. The camera bodies hang 0.1 m under the cover and 0.5 m above the
   bars, so the bars' light reaches the cover past them; expect faint shadow bands from the two camera pipes on the cover,
   to be measured on camera day and checked beforehand with `light-v3.py` on the v4 heights (GPU).
