@@ -172,7 +172,7 @@ class SegmentationPerception(Perception):
     whose overhead camera has 'rgb', 'distance_to_image_plane' and 'instance_segmentation'
     (and optionally 'semantic_segmentation') annotators; `step` advances the simulation."""
 
-    def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.D435_HFOV_DEG,
+    def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.OVERHEAD_HFOV_DEG,
                  min_pixels: int = 150, table_z: float = 0.0, brand_classifier=None):
         self.stage, self.rig, self.step = stage, rig, step
         self.cam_name = camera_name

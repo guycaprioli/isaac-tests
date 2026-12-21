@@ -121,12 +121,15 @@ def build_cell(stage, root="/World/cell", even_light=True, bar_lights=False,
         if name.startswith("column"):
             pipe(stage, f"{root}/{name}_flange", (p0[0], p0[1], 0.0),
                  (p0[0], p0[1], G.FLANGE_THICKNESS), radius=G.FLANGE_OD / 2, collide=False)
-    # Camera bodies: D435 90 x 25 x 25 mm hung from a clamp under the pipe, long side along x.
+    # Camera bodies hung from a clamp under the pipe, long side along x: a D455 124 x 26 x 29 mm (x, y, z), a D435 90 x 25 x 25 mm.
+    # Frame v4 hangs the D455s at 1.2 m under pipes at 1.28 m; a D435 at its old 1.64 m is above them, so it gets no clamp.
+    bx, by, bz = (0.124, 0.026, 0.029) if G.OVERHEAD_CAMERA_MODEL == "D455" else (0.090, 0.025, 0.025)
     for name, (x, y, z) in G.OVERHEAD_CAMERAS.items():
-        box(stage, f"{root}/{name}_body", (0.090, 0.025, 0.025), (x, y, z + 0.0125), CAMERA_COLOUR)
-        clamp_bottom, clamp_top = z + 0.025, G.CAMERA_PIPE_Z - G.PIPE_R
-        box(stage, f"{root}/{name}_clamp", (0.03, 0.03, clamp_top - clamp_bottom),
-            (x, y, (clamp_top + clamp_bottom) / 2), (0.2, 0.2, 0.2))
+        box(stage, f"{root}/{name}_body", (bx, by, bz), (x, y, z + bz / 2), CAMERA_COLOUR)
+        clamp_bottom, clamp_top = z + bz, G.CAMERA_PIPE_Z - G.PIPE_R
+        if clamp_top > clamp_bottom:
+            box(stage, f"{root}/{name}_clamp", (0.03, 0.03, clamp_top - clamp_bottom),
+                (x, y, (clamp_top + clamp_bottom) / 2), (0.2, 0.2, 0.2))
     out["lights"] = []
     if even_light:
         UsdLux.DomeLight.Define(stage, f"{root}/dome_light").CreateIntensityAttr(dome_intensity)

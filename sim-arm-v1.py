@@ -58,7 +58,7 @@ B.build_cell(stage)
 
 cams = {}
 for name, pos in G.OVERHEAD_CAMERAS.items():
-    cams[name] = B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
+    cams[name] = B.camera(stage, f"/World/{name}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
 cams["oblique"] = B.camera(stage, "/World/view_oblique", 55.0, B.look_at((1.7, -1.6, 1.1), (0.45, -0.3, 0.05)))
 views = {}
 for name, (cam, op) in cams.items():

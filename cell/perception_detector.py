@@ -726,7 +726,7 @@ class RigFrames:
     perception sees it, so the loop runs at a real camera's noise; the renderer's own
     frame is kept in `last_exact` for scoring."""
 
-    def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.D435_HFOV_DEG,
+    def __init__(self, stage, rig, step, camera_name=G.PILE_CAMERA, hfov_deg=G.OVERHEAD_HFOV_DEG,
                  depth_noise: str = "none", seed: int = 0):
         from cell.perception_vision import rig_path
         self.rig, self.step, self.name = rig, step, camera_name

@@ -46,7 +46,7 @@ print(f"RESULT spawned {len(prims)} phones over ({PILE_CENTRE[0]:.2f}, {PILE_CEN
 
 cams = {}
 for name, pos in G.OVERHEAD_CAMERAS.items():
-    cams[name] = B.camera(stage, f"/World/{name}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
+    cams[name] = B.camera(stage, f"/World/{name}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(*pos)))
 cams["wrist"] = B.camera(stage, str(eef.GetPath()) + "/wrist_cam", G.D405_HFOV_DEG, Gf.Matrix4d(1.0))
 cams["oblique"] = B.camera(stage, "/World/view_oblique", 50.0, B.look_at((1.6, -1.2, 1.0), (PILE_CENTRE[0], PILE_CENTRE[1], 0.0)))
 views = {}

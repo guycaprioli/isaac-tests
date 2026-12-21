@@ -442,7 +442,7 @@ for name, (zx, zy, zyaw) in ZONES.items():
     B.box(stage, B.zone_path(name), (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 st = B.station(stage, light_intensity=LIGHT, style="slr")
 cx, cy, cz = G.OVERHEAD_CAMERAS[G.PILE_CAMERA]
-B.camera(stage, f"/World/{G.PILE_CAMERA}", G.D435_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
+B.camera(stage, f"/World/{G.PILE_CAMERA}", G.OVERHEAD_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 B.camera(stage, "/World/view_show", HFOV, B.look_at(EYE, TARGET), res=(W, H))
 rig = B.CameraRig({G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path(), B.STATION_CAMERA_NAME: st["camera"]},
                   annotators=("rgb", "distance_to_image_plane", "instance_segmentation", "semantic_segmentation"))
@@ -531,7 +531,7 @@ if os.environ.get("PERCEPTION", "segmentation") == "detector":
         from cell.perception_vision import CameraModel
         _true_m = DETECTOR_LOOP.frames.model.matrix()
         _az = float(np.random.default_rng([int(os.environ["SEED"]), 5]).uniform(0, 360))
-        DETECTOR_LOOP.frames.model = CameraModel.from_matrix(S.perturb_matrix(_true_m, SCN.calib["trans_mm"], SCN.calib["rot_deg"], _az), G.D435_HFOV_DEG)
+        DETECTOR_LOOP.frames.model = CameraModel.from_matrix(S.perturb_matrix(_true_m, SCN.calib["trans_mm"], SCN.calib["rot_deg"], _az), G.OVERHEAD_HFOV_DEG)
     DETECTOR_KW = {**DETECTOR_LOOP.hooks(), **DETECTOR_LOOP.scan_hooks()}
     print(f"RESULT perception: detector, {DETECTOR_LOOP.describe()}", flush=True)
 

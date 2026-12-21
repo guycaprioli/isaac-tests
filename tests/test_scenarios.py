@@ -59,7 +59,10 @@ def test_the_pile_is_under_cam1_in_the_new_layout():
     L = S.standard(20, 100, CATALOGUE)
     assert all(abs(p.x - G.PILE_CENTRE[0]) <= G.PILE_SIZE / 2 and abs(p.y - G.PILE_CENTRE[1]) <= G.PILE_SIZE / 2 for p in L.phones)
     lo, hi = S.CAM1_Y_RANGE
-    assert lo == pytest.approx(-0.182, abs=0.002) and hi == pytest.approx(1.096, abs=0.002)
+    # a D435 at 1.64 m and a D455 at 1.2 m see nearly the same 1.28 m of y (issue #162); a D455 left at 1.64 m sees 1.75 m
+    want = {("D435", 1.64): (-0.182, 1.096), ("D455", 1.2): (-0.183, 1.097), ("D455", 1.64): (-0.418, 1.332)}[
+        (G.OVERHEAD_CAMERA_MODEL, G.OVERHEAD_CAMERA_Z)]
+    assert lo == pytest.approx(want[0], abs=0.002) and hi == pytest.approx(want[1], abs=0.002)
 
 
 def test_screens_up_and_backs_up_keep_the_benchmark_positions():
@@ -105,7 +108,7 @@ def test_reach_edge_has_phones_inside_at_and_outside_the_reach():
         assert abs(p.x) < G.TABLE_HALF_LENGTH and abs(p.y) < G.TABLE_HALF_SPAN
         assert p.y > -0.10                                                        # north table, clear of the south pads and the station
     lo, hi = S.CAM1_Y_RANGE
-    fx, _ = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    fx, _ = G.footprint(G.OVERHEAD_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
     assert all(lo + 0.05 < p.y < hi - 0.05 and abs(p.x) < fx / 2 - 0.05 for p in L.phones)   # in the overhead's view
     for i, a in enumerate(L.phones):
         for b in L.phones[i + 1:]:
@@ -125,7 +128,7 @@ def test_off_camera_phones_are_south_of_cam1_inside_reach_and_clear_of_the_pads(
     assert all(lo < p.y for p in L.phones if p.tag != "off camera")
     # no point inside reach is outside both cameras: that is why the scenario says only cam1 is simulated
     cam2 = G.OVERHEAD_CAMERAS["cam2"][1]
-    _, fh = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    _, fh = G.footprint(G.OVERHEAD_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
     assert all(cam2 - fh / 2 < p.y < cam2 + fh / 2 for p in off)
 
 
@@ -296,7 +299,8 @@ def test_perturbed_pose_shifts_a_floor_point_by_about_30_mm():
 def test_noise_scaling_multiplies_sigma_and_restores():
     from cell import depth_noise as DN
     z = np.array([0.25, 1.0, 1.64])
-    s0 = {k: DN.sigma(z, k).copy() for k in ("D435", "D405")}
+    over = G.overhead_depth_profile()                 # the overhead model's profile is scaled with the wrist's
+    s0 = {k: DN.sigma(z, k).copy() for k in (over, "D405")}
     restore = S.scale_noise_profiles(2.0)
     try:
         for k in s0:
@@ -306,7 +310,7 @@ def test_noise_scaling_multiplies_sigma_and_restores():
     for k in s0:
         assert np.allclose(DN.sigma(z, k), s0[k])
     restore = S.scale_noise_profiles(4.0)
-    assert np.allclose(DN.sigma(z, "D435"), 4.0 * s0["D435"])
+    assert np.allclose(DN.sigma(z, over), 4.0 * s0[over])
     restore()
 
 
