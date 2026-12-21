@@ -288,7 +288,8 @@ STAND_CAMERA_RADIAL_M = 0.0515                          # D405 slot pair centre 
 #   finger pose are #167's to change, not done here.
 # * BIO Gripper G2 (STEP part AB1100): the fingers are perpendicular to the tool axis (pads 40.5 to 59.5 mm below the
 #   mounting face, 113.5 to 157.5 mm off the axis), as the BIO manual's installation figure shows; the ``bio`` spec's
-#   160 mm down-pointing jaw is the wrong shape. The #167 session re-models it; not used here.
+#   160 mm down-pointing jaw is the wrong shape. Re-modelled by #167 as ``bio_l`` (BIO_L above: off-axis TCP, body and
+#   finger bars from these figures); on_stack moves its off-axis TCP out with the mount.
 CAD_TOOLS = {
     "vacuum5": dict(tool_length=0.1265, cup_height=0.0205, body_size=(0.075, 0.0916, 0.106),
                     cups=((0.0, 0.0), (0.018, 0.02645), (-0.018, 0.02645), (-0.018, -0.02645), (0.018, -0.02645))),

@@ -148,3 +148,14 @@ def test_bio_l_spec_geometry():
     assert T.BIO_L.tcp_xyz[1] + y1 == pytest.approx(0.059) and T.BIO_L.tcp_xyz[2] - z0 == pytest.approx(0.0455)
     assert T.BIO_L.pad_size == (0.044, 0.019, 0.013)
     assert T.FINGERS.tcp_xyz == (0.0, 0.0, 0.172) and not T.FINGERS.body_box
+
+
+def test_bio_l_on_the_stand_stack_moves_its_tcp_out_with_the_mount():
+    """issue #168's ToolStack adds the F/T and the stand plate to every tool; an off-axis TCP moves out along the axis too."""
+    st = T.get_stack("stand") if hasattr(T, "get_stack") else None
+    if st is None or st.mount_m == 0.0:
+        pytest.skip("no stand stack with a mount height in this tree")
+    on = T.on_stack(T.BIO_L, st)
+    assert on.tcp_xyz[0] == 0.0 and on.tcp_xyz[1] == pytest.approx(0.1355)
+    assert on.tcp_xyz[2] == pytest.approx(0.0595 + st.mount_m) and on.tool_length == pytest.approx(0.0595 + st.mount_m)
+    assert T.on_stack(T.BIO_L, T.get_stack("legacy")).tcp_xyz == T.BIO_L.tcp_xyz
