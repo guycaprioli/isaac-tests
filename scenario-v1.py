@@ -334,6 +334,8 @@ settings = SortSettings(max_picks=2 * N_PHONES + 6,
                         station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
 HOLD_WATCH = os.environ.get("HOLD_WATCH", "1") != "0"      # 0: the old behaviour (the hold is read after each segment, no locator, no early exit)
 settings.hold_watch = settings.locate_drops = settings.cleanup_early_exit = HOLD_WATCH
+if os.environ.get("PILE_TOP", "1") == "0":           # issues #114, #161: 0 runs the fixed heights (no pile top wired, nothing checked)
+    settings.pile_top_fn = None
 for k, v in scn.settings.items():
     if not hasattr(settings, k):
         raise SystemExit(f"RESULT error: SortSettings has no {k!r} (scenario {SCENARIO})")
@@ -578,9 +580,46 @@ if memwatch is not None and os.environ.get("MEMWATCH_TRACE") == "1":   # GPU mem
     rig.trace = _trace
 
 
+# Pile disturbance per pick (issues #114, #161): the truth positions of the phones within 0.30 m of the pile centre at each
+# "try" line against the same phones at its "pick" line, the picked (or aimed) phone left out. A phone that moved more than
+# PILE_MOVED_MM counts: neighbours dragged or knocked by the tool or the carried phone, and the pile slumping when a phone
+# is taken from under others (both trees see the second alike). Reads the stage only: changes nothing in the run.
+PILE_MOVED_MM = 20.0
+_pile_snap = {}
+pile_disturb = {"picks": 0, "moved": 0, "picks_with_moves": 0, "max_mm": 0.0, "per_pick": []}
+
+
+def _pile_positions():
+    return {d.path: (d.x, d.y, d.z_top) for d in truth.find_phones()
+            if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < 0.30}
+
+
+def _pile_disturbance(m):
+    global _pile_snap
+    if m.startswith(("RESULT try ", "RESULT clean-up try ")):
+        _pile_snap = _pile_positions()
+    elif m.startswith("RESULT pick ") and _pile_snap:
+        mm = re.match(r"RESULT pick (\d+): (\S+) ", m)
+        aimed = re.search(r"\(aimed at (\S+?)\)", m)
+        skip = {mm.group(2) if mm else None, aimed.group(1) if aimed else None}
+        now = {d.path: (d.x, d.y, d.z_top) for d in truth.find_phones()}
+        moved = [(p, 1000 * math.dist(xyz, now[p])) for p, xyz in _pile_snap.items() if p not in skip and p in now]
+        moved = [(p, d) for p, d in moved if d > PILE_MOVED_MM]
+        pile_disturb["picks"] += 1
+        pile_disturb["moved"] += len(moved)
+        pile_disturb["picks_with_moves"] += int(bool(moved))
+        pile_disturb["max_mm"] = max([pile_disturb["max_mm"]] + [d for _, d in moved])
+        pile_disturb["per_pick"].append({"pick": int(mm.group(1)) if mm else 0, "moved": len(moved), "max_mm": round(max([0.0] + [d for _, d in moved]), 1)})
+        _pile_snap = {}
+
+
 def log(m):
     recorder.on_log(m)
     all_lines.append(m)
+    try:
+        _pile_disturbance(m)
+    except Exception as exc:                          # a measurement, never the run's end
+        pile_disturb["error"] = f"{type(exc).__name__}: {exc}"
     if m.startswith("RESULT pick "):
         pick_lines.append(m)
         if memwatch is not None:
@@ -588,7 +627,7 @@ def log(m):
     if m.startswith(("RESULT pick", "RESULT skip", "RESULT stop", "RESULT STOP", "RESULT   set-down fault", "RESULT   dropped", "RESULT clean-up", "RESULT   clean-up",
                      "RESULT   stray", "RESULT operator", "RESULT   drop injected", "RESULT   free phones all held", "RESULT   wrist: covered", "RESULT accounting", "RESULT   warning", "RESULT   prescan",
                      "RESULT   early contact", "RESULT   set-down at pad", "RESULT   pick descent", "RESULT   guarded",
-                     "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone")) or VERBOSE:
+                     "RESULT   tilted pick", "RESULT   tilt", "RESULT   last phone", "RESULT   pile heights", "RESULT   transit refused")) or VERBOSE:
         print(m, flush=True)
     if time.time() - t_wall > WALL_BUDGET_S and m.startswith("RESULT pick "):
         raise WallBudget(f"wall budget {WALL_BUDGET_S:.0f} s used")
@@ -863,6 +902,21 @@ print(f"RESULT where phones ended: {len(finals)} phones: pad {where['pad']}, in 
       f"still in the cup {len(where['held'])}; loose in view {[(p.rsplit('/', 1)[-1], round(x, 2), round(y, 2)) for p, x, y, z in where['loose_in_cam1_view']]}; "
       f"outside {[(p.rsplit('/', 1)[-1], round(x, 2), round(y, 2)) for p, x, y, z in where['loose_outside_cam1']]}; off table {[p.rsplit('/', 1)[-1] for p, *_ in where['off_table']]}", flush=True)
 print(f"RESULT final states: {summ['states']}; left {[p.rsplit('/', 1)[-1] for p in summ['left_paths']]}; clutter {cl_finals}", flush=True)
+print(f"RESULT pile disturbance: {pile_disturb['moved']} pile phones moved more than {PILE_MOVED_MM:.0f} mm over {pile_disturb['picks']} picks "
+      f"({pile_disturb['picks_with_moves']} picks moved at least one), largest {pile_disturb['max_mm']:.0f} mm{'; error ' + pile_disturb['error'] if pile_disturb.get('error') else ''}", flush=True)
+_ph = getattr(results, "pile_heights", None) if results else None
+_pts = getattr(loop, "pile_top", None)
+if _pts is not None:
+    _tall = [r for r in (_ph or []) if r.get("tall")]
+    _hov = [r["hover_mm"] for r in (_ph or [])]
+    print(f"RESULT pile top: wired {settings.pile_top_fn is not None}; {_pts.frames} overhead frames, {_pts.invalid_frames} without a valid top; "
+          f"first {_ph[0]['top_m'] if _ph else float('nan'):.3f} m, highest filter {getattr(loop, 'z_keep_max', loop.z_keep):.3f} m; "
+          f"{len(_tall)} of {len(_ph or [])} picks at derived heights, hover {min(_hov) if _hov else 0:.0f} to {max(_hov) if _hov else 0:.0f} mm; "
+          f"{sum(r.get('raises', 0) for r in (_ph or []))} transits raised to the floor; "
+          f"{sum(1 for l in all_lines if l.startswith('RESULT   transit refused'))} refused under the top", flush=True)
+    row["pile_heights"] = _ph
+    row["pile_top_frames"] = {"frames": _pts.frames, "invalid": _pts.invalid_frames}
+row["pile_disturbance"] = pile_disturb
 print(f"RESULT seals: grips {len(grips)}, sealed {sum(1 for e in grips if e.get('code') == 0)}, timed out {sum(1 for e in grips if e.get('code') not in (0, None))}, "
       f"leaks {leaks}, on a non-phone {sum(1 for e in grips if e.get('on_other'))}", flush=True)
 print(f"RESULT loop report: {lr}; cover {cov}", flush=True)
