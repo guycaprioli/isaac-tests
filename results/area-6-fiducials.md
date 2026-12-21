@@ -13,7 +13,7 @@ the check reads frames and reports.
 What exists: `cell/fiducials.py` (layout, detection, per-camera pose solve, drift flag, `RunCheck` for a run),
 `cell.build.fiducial_tags` (the tags as textured quads on the sim table), `fiducials-layout-v1.py` (the numbers and the figure),
 `fiducials-noise-v1.py` (the check on synthetic frames), `fiducials-v1.py` (Isaac renders: cam1, cam2, wrist),
-`FIDUCIALS=1` in `scenario-v1.py`, `fiducials-print-v1.py` (the sheets to print), `tests/test_fiducials.py` (21 tests, CPU).
+`FIDUCIALS=1` in `scenario-v1.py`, `fiducials-print-v1.py` (the sheets to print), `tests/test_fiducials.py` (26 tests, CPU).
 
 ## 1. Tag choice (h = 1.2 m)
 
@@ -90,7 +90,7 @@ Choices measured on the way:
 
 - Noise floor (`fiducials-noise-v1.py`, synthetic D455 frames at h = 1.2 m, 40 seeds a camera): a good camera reads 0.5 mm with no jitter, 0.9 mm
   mean and 1.3 to 1.7 worst with 0.3 px of random shift per tag, 1.2 to 1.3 mean and 2.0 to 2.7 worst with 0.5 px; **no false flag in 320 frames**. (The Isaac
-  renders at 1.64 m, 1.0 px rms reprojection, read 0.2 to 0.4 mm over 36 checks, section 4; the 1.2 m rerun is queued.)
+  renders at h = 1.2 m, 0.9 to 1.0 px rms reprojection, read 0.2 to 0.4 mm over about 270 checks, section 4.)
 - A real 3 mm shift reads 3.3 to 3.4 mm and is flagged 10 of 10 times per camera; 2 mm reads 2.5 and is not; 0.05 degree reads 1.9 to 2.0 (ok), 0.1 degree
   3.5 to 3.6 (drift). 5 mm and 0.5 degree reads 20.6 mm (synthetic, h = 1.2 m; 13 mm in Isaac at 1.64 m, section 3).
 - Why 3: the table-frame calibration's acceptance is 2 mm and 0.2 degree between two cameras (docs/camera-day.md step 7, check 5a); 3 mm
@@ -133,52 +133,58 @@ and `logs/fiducials-v1-run1.log`). Run 2026-12-21 10:13 UTC, 156 s.
   reprojection of only 0.03 to 0.18 px: the single-tag planar-pose ambiguity, not a detection problem. Status `ok` or `drift` by the 3 mm flag, i.e. the flag cannot be
   used with one wrist tag (section 5 item 3).
 
-## 4. In a scenario run: `FIDUCIALS=1 SCENARIO=clutter SEED=100`
+## 4. In a scenario run: `FIDUCIALS=1 SCENARIO=clutter SEED=100` (h = 1.2 m)
 
-> Same note as section 3: these three runs are at h = 1.64 m with the first layout.
+`scenario-v1.py` with `FIDUCIALS=1` puts the tags on the table (all 23 by default; `FIDUCIALS_TAGS=overhead` leaves out the wrist tags), adds two render-only cameras at the
+cam1 and cam2 pipe positions at **h = `FID.OVERHEAD_Z` = 1.2 m** with the D455 field of view (`fid_cam1`, `fid_cam2`; the loop's own cam1 is untouched: it keeps
+`geometry.OVERHEAD_CAMERA_Z` = 1.64 m and the D435's 69.4 degrees until #162 and #156 land), and wraps `rig.capture`: on the first capture of the pile camera and every
+`FIDUCIALS_EVERY`-th (default 5), and once more for the `-after` frame, the two extra cameras are rendered and `RunCheck.add` runs the check on them. A flagged frame prints
+`RESULT fiducials flag ...` at once; at the end one line per camera (with `h=`) and `row["fiducials"]` in `results/scenarios/<name>.json`. Three modes:
+`FIDUCIALS_VISIBLE=1` (default, the real cell's case: the tags are on the table for every camera) with `FIDUCIALS_MASK=1` (default) or `0`, and
+`FIDUCIALS_VISIBLE=0` (the tags are shown only while the two fiducial cameras render, in a capture of their own).
 
-`scenario-v1.py` with `FIDUCIALS=1` puts the tags on the table, adds two render-only cameras at the cam1 and cam2 poses with the D455 field of
-view (`fid_cam1`, `fid_cam2`; the loop's own cam1 is untouched, and on this base it still has the D435's 69.4 degrees until PR #156 lands),
-and wraps `rig.capture`: on the first capture of the pile camera and every `FIDUCIALS_EVERY`-th (default 5), and once more for the
-`-after` frame, the two extra cameras are rendered **in the same warm-up steps** as the loop's capture (no extra simulation time) and
-`RunCheck.add` runs the check on them. The nominal pose for cam1 is the one the perception uses (`loop.frames.model`, so a `calib_off`
-scenario would flag), for cam2 the design pose. A flagged frame prints `RESULT fiducials flag ...` at once; at the end one line per camera
-and `row["fiducials"]` in `results/scenarios/<name>.json`. `FIDUCIALS_TAGS=overhead` (default) puts the ten overhead tags on the table,
-`all` adds the wrist tags.
+Runs of `SCENARIO=clutter SEED=100`, 10 phones, h = 1.2 m, all 23 tags, one after the other under the GPU lock (`logs/scenario-clutter@fid-*-100.log`, rows
+`results/scenarios/clutter@fid-*-100.json`). The control for the loop's numbers is the hidden-tag run: the tags do not reach the loop's cameras, so it is the run without
+tags up to the extra captures. (The three 1.64 m runs of the first layout are `@nofid`, `@fiducials-overhead`, `@fiducials`; they showed the same effect, 28 strays against 10.)
 
-Three runs of `SCENARIO=clutter SEED=100` on this tree, one after the other under the GPU lock (`logs/scenario-clutter@*-100.log`,
-rows `results/scenarios/clutter@*-100.json`):
+| h = 1.2 m | hidden (control; `@fid-hidden`) | visible, no mask (`@fid-unmasked`) | visible, mask on the pile and the scan only (`@fid-masked-v1mask`) | visible, mask also on the clean-up's overhead frame (`@fid-masked`) |
+|---|---|---|---|---|
+| first frame | 10 for 10 phones, 13 boxes, 45 ms | **14** for 10, 38 boxes, 536 ms | 12 for 10, 39 boxes, 529 ms | 12 for 10, 39 boxes, 525 ms |
+| picks ok of attempted, skipped | 13 / 13, 8 | 10 / 13, 24 | 13 / 13, 8 | **9 / 9, 27** |
+| covered skips of hovers | 7 of 21 | 14 of 37 | 7 of 21 | **22 of 36** |
+| clean-up scan ran | no | yes: 26 strays, 1 re-sorted | no | yes: 12 strays, 1 re-sorted |
+| operator items the loop reports | 2 | **17** | 2 | **8** |
+| wall time | 4.5 min | 13.1 min | 4.7 min | 8.3 min |
+| fiducial checks per camera | 12, none flagged, worst 0.2 and 0.3 mm | 17, none flagged, worst 0.2 and 0.3 mm | 12, none flagged | 19, none flagged, worst 0.2 and 0.3 mm |
+| tags seen per camera | 7 of 7 in every check | 7 of 7 | 7 of 7 | 7 of 7 |
+| mask drops | none | none | 111 (ids 14 to 16 only) | 214 (ids 0, 1, 2, 6 to 9: 15; ids 14, 15, 16: 199) |
 
-| | control, no tags (`@nofid`) | the ten overhead tags, visible to every camera (`@fiducials-overhead`; visible was the only mode when it ran) | all 19 tags, visible (`@fiducials`) |
+The same three configurations on a 3-phone run with a check on every capture, where the clean-up scan ran in all of them (`@fid-sanity-v1mask`, `@fid-sanity-masked`,
+`@fid-sanity-hidden`; the first two were visible tags with the mask, the first before the clean-up's overhead frame was covered):
+
+| h = 1.2 m, 3 phones | hidden (control) | visible, mask v1 | visible, mask v2 |
 |---|---|---|---|
-| first frame | 10 detections for 10 phones, 13 boxes, detector 40 ms | 10 for 10, **38 boxes**, 524 ms | **13 for 10**, 43 boxes, 529 ms |
-| picks ok of attempted, skipped | 12 / 14, 22 | 12 / 13, 23 | 10 / 13, 25 |
-| strays found by the clean-up scan | 10 | **28** | **27** |
-| operator items the loop reports | 2 | **18** | **17** |
-| wall time | 7.3 min | 11.4 min | 9.2 min |
-| fiducial checks | none | cam1 and cam2: 18 each, none flagged, worst 0.3 mm | 18 each, none flagged, worst 0.3 and 0.4 mm |
+| clean-up strays | 2 (1 re-sorted) | **19** | 4 |
+| operator items the loop reports | 0 | **15** | 3 |
+| first frame | 4 detections for 3 phones, 35 ms | 5, 514 ms | 5, 509 ms |
 
-(The older committed row `results/scenarios/clutter-100.json`, git a7aafca, read 12 of 13 and 2 operator items; the loop has changed since, and two
-runs of one tree differ in the details anyway, so the control is the one to compare with.)
-
-What the visible-tag runs show is a **detector problem, not a check problem**: the overhead YOLO detector reads the black tags as phones. The clean-up
-scan's strays are at the tags' positions (cam1 boxes at (-0.903, 1.035), (-0.045, 1.033), (0.002, 1.004) at tags 0 and 1, at (1.064, 0.206), (1.019, 0.250),
-(1.099, 0.237), (1.076, 0.286) at tag 8, at (-1.032, 0.203) at tag 6, with a "brand" read off the tag), each becomes a stray, the loop tries to
-re-sort them and reports them. The check itself ran as designed in all of them: 18 checks per camera, none flagged, 0.3 to 0.4 mm worst, six or seven
-tags read, never fewer (the others are under the arm at some capture: cam1 never read id 9 in the all-tags run, ids 7 and 9 in the overhead run; cam2 id 8, ids 6 and 8).
-
-So `FIDUCIALS=1` is meant to keep the tags **hidden from the loop's own cameras by default** (their visibility is switched on only while the two fiducial cameras render, in a
-capture of their own; one more warm-up of simulation steps per check, so the trajectory is not bit-identical to a run without it, as two runs of one tree
-are not either) and `FIDUCIALS_VISIBLE=1` leaves them on the table for everyone, the real cell's case, which needs the detector trained with the tags in view
-(or the loop given a fixture mask) before the real tags go down.
-
-**Not verified on the GPU:** the hidden-tag mode (the default of `FIDUCIALS=1`) was written after the three runs above, when the lock queue was already
-hours long (four runs of other sessions ahead at 08:05 UTC). Its run is queued (`scripts/with-gpu-lock.sh ... run142d.sh`: a 3-phone, 2-minute sanity run with a
-check every capture, then the full `@fiducials-hidden` clutter run), and writes `logs/scenario-clutter@fid-sanity-100.log` and
-`logs/scenario-clutter@fiducials-hidden-100.log` in this worktree when the lock comes. What to read in them: `RESULT fiducials: tags on the table: overhead ... shown to
-the fiducial cameras only`, the first-frame line must read 10 detections, 13 boxes (as the control) and the strays and operator items must fall back to the control's
-(about 10 and 2), with the same 18 checks per camera and 6 to 7 tags seen. If the hidden mode does not hold, use `FIDUCIALS_VISIBLE=1` (the tested path) and treat
-the loop numbers as the detector's.
+What this shows:
+- **The check is not affected by anything in the loop.** Seven tags of seven read by each camera in every one of about 270 checks over these runs, status `ok`, worst 0.2 and 0.3 mm at the
+  table, whatever the arm was doing and whichever tags the detector was reading: at h = 1.2 m with this layout the arm never hid a tag (the first layout at 1.64 m lost one per camera).
+- **The unmasked detector is the problem, again:** 14 detections for 10 phones on the first frame, 17 operator items and 26 strays (the clean-up scan at the tags' positions and out of
+  reach), a run 3 times as long. The hidden-tag mode holds: 10 for 10, 13 boxes, the same picks and operator items as the control (13 of 13, 2), so `FIDUCIALS_VISIBLE=0` is a usable way to
+  run the check with a loop that never sees the tags.
+- **The mask as built (sim-side, `plate_mask`, section 5 item 1) removes most of the effect, not all of it.** Strays fall from 19 to 4 and operator items from 15 to 3 on the 3-phone run once the clean-up's overhead
+  frame is covered (the first version missed it: `DetectorLoop.overhead_all` replaces the pile filter, so the first mask version never touched the overhead-only strays), but they do not
+  reach the control's 2 and 0, and on the 10-phone run the loop with the tags in view and the mask on did worse than the control: 9 of 9 picks and 27 skipped against 13 and 8, covered skips 22 of 36 hovers
+  against 7 of 21, 12 strays and 8 operator items (the first masked run, `@fid-masked-v1mask`, looked equal to the control only because its clean-up scan never ran: the run
+  left nothing behind, and a result that does not exercise the path says nothing about it). Two runs of one seed differ in the details, so one run does not size the damage, but the direction is clear.
+- **Why the mask leaks:** the tags are on the table, so the detector still draws boxes on them (39 boxes against 13, a frame 500 ms instead of 45 ms), and the height gate (4 mm) cannot tell a plate
+  from a phone on the overhead's noisy depth: 96 detections on a plate read 4 to 18 mm high and were kept (ids 14, 15, 16: 4.1 to 7.6 mm mostly, id 14 up to 17.9; the thinnest catalogue phone is 6 mm).
+  A height gate below 6 mm is below the noise, and one above it would hide phones lying on a plate. The three wrist tags that stand 35 to 45 mm from the pile patch account for 199 of the 214 drops and for most of
+  what leaks. **What would work, not done here:** mask at the box, before any depth is read (project each plate's footprint into the camera and drop the detector's boxes that sit on it, wrist frame and
+  overhead frame alike), or train the detector so it does not draw them (the owner's decision includes training with the tags in view). Either is a change to the production perception, which needs its
+  FMEA row first, and is the follow-up (section 6).
 
 ## 5. What the sim showed that the plan did not say
 
@@ -198,9 +204,9 @@ the loop numbers as the detector's.
    - **It is not loop behaviour in this piece, and it is not the real mask.** The real cell's equivalent (the detector or the loop ignoring the tag positions, which are
      surveyed on camera day) is a change to the production perception and needs an FMEA row before it is wired (failure modes to cover: a thin object such as a coin or a
      flat dark box lying on a plate within 4 cm is masked and so never reported; a plate that moved or came off; a tag position wrong in `LAYOUT`; the mask hiding a
-     real stray in the clean-up scan). This piece only shows, in the sim, that masking removes the strays.
+     real stray in the clean-up scan). This piece shows, in the sim, that a detection-level mask removes most of the strays but not all (section 4); a box-level mask or a trained detector is what is needed.
    - **Training with tags in view** is a line for the synthetic-data work (see the hand-over), not a change here.
-2. **The arm in its start pose covers one overhead tag per camera** (first layout, h = 1.64 m; at 1.2 m the camera is lower, the rays more oblique, and the short-side tags 6 to 13, 134 to 268 mm beyond the reach, are the exposed ones; seven per camera leaves four with two covered) (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
+2. **At h = 1.64 m the arm in its start pose covered one overhead tag per camera; at 1.2 m none** (first layout, h = 1.64 m. At h = 1.2 m with the re-laid tags no tag was hidden in any of about 270 checks: seven of seven every time, section 4; the exposed ones would be the short-side tags 6 to 13, 134 to 268 mm beyond the reach, and the check needs three of seven) (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
    beyond the 0.85 m reach, but the arm is at 0.3 to 0.5 m height and the camera is at 1.64 m, so a point on the arm at 0.8 m from the base hides a table point
    at 1.05 m on the far side of it (ray from cam1 at (0, 0.457, 1.64 m) to id 9 at (1.05, -0.25) is at (0.79, -0.08) at 0.4 m height, 0.80 m from the base). Every
    check of the run read six tags for that reason, never fewer. The check needs three, so it works; but "beyond the reach" is not "never covered".
@@ -223,16 +229,22 @@ the loop numbers as the detector's.
 **What is done.** AprilTag 36h11, laid out for the D455 pair at **h = 1.2 m** (0.562 px/mm at the table): fourteen 130 mm overhead tags (ids 0 to 13; cam1 sees seven,
 cam2 seven, none shared, each at 5.2 to 7.7 px per cell, all beyond the arm's 0.85 m reach, 49 mm at the nearest, and clear of the pile, pads, reject area and
 station) and nine 50 mm wrist tags (14 to 22); figure and printable sheets in `figures/`. `cell/fiducials.py` detects, solves each camera's pose in the table frame and
-reports the deviation at the table in mm with a drift flag at 3 mm (noise floor 0.5 to 1.7 mm, a 3 mm shift reads 3.3 and flags 10 of 10); 21 CPU tests including the 5 mm
-and 0.5 degree nudge, a missing tag, a tag under a phone and a moved sticker. In Isaac Sim (first layout, h = 1.64 m) the tags render as textures and decode, the overhead solve
-is within 0.5 to 0.7 mm and 0.02 degree of the renderer's pose, the nudged cam1 is flagged, and a `FIDUCIALS=1` clutter run made 18 checks per camera, none flagged, worst
-0.4 mm, but with the tags visible the detector read them as phones (28 strays against 10, 18 operator items against 2). **What is not:** the 1.2 m Isaac and scenario reruns,
-including the hidden-tag mode that keeps the loop untouched, are written and queued on the GPU lock but have not run (so section 3 and 4 numbers are the 1.64 m ones); the
-detector or fixture mask the real tags need is an open follow-up; the wrist check is coarse with one tag (5 mm and 0.5 degree); the runtime refusal, auditor note, operator
-item, ICD and FMEA rows are not wired; and nothing was measured on hardware. **Camera day picks it up** at docs/camera-day.md step 2b: print `figures/fiducials-print-v1.pdf`
-at 100 percent, measure one tag per size, stick the fourteen overhead tags (the nine wrist ones only if the owner keeps them) at the `LAYOUT` positions, survey each centre from the
+reports the deviation at the table in mm with a drift flag at 3 mm (noise floor 0.5 to 1.7 mm, a 3 mm shift reads 3.3 and flags 10 of 10); 26 CPU tests including the 5 mm
+and 0.5 degree nudge, a missing tag, a tag under a phone, a moved sticker and the mask. **In Isaac Sim at h = 1.2 m** (`logs/fiducials-v1.log`, the `@fid-*` scenario runs): all 23 tags render and decode,
+each camera reads all seven of its tags in every one of about 270 checks, the overhead solve is within 0.3 to 0.8 mm and 0.03 degree of the renderer's pose (0.2 and 0.3 mm worst against the nominal
+at the table in a run), the nudged cam1 (5 mm, 0.5 degree) reads 10.6 mm and is refused, and no check in any run flagged. The wrist reads a tag at 5 of 6 hovers, one tag solves only to about 5 mm and 0.5 degree.
+**Owner decision 2026-12-21: keep all 23 tags, mask them, train with tags in view.** The sim-side mask (`cell.fiducials.plate_mask`, on by default with `FIDUCIALS=1`) cuts the clean-up strays on a
+3-phone run from 19 to 4 and the operator items from 15 to 3 (control 2 and 0), but does not make the loop with the tags in view equal to the control on the 10-phone run (9 of 9 picks and 27 skipped
+against 13 and 8, 8 operator items against 2): section 4. The hidden-tag mode (`FIDUCIALS_VISIBLE=0`) does equal the control (13 of 13, 2 operator items, first frame 10 for 10). **What is not:**
+a mask that holds: it needs to act at the detector's boxes (or the detector trained with the tags in view), a change to the production perception that needs an FMEA row first (a thin object on a plate
+being masked, a moved or lost plate, a wrong `LAYOUT` position, a stray hidden in the clean-up scan), and surveyed tag positions from camera day; one seed and one run per mode, so the sizes are
+indicative; the wrist check is coarse with one tag (5 mm and 0.5 degree); the runtime refusal, auditor note, operator item, ICD and FMEA rows are not wired; nothing was measured on hardware.
+**For the synthetic-data work (a line, not a change here):** render the training images with the 23 tags on the table at their `LAYOUT` positions (`B.fiducial_tags`, the same textures), with phones lying
+on and beside them, and the tags as background (no box), so the trained detector learns that the black squares are not phones; the unmasked sim detector (`phone-detector-v2`) reads them as phones.
+The follow-up is a box-level fixture mask or that retrained detector, with its FMEA row. **Camera day picks it up** at docs/camera-day.md step 2b: print `figures/fiducials-print-v1.pdf`
+at 100 percent, measure one tag per size, stick the fourteen overhead tags and the nine wrist ones (the owner keeps all of them) at the `LAYOUT` positions, survey each centre from the
 base mark to 1 mm and put the surveyed values in `LAYOUT`, measure the sticker thickness for `TAG_Z`; with the cameras at their real height (set `FIDUCIALS_CAMERA_Z` or
 `OVERHEAD_Z` to the measured one) run `F.check_frame(img, K, F.nominal_pose(cam), cam)` on the first colour frame of each overhead camera with its real intrinsics: expect
-seven tags seen per camera (six or seven with the arm mounted), reprojection under about 1 px, and the deviation at the table is the mounting error to compare with check 5b of
+seven tags seen per camera (the sim never lost one with the arm in the cell), reprojection under about 1 px, and the deviation at the table is the mounting error to compare with check 5b of
 step 7. If fewer than seven read, reprint at 160 mm. If the height ends up other than 1.2 m the layout must be re-checked with `fiducials-layout-v1.py` (a camera lower than
 1.2 m loses the outer tags, one higher gains frame and loses pixels).
