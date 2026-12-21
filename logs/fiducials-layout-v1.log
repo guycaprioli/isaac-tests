@@ -1,63 +1,67 @@
-RESULT D455 overhead: HFOV 87.0 deg, f 674.4 px, 0.411 px/mm at the table straight below (the issue's 0.56 px/mm was the D435 at 69.4 deg); footprint 3.11 x 1.75 m
-RESULT   cam1 tag  0 at (-0.85, +1.05):  52.1 px across, 0.348 px/mm tangential 0.294 radial, 5.5 px per cell, nearest edge 85 px from the frame edge
-RESULT   cam1 tag  1 at (+0.00, +1.05):  58.0 px across, 0.387 px/mm tangential 0.364 radial, 6.8 px per cell, nearest edge 85 px from the frame edge
-RESULT   cam1 tag  2 at (+0.85, +1.05):  52.1 px across, 0.348 px/mm tangential 0.294 radial, 5.5 px per cell, nearest edge 85 px from the frame edge
-RESULT   cam1 tag  6 at (-1.05, +0.25):  51.7 px across, 0.344 px/mm tangential 0.288 radial, 5.4 px per cell, nearest edge 177 px from the frame edge
-RESULT   cam1 tag  7 at (-1.05, -0.25):  48.8 px across, 0.326 px/mm tangential 0.258 radial, 4.8 px per cell, nearest edge 38 px from the frame edge
-RESULT   cam1 tag  8 at (+1.05, +0.25):  51.7 px across, 0.344 px/mm tangential 0.288 radial, 5.4 px per cell, nearest edge 177 px from the frame edge
-RESULT   cam1 tag  9 at (+1.05, -0.25):  48.8 px across, 0.326 px/mm tangential 0.258 radial, 4.8 px per cell, nearest edge 38 px from the frame edge
-RESULT cam1: sees 7 overhead tags fully in frame [0, 1, 2, 6, 7, 8, 9]; worst tag cell 4.8 px
-RESULT   cam2 tag  3 at (-0.85, -1.05):  52.1 px across, 0.348 px/mm tangential 0.294 radial, 5.5 px per cell, nearest edge 85 px from the frame edge
-RESULT   cam2 tag  4 at (+0.00, -1.05):  58.0 px across, 0.387 px/mm tangential 0.364 radial, 6.8 px per cell, nearest edge 85 px from the frame edge
-RESULT   cam2 tag  5 at (+0.85, -1.05):  52.1 px across, 0.348 px/mm tangential 0.294 radial, 5.5 px per cell, nearest edge 85 px from the frame edge
-RESULT   cam2 tag  6 at (-1.05, +0.25):  48.8 px across, 0.326 px/mm tangential 0.258 radial, 4.8 px per cell, nearest edge 38 px from the frame edge
-RESULT   cam2 tag  7 at (-1.05, -0.25):  51.7 px across, 0.344 px/mm tangential 0.288 radial, 5.4 px per cell, nearest edge 177 px from the frame edge
-RESULT   cam2 tag  8 at (+1.05, +0.25):  48.8 px across, 0.326 px/mm tangential 0.258 radial, 4.8 px per cell, nearest edge 38 px from the frame edge
-RESULT   cam2 tag  9 at (+1.05, -0.25):  51.7 px across, 0.344 px/mm tangential 0.288 radial, 5.4 px per cell, nearest edge 177 px from the frame edge
-RESULT cam2: sees 7 overhead tags fully in frame [3, 4, 5, 6, 7, 8, 9]; worst tag cell 4.8 px
-RESULT seen by both cameras: [6, 7, 8, 9]
+RESULT D455 overhead at h = 1.20 m: HFOV 87.0 deg, f 674.4 px, 0.562 px/mm at the table straight below; footprint 2.28 x 1.28 m
+RESULT   h=1.20 m cam1 tag  0 at (-0.90, +0.98):  55.2 px across, 0.425 px/mm tangential 0.321 radial, 5.2 px per cell, nearest edge 29 px from the frame edge
+RESULT   h=1.20 m cam1 tag  1 at (+0.00, +0.98):  67.0 px across, 0.515 px/mm tangential 0.472 radial, 7.7 px per cell, nearest edge 29 px from the frame edge
+RESULT   h=1.20 m cam1 tag  2 at (+0.90, +0.98):  55.2 px across, 0.425 px/mm tangential 0.321 radial, 5.2 px per cell, nearest edge 29 px from the frame edge
+RESULT   h=1.20 m cam1 tag  6 at (-1.00, +0.35):  56.0 px across, 0.431 px/mm tangential 0.330 radial, 5.4 px per cell, nearest edge 41 px from the frame edge
+RESULT   h=1.20 m cam1 tag  7 at (+1.00, +0.35):  56.0 px across, 0.431 px/mm tangential 0.330 radial, 5.4 px per cell, nearest edge 42 px from the frame edge
+RESULT   h=1.20 m cam1 tag  8 at (-1.00, +0.65):  55.7 px across, 0.429 px/mm tangential 0.327 radial, 5.3 px per cell, nearest edge 41 px from the frame edge
+RESULT   h=1.20 m cam1 tag  9 at (+1.00, +0.65):  55.7 px across, 0.429 px/mm tangential 0.327 radial, 5.3 px per cell, nearest edge 42 px from the frame edge
+RESULT h=1.20 m cam1: sees 7 overhead tags fully in frame [0, 1, 2, 6, 7, 8, 9]; worst tag cell 5.2 px
+RESULT   h=1.20 m cam2 tag  3 at (-0.90, -0.98):  55.2 px across, 0.425 px/mm tangential 0.321 radial, 5.2 px per cell, nearest edge 30 px from the frame edge
+RESULT   h=1.20 m cam2 tag  4 at (+0.00, -0.98):  67.0 px across, 0.515 px/mm tangential 0.472 radial, 7.7 px per cell, nearest edge 30 px from the frame edge
+RESULT   h=1.20 m cam2 tag  5 at (+0.90, -0.98):  55.2 px across, 0.425 px/mm tangential 0.321 radial, 5.2 px per cell, nearest edge 30 px from the frame edge
+RESULT   h=1.20 m cam2 tag 10 at (-1.00, -0.35):  56.0 px across, 0.431 px/mm tangential 0.330 radial, 5.4 px per cell, nearest edge 41 px from the frame edge
+RESULT   h=1.20 m cam2 tag 11 at (+1.00, -0.35):  56.0 px across, 0.431 px/mm tangential 0.330 radial, 5.4 px per cell, nearest edge 42 px from the frame edge
+RESULT   h=1.20 m cam2 tag 12 at (-1.00, -0.65):  55.7 px across, 0.429 px/mm tangential 0.327 radial, 5.3 px per cell, nearest edge 41 px from the frame edge
+RESULT   h=1.20 m cam2 tag 13 at (+1.00, -0.65):  55.7 px across, 0.429 px/mm tangential 0.327 radial, 5.3 px per cell, nearest edge 42 px from the frame edge
+RESULT h=1.20 m cam2: sees 7 overhead tags fully in frame [3, 4, 5, 10, 11, 12, 13]; worst tag cell 5.2 px
+RESULT seen by both cameras: []
 RESULT clearances of every tag's plate (white margin included) from the working footprints, mm (negative: overlaps)
-RESULT   tag  0 overhead (-0.850, +1.050) r 1.35 m: pile +693, pads +781, station +1377, reach +407, column +125, edge +75
-RESULT   tag  1 overhead (+0.000, +1.050) r 1.05 m: pile +319, pads +984, station +1186, reach +106, column +969, edge +75
-RESULT   tag  2 overhead (+0.850, +1.050) r 1.35 m: pile +693, pads +1029, station +1377, reach +407, column +125, edge +75
-RESULT   tag  3 overhead (-0.850, -1.050) r 1.35 m: pile +1393, pads +471, station +860, reach +407, column +125, edge +75
-RESULT   tag  4 overhead (+0.000, -1.050) r 1.05 m: pile +1233, pads +177, station +526, reach +106, column +969, edge +75
-RESULT   tag  5 overhead (+0.850, -1.050) r 1.35 m: pile +1393, pads +471, station +860, reach +407, column +125, edge +75
-RESULT   tag  6 overhead (-1.050, +0.250) r 1.08 m: pile +777, pads +209, station +948, reach +136, column +719, edge +75
-RESULT   tag  7 overhead (-1.050, -0.250) r 1.08 m: pile +924, pads +200, station +831, reach +136, column +719, edge +75
-RESULT   tag  8 overhead (+1.050, +0.250) r 1.08 m: pile +777, pads +365, station +948, reach +136, column +719, edge +75
-RESULT   tag  9 overhead (+1.050, -0.250) r 1.08 m: pile +924, pads +200, station +831, reach +136, column +719, edge +75
-RESULT   tag 10 wrist    (+0.250, +0.457) r 0.52 m: pile +39, pads +451, station +667, reach -360, column +1002, edge +731
-RESULT   tag 11 wrist    (-0.250, +0.457) r 0.52 m: pile +39, pads +437, station +667, reach -360, column +1002, edge +731
-RESULT   tag 12 wrist    (+0.000, +0.707) r 0.71 m: pile +39, pads +777, station +906, reach -174, column +1102, edge +481
-RESULT   tag 13 wrist    (-0.846, -0.308) r 0.90 m: pile +855, pads +90, station +689, reach +19, column +766, edge +342
-RESULT   tag 14 wrist    (-0.602, -0.669) r 0.90 m: pile +1005, pads +92, station +502, reach +19, column +595, edge +519
-RESULT   tag 15 wrist    (-0.218, -0.873) r 0.90 m: pile +1120, pads +94, station +422, reach +19, column +844, edge +315
-RESULT   tag 16 wrist    (+0.218, -0.873) r 0.90 m: pile +1120, pads +94, station +422, reach +19, column +844, edge +315
-RESULT   tag 17 wrist    (+0.602, -0.669) r 0.90 m: pile +1005, pads +92, station +502, reach +19, column +595, edge +519
-RESULT   tag 18 wrist    (+0.846, -0.308) r 0.90 m: pile +855, pads +90, station +689, reach +19, column +766, edge +342
-RESULT overhead tags: nearest plate edge 106 mm beyond the 0.85 m reach; none on the pile patch, a pad, the reject area or the station (see rows above)
+RESULT   tag  0 overhead (-0.900, +0.980) r 1.33 m: pile +716, pads +732, station +1356, reach +399, column +119, edge +158
+RESULT   tag  1 overhead (+0.000, +0.980) r 0.98 m: pile +262, pads +940, station +1129, reach +49, column +988, edge +158
+RESULT   tag  2 overhead (+0.900, +0.980) r 1.33 m: pile +716, pads +990, station +1356, reach +399, column +119, edge +158
+RESULT   tag  3 overhead (-0.900, -0.980) r 1.33 m: pile +1368, pads +467, station +869, reach +399, column +119, edge +158
+RESULT   tag  4 overhead (+0.000, -0.980) r 0.98 m: pile +1176, pads +121, station +469, reach +49, column +988, edge +158
+RESULT   tag  5 overhead (+0.900, -0.980) r 1.33 m: pile +1368, pads +467, station +869, reach +399, column +119, edge +158
+RESULT   tag  6 overhead (-1.000, +0.350) r 1.06 m: pile +739, pads +217, station +969, reach +128, column +638, edge +138
+RESULT   tag  7 overhead (+1.000, +0.350) r 1.06 m: pile +739, pads +438, station +969, reach +128, column +638, edge +138
+RESULT   tag  8 overhead (-1.000, +0.650) r 1.19 m: pile +739, pads +449, station +1160, reach +261, column +344, edge +138
+RESULT   tag  9 overhead (+1.000, +0.650) r 1.19 m: pile +739, pads +720, station +1160, reach +261, column +344, edge +138
+RESULT   tag 10 overhead (-1.000, -0.350) r 1.06 m: pile +951, pads +198, station +794, reach +128, column +638, edge +138
+RESULT   tag 11 overhead (+1.000, -0.350) r 1.06 m: pile +951, pads +198, station +794, reach +128, column +638, edge +138
+RESULT   tag 12 overhead (-1.000, -0.650) r 1.19 m: pile +1157, pads +330, station +821, reach +261, column +344, edge +138
+RESULT   tag 13 overhead (+1.000, -0.650) r 1.19 m: pile +1157, pads +330, station +821, reach +261, column +344, edge +138
+RESULT   tag 14 wrist    (+0.250, +0.457) r 0.52 m: pile +39, pads +451, station +667, reach -360, column +1002, edge +731
+RESULT   tag 15 wrist    (-0.250, +0.457) r 0.52 m: pile +39, pads +437, station +667, reach -360, column +1002, edge +731
+RESULT   tag 16 wrist    (+0.000, +0.707) r 0.71 m: pile +39, pads +777, station +906, reach -174, column +1102, edge +481
+RESULT   tag 17 wrist    (-0.846, -0.308) r 0.90 m: pile +855, pads +90, station +689, reach +19, column +766, edge +342
+RESULT   tag 18 wrist    (-0.602, -0.669) r 0.90 m: pile +1005, pads +92, station +502, reach +19, column +595, edge +519
+RESULT   tag 19 wrist    (-0.218, -0.873) r 0.90 m: pile +1120, pads +94, station +422, reach +19, column +844, edge +315
+RESULT   tag 20 wrist    (+0.218, -0.873) r 0.90 m: pile +1120, pads +94, station +422, reach +19, column +844, edge +315
+RESULT   tag 21 wrist    (+0.602, -0.669) r 0.90 m: pile +1005, pads +92, station +502, reach +19, column +595, edge +519
+RESULT   tag 22 wrist    (+0.846, -0.308) r 0.90 m: pile +855, pads +90, station +689, reach +19, column +766, edge +342
+RESULT overhead tags: nearest plate edge 49 mm beyond the 0.85 m reach; none on the pile patch, a pad, the reject area or the station (see rows above)
 RESULT D405 wrist at the 0.35 m hover: 1.93 px/mm, frame 0.66 x 0.37 m, a 50 mm tag is 96 px across (12.0 px per cell)
 RESULT wrist tags wholly in frame, per hover target over 24 tool yaws (every 15 deg):
-RESULT   pile         (+0.00, +0.46): >=1 tag at 17 of 24 yaws (max 2); tool x radial (yaw +90 deg): [12]
+RESULT   pile         (+0.00, +0.46): >=1 tag at 17 of 24 yaws (max 2); tool x radial (yaw +90 deg): [16]
 RESULT   apple-1      (-0.46, -0.06): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw -172 deg): []
-RESULT   apple-2      (-0.68, -0.15): >=1 tag at 10 of 24 yaws (max 1); tool x radial (yaw -168 deg): [13]
-RESULT   apple-3      (-0.63, -0.31): >=1 tag at 13 of 24 yaws (max 1); tool x radial (yaw -154 deg): [13]
+RESULT   apple-2      (-0.68, -0.15): >=1 tag at 10 of 24 yaws (max 1); tool x radial (yaw -168 deg): [17]
+RESULT   apple-3      (-0.63, -0.31): >=1 tag at 13 of 24 yaws (max 1); tool x radial (yaw -154 deg): [17]
 RESULT   samsung-1    (-0.39, -0.24): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw -149 deg): []
-RESULT   samsung-2    (-0.53, -0.45): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -140 deg): [14]
-RESULT   samsung-3    (-0.41, -0.57): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -125 deg): [14]
+RESULT   samsung-2    (-0.53, -0.45): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -140 deg): [18]
+RESULT   samsung-3    (-0.41, -0.57): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -125 deg): [18]
 RESULT   google-1     (-0.27, -0.37): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw -126 deg): []
-RESULT   google-2     (-0.25, -0.65): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -111 deg): [15]
-RESULT   google-3     (-0.09, -0.69): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -97 deg): [15]
+RESULT   google-2     (-0.25, -0.65): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -111 deg): [19]
+RESULT   google-3     (-0.09, -0.69): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -97 deg): [19]
 RESULT   motorola-1   (+0.27, -0.37): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw -54 deg): []
-RESULT   motorola-2   (+0.09, -0.69): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -83 deg): [16]
-RESULT   motorola-3   (+0.25, -0.65): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -69 deg): [16]
+RESULT   motorola-2   (+0.09, -0.69): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -83 deg): [20]
+RESULT   motorola-3   (+0.25, -0.65): >=1 tag at 15 of 24 yaws (max 1); tool x radial (yaw -69 deg): [20]
 RESULT   other-1      (+0.39, -0.24): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw -31 deg): []
-RESULT   other-2      (+0.41, -0.57): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -55 deg): [17]
-RESULT   other-3      (+0.53, -0.45): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -40 deg): [17]
+RESULT   other-2      (+0.41, -0.57): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -55 deg): [21]
+RESULT   other-3      (+0.53, -0.45): >=1 tag at 14 of 24 yaws (max 1); tool x radial (yaw -40 deg): [21]
 RESULT   unknown-1    (+0.46, -0.06): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw -8 deg): []
-RESULT   unknown-2    (+0.63, -0.31): >=1 tag at 13 of 24 yaws (max 1); tool x radial (yaw -26 deg): [18]
-RESULT   unknown-3    (+0.68, -0.15): >=1 tag at 10 of 24 yaws (max 1); tool x radial (yaw -12 deg): [18]
+RESULT   unknown-2    (+0.63, -0.31): >=1 tag at 13 of 24 yaws (max 1); tool x radial (yaw -26 deg): [22]
+RESULT   unknown-3    (+0.68, -0.15): >=1 tag at 10 of 24 yaws (max 1); tool x radial (yaw -12 deg): [22]
 RESULT   reject       (-0.70, +0.07): >=1 tag at  0 of 24 yaws (max 0); tool x radial (yaw +174 deg): []
 RESULT pile hover sees a wrist tag at tool yaws [0, 15, 30, 60, 75, 90, 105, 120, 150, 165, 180, 195, 210, 240, 300, 330, 345]
 RESULT figure figures/fiducials-layout-v1.png

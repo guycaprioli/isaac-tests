@@ -30,7 +30,7 @@ def check(T_true, cam="cam1", T_nominal=None, **kw):
 
 # --- layout ----------------------------------------------------------------------------------------------------------
 def test_ids_are_unique_36h11_codes():
-    assert len(F.LAYOUT) == len(F.OVERHEAD_IDS) + len(F.WRIST_IDS) == 19
+    assert len(F.LAYOUT) == len(F.OVERHEAD_IDS) + len(F.WRIST_IDS) == 23
     assert max(F.LAYOUT) < 587                     # AprilTag 36h11 has 587 codes
     assert set(F.OVERHEAD_IDS).isdisjoint(F.WRIST_IDS)
 
@@ -63,22 +63,23 @@ def test_every_overhead_tag_lies_beyond_the_arms_reach_and_clear_of_the_footprin
             assert math.hypot(t.x - x, t.y - y) > math.hypot(w, h) / 2 + half * math.sqrt(2) - 0.0, (i, n)
 
 
-def test_each_overhead_camera_expects_at_least_three_and_the_pair_shares_the_seam_tags():
+def test_each_overhead_camera_expects_seven_at_1_2_m_and_none_is_shared():
+    assert F.OVERHEAD_Z == 1.2                                   # the layout is designed for it (issue #162); FIDUCIALS_CAMERA_Z overrides
     seen = {cam: F.expected_ids(F.nominal_pose(cam), K, G.CAMERA_RES, F.OVERHEAD_IDS) for cam in ("cam1", "cam2")}
-    assert len(seen["cam1"]) >= 3 and len(seen["cam2"]) >= 3
-    assert seen["cam1"] == [0, 1, 2, 6, 7, 8, 9] and seen["cam2"] == [3, 4, 5, 6, 7, 8, 9]
-    assert set(seen["cam1"]) & set(seen["cam2"]) == {6, 7, 8, 9}
+    assert seen["cam1"] == [0, 1, 2, 6, 7, 8, 9] and seen["cam2"] == [3, 4, 5, 10, 11, 12, 13]
+    assert not set(seen["cam1"]) & set(seen["cam2"])             # at 1.2 m the footprints (2.28 x 1.28 m) meet at the seam without overlapping
+    assert F.nominal_pose("cam1")[2, 3] == 1.2 and F.nominal_pose("cam1", 1.64)[2, 3] == 1.64
 
 
 def test_the_wrist_sees_a_tag_over_the_pile_and_over_an_outer_pad():
     px, py = G.PILE_CENTRE
     cam = np.array([px, py + 0.06, WRIST_H])                  # tool x along +y: the camera 60 mm out from the tool axis
     T = C.transform(C.rot_z(90.0) @ C.rot_x(180.0), cam)
-    assert F.expected_ids(T, K_WRIST, G.CAMERA_RES, F.WRIST_IDS) == [12]
+    assert F.expected_ids(T, K_WRIST, G.CAMERA_RES, F.WRIST_IDS) == [16]
     x, y, _ = G.pad_layout()["google-3"]
     a = math.atan2(y, x)
     T = C.transform(C.rot_z(math.degrees(a)) @ C.rot_x(180.0), [x + 0.06 * math.cos(a), y + 0.06 * math.sin(a), WRIST_H])
-    assert F.expected_ids(T, K_WRIST, G.CAMERA_RES, F.WRIST_IDS) == [15]
+    assert F.expected_ids(T, K_WRIST, G.CAMERA_RES, F.WRIST_IDS) == [19]
 
 
 # --- images and detection ---------------------------------------------------------------------------------------------
@@ -107,7 +108,7 @@ def test_detect_ignores_ids_outside_the_requested_set():
 
 def test_pose_from_usd_matches_the_nominal_overhead_pose():
     M = np.eye(4)
-    M[3, :3] = G.OVERHEAD_CAMERAS["cam1"]                     # a USD camera straight down: identity rotation, translation in the last row
+    M[3, :3] = F.overhead_xyz("cam1")                     # a USD camera straight down: identity rotation, translation in the last row
     assert np.allclose(F.pose_from_usd(M), F.nominal_pose("cam1"))
 
 
@@ -194,7 +195,7 @@ def test_wrist_check_with_one_tag_in_view():
     T = C.transform(C.rot_z(90.0) @ C.rot_x(180.0), [px, py + 0.06, WRIST_H])
     img = F.render_frame(T, K_WRIST)
     rep = F.check_frame(img, K_WRIST, T, "wrist", ids=F.WRIST_IDS, min_tags=1, probe=(0.3, 0.15))
-    assert rep.seen == [12] and rep.table_mm < 3.0          # one 50 mm tag: the solve's own floor is a couple of mm even on a clean render
+    assert rep.seen == [16] and rep.table_mm < 3.0          # one 50 mm tag: the solve's own floor is a couple of mm even on a clean render
     T_off = nudged(T, 0.0, 8.0)
     flagged = F.check_frame(F.render_frame(T_off, K_WRIST), K_WRIST, T, "wrist", ids=F.WRIST_IDS, min_tags=1, drift_mm=5.0, probe=(0.3, 0.15))
     assert flagged.flagged and flagged.table_mm > 5.0
@@ -227,4 +228,4 @@ def test_run_check_schedule_totals_and_flag_lines():
     assert d["cam1"]["seen_min"] == 6 and d["cam1"]["seen_max"] == 7 and d["cam1"]["missing_ids"] == [0]
     assert d["cam2"]["flags"] == 0 and d["cam2"]["worst_table_mm"] < 1.5
     lines = rc.summary_lines()
-    assert len(lines) == 2 and lines[0].startswith("RESULT fiducials: cam1: 3 checks")
+    assert len(lines) == 2 and lines[0].startswith("RESULT fiducials: h=1.20 m cam1: 3 checks")

@@ -2,7 +2,7 @@
 
     ~/env_isaacsim/bin/python fiducials-layout-v1.py 2>&1 | tee logs/fiducials-layout-v1.log | grep RESULT
 
-Prints, for the D455 overhead pair (87 deg HFOV, 1280 x 720, 1.64 m) and the wrist D405 at its 0.35 m hover:
+Prints, for the D455 overhead pair (87 deg HFOV, 1280 x 720, 1.2 m, F.OVERHEAD_Z) and the wrist D405 at its 0.35 m hover:
 pixels per mm on target, pixels per tag cell, which tags each camera sees fully inside the frame, the clearances
 the layout promises (reach, pile patch, pads, reject area, station), and what the wrist sees over the pile and
 over every pad. Writes figures/fiducials-layout-v1.png.
@@ -19,6 +19,7 @@ from cell import fiducials as F
 from cell import geometry as G
 
 D455_HFOV = 87.0
+Z = F.OVERHEAD_Z          # 1.2 m (issue #162); cell.geometry.OVERHEAD_CAMERA_Z still says 1.64 until that branch lands
 WRIST_HEIGHT = 0.35          # flange 0.15 m hover TCP + 0.20 m tool (SortSettings.hover_mm, SimArm tool_length); the camera is level with the flange
 WRIST_OFFSET = G.WRIST_CAMERA_OFFSET[0]   # the D405 sits 60 mm out from the tool axis, along the tool's x
 W, H = G.CAMERA_RES
@@ -44,9 +45,8 @@ def px_per_mm_at(cam_xyz, point, f):
 
 
 # --- Overhead cameras -----------------------------------------------------------------------------------------------
-res(f"D455 overhead: HFOV {D455_HFOV} deg, f {FOCAL_OVER:.1f} px, {FOCAL_OVER / (G.OVERHEAD_CAMERA_Z * 1000):.3f} px/mm at the table straight below "
-    f"(the issue's 0.56 px/mm was the D435 at 69.4 deg); footprint {G.footprint(D455_HFOV, G.OVERHEAD_CAMERA_Z)[0]:.2f} x "
-    f"{G.footprint(D455_HFOV, G.OVERHEAD_CAMERA_Z)[1]:.2f} m")
+res(f"D455 overhead at h = {Z:.2f} m: HFOV {D455_HFOV} deg, f {FOCAL_OVER:.1f} px, {FOCAL_OVER / (Z * 1000):.3f} px/mm at the table straight below; "
+    f"footprint {G.footprint(D455_HFOV, Z)[0]:.2f} x {G.footprint(D455_HFOV, Z)[1]:.2f} m")
 seen = {}
 for cam in ("cam1", "cam2"):
     T = F.nominal_pose(cam)
@@ -55,13 +55,13 @@ for cam in ("cam1", "cam2"):
     worst_cell = 1e9
     for i in ids:
         t = F.LAYOUT[i]
-        tang, rad = px_per_mm_at(G.OVERHEAD_CAMERAS[cam], t.centre, FOCAL_OVER)
+        tang, rad = px_per_mm_at(F.overhead_xyz(cam), t.centre, FOCAL_OVER)
         cell_px = t.size * 1000 / F.CELLS * min(tang, rad)
         worst_cell = min(worst_cell, cell_px)
         px, _ = F.project(T, K_over, t.corners())
-        res(f"  {cam} tag {i:2d} at ({t.x:+.2f}, {t.y:+.2f}): {t.size * 1000 * tang:5.1f} px across, {tang:.3f} px/mm tangential {rad:.3f} radial, "
+        res(f"  h={Z:.2f} m {cam} tag {i:2d} at ({t.x:+.2f}, {t.y:+.2f}): {t.size * 1000 * tang:5.1f} px across, {tang:.3f} px/mm tangential {rad:.3f} radial, "
             f"{cell_px:.1f} px per cell, nearest edge {min(px[:, 0].min(), W - px[:, 0].max(), px[:, 1].min(), H - px[:, 1].max()):.0f} px from the frame edge")
-    res(f"{cam}: sees {len(ids)} overhead tags fully in frame {ids}; worst tag cell {worst_cell:.1f} px")
+    res(f"h={Z:.2f} m {cam}: sees {len(ids)} overhead tags fully in frame {ids}; worst tag cell {worst_cell:.1f} px")
 both = sorted(set(seen["cam1"]) & set(seen["cam2"]))
 res(f"seen by both cameras: {both}")
 
@@ -155,11 +155,11 @@ sx, sy = G.STATION
 ax.add_patch(Rectangle((sx - G.STATION_SIZE[0] / 2, sy - G.STATION_SIZE[1] / 2), G.STATION_SIZE[0], G.STATION_SIZE[1], fc="#999", ec="k", lw=0.8, zorder=2, alpha=0.7))
 ax.text(sx, sy, "station", ha="center", va="center", fontsize=7)
 for cam, col in (("cam1", "#1b7a3d"), ("cam2", "#a3561b")):
-    cx, cy, cz = G.OVERHEAD_CAMERAS[cam]
+    cx, cy, cz = F.overhead_xyz(cam)
     fwid, fhei = G.footprint(D455_HFOV, cz)
     ax.add_patch(Rectangle((cx - fwid / 2, cy - fhei / 2), fwid, fhei, fill=False, ec=col, lw=1.4, ls="-.", zorder=4))
     ax.plot([cx], [cy], marker="o", color=col, ms=5, zorder=5)
-    ax.text(-1.58, cy + (fhei / 2 - 0.07 if cam == "cam1" else -fhei / 2 + 0.03), f"{cam} frame (D455 87 deg, 1.64 m)", color=col, fontsize=8)
+    ax.text(-1.58, cy + (fhei / 2 - 0.07 if cam == "cam1" else -fhei / 2 + 0.03), f"{cam} frame (D455 87 deg, {cz:.1f} m)", color=col, fontsize=8)
 # wrist frame over the pile and over one pad, tool x along +x for the pile and radial for the pad
 for xy, yaw, label in ((G.PILE_CENTRE, 0.0, "D405 over the pile"), (targets["google-3"], math.degrees(math.atan2(targets["google-3"][1], targets["google-3"][0])), "D405 over google-3")):
     a = math.radians(yaw)
@@ -180,7 +180,7 @@ ax.set_ylim(-1.42, 1.42)
 ax.set_xlabel("x along the seam, m (table frame = arm base frame)")
 ax.set_ylabel("y across the seam, m (north table +y: pile and cam1; south -y: pads and cam2)")
 ax.set_title(f"Fiducial layout, issue #142: AprilTag 36h11, {len(F.OVERHEAD_IDS)} overhead tags of {F.BIG_M * 1000:.0f} mm (black) and {len(F.WRIST_IDS)} wrist tags of {F.SMALL_M * 1000:.0f} mm (purple)\n"
-             f"cam1 sees {len(seen['cam1'])} overhead tags, cam2 {len(seen['cam2'])}, both {len(both)}; every overhead tag lies beyond the arm's reach", fontsize=10)
+             f"cameras at {Z:.1f} m: cam1 sees {len(seen['cam1'])} overhead tags, cam2 {len(seen['cam2'])}, both {len(both)}; every overhead tag lies beyond the arm's reach", fontsize=10)
 ax.grid(alpha=0.2)
 os.makedirs(os.path.join(OUT, "figures"), exist_ok=True)
 fig.tight_layout()

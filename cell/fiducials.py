@@ -17,13 +17,16 @@ OpenCV's camera convention (x right, y down, z forward), the same as cell.calibr
 by a camera looking straight down with image columns along +x it reads upright. Corner order is the
 ArUco one: top-left, top-right, bottom-right, bottom-left of the printed tag.
 
-Layout (results/area-6-fiducials.md has the reasoning and the figure):
-  ids 0 to 9, 150 mm, "overhead": three along each long table edge (y = +-1.05) and two on each
-      short edge (x = +-1.05, y = +-0.25), all beyond 1.05 m from the arm base (reach is 0.85 m), so the
-      arm never covers one. cam1 and cam2 each see seven; the four short-edge tags are in both.
-  ids 10 to 18, 50 mm, "wrist": three round the pile patch (they must be inside the arm's reach, since
-      the D405 sees only about 0.66 x 0.37 m at its hover) and six on an arc at 0.90 m behind the
-      pads. Too small for the overhead cameras (20 px across), so the overhead solve never uses them.
+Layout (results/area-6-fiducials.md has the reasoning and the figure). Designed for the D455 pair at OVERHEAD_Z = 1.2 m
+(owner decision of 2026-12-21, issue #162; cell.geometry still says 1.64 m until that issue's branch lands, so every pose here is
+built from OVERHEAD_Z):
+  ids 0 to 13, 130 mm, "overhead": three along each long table edge (y = +-0.98) and four on each short side
+      (x = +-1.0, y = +-0.35 and +-0.65). A camera at 1.2 m sees 2.28 x 1.28 m, so the tags stand inside x = +-1.081 and
+      |y| <= 1.061 and none is seen by both cameras (cam1 sees y > -0.18, cam2 y < 0.18); every one is more than 0.85 m
+      from the arm base, so the arm's reach never covers it. cam1 sees ids 0 to 2 and 6 to 9, cam2 ids 3 to 5 and 10 to 13.
+  ids 14 to 22, 50 mm, "wrist": three round the pile patch (they must be inside the arm's reach, since the D405 sees only
+      about 0.66 x 0.37 m at its hover) and six on an arc at 0.90 m behind the pads. Too small for the overhead cameras,
+      so the overhead solve never uses them.
 """
 from __future__ import annotations
 
@@ -37,12 +40,15 @@ import numpy as np
 from . import calibration as C
 from . import geometry as G
 
+import os
+
+OVERHEAD_Z = float(os.environ.get("FIDUCIALS_CAMERA_Z", "1.2"))   # m above the table: the D455 pair's height (issue #162); the layout is designed for 1.2
 FAMILY = "DICT_APRILTAG_36h11"
 CELLS = 8                       # the 36h11 tag is 6 x 6 data cells inside a one-cell black border
 QUIET_CELLS = 1                 # white margin round the printed tag, in cells (the plate is 10 x 10 cells)
 TAG_Z = 0.0002                  # height of the printed face above the tabletop, m (a paper sticker is about 0.2 mm; measure the real one at camera day)
 
-BIG_M = 0.150                   # overhead tags: black square edge, m
+BIG_M = 0.130                   # overhead tags: black square edge, m (plate 162.5 mm with its white margin)
 SMALL_M = 0.050                 # wrist tags
 PAD_ARC_R = 0.90                # wrist tags behind the pads: beyond the 0.787 m pad corners, outside the 0.85 m reach
 PAD_ARC_AZ_DEG = (200.0, 228.0, 256.0, 284.0, 312.0, 340.0)
@@ -79,12 +85,12 @@ class Tag:
 
 def make_layout() -> Dict[int, Tag]:
     tags: List[Tag] = []
-    # overhead: long edges (cam1 north, cam2 south), then the short-edge tags both cameras see
-    for y in (+1.05, -1.05):
-        for x in (-0.85, 0.0, +0.85):
+    # overhead: long edges (cam1 north, cam2 south), then the short sides
+    for y in (+0.98, -0.98):
+        for x in (-0.90, 0.0, +0.90):
             tags.append(Tag(len(tags), x, y, 0.0, BIG_M, "overhead"))
-    for x in (-1.05, +1.05):
-        for y in (+0.25, -0.25):
+    for y in (+0.35, +0.65, -0.35, -0.65):       # ids 6 to 9 north (cam1), 10 to 13 south (cam2)
+        for x in (-1.0, +1.0):
             tags.append(Tag(len(tags), x, y, 0.0, BIG_M, "overhead"))
     px, py = G.PILE_CENTRE
     for dx, dy in ((+0.25, 0.0), (-0.25, 0.0), (0.0, +0.25)):          # round the 0.36 m pile patch, 35 to 45 mm clear of it
@@ -227,7 +233,7 @@ def table_deviation_mm(T_a: np.ndarray, T_b: np.ndarray, K=None, size=G.CAMERA_R
     point is projected through T_a, the pixel is cast back through T_b onto the table. Probe points are a 5 x 3 grid
     under camera b, +-half_x along x and +-half_y across (the camera's working area: the pile patch under cam1, the
     pads under cam2). This is the number that matters to a pick. A 5 mm shift gives 5 mm; a tilt of 0.1 degree gives
-    about 3 mm at 1.64 m, 0.5 degree about 15 mm."""
+    about 2.5 mm at 1.2 m, 0.5 degree about 10 mm."""
     K = overhead_K(87.0, size) if K is None else np.asarray(K, dtype=float)
     cx, cy = T_b[0, 3], T_b[1, 3]
     pts = np.array([[cx + dx, cy + dy, 0.0] for dy in np.linspace(-half_y, half_y, 3) for dx in np.linspace(-half_x, half_x, 5)])
@@ -327,8 +333,15 @@ def overhead_K(hfov_deg: float, size=G.CAMERA_RES, principal=None) -> np.ndarray
     return C.camera_matrix_from_fov(size[0], size[1], hfov_deg, principal)[0]
 
 
-def nominal_pose(name: str) -> np.ndarray:
-    return C.nominal_overhead_camera(name)
+def overhead_xyz(name: str, z: Optional[float] = None) -> Tuple[float, float, float]:
+    """Position of an overhead camera: the pipe position of cell.geometry, at OVERHEAD_Z (not geometry's 1.64 m)."""
+    x, y, _ = G.OVERHEAD_CAMERAS[name]
+    return (x, y, OVERHEAD_Z if z is None else z)
+
+
+def nominal_pose(name: str, z: Optional[float] = None) -> np.ndarray:
+    """Design pose of an overhead camera (camera to table, OpenCV axes): straight down, image columns along +x, at OVERHEAD_Z."""
+    return C.transform(C.rot_x(180.0), overhead_xyz(name, z))
 
 
 def pose_from_usd(cam_to_world_row_major: np.ndarray) -> np.ndarray:
@@ -423,7 +436,7 @@ class RunCheck:
         rep = check_frame(image, self.K, T_nominal, camera, drift_mm=self.drift_mm, refuse_mm=self.refuse_mm)
         self.reports.setdefault(camera, []).append(rep)
         if rep.flagged:
-            self.log(f"RESULT fiducials flag at capture {self.count}: {rep.line()}; {'; '.join(rep.flags)}")
+            self.log(f"RESULT fiducials flag h={OVERHEAD_Z:.2f} m at capture {self.count}: {rep.line()}; {'; '.join(rep.flags)}")
         return rep
 
     def as_dict(self) -> dict:
@@ -447,7 +460,7 @@ class RunCheck:
         lines = []
         for cam, d in self.as_dict().items():
             worst = "no solve" if d["worst_table_mm"] is None else f"worst {d['worst_table_mm']:.1f} mm at the table (mean {d['mean_table_mm']:.1f})"
-            lines.append(f"RESULT fiducials: {cam}: {d['checks']} checks, seen {d['seen_min']} to {d['seen_max']} of {d['expected']} tags, {worst}, "
+            lines.append(f"RESULT fiducials: h={OVERHEAD_Z:.2f} m {cam}: {d['checks']} checks, seen {d['seen_min']} to {d['seen_max']} of {d['expected']} tags, {worst}, "
                          f"reprojection worst {d['worst_reproj_px'] if d['worst_reproj_px'] is None else round(d['worst_reproj_px'], 2)} px, "
                          f"flags {d['flags']} of {d['checks']} ({', '.join(f'{k} {v}' for k, v in sorted(d['status'].items()))}) at drift {d['drift_mm']:g} mm / refuse {d['refuse_mm']:g} mm"
                          + (f"; never seen {d['missing_ids']}" if d["missing_ids"] else ""))

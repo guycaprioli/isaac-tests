@@ -186,8 +186,9 @@ if FIDUCIALS:
     FIDUCIALS_VISIBLE = os.environ.get("FIDUCIALS_VISIBLE", "0") == "1"   # 1: the tags stand on the table for every camera (the real cell: the loop's detector sees them); 0 (default): only for the fiducial cameras
     if not FIDUCIALS_VISIBLE:
         UsdGeom.Imageable(stage.GetPrimAtPath("/World/fiducials")).MakeInvisible()
-    print(f"RESULT fiducials: tags on the table: {_tags} ({'all 19' if _tags == 'all' else 'ids 0 to 9'}), {'visible to every camera' if FIDUCIALS_VISIBLE else 'shown to the fiducial cameras only'}, check every {FIDUCIALS_EVERY} captures", flush=True)
-    for _n, (_x, _y, _z) in G.OVERHEAD_CAMERAS.items():      # two extra render-only cameras at the overhead poses with the D455's field of view: the loop's cam1 is untouched
+    print(f"RESULT fiducials: camera height h = {FID.OVERHEAD_Z:.2f} m; tags on the table: {_tags} ({'all 19' if _tags == 'all' else 'ids 0 to 9'}), {'visible to every camera' if FIDUCIALS_VISIBLE else 'shown to the fiducial cameras only'}, check every {FIDUCIALS_EVERY} captures", flush=True)
+    for _n in G.OVERHEAD_CAMERAS:      # two extra render-only cameras at the overhead pipe positions, FID.OVERHEAD_Z = 1.2 m up (issue #162; geometry.py still says 1.64 until that branch lands), with the D455's field of view: the loop's cam1 is untouched
+        _x, _y, _z = FID.overhead_xyz(_n)
         B.camera(stage, f"/World/fid_{_n}", FID.D455_HFOV_DEG, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(_x, _y, _z)))
         cams[f"fid_{_n}"] = f"/World/fid_{_n}"
 VIEW = os.environ.get("VIEW", "down")             # down | oblique | corners | wrist_prescan: the source of the topness ranking
@@ -207,9 +208,7 @@ if FIDUCIALS:
     _orig_capture = rig.capture
 
     def _fid_nominal(cam):
-        """The pose the loop believes: perception's own model for the pile camera (it carries a calibration error in the calib_off scenario), the design pose for the other."""
-        if cam == G.PILE_CAMERA and "loop" in globals():
-            return FID.pose_from_usd(loop.frames.model.matrix())
+        """The pose of the fiducial camera the loop's calibration implies: the design pose at FID.OVERHEAD_Z. (The loop's own cam1 model is at geometry.py's height, so it is not the reference here.)"""
         return FID.nominal_pose(cam)
 
     def _capture_with_fiducials(step, names=None, warmup=None, keep_running=False):

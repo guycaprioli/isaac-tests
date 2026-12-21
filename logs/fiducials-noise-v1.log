@@ -1,26 +1,26 @@
-RESULT cam1 good camera, 0.0 px random shift per tag: 0.55 mm mean, 0.55 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.26 px
-RESULT cam1 good camera, 0.1 px random shift per tag: 0.57 mm mean, 0.77 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.28 px
-RESULT cam1 good camera, 0.3 px random shift per tag: 0.90 mm mean, 1.45 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.40 px
-RESULT cam1 good camera, 0.5 px random shift per tag: 1.31 mm mean, 2.34 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.59 px
-RESULT cam1 shifted 1 mm in x: true 1.0 mm at the table, read 1.5 (range 1.3 to 1.6), status {'ok': 10}
-RESULT cam1 shifted 2 mm in x: true 2.0 mm at the table, read 2.5 (range 2.3 to 2.6), status {'ok': 10}
-RESULT cam1 shifted 3 mm in x: true 3.0 mm at the table, read 3.5 (range 3.3 to 3.6), status {'drift': 10}
-RESULT cam1 shifted 5 mm in x: true 5.0 mm at the table, read 5.5 (range 5.3 to 5.7), status {'drift': 10}
-RESULT cam1 shifted 5 mm in y: true 5.0 mm at the table, read 4.8 (range 4.6 to 5.2), status {'drift': 10}
-RESULT cam1 tilted 0.05 deg: true 1.8 mm at the table, read 2.2 (range 2.0 to 2.4), status {'ok': 10}
-RESULT cam1 tilted 0.1 deg: true 3.6 mm at the table, read 4.0 (range 3.8 to 4.1), status {'drift': 10}
-RESULT cam1 tilted 0.2 deg: true 7.1 mm at the table, read 7.6 (range 7.5 to 7.7), status {'drift': 10}
-RESULT cam1 shifted 5 mm and tilted 0.5 deg: true 22.9 mm at the table, read 23.4 (range 23.2 to 23.6), status {'refuse': 10}
-RESULT cam2 good camera, 0.0 px random shift per tag: 0.51 mm mean, 0.51 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.23 px
-RESULT cam2 good camera, 0.1 px random shift per tag: 0.56 mm mean, 0.76 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.25 px
-RESULT cam2 good camera, 0.3 px random shift per tag: 0.91 mm mean, 1.57 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.38 px
-RESULT cam2 good camera, 0.5 px random shift per tag: 1.36 mm mean, 2.40 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.55 px
-RESULT cam2 shifted 1 mm in x: true 1.0 mm at the table, read 1.5 (range 1.3 to 1.7), status {'ok': 10}
-RESULT cam2 shifted 2 mm in x: true 2.0 mm at the table, read 2.5 (range 2.3 to 2.7), status {'ok': 10}
-RESULT cam2 shifted 3 mm in x: true 3.0 mm at the table, read 3.5 (range 3.3 to 3.7), status {'drift': 10}
-RESULT cam2 shifted 5 mm in x: true 5.0 mm at the table, read 5.5 (range 5.3 to 5.7), status {'drift': 10}
-RESULT cam2 shifted 5 mm in y: true 5.0 mm at the table, read 4.9 (range 4.6 to 5.1), status {'drift': 10}
-RESULT cam2 tilted 0.05 deg: true 1.8 mm at the table, read 2.2 (range 2.0 to 2.5), status {'ok': 10}
-RESULT cam2 tilted 0.1 deg: true 3.6 mm at the table, read 4.0 (range 3.9 to 4.2), status {'drift': 10}
-RESULT cam2 tilted 0.2 deg: true 7.1 mm at the table, read 7.6 (range 7.5 to 7.9), status {'drift': 10}
-RESULT cam2 shifted 5 mm and tilted 0.5 deg: true 22.9 mm at the table, read 23.4 (range 23.2 to 23.5), status {'refuse': 10}
+RESULT h=1.20 m cam1 good camera, 0.0 px random shift per tag: 0.46 mm mean, 0.46 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.17 px
+RESULT h=1.20 m cam1 good camera, 0.1 px random shift per tag: 0.59 mm mean, 1.00 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.22 px
+RESULT h=1.20 m cam1 good camera, 0.3 px random shift per tag: 0.89 mm mean, 1.69 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.38 px
+RESULT h=1.20 m cam1 good camera, 0.5 px random shift per tag: 1.29 mm mean, 2.65 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.57 px
+RESULT h=1.20 m cam1 shifted 1 mm in x: true 1.0 mm at the table, read 1.3 (range 1.2 to 1.6), status {'ok': 10}
+RESULT h=1.20 m cam1 shifted 2 mm in x: true 2.0 mm at the table, read 2.5 (range 2.4 to 2.7), status {'ok': 10}
+RESULT h=1.20 m cam1 shifted 3 mm in x: true 3.0 mm at the table, read 3.3 (range 3.2 to 3.7), status {'drift': 10}
+RESULT h=1.20 m cam1 shifted 5 mm in x: true 5.0 mm at the table, read 5.5 (range 5.3 to 5.7), status {'drift': 10}
+RESULT h=1.20 m cam1 shifted 5 mm in y: true 5.0 mm at the table, read 4.9 (range 4.7 to 5.2), status {'drift': 10}
+RESULT h=1.20 m cam1 tilted 0.05 deg: true 1.5 mm at the table, read 1.9 (range 1.8 to 2.2), status {'ok': 10}
+RESULT h=1.20 m cam1 tilted 0.1 deg: true 3.1 mm at the table, read 3.5 (range 3.4 to 3.6), status {'drift': 10}
+RESULT h=1.20 m cam1 tilted 0.2 deg: true 6.1 mm at the table, read 6.5 (range 6.3 to 6.6), status {'drift': 10}
+RESULT h=1.20 m cam1 shifted 5 mm and tilted 0.5 deg: true 20.4 mm at the table, read 20.6 (range 20.5 to 20.7), status {'refuse': 10}
+RESULT h=1.20 m cam2 good camera, 0.0 px random shift per tag: 0.56 mm mean, 0.56 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.17 px
+RESULT h=1.20 m cam2 good camera, 0.1 px random shift per tag: 0.63 mm mean, 0.78 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.20 px
+RESULT h=1.20 m cam2 good camera, 0.3 px random shift per tag: 0.84 mm mean, 1.28 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.36 px
+RESULT h=1.20 m cam2 good camera, 0.5 px random shift per tag: 1.21 mm mean, 1.99 max at the table, 0 of 40 flagged at 3 mm; reprojection 0.55 px
+RESULT h=1.20 m cam2 shifted 1 mm in x: true 1.0 mm at the table, read 1.3 (range 1.2 to 1.4), status {'ok': 10}
+RESULT h=1.20 m cam2 shifted 2 mm in x: true 2.0 mm at the table, read 2.5 (range 2.4 to 2.6), status {'ok': 10}
+RESULT h=1.20 m cam2 shifted 3 mm in x: true 3.0 mm at the table, read 3.4 (range 3.2 to 3.5), status {'drift': 10}
+RESULT h=1.20 m cam2 shifted 5 mm in x: true 5.0 mm at the table, read 5.5 (range 5.3 to 5.6), status {'drift': 10}
+RESULT h=1.20 m cam2 shifted 5 mm in y: true 5.0 mm at the table, read 4.9 (range 4.7 to 5.0), status {'drift': 10}
+RESULT h=1.20 m cam2 tilted 0.05 deg: true 1.5 mm at the table, read 2.0 (range 1.9 to 2.1), status {'ok': 10}
+RESULT h=1.20 m cam2 tilted 0.1 deg: true 3.1 mm at the table, read 3.6 (range 3.4 to 3.6), status {'drift': 10}
+RESULT h=1.20 m cam2 tilted 0.2 deg: true 6.1 mm at the table, read 6.5 (range 6.4 to 6.6), status {'drift': 10}
+RESULT h=1.20 m cam2 shifted 5 mm and tilted 0.5 deg: true 20.4 mm at the table, read 20.6 (range 20.5 to 20.7), status {'refuse': 10}

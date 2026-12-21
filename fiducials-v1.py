@@ -3,7 +3,7 @@
     scripts/with-gpu-lock.sh --wait-max 7200 issue-142 python fiducials-v1.py 2>&1 | tee logs/fiducials-v1.log | grep -E "RESULT|Error|Traceback"
 
 Builds the cell as scenario-v1.py does (uf850, tables, frame, pads, station, the D455 overhead pair at the nominal
-poses, the D405 on the flange), puts the 19 tags of cell.fiducials.LAYOUT on the table as textured quads
+poses at F.OVERHEAD_Z = 1.2 m, the D405 on the flange), puts the 19 tags of cell.fiducials.LAYOUT on the table as textured quads
 (cell.build.fiducial_tags), then:
   1. renders cam1 and cam2 with the arm at rest, detects the tags, solves each camera's pose in the table frame and
      compares it with the renderer's camera pose (the solver's accuracy on a real render) and with the nominal pose
@@ -51,6 +51,9 @@ def res(msg):
     print(f"RESULT {msg}", flush=True)
 
 
+res(f"overhead camera height h = {F.OVERHEAD_Z:.2f} m (F.OVERHEAD_Z; cell.geometry.OVERHEAD_CAMERA_Z = {G.OVERHEAD_CAMERA_Z} is not used here)")
+
+
 stage = omni.usd.get_context().get_stage()
 UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 UsdGeom.SetStageMetersPerUnit(stage, 1.0)
@@ -69,7 +72,8 @@ for name, (zx, zy, zyaw) in G.pad_layout().items():
     B.box(stage, B.zone_path(name), (G.zone_size(name)[0], G.zone_size(name)[1], 0.001), (zx, zy, 0.0005), (0.55, 0.65, 0.75), yaw=zyaw)
 st = B.station(stage)
 cam_ops = {}
-for name, (cx, cy, cz) in G.OVERHEAD_CAMERAS.items():
+for name in G.OVERHEAD_CAMERAS:                       # the pair at F.OVERHEAD_Z = 1.2 m (issue #162), not cell.geometry's 1.64 m
+    cx, cy, cz = F.overhead_xyz(name)
     _, op = B.camera(stage, f"/World/{name}", D455_HFOV, Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
     cam_ops[name] = op
 tags = {}
@@ -136,10 +140,10 @@ def report(cam, img, T_nominal, K_set, ids, hfov, tag_png=None, label="", min_ta
             err = (float(np.linalg.norm(rep.T_table_cam[:3, 3] - T_stage[:3, 3]) * 1000), C.rotation_angle_deg(T_stage[:3, :3].T @ rep.T_table_cam[:3, :3]),
                    F.table_deviation_mm(rep.T_table_cam, T_stage, Kc, G.CAMERA_RES, *probe)[0])
         out[conv] = (rep, err)
-    res(f"{label or cam}: detected {sorted(det)}; expected from the stage pose {expected}; missing {[i for i in expected if i not in det]}; "
+    res(f"{('h=%.2f m ' % F.OVERHEAD_Z) if cam.startswith('cam') else ''}{label or cam}: detected {sorted(det)}; expected from the stage pose {expected}; missing {[i for i in expected if i not in det]}; "
         f"unexpected {[i for i in det if i not in expected]}")
     for conv, (rep, err) in out.items():
-        res(f"  principal point {conv}: {rep.line()}" + ("" if err is None else f"; against the renderer's camera pose: {err[0]:.2f} mm, {err[1]:.3f} deg, {err[2]:.2f} mm at the table"))
+        res(f"  {('h=%.2f m ' % F.OVERHEAD_Z) if cam.startswith('cam') else ''}principal point {conv}: {rep.line()}" + ("" if err is None else f"; against the renderer's camera pose: {err[0]:.2f} mm, {err[1]:.3f} deg, {err[2]:.2f} mm at the table"))
     if tag_png:
         annotate(img, det, tag_png, f"{label or cam}: tags {sorted(det)}")
     return det, out, T_stage
@@ -158,10 +162,10 @@ for cam in ("cam1", "cam2"):
     res(f"{cam}: renderer pose differs from cell.calibration.nominal_overhead_camera by {np.linalg.norm(T_stage[:3, 3] - F.nominal_pose(cam)[:3, 3]) * 1000:.3f} mm, "
         f"{C.rotation_angle_deg(T_stage[:3, :3].T @ F.nominal_pose(cam)[:3, :3]):.3f} deg")
 both = sorted(set(over["cam1"][0]) & set(over["cam2"][0]))
-res(f"tags seen by both cameras: {both}")
+res(f"h={F.OVERHEAD_Z:.2f} m tags seen by both cameras: {both}")
 
 # --- 2. cam1 nudged 5 mm in x and tilted 0.5 deg about its y axis in the stage ---------------------------------------
-cx, cy, cz = G.OVERHEAD_CAMERAS["cam1"]
+cx, cy, cz = F.overhead_xyz("cam1")
 tilt = Gf.Matrix4d(Gf.Rotation(Gf.Vec3d(0, 1, 0), 0.5), Gf.Vec3d(0, 0, 0))
 nudged = tilt * Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx + 0.005, cy, cz))
 cam_ops["cam1"].Set(nudged)
@@ -170,7 +174,7 @@ for _ in range(10):
 img = rgb_of("cam1")
 det, out, T_stage = report("cam1", img, F.nominal_pose("cam1"), K, F.OVERHEAD_IDS, D455_HFOV, os.path.join(FIG, "fiducials-v1-cam1-nudged.png"), label="cam1 nudged 5 mm and 0.5 deg")
 rep = out["pixel"][0]
-res(f"cam1 nudged 5 mm in x and 0.5 deg about y: status {rep.status}, {rep.table_mm:.1f} mm at the table, flagged {rep.flagged}")
+res(f"h={F.OVERHEAD_Z:.2f} m cam1 nudged 5 mm in x and 0.5 deg about y: status {rep.status}, {rep.table_mm:.1f} mm at the table, flagged {rep.flagged}")
 cam_ops["cam1"].Set(Gf.Matrix4d(1.0).SetTranslate(Gf.Vec3d(cx, cy, cz)))
 for _ in range(10):
     app.update()
