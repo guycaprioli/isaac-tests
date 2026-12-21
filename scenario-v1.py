@@ -533,6 +533,12 @@ truth_before = {d.path: d for d in truth.find_phones()}
 print(f"RESULT start: {len(truth_before)} phones, {len(layout.clutter)} non-phone objects; {layout.notes}; by brand "
       f"{dict(Counter(d.brand or '?' for d in truth_before.values()))}; {sum(1 for d in truth_before.values() if d.face_up)} face up, "
       f"{sum(1 for d in truth_before.values() if d.tilt_deg > 45)} tilted over 45 deg", flush=True)
+_in_pile = [d for d in truth_before.values() if math.hypot(d.x - G.PILE_CENTRE[0], d.y - G.PILE_CENTRE[1]) < 0.25]
+_support = getattr(layout, "support", None)
+row["pile_top_truth_m"] = round(max([d.z_max for d in _in_pile] + [_support[3] if _support else 0.0]), 4)
+print(f"RESULT pile height at setup: top {row['pile_top_truth_m']:.3f} m (truth: highest phone point within 0.25 m of the pile centre"
+      f"{f', support block {_support[3]:.3f} m' if _support else ''}), {sum(1 for d in _in_pile if d.z_max > 0.10)} phones reach above 0.10 m, "
+      f"{sum(1 for d in _in_pile if d.z_max > 0.20)} above 0.20 m", flush=True)
 rig.save(sim._step, RES_DIR, f"{base}-before", names=[G.PILE_CAMERA])
 first = perception.find_phones()
 _, first_line = loop.first_frame_report(first, N_PHONES)
