@@ -149,7 +149,7 @@ But the run itself is not the run without tags:
 | clean-up strays found | 6 | **27** |
 | operator items reported by the loop | 2 | **17** |
 
-PENDING-OVERHEAD
+**Overhead tags only** (`FIDUCIALS_TAGS=overhead`, the default) and the control without tags on the same tree: queued on the GPU lock behind other runs when this was written; the numbers follow in the next commit.
 
 ## 5. What the sim showed that the plan did not say
 
