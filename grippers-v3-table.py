@@ -66,9 +66,12 @@ def main(scenes):
         nref = sum(refs.values())
         rate = f"{100.0 * nref / v['tries']:.0f} %" if v.get("tries") else "-"
         we = v.get("width_err_mm") or {}
+        # closes on nothing from every read (the summary's code count misses a first close that the lower retry made good)
+        reads = [x for r in d.get("records", []) for x in ((r.get("jaw") or {}).get("reads_mm") or [])]
+        nothing = sum(1 for x in reads if x <= 20.0)
         print(f"| {d['_scene']} {d['_seed']} | {d['_tool']} ({d['_cam']}) | {v.get('tries')} | {nref} {refs or ''} | {rate} | "
               f"{v.get('unseen_sides')} / {v.get('prechecks')} | {v.get('width_source') or '-'} | {fmt_err(we.get('wrist'))} | {fmt_err(we.get('overhead'))} | "
-              f"{v.get('read_checks') or '-'} | {v.get('blocked_descends')} | {v.get('descent_fouls')} ({v.get('descent_moved_phones')}) | "
+              f"{v.get('read_checks') or '-'}; closes {len(reads)}, on nothing {nothing} | {v.get('blocked_descends')} | {v.get('descent_fouls')} ({v.get('descent_moved_phones')}) | "
               f"{v.get('after_fouls')} ({v.get('after_moved_phones')}) | {v.get('target_pushed_over_5mm')} |")
 
 

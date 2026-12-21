@@ -117,7 +117,38 @@ pick). The real gripper bodies are not the sim's palm box; the CAD of the camera
 
 ## Step 5: the runs
 
-(filled as they finish)
+`scripts/grippers-v3.sh scene:seed:tool[:mount]`: scenario-v1.py with `TOOL=`, `HEADLESS=1`, `WALL_BUDGET_S=3300`, detector
+perception (the scenario default), each run under the GPU lock and a 3500 s timeout, from a detached worktree at the
+commit named per run so edits here never reach a queued run. Files `results/scenarios/<scene>@tool-<tool>[@camy]@v3-<seed>.json`,
+logs `logs/scenario-<same>.log`, tables from `python grippers-v3-table.py`.
+
+### 5a. high40 seed 100, first pass (snapshot 6c79943): the cup baseline and the jaw tools with the camera as built
+
+| tool (camera) | placed / 40 | good picks / attempted | rejected | operator items | drops | cycle s | tilted | stacked | edge touching | wall min |
+|---|---|---|---|---|---|---|---|---|---|---|
+| cup30 (x) | 30 | 30 / 39 | 4 | 9 | 3 | 13.7 | 11/13 | 11/12 | 7/13 | 33.2 |
+| fingers (x) | 1 | 0 / 2 | 0 | 40 | 2 | - | 0/0 | 0/0 | 0/2 | 6.2 |
+
+(No phone in this mound scored flat: every try was stacked, tilted or touching a neighbour on a long edge.) cup30's 12
+failed picks: 6 dropped in transit, 4 descent gate closed, 1 re-hover refused, 1 set back as not one phone (13.2 mm). The
+earlier high40 seed 100 at a0b345c (an older tree) placed 36; the comparison here is between tools on one tree.
+
+**The fingers run with the camera as built confirms FMEA E12.** Of 62 wrist looks, 54 read "phone moved" 16 to 54 mm
+from the overhead's estimate (the wrist sees one half of the face, so its centre sits off the phone's), the loop re-hovered
+over that wrong centre and the bounded second look (#75) abandoned the pick: 30 of 32 tries skipped at the hover, 2
+descents. Every pre-check had one slot with 0 points (3 of 3 unseen), as the ray geometry said; the two wrist widths that
+passed the 55-80 mm window were still 5.8 and 21.7 mm short (a shaded face can read phone-sized and wrong). The 2 descents
+moved 7 neighbours over 5 mm, one close read "narrow" (42.8 mm against 69.9) and the phone fell in the carry, the other
+closed on nothing first (13.8 mm), read ok on the lower retry and also fell. The run then stopped on a **sim bug**: after
+the release opened the jaws, `SimArm.gripped_object()` still named the phone between the opened pads (the opening is over
+the 20 mm hold threshold), so the #73 release check read HOLDING and stopped the run at the first set-down (clean-up pick
+33). Fixed in 4016dbe (jaws hold only while their last command was a close); tool-v2 predates the #73 check. The bio run of
+this pass was stopped in the queue before it started (same two problems).
+
+Decision for the rest of the runs (mine, written down here): the jaw tools run with the D405 across the jaw axis
+(`WRIST_MOUNT=y`, 60 mm along the tool y), which the ray geometry says sees the whole width and both pad slots; the cup
+keeps the camera as built (its stalk shades a 24 mm strip only). The camera position is a sim study variable, not a
+default: `G.WRIST_CAMERA_OFFSET` is unchanged and nothing changes without WRIST_MOUNT.
 
 ## Hand-over
 
