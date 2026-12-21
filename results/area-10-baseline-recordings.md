@@ -97,16 +97,16 @@ unexplained. Next step: the review page reads the `base2` records; the audit fla
 
 ## high40 placement check on 62a1eda, scenario runner (issue #153, 2026-12-21, A6000)
 
-The one-tree re-record placed 23 of 40 with 30 good picks and 19 operator items, where the chained recording on 290c4cd placed 34 with 35 good and 13 operator items. This check runs `high40` seed 100 twice on the same tree, `62a1eda`, with the scenario runner (`scenario-v1.py` through `cloud/hs-lane/run-queue.sh`, Hyperstack A6000, `TIMEOUT=3300`, runner defaults: classifier `runs/classify-v2`, no video, no `AUDIT=1`, no pre-scan), 23:46 to 00:22 UTC. Both runs exited 0, no Traceback, not cut short, no stop reason.
+The one-tree re-record placed 23 of 40 with 30 good picks and 19 operator items, where the chained recording on 290c4cd placed 34 with 35 good and 7 operator items (the brief for this check said 13; the table above says 7). This check runs `high40` seed 100 twice on the same tree, `62a1eda`, with the scenario runner (`scenario-v1.py` through `cloud/hs-lane/run-queue.sh`, Hyperstack A6000, `TIMEOUT=3300`, runner defaults: classifier `runs/classify-v2`, no video, no `AUDIT=1`, no pre-scan), 23:46 to 00:22 UTC. Both runs exited 0, no Traceback, not cut short, no stop reason.
 
 | run | tree | placed (accounting) | rejected | good picks (picks_ok/tried) | operator | wall min | log |
 |---|---|---|---|---|---|---|---|
 | re-record, demo-record-v1.py (f15c35f) | 62a1eda | 23 | 0 (lone phone in reject 5) | 30 | 19 | 179.5 | `logs/baseline-onetree.log` |
-| chained recording | 290c4cd | 34 | 2 | 35 | 13 | n/a | see the table above |
+| chained recording | 290c4cd | 34 | 2 | 35 | 7 | n/a | see the table above |
 | check1, scenario runner (#153) | 62a1eda | 32 | 10 | 37 of 45 | 12 | 17.1 | `logs/scenario-high40@check1@t62a1eda-3300@hs-canada-1-100.log` |
 | check2, scenario runner (#153) | 62a1eda | 33 | 2 | 34 of 41 | 9 | 18.8 | `logs/scenario-high40@check2@t62a1eda-3300@hs-canada-1-100.log` |
 
 Reading (two runs; "placed" is the accounting line, which also says "OVER by 9" and "OVER by 2", so some phones are counted twice):
-- On the same tree the scenario runner places 32 and 33 of 40, 37 and 34 good picks, 12 and 9 operator items: close to the chained recording (34/35/13) and well above the re-record (23/30/19). The two runner runs differ by 1 placed, 3 good picks and 3 operator items, so run-to-run spread on one tree is small against the 9-to-10 placed gap to the re-record.
-- That points at the recording harness rather than the tree: `demo-record-v1.py` on 62a1eda ran 105 picks in 179.5 min wall (real-time factor 0.15, video at 24 fps, `AUDIT=1`, layout `reject-18pads-cap8`) and ended with a timeout at pick 62, while the runner finishes in 17 to 19 min. Which of those differences (video, audit, the layout cap, the timeout) costs the 9 placed is not isolated here.
-- Not done: a re-record rerun with the same harness (to see its own spread), and the same runner with `AUDIT=1` or the cap8 layout; one run of the harness is not a spread.
+- On the same tree the scenario runner places 32 and 33 of 40, 37 and 34 good picks, 12 and 9 operator items: placed and good picks are close to the chained recording (34/35, operator 7) and well above the re-record (23/30, operator 19); operator items sit between the two. The two runner runs differ by 1 placed, 3 good picks and 3 operator items, so run-to-run spread on one tree is small against the 9-to-10 placed gap to the re-record.
+- The recorder on 290c4cd (same `demo-record-v1.py`, same cap-8 layout) placed 34, so the recorder as such does not explain 23: the outlier is the recorder on 62a1eda. Against the runner on the same tree it differs in video at 24 fps, `AUDIT=1`, 179.5 min wall (105 picks, real-time factor 0.15, a timeout at pick 62 in the audit) against 17 to 19 min, and a single run; whether that is the tree interacting with the recorder or the recorder's own run-to-run spread is not separated by two runner runs.
+- Not done: a second `demo-record-v1.py` high40 on 62a1eda (to see the recorder's own spread), and a runner run with `AUDIT=1`; one recorder run is not a spread.
