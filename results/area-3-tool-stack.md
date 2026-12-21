@@ -140,7 +140,88 @@ world bound and does not depend on the tool, so it stays 1.12 m. What the stack 
 - The 20 mm hose and cable dress allowance now also covers the D405's USB cable and the sensor's cable over the stand.
 
 ## 4. GPU runs, legacy against stand
-(filled in below when the runs finish)
+All HEADLESS=1 under `scripts/with-gpu-lock.sh` (`scripts/tool-stack-runs-v1.sh`), from commit 916e8b2. Logs in
+`logs/`, figures in `figures/`, scenario rows in `results/scenarios/` (`@legacy` and `@stand`; the untagged baseline
+rows were left alone).
+
+**Wrist view at the pile hover** (`wrist-view-v1.py`, clutter seed 100, TCP 150 mm over the four highest phones and
+the pile centre; share of the 1280 x 720 image, and of the refiner's 120 px patch around the target, that is arm or
+tool; `logs/wrist-view-v1-<stack>-<tool>.log`, `figures/wrist-view-v1-<stack>-<tool>-<i>.png`):
+
+| tool | stack | camera height at the hover | image covered | patch covered | targets in the image |
+|---|---|---|---|---|---|
+| cup30 | legacy | 349 mm | 8.6 % | 13.8 % | 5/5 |
+| cup30 | stand | 330 mm | **3.0 %** | 16.7 % | 5/5 |
+| vacuum5 | legacy (95 mm) | 244 mm | 40.2 % | 96.7 % | 5/5 |
+| vacuum5 | stand (191.1 mm) | 256 mm | 31.6 % | 81.7 % | 5/5 |
+
+The D405 on the stand sees less of the tool overall (it hangs 83.9 mm down the tool, beside it, rather than at the
+flange 60 mm out), but slightly more of the patch with the cup, because the target now lands at pixel (656, 472)
+rather than the centre (515, 357): the camera is 52 mm off the tool axis and turned 90 deg, so the TCP's point is
+off centre in its image. The stand's own plate and body never show (the camera sits inside its body, inside the near
+clip; checked in `tests/test_tool_stack.py`).
+
+**Clearance** (`clearance-v2.py`, the clearance-v1 searches with the tool tip at 0.20 m + the mount;
+`logs/clearance-v2-<stack>.log`): the arm's own poses are the same (the flange reaches the same points); the tip goes
+65 mm farther. Tool horizontal at the lower ring height: tip 0.758 to 0.823 m from the centre; 0.25 m below the ring:
+0.998 to **1.063 m, 34 mm inside the 1.097 m rails with the arm centred and 16 mm past them 50 mm off centre**
+(legacy: 98 and 48 mm inside). The stand plate and D405 corners reach z 1.138 m at the ring-height search (the
+flange's own 1.121 m is the arm's top there): 18 mm above the 1.12 m ceiling in a pose the loop never commands
+(tool horizontal, flange at the ring), so a manual or jogged move there would trip the sim's ceiling check through the
+D405, not through the arm. At table height the tip reaches 1.183 m (legacy 1.118), the columns at 1.559 m keep 0.376 m.
+
+**Scenarios** (`scenario-v1.py`, seed 100; high40 runs are both cut short by the 1380 s wall budget, so their counts
+are per the same wall time, not per pile):
+
+| scenario | stack | picks ok | skipped at the hover | operator items | wrist `not_seen` events | -920 refusals | other |
+|---|---|---|---|---|---|---|---|
+| clutter | legacy | 12/12 | 20 (18 covered) | 2 | 0 | 0 | 9 of 10 phones on a pad; no fault |
+| clutter | stand | 6/12 | 9 (7 covered) | 3 | 0 | 0 | **stopped at pick 21 on a -913 set-down fault**; 2 drops in transit, 3 descent-gate closes; 8 of 10 on a pad |
+| high40 | legacy | 24/26 | 32 (23 covered) | 20 | 0 | 0 | 2 seals timed out; 24 of 40 on a pad, 2 on unknown |
+| high40 | stand | 14/14 | 41 (26 covered) | 24 | 0 | 0 | 1 on a wrong pad (lumia_920 on google-1); 17 of 40 on a pad |
+
+What changes with the stand, read with care (one seed each):
+- No -920 (ceiling) refusals and no wrist `not_seen` events on either stack: the stack's taller tool does not reach
+  the ceiling in a routine sort, as section 3 expected.
+- Skips at the hover rise on high40 (41 against 32, 13 against 8 of them "the second look at the re-hover"): the
+  D405's view is off the tool axis on the stand, and the re-hover check was built for a camera at the flange, so this
+  is most likely a perception effect of the camera pose rather than of the tool length (not tested); on clutter the
+  stand skipped fewer (9 against 20).
+- The clutter stand run stopped on a -913 set-down fault; the next paragraph traces it to trajectory
+  nondeterminism, not to the stack's mass, contact, camera pose or set-down height.
+
+**The -913 set-down fault on the first clutter stand run, and its cause.** At pick 21 (a droid_razr to pad
+motorola-1, commanded TCP z 16.2 mm, the same target legacy reached at that pad: stopped 16.3) the arm ended
+5.5 mm low and 6.6 mm aside; the joints had run past the oracle's last knot (J2 -26.2 against -25.6 deg, J3 -46.2
+against -46.4) and the 3 s settle timed out with 11.5 mm still to go, so the set-down check refused to release and the
+loop stopped, as it should (`logs/scenario-v1-clutter-100-stand.log`). What it is not, from that log:
+- not the camera pose moving the pick point: the commanded TCP was right and the held phone sat centred on the cup
+  (2.2 mm above the pad, tilt 0); a perception offset would put the target, not the arm, in the wrong place;
+- not the extra tool length moving the set-down height: the target was the same 16.2 mm on both stacks (the set-down
+  is a TCP target; the controller's offset carried the 264.6 mm).
+That left the stand adding load (its colliders carry PhysX's density mass, about 0.36 kg, at the wrist) or contact (the
+D405 body or plate touching something). A test switch (`STAND_PHYSICS`, default unchanged) and four more clutter seed
+100 runs (`scripts/tool-stack-runs-v1.sh diag`, `logs/scenario-v1-clutter-100-{legacy-r2,stand-collide,stand-massless,stand-visual}.log`):
+
+| run | picks ok | -913 fault | drops in transit | descent-gate closes | same trajectory as |
+|---|---|---|---|---|---|
+| legacy, first | 12/12 | no | 0 | 0 | - |
+| legacy, repeat | 11/13 | no | 2 | 0 | differs from the first legacy run |
+| stand, first (colliders, density mass) | 6/12 | **yes**, pick 21 | 2 | 3 | stand massless, line for line |
+| stand, repeat (the same settings) | 10/14 | no | 3 | 1 | stand visual, line for line |
+| stand, massless colliders (1 g each) | 6/12 | **yes**, identical: TCP (267.0, -366.6, 10.7) | 2 | 3 | stand first |
+| stand, no colliders | 10/14 | no | 3 | 1 | stand repeat |
+
+So the stand's mass and contact do not decide it: the massless run reproduced the fault exactly, and a plain repeat
+with the full colliders did not have it. The runs fall into one of two trajectories, A or B. They split before pick 11
+(different detector boxes picked), whatever the stand physics; legacy shows the same run-to-run spread (its repeat
+differs from its first run). In trajectory B the stand sets down at motorola-1 twice without a fault (stopped 15.2 for
+15.1, 22.9 for 24.1). The fault is an intermittent failure of the sim arm to settle at one particular set-down (the
+descent ends at J5 -20.8 deg, that run's closest approach to the wrist singularity at J5 = 0, with a phone on the
+cup), caught by the -913 check as designed. Whether the stand makes it more likely (the longer TCP puts the wrist
+nearer that singularity for the same TCP target: J5 is roughly J3 - J2 for a tool-down pose, not computed per pad
+here) needs a rate over several seeds, not one seed run four times: 0 of 2 legacy runs and 2 of 4 stand runs, all in one
+trajectory. Transit drops happen on both stacks (2 on the legacy repeat), so they are not a stack effect either.
 
 ## 5. Default (an owner decision; FMEA row drafted, not applied)
 The default stays `legacy`. Flipping it to `stand` would change loop paths: the pre-scan pose's TCP height (the formula
@@ -206,4 +287,21 @@ the D405 may need a spacer, a turned tool, or the plate slid out. In the sim the
 overlap silently. For the owner.
 
 ## Hand-over
-(at the end, when the runs are in)
+Done (PR #169, branch issue-168-tool-stack): the tool stack is one switch, `STACK=legacy|stand` (default legacy,
+bit for bit today's geometry), driven by one constant, `FT_SENSOR_HEIGHT_M = 0.0616` (the vendor STEP; confirm on the
+real sensor). The stand adds the 61.6 mm sensor and the 3 mm plate (64.6 mm) to every tool_length, the TCP offset and
+the D405 pose (51.5, -9.0, 83.9) mm from the flange, yaw 90 deg; the plate, the D405 body and the sensor collide in
+the sim and the camera does not see its own body. The vacuum gripper (126.5 mm, not 95) and the Gripper G2 (176.3 mm at
+29.2 mm, L(d) from the manual) take their STEP lengths on the stand; the BIO's STEP shows the fingers perpendicular to
+the tool axis, so the sim's BIO is the wrong shape (the #167 session re-models it). Numbers: section 3 for the cup and
+the vacuum gripper (with the stand, the TCP offset must be 264.6 mm for the cup and 191.1 mm for the vacuum gripper:
+left at today's values the tip goes 18.6 or 50.1 mm past the lower ring at the reduced-mode boundary and the real-arm
+ceiling check reads the flange 64.6 or 96.1 mm low); GPU runs in section 4: no -920 refusals and no wrist `not_seen`
+on either stack; the D405 on the stand sees 3.0 % arm and tool (legacy 8.6 %); the vacuum gripper hides 82 to 97 % of
+the refiner's patch on either stack; clearance 34 mm inside the lower ring rails with the tool horizontal, 16 mm past
+50 mm off centre; the one -913 fault is trajectory nondeterminism (massless colliders reproduce it, a plain repeat does
+not). Not done: no default changed (FMEA row P11b drafted for the owner, section 5); the F/T height to confirm with a
+caliper; the D405 overlaps the vacuum and G2 bodies by 5 to 7 mm on the stand as drawn (section 7, for the owner); the
+pre-scan formula still assumes the camera at the flange. Where the next step starts: a seed sweep (clutter and
+high40, seeds 100 to 104, both stacks) for the rate of -913 faults and re-hover skips before anyone flips the default;
+then the owner's call on P11b; on bench day the TCP offset by touch-off.
