@@ -1,4 +1,4 @@
-# Camera day: the two D435s, the frame and the tables, no arm
+# Camera day: the two D455s on frame v4, the tables, no arm
 
 PLAN-v2 Area 6 stage 1 (steps 1 to 4), Area 7 steps 2 and 3, and the
 "Real-data protocol: presorted lots". Written 2026-12-18 before any hardware
@@ -8,20 +8,24 @@ exists, from `cell/geometry.py`, `results/phase-1-cell.md`,
 prediction or the design value; the day's job is to measure the real one and
 write it next to it in `results/area-6-cameras.md`.
 
-Decision 2026-12-20 (owner, issue #150): the overhead cameras of the cell will be a PAIR of RealSense D455s at
-1.64 m, one over the pile and one over the pads, no ceiling over the arm, with the triggered wrist pre-scan. The
-D455 has the D435's depth field of view and mounts, so everything below holds with the D435s as stand-ins; the
-one addition is step 5b, measure a D455 beside the D435s at 1.2 and 1.64 m if one has arrived, because the pair
-decision rests on a baseline model (results/area-3-view-fusion-v2.md, "D455 profile") until a real one is measured.
-The quad at 1.2 m is no longer the plan.
+Decision 2026-12-21 (owner, issue #162; supersedes the pair at 1.64 m of 2026-12-20, issue #150, and the quad of D435s at
+1.2 m of 2026-12-19): the overhead cameras of the cell are a PAIR of RealSense D455s at a lens height of **1.2 m** on frame v4,
+the whole frame lowered (docs/frame-build-v4-2026-12-21.md, docs/cell-decisions.md decisions 4 and 31), one over the pile
+and one over the pads, with the triggered wrist pre-scan. The pair was ordered 2026-12-21. The D435s are no longer in the plan:
+the D435 figures that remain below (serials, intrinsics, the first USB tests) are history from the stand-ins, kept because
+they were measured. Step 5b is now "measure the D455 depth noise at 1.2 m against the model": the layout rests on a model
+scaled from the D435's by the 50 mm / 95 mm baselines (results/area-3-view-fusion-v2.md, "D455 profile"; b = 0.0021 /m,
+3.5 mm at 1.2 m) until a real D455 is measured. Timing: the owner moved the bench day to about 5 January 2027, after the
+frame is built (docs/cell-decisions.md decision 32); the D455 figures here are the owner's decision as written, arithmetic or
+sim results, none of them measured on a D455, and the day's job is still to write the real value next to each.
 
 Frame of reference, as everywhere in the repo: origin at the arm's base
 centre mark on the seam, tabletop z = 0, x along the seam, y across it, z up.
 Metres in the code, millimetres in the xArm SDK.
 
 What to have on the table before starting: the two tables set and level, the
-frame assembled per the build instructions (v3, braced), the two D435s with
-their clamps, USB 3 cables long enough to reach the PC (see step 3), the
+frame assembled per the build instructions (v3, braced, with the v4 delta of
+docs/frame-build-v4-2026-12-21.md: columns cut to 48-3/4 in), the two D455s with their 1/4-20 clamps, USB 3 cables long enough to reach the PC (see step 3), the
 printed board (step 7), a tape measure, a straight edge or chalk line, a
 feeler gauge or calipers for the seam, a dark glossy phone and a light matte
 one, and the presorted lots (step 9). The D405 only matters if it can be held
@@ -38,14 +42,15 @@ over the table by hand or on a stand; its real work waits for the arm.
    between the two tops. Enter the gap in `geometry.py`; rerun
    `tests/test_geometry.py`.
 3. Columns: design centres at x = +-1.117 m, y = +-1.117 m (4 in in from the
-   table edges), 1.676 m tall above the tabletop, 42.2 mm pipe. Top ring at
-   1.676 m, lower ring at 1.067 m. Measure the column-to-column distances on
-   both diagonals (design 3.160 m) and the ring heights; a difference of
-   more than 10 mm from design goes into `geometry.py`.
+   table edges), **1.238 m (48-3/4 in) tall** above the tabletop (frame v4; v3 was 1.676 m), 42.2 mm pipe. Top ring at
+   1.238 m, lower ring at 0.627 m (24 in below it; v3 1.067 m). Measure the column-to-column distances on
+   both diagonals (design 3.160 m, unchanged) and the ring heights; the four columns should be within 1/16 in of each other;
+   a difference of more than 10 mm from design goes into `geometry.py`.
 4. Camera pipes: parallel to the seam at y = +0.457 and y = -0.457 m
    (`CAMERA_PIPE_Y`, 18 in), resting on the top ring, so their axis is at
-   1.719 m (`CAMERA_PIPE_Z`). Measure the real axis height and the real y of
-   each pipe at both ends (parallel to the seam within 5 mm over the length).
+   **1.280 m** (`CAMERA_PIPE_Z`; 50-3/8 in, the ring axis plus one pipe diameter of 42 mm; v3 1.719 m). Measure the real axis
+   height and the real y of each pipe at both ends (parallel to the seam within 5 mm over the length). The frame stands about
+   2.2 m off the floor with the cover on it (frame v4, "Check overhead"): confirm nothing overhead is lower than 8 ft (2.45 m).
 
 ## 2. Mark the arm's base position (needed for the calibration and for arm day)
 
@@ -53,48 +58,58 @@ over the table by hand or on a stand; its real work waits for the arm.
    columns in x and on the seam line in y. Find it from the column diagonals
    (strings between opposite columns cross at the centre) and mark it on the
    tape or paper across the seam. The arm must end up within 50 mm of this
-   mark (`ARM_CENTRE_TOLERANCE`; the lower-ring clearance margin is 98 mm
-   centred and 48 mm at 50 mm off, results/phase-1-cell.md, clearance-v1).
+   mark (`ARM_CENTRE_TOLERANCE`; the lower-ring clearance margin was 98 mm
+   centred and 48 mm at 50 mm off on the v3 frame, results/phase-1-cell.md, clearance-v1; the v4 lower ring at 0.627 m is at
+   the edge of a tool-horizontal stretch, frame v4 section 3, and clearance-v1 is to be re-run on it, so the 50 mm rule is
+   the more important here).
 2. Mark the x axis: the seam itself. Mark +x along the seam and +y
    (cam1's side, the pile side, the north pipe at y = +0.457; cam2 and the pads
    are on the -y side, its pipe at y = -0.457).
 3. Mark the 850's bolt pattern round the centre mark now if the base plate
    drawing is to hand; otherwise just the centre and the x direction.
 
-## 2b. Fiducials on the table (owner decision 2026-12-20, issue #142)
+## 2b. Fiducials on the table (owner decision 2026-12-21, issue #142)
 
-Before the cameras go up, glue the printed AprilTags (family, size and positions from issue #142, once decided)
-to the table: the corners and the pad-side edge, none under the pile patch, the pads or the station. Measure each
-tag's centre from the base mark with the tape (+-2 mm) and write the positions in results/area-6-cameras.md. Every
-overhead camera must see at least three tags; the table-frame calibration in step 7 is then checked against the
-tag solve, and the same tags give the runtime drift check later.
+The owner decided sim first, now: tags are rendered on the sim table and `cell/fiducials.py` (detection, a per-camera pose
+solve, a drift flag) is tested in scenario runs before camera day (ICD v2 CAL-08). Before the cameras go up, glue the printed
+AprilTags (family and size from issue #142; sized for 0.56 px/mm, the D455 at 1.2 m) to the table: the corners and the
+pad-side edge, none under the pile patch, the pads or the station. Each camera's footprint is 2.28 x 1.33 m, so the table
+corners at 1.22 m along the seam are just outside the view: the corner tags go inside 1.1 m from the arm centre along x. Measure
+each tag's centre from the base mark with the tape (+-2 mm) and write the positions in results/area-6-cameras.md. Every
+overhead camera must see at least three tags; the table-frame calibration in step 7 is then checked against the tag solve,
+and the same tags give the runtime drift check later.
 
 ## 3. Mounting the cameras
 
-1. Positions from `OVERHEAD_CAMERAS`: cam1 at (0, +0.457, 1.640) m, cam2 at
-   (0, -0.457, 1.640), lens straight down. x = 0 means in line with the base
+1. Positions from `OVERHEAD_CAMERAS`: cam1 at (0, +0.457, 1.200) m, cam2 at
+   (0, -0.457, 1.200), lens straight down. x = 0 means in line with the base
    mark: drop a plumb line from the clamp to the seam mark. Tolerance:
-   +-10 mm in x and y (the calibration absorbs the rest; coverage changes by
-   less than 1 percent), lens height 1.60 to 1.68 m (px/mm changes 2.5
-   percent per 40 mm; 1.64 m gives 0.56 px/mm). The camera underside must
-   stay at or above 1.50 m (`CAMERA_MIN_UNDERSIDE_Z`, 59 in); at the design
-   height it is 1.627 m.
-2. Orientation: the D435's long side (90 mm, the baseline) along the pipe, so
-   the wide 69.4 degree axis runs along the seam. Footprint on the table at
-   1.64 m: 2.27 x 1.28 m per camera (cell-v2), together covering 100 percent
-   of the 0.85 m reach disc with an overlap band y = -0.18 to +0.18 m.
-   Level the camera in both axes with a small spirit level on the body;
-   residual tilt comes out in the calibration.
-3. Cabling: the D435 is USB 3 (5 Gb/s) and at 1280x720 colour plus depth at
-   30 fps moves about 220 MB/s. Give each overhead camera its own USB 3 root
-   controller if the PC has two (`lsusb -t` shows which root hub each lands
-   on); if both must share one controller, run them at 15 fps. The cameras
-   hang 1.64 m above the table and about 2.5 m above the floor, so the
-   stock 1 m cable will not reach the PC: use active USB 3 cables (3 to 5 m)
-   or a powered USB 3 hub on the frame, never a passive extension. Route the
-   cables along the camera pipe to a column and down it, cable-tied, outside
-   the reach disc (the tool tip reaches 1.118 m sideways; the columns are at
-   1.559 m) and clear of where the arm's cable will run.
+   +-10 mm in x and y (the calibration absorbs the rest), lens height 1.20 m +-10 mm (the frame doc's build check is 47 to
+   47-1/2 in, 1195 to 1205 mm; px/mm changes 0.8 percent per 10 mm, computed; 1.20 m gives 0.56 px/mm). The camera
+   underside must stay at or above 46 in (1.168 m, `CAMERA_MIN_UNDERSIDE_Z`: the 1.12 m software ceiling plus a 50 mm
+   budget); the design underside is about 1.187 m. Measure the lens height and the underside and write both next to the
+   design values; the 80 mm from the pipe axis to the lens is the v3 D435 figure, so the D455 clamp's offset is a value to
+   measure. If the underside is under 1.168 m, shim the clamp (frame v4 step 7) and tell the arm-day owner, because the 50 mm budget under
+   the housings is what the 1.12 m ceiling rests on.
+2. Orientation: the D455 body is 124 x 26 x 29 mm, hung from its 1/4-20 clamp under the pipe with the long side (124 mm,
+   which carries the 95 mm baseline) along the pipe, so the wide 87 degree depth axis runs along the seam. Footprint on the
+   table at 1.2 m: 2.28 x 1.33 m per camera (87 x 58 degrees, computed; the sim renders 87 x 56.2 degrees: 2.278 x 1.281 m,
+   results/area-3-d455-cell.md), the same ground a D435 covered at 1.64 m (100 percent of the 0.85 m reach disc, cell-v2),
+   with an overlap band across the seam about 0.4 m wide, y = about -0.21 to +0.21 m (sim: 0.367 m, y = -0.18 to +0.18). The colour
+   stream (90 x 65 degrees) sees more, 2.40 x 1.53 m (computed). Measure the real footprint from the frame edges and write it
+   next to these. Level the camera in both axes with a small spirit level on the body; residual tilt comes out in the
+   calibration.
+3. Cabling: the D455 is USB 3 (USB 3.2 Gen 1, Type-C connector, as the owner's decision states; not re-read in the
+   datasheet), so the cable's camera end must be Type-C. At 1280x720 depth plus colour at 30 fps the D435-era figure was
+   about 220 MB/s per camera, and the D455's colour has 11 percent more pixels (1280 x 800); with two D455s and the D405 that
+   is three USB 3 streams on one host (ICD CAM-19, docs/cell-decisions.md 20). Give each overhead camera its own USB 3 root
+   controller if the PC has two (`lsusb -t` shows which root hub each lands on); if both must share one controller, run
+   them at 15 fps. The cameras hang 1.2 m above the table and about 2.1 m above the floor, and the cables run along the
+   camera pipe at about 2.2 m off the floor, so the stock 1 m cable will not reach the PC: use active USB 3 cables (3 to 5 m)
+   or a powered USB 3 hub on the frame, never a passive extension. Route the cables along the camera pipe to a column and
+   down it, cable-tied, clear of where the arm's cable will run. Keep them off the lower ring (0.627 m): the tool tip's
+   farthest sideways reach at that height is about 1.10 m against the rail at 1.096 m (frame v4 section 3), so the ring can be
+   touched; the columns are at 1.559 m and clear.
 4. Do not touch the dock. If a camera is plugged into a port on the eGPU
    dock it shares the USB4 link with the GPU; use the PC's own ports.
 
@@ -114,8 +129,9 @@ tag solve, and the same tags give the runtime drift check later.
    exists yet, `run.sh` would otherwise try to start the Docker 850, and the
    detector would take the GPU for nothing on this day). `cam1` and `cam2`
    at 1280x720, `wrist` at 640x480, `sensors` color and depth,
-   `align_color_depth` true; `cam1` and `cam2` already carry the serials
-   244222072115 and 243322071016 of the two D435s on hand (both streamed
+   `align_color_depth` true; `cam1` and `cam2` still carry the serials
+   244222072115 and 243322071016 of the two D435s that stood in (no longer in the plan; replace both with the D455 serials
+   from the delivery; both D435s streamed
    1280x720 colour and depth at 30 fps together on USB 3, with point clouds,
    results/area-6-hardware.md section 2); which is +y is for step 4 to
    decide, swapping the two serials if need be. Drop `wrist` from the config
@@ -155,7 +171,8 @@ tag solve, and the same tags give the runtime drift check later.
 
 1. Exposure under the lit cover: the sim's flat cover gave a tabletop mean of
    183 of 255 with a standard deviation of 9 across the table (light-v3).
-   Read the mean and the standard deviation of the bare tabletop in each
+   The cover is now at about 1.30 m and the bars at 0.67 m (frame v4), and
+   the light-v3 re-run at those heights is pending (issue #162), so 183 / 9 is the v3 figure, not a v4 prediction. Read the mean and the standard deviation of the bare tabletop in each
    camera; a mean between 140 and 200 and a std under 20 is in range. If
    auto-exposure hunts between frames, fix exposure and gain in the camera
    (the RealSense module takes them as attributes in later versions; else
@@ -163,8 +180,9 @@ tag solve, and the same tags give the runtime drift check later.
 2. The lit cover: with the bars on, no bar may shine straight at the table.
    The sim's bare bars put mirror streaks on the tabletop at x = +-0.68 m
    and y = +-0.86 m, and a glossy phone there saturated 4 to 10 percent of
-   its pixels (light-v1). Look for bright bands at those places; count
-   pixels at 255 in each frame (target 0 on the tabletop).
+   its pixels (light-v1). Those loci are for the v3 bar height (1.109 m); the bars are now at 0.67 m, so look for bright bands anywhere, and for faint
+   shadow bands on the cover from the two camera pipes (frame v4 step 8). Count pixels at 255 in each frame (target 0 on the
+   tabletop) and write the loci you find.
 3. Glare on glossy phones: put the dark glossy phone at (0.60, 0), then at
    (0.68, 0) and (0, 0.86), the streak loci. Count its pixels at 255 in both
    cameras: the sim's figure under the cover is 0 percent, under bare bars
@@ -176,26 +194,30 @@ tag solve, and the same tags give the runtime drift check later.
    writer) and whether the two tops differ in brightness.
 5. Phone pixel size: lay a phone of known size at (0, 0.457), the pile
    centre, directly under cam1, and measure its long and short side in pixels in cam1. Expected
-   0.56 px/mm: a 150 x 75 mm phone is 86 x 42 px (cell-v2); a 145 mm phone
+   0.56 px/mm: a 150 x 75 mm phone is 84 x 42 px (sim at 1.2 m, results/area-3-d455-cell.md); a 145 mm phone
    81 px. Acceptance: within 5 percent (0.53 to 0.59 px/mm); outside that,
-   the lens height is off design and goes into `OVERHEAD_CAMERA_Z`.
-6. Depth: the D435 at 1.64 m is good to about 11 mm per pixel (the noise
-   model in `cell/depth_noise.py`: 0.5 mm + 0.004 z^2, after Intel's 2
-   percent at 2 m). The table plane fit over the bare tabletop
+   the lens height is off design and goes into `OVERHEAD_CAMERA_Z`. The colour stream at 90 degrees would give about 0.53 px/mm
+   (computed), the lower edge of that window: measure in the stream the detector will receive, and write down which one it was.
+6. Depth: the model says a D455 at 1.2 m is good to about 3.5 mm per pixel (`cell/depth_noise.py`, profile D455:
+   0.5 mm + 0.0021 z^2, the D435's coefficients scaled by the baselines; a model, not a measurement, step 5b). The table plane fit over the bare tabletop
    (`cell.perception_vision.fit_plane`, which `viam-cam-v1.py` runs) must come
    out within 2 mm of flat with a residual standard deviation under 15 mm
-   per pixel; holes (zero depth) under 3 percent of the tabletop. A phone's
-   8 mm thickness is not resolved; that is expected (results/area-3-perception.md:
-   at this noise the overhead locates and ranks by height, nothing more).
+   per pixel (a loose bound from the D435 era; write the measured value next to the model's 3.5 mm); holes (zero depth) under
+   3 percent of the tabletop. A phone's 8 mm thickness is about 2.3 sigma per pixel at the modelled noise (computed), against
+   under one sigma at the D435's 11 mm behind the conclusion of results/area-3-perception.md that the overhead locates and ranks and nothing more: whether
+   it is resolved is for step 5b to measure, not to assume.
 
-## 5b. A D455 beside the D435s (decision 2026-12-20, issue #150)
+## 5b. Measure the D455 depth noise at 1.2 m against the model (decision 2026-12-21, issues #162 and #150)
 
-If a D455 has arrived, clamp it next to cam1 and repeat the depth-noise capture of step 5 with it at 1.2 m and at
-1.64 m, same flat target and the same dark glossy and light matte phones. Write both cameras' noise against range
-side by side in `results/area-6-cameras.md`. The pair decision expects the D455 at 1.64 m to be about as quiet as
-the D435 at 1.2 m (the model says 6.2 mm against 5.3 mm per pixel on the mound top); if the measured ratio is far
-from the modelled 50/95, say so there, because the layout rests on it. Without a D455 on the day, the D435 pair at
-1.2 and 1.64 m still checks the range-squared half of the model.
+The cell's layout and the pile-top-derived heights (#114, #161) rest on a depth-noise model for the D455 that was scaled from
+the D435's by the baselines (b = 0.0021 /m, a = 0.5 mm: 3.5 mm per pixel at the 1.2 m to the tabletop), not measured. With a
+D455 on its clamp at the design height (step 3), repeat the depth capture of step 5 with it: the same flat target (the
+bare tabletop, then a flat board), and the same dark glossy and light matte phones. Write the measured per-pixel standard
+deviation over a flat patch next to the model's 3.5 mm in `results/area-6-cameras.md`, with the lens height, the exposure and
+the frame count. The range-squared shape needs a second range, and the frame fixes the camera at 1.2 m: put a flat board on
+blocks with its top at 0.305 m (the top of a 12 in pile, range about 0.9 m), where the model gives about 2.2 mm (computed), and
+write both. There is no D435 to measure beside it (the D435s are out of the plan), so the comparison is with the model's
+absolute figures. If the measured values are far from the model's, say so there, because the layout rests on it.
 
 ## 6. Intrinsics from the cameras
 
@@ -205,16 +227,14 @@ from the modelled 50/95, say so there, because the layout rests on it. Without a
    `calib/<serial>-intrinsics.json` (the folder `calib/` is new; the dict is
    what `camera_matrix_from_realsense` and `calib-table-v1.py` read).
 2. `cell.calibration.camera_matrix_from_realsense(intrinsics)` turns that dict
-   into OpenCV's K and distortion. The D435 colour stream reports inverse
-   Brown-Conrady with all-zero coefficients, which the function accepts;
-   non-zero inverse coefficients raise, and then the depth-aligned colour
-   stream (direct model) is the one to use. Design K for comparison:
-   `camera_matrix_from_fov(1280, 720, 69.4)` gives fx = 924 px; the real fx
-   should be within 3 percent. Measured on the first D435 (serial
-   244222072115) at 1280x720: fx 910.69, fy 911.00, principal point (624.97,
-   364.58), `inverse_brown_conrady` with zero coefficients, so 1.5 percent
-   under the design and 70.2 degrees across. At 640x480 the colour stream is
-   a 4:3 crop: fx 607.13, fy 607.33, pp (309.98, 243.05), 55.6 degrees.
+   into OpenCV's K and distortion. Inverse Brown-Conrady with all-zero coefficients, which the first D435 reported, is
+   accepted by the function; non-zero inverse coefficients raise, and then the depth-aligned colour stream (direct model) is
+   the one to use. What a D455 reports is a value to measure. Design K for comparison (computed): the depth stream at 87
+   degrees and 1280 px gives fx = 674 px (the sim's), the colour stream at 90 degrees and 1280 px gives fx = 640 px; the real
+   fx should be within 3 percent. Measured on the first D435 (serial 244222072115, a stand-in, not the D455) at 1280x720:
+   fx 910.69, fy 911.00, principal point (624.97, 364.58), `inverse_brown_conrady` with zero coefficients, so 1.5 percent
+   under that camera's design and 70.2 degrees across; at 640x480 the colour stream was a 4:3 crop: fx 607.13, fy 607.33, pp
+   (309.98, 243.05), 55.6 degrees. Those files do not apply to the D455.
 3. The D405 (640x480 in the config) reports a direct Brown-Conrady model with
    real coefficients; save it the same way for arm day.
 
@@ -227,8 +247,8 @@ one square with calipers, and if it is not 40.0 mm put the measured value in
 the placements file as `square_m` (the marker scales in proportion). Glue the
 page to a flat board (foam core or MDF) so it lies flat, and measure that
 plate's thickness: it goes in as `board_thickness_m`. Marker size matters at
-this height: from 1.64 m a 30 mm marker is 17 px across at 1280x720 (2.4 px
-per bit), and the default detector read 10 to 15 of the 35 markers on the
+this height: at 0.56 px/mm (1.2 m with the D455) a 30 mm marker is 17 px across (2.4 px per bit; the same pixel size as the D435
+at 1.64 m that these figures were rendered at, by arithmetic, not re-rendered for the D455), and the default detector read 10 to 15 of the 35 markers on the
 sim's crisp renders; `detect_board` now has a second pass (the image enlarged
 twice, small-marker parameters) that brought a whole board in view to 45 to 54
 of 54 corners, and the refined solve then met the targets (results/
@@ -238,6 +258,12 @@ size (`SCALE=2`: 80 mm squares, 60 mm markers, 34 px, on a plotter or four
 A3 sheets glued to one board) rather than trust the second pass alone. Keep
 every placement wholly inside both images; boards cut by an image edge gave
 single-view poses 5 to 16 mm off.
+
+Reference: the fiducial tags glued in step 2b (issue #142) are the second, independent reference for this calibration. Each
+camera's pose is also solved from the tags it sees (at least three, tape-measured from the base mark), and the two solves,
+the board's and the tags', are written next to each other per camera, with their difference in mm and degrees. No acceptance
+number is set here: the tolerance belongs to #142, and the day's job is to measure the real difference. A later drift flag
+(ICD v2 CAL-08) compares the live tag solve with the one saved here.
 
 Why a different solve: the hand-eye solvers in `cell/calibration.py` need
 flange poses, and there is no arm. Without it each camera's pose comes from
@@ -263,7 +289,7 @@ plane from depth is the independent check.
    placements in Isaac Sim and solves them the same way against the stage
    truth. `BOARD=a3` (this section's 10 x 7, `calib-v1-board.png`) or
    `BOARD=a4` (7 x 5 of 40 mm on A4, `figures/calib-a4-board.png`, 24 corners
-   instead of 54, for the rehearsal with the two D435s on the boom stand at
+   instead of 54, for the rehearsal done with the two D435 stand-ins on the boom stand at
    1.2 to 1.6 m). The board pose in the table frame comes from
    `nominal_board_on_table(spec, centre_xy, yaw_deg)` (printed face up, the
    board's x axis along +x of the table, from the id-0 marker corner) with
@@ -287,9 +313,9 @@ plane from depth is the independent check.
    every placement through the tape-measured board poses; the script does
    both and saves the refined one). Report, per placement, the distance of
    its camera pose from the average. Expect single placements 1 to 4 mm and
-   up to 0.15 degrees apart: a flat board seen from 1.64 m has the planar-PnP
+   up to 0.15 degrees apart: a flat board seen from this height has the planar-PnP
    tilt ambiguity (0.1 degree of board tilt is 3 mm of camera position at
-   that range), largest for the board straight under the camera, and the
+   1.64 m, where these figures were rendered, and about 2 mm at 1.2 m, computed), largest for the board straight under the camera, and the
    tape adds its millimetre. The average cancels most of it when the
    placements mix yaw 0 and 180; the refinement is better still (sim: the
    average 1.2 mm, the refinement 0.7 mm on the synthetic warped-page check; on the Isaac renders at the plain A3 size the per-placement average missed the 2 mm target and only the refinement passed, and the SCALE=2 poster render gave 1.32 and 0.97 mm (results/area-6-hardware.md), on rendered views whose detector
@@ -399,11 +425,12 @@ detector scored on them).
   their serials in the committed config; udev rules installed.
 - Exposure in range, 0 saturated tabletop pixels under the cover, the glossy
   phone's saturated fraction recorded at the three places.
-- Phone at the pile centre measures 0.53 to 0.59 px/mm (design 0.56, 86 x 42 px).
-- Table plane from depth within 2 mm of flat, residual under 15 mm per pixel.
+- Phone at the pile centre measures 0.53 to 0.59 px/mm (design 0.56, 84 x 42 px at 1.2 m).
+- Table plane from depth within 2 mm of flat, residual under 15 mm per pixel; the D455's measured depth noise at 1.2 m
+  written next to the model's 3.5 mm (step 5b).
 - Table-frame calibration: reprojection rms under 0.5 px per view, the two
   cameras agree on the shared board within 2 mm and 0.2 degrees, the depth
-  plane within 3 mm and 0.3 degrees of the solved table.
+  plane within 3 mm and 0.3 degrees of the solved table; each camera's tag solve and board solve written side by side.
 - Five presorted lots and two mixed lots photographed (about 60 arrangements,
   120 frames per camera), COCO written with the lot labels, the held-out
   lot marked as such.
