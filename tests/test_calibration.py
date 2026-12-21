@@ -26,6 +26,12 @@ def k435():
 
 
 @pytest.fixture(scope="module")
+def k_overhead():
+    """The overhead pair's intrinsics: the field of view of G.OVERHEAD_CAMERA_MODEL (issue #152; 87 deg at 1.2 m for a D455)."""
+    return C.camera_matrix_from_fov(*G.CAMERA_RES, G.OVERHEAD_HFOV_DEG)
+
+
+@pytest.fixture(scope="module")
 def k405():
     return C.camera_matrix_from_fov(*G.CAMERA_RES, G.D405_HFOV_DEG)
 
@@ -157,10 +163,10 @@ def test_detect_board_rejects_blank_and_mirrored(spec, k435):
     assert not C.board_in_view(spec, T_cam_board, K, G.CAMERA_RES)
 
 
-def test_nominal_boards_face_their_cameras(spec, k435, k405):
+def test_nominal_boards_face_their_cameras(spec, k_overhead, k405):
     Tcb = C.invert(C.nominal_overhead_camera()) @ C.transform(np.eye(3), [0, 0.457, 0.7]) @ C.nominal_board_on_flange(spec)
     assert np.allclose(Tcb[:3, :3], np.eye(3), atol=1e-12) and Tcb[2, 3] > 0
-    assert C.board_in_view(spec, Tcb, k435[0], G.CAMERA_RES)
+    assert C.board_in_view(spec, Tcb, k_overhead[0], G.CAMERA_RES)
     Tf = C.matrix_from_xarm_pose([550, 0, 400, 180, 0, 0])
     Tcb = C.invert(Tf @ C.nominal_wrist_camera()) @ C.nominal_board_on_table(spec)
     assert np.allclose(Tcb[:3, :3], np.eye(3), atol=1e-12) and Tcb[2, 3] > 0
@@ -170,8 +176,8 @@ def test_nominal_boards_face_their_cameras(spec, k435, k405):
 # --- pose planning ----------------------------------------------------------------
 
 @pytest.mark.parametrize("kind", ["overhead", "wrist"])
-def test_plan_calibration_poses(spec, k435, k405, kind):
-    K = (k435 if kind == "overhead" else k405)[0]
+def test_plan_calibration_poses(spec, k_overhead, k405, kind):
+    K = (k_overhead if kind == "overhead" else k405)[0]
     poses = C.plan_calibration_poses(kind, spec, K, n=15)
     assert 12 <= len(poses) <= 15
     for T in poses:
@@ -205,8 +211,8 @@ def _synthetic(kind, spec, K, dist, X_true, Y_true, noise_px, seed, n=15):
     return kept, Tcb, dets
 
 
-def test_solve_overhead_camera(spec, k435):
-    K, dist = k435
+def test_solve_overhead_camera(spec, k_overhead):
+    K, dist = k_overhead
     X_true = C.nominal_overhead_camera() @ C.transform(C.rot_x(1.2) @ C.rot_y(-0.8), [0.004, -0.003, 0.006])
     Y_true = C.nominal_board_on_flange(spec) @ C.transform(C.rot_z(3.0), [0.002, -0.0015, 0.001])
     poses, Tcb, dets = _synthetic("overhead", spec, K, dist, X_true, Y_true, 0.0, 0)
@@ -288,10 +294,10 @@ def test_rendered_end_to_end_wrist(spec, k405):
 
 
 # --- the table-frame solve without an arm (docs/camera-day.md section 7, calib-table-v1) ------
-def test_solve_table_camera_on_rendered_placements(spec, k435):
+def test_solve_table_camera_on_rendered_placements(spec, k_overhead):
     """Boards rendered at five tape-measured places under a camera 1 mm and 0.3 deg off its
     design pose; the solve must find the camera within the day's acceptance from the renders."""
-    K, dist = k435
+    K, dist = k_overhead
     X_true = C.nominal_overhead_camera("cam1") @ C.transform(C.rot_x(0.3) @ C.rot_z(0.2), [0.001, -0.001, 0.0005])
     places = [((0.0, 0.0), 0.0), ((0.5, 0.15), 0.0), ((-0.5, 0.15), 180.0), ((0.5, 0.75), 0.0), ((-0.5, 0.75), 180.0)]
     boards, dets = [], []

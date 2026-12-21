@@ -59,7 +59,9 @@ def test_the_pile_is_under_cam1_in_the_new_layout():
     L = S.standard(20, 100, CATALOGUE)
     assert all(abs(p.x - G.PILE_CENTRE[0]) <= G.PILE_SIZE / 2 and abs(p.y - G.PILE_CENTRE[1]) <= G.PILE_SIZE / 2 for p in L.phones)
     lo, hi = S.CAM1_Y_RANGE
-    want = {"D435": (-0.182, 1.096), "D455": (-0.418, 1.332)}[G.OVERHEAD_CAMERA_MODEL]
+    # a D435 at 1.64 m and a D455 at 1.2 m see nearly the same 1.28 m of y (issue #162); a D455 left at 1.64 m sees 1.75 m
+    want = {("D435", 1.64): (-0.182, 1.096), ("D455", 1.2): (-0.183, 1.097), ("D455", 1.64): (-0.418, 1.332)}[
+        (G.OVERHEAD_CAMERA_MODEL, G.OVERHEAD_CAMERA_Z)]
     assert lo == pytest.approx(want[0], abs=0.002) and hi == pytest.approx(want[1], abs=0.002)
 
 

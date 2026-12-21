@@ -220,7 +220,11 @@ def test_pile_inside_reach():
 def test_overhead_camera_above_tables_inside_frame(name):
     x, y, z = G.OVERHEAD_CAMERAS[name]
     assert z > 0.0                                    # above the tabletop plane
-    assert z >= G.CAMERA_MIN_UNDERSIDE_Z              # the build's minimum underside height
+    # the underside (lens minus the ~30 mm housing) clears what the arm may reach: the 1.50 m of the pre-ceiling build rule for
+    # the D435 at 1.64 m; for the D455 pair at 1.2 m (issue #162) it is the 1.17 m the arm's z ceiling is worked out from
+    from cell.arm import QUAD_UNDERSIDE_Z_M
+    from cell.link_watch import CAMERA_BODY_M
+    assert z - CAMERA_BODY_M >= (G.CAMERA_MIN_UNDERSIDE_Z if G.OVERHEAD_CAMERA_MODEL == "D435" else QUAD_UNDERSIDE_Z_M) - 1e-9
     assert z < G.CAMERA_PIPE_Z                        # hangs below the pipe it clamps to
     assert abs(x) < G.COLUMN_X and abs(y) < G.COLUMN_Y   # inside the column rectangle
     assert abs(x) < G.TABLE_HALF_LENGTH and abs(y) < G.TABLE_HALF_SPAN   # over the table tops
@@ -283,8 +287,9 @@ def test_braces_end_on_the_top_rails():
 
 
 # --- optics -------------------------------------------------------------------
-def test_d435_footprint_at_camera_height_matches_results():
-    w, h = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+def test_overhead_footprint_at_camera_height_matches_results():
+    # a D435 at 1.64 m and a D455 at 1.2 m see the same 2.27 x 1.28 m (results/area-3-d455-cell.md)
+    w, h = G.footprint(G.OVERHEAD_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
     assert w == pytest.approx(2.27, rel=0.02)
     assert h == pytest.approx(1.28, rel=0.02)
     assert w / h == pytest.approx(16 / 9)
@@ -311,7 +316,7 @@ def test_focal_length_round_trip():
 
 
 def test_pixels_per_mm_at_camera_height():
-    w, _ = G.footprint(G.D435_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
+    w, _ = G.footprint(G.OVERHEAD_HFOV_DEG, G.OVERHEAD_CAMERA_Z)
     px_per_mm = G.CAMERA_RES[0] / (w * 1000)
     assert px_per_mm == pytest.approx(0.56, abs=0.01)   # RESULTS.md: 0.56 px/mm
 
@@ -436,7 +441,7 @@ def test_reject_inside_the_tool_down_reach_and_under_cam2():
     rc = _reject_corners()
     assert max(math.hypot(x, y) for x, y in rc) < 0.80
     cx, cy, cz = G.OVERHEAD_CAMERAS[G.DROP_CAMERA]
-    w, h = G.footprint(G.D435_HFOV_DEG, cz)
+    w, h = G.footprint(G.OVERHEAD_HFOV_DEG, cz)
     assert all(abs(px - cx) <= w / 2 and abs(py - cy) <= h / 2 for px, py in rc)
 
 

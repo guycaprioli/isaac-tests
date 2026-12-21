@@ -164,6 +164,7 @@ print(f"RESULT overhead camera model: {G.OVERHEAD_CAMERA_MODEL} ({G.OVERHEAD_HFO
       f"{G.PILE_CAMERA} footprint x {cx - _fw / 2:+.3f}..{cx + _fw / 2:+.3f}, y {cy - _fh / 2:+.3f}..{cy + _fh / 2:+.3f} m ({_fw:.2f} x {_fh:.2f}); "
       f"pads in view: {sum(1 for _n, (_zx, _zy, _) in zones.items() if G.in_camera_view(_zx, _zy, G.PILE_CAMERA))} of {len(zones)}", flush=True)
 row["overhead_camera"] = G.OVERHEAD_CAMERA_MODEL
+row["overhead_camera_z"] = G.OVERHEAD_CAMERA_Z
 cams = {G.PILE_CAMERA: f"/World/{G.PILE_CAMERA}", "wrist": sim.wrist_camera_path()}
 st = B.station(stage, light_intensity=float(os.environ.get("LIGHT", "4000")))
 cams[B.STATION_CAMERA_NAME] = st["camera"]

@@ -48,9 +48,24 @@ CAMERA_PIPE_LENGTH = inches(96)
 CAMERA_PIPE_Y = inches(18)       # each side of the arm centre, parallel to the seam
 CAMERA_PIPE_Z = TOP_RING_Z + PIPE_OD   # rests on top of the side rails in a crossover
 CAMERA_MIN_UNDERSIDE_Z = inches(59)
-# D435 body 90 x 25 x 25 mm hung from a clamp under the pipe; lens height is a
-# guess until the clamp is chosen. Underside must stay at or above 1.50 m.
-OVERHEAD_CAMERA_Z = 1.64
+# Which camera the overhead pair (cam1, cam2) is. OVERHEAD_CAMERA_MODEL picks its field of view, its depth-noise profile
+# (cell.depth_noise.PROFILES key of the same name) and its lens height everywhere the sim reads them for an overhead camera;
+# the wrist D405 and the station camera are not affected. The default is D455 (owner 2026-12-20, issue #152, after the smoke
+# runs of results/area-3-d455-cell.md); the environment variable of the same name overrides it per run (D435 reproduces the
+# old cell: D435 optics at 1.64 m).
+OVERHEAD_CAMERA_MODELS = ("D435", "D455")
+OVERHEAD_CAMERA_MODEL = os.environ.get("OVERHEAD_CAMERA_MODEL", "D455").strip().upper()
+if OVERHEAD_CAMERA_MODEL not in OVERHEAD_CAMERA_MODELS:
+    raise ValueError(f"OVERHEAD_CAMERA_MODEL={OVERHEAD_CAMERA_MODEL!r}: choose one of {', '.join(OVERHEAD_CAMERA_MODELS)}")
+# The overhead pair's lens height per model. D455: 1.2 m since the owner's decision of 2026-12-21 (issue #162, after #150): the
+# pair hangs at the height the quad of D435s would have had, a D455 housing (124 x 29 x 26 mm) with its underside about
+# 1.17 m (lens reference 1.20 m minus the ~30 mm housing; cell.arm.QUAD_UNDERSIDE_Z_M and the 1.12 m z ceiling derive from
+# it, the 1.50 m CAMERA_MIN_UNDERSIDE_Z of the pre-ceiling frame rule does not apply to it). D435: the 1.64 m of the cell
+# before that decision (D435 body 90 x 25 x 25 mm under the camera pipe, underside above 1.50 m), kept so the old cell and
+# the 1.64 m rows of results/area-3-d455-cell.md can be reproduced: OVERHEAD_CAMERA_MODEL=D435, or OVERHEAD_CAMERA_Z=1.64
+# (the environment overrides the height for a D455 at any other mount).
+OVERHEAD_CAMERA_HEIGHTS = {"D435": 1.64, "D455": 1.2}
+OVERHEAD_CAMERA_Z = float(os.environ.get("OVERHEAD_CAMERA_Z", OVERHEAD_CAMERA_HEIGHTS[OVERHEAD_CAMERA_MODEL]))
 OVERHEAD_CAMERA_X = 0.0          # in line with the arm centre mark
 OVERHEAD_CAMERAS = {             # name: (x, y, z)
     "cam1": (OVERHEAD_CAMERA_X, +CAMERA_PIPE_Y, OVERHEAD_CAMERA_Z),
@@ -75,25 +90,26 @@ D435_DEPTH_VFOV_DEG = 58.0
 OAKDPRO_DEPTH_HFOV_DEG = 77.0
 OAKDPRO_DEPTH_VFOV_DEG = 52.7
 # RealSense D455 / D456 (owner's decision 2026-12-20, PLAN.md Overhead layout, issue #150): the overhead pair is D455s at
-# 1.64 m. The sim renders one 16:9 pinhole per camera, so the field of view used is the depth stream's 87 x 58 deg (the
+# 1.64 m (1.2 m since 2026-12-21, issue #162). The sim renders one 16:9 pinhole per camera, so the field of view used is the depth stream's 87 x 58 deg (the
 # one the point clouds come from; the Isaac prim at 87 deg renders 87 x 56.2 deg, as the D435's native depth); the colour
 # stream is 90 x 65 deg (D455_COLOUR_HFOV_DEG, not used by the sim). A model until a unit is measured (docs/camera-day.md 5b).
 D455_HFOV_DEG = 87.0
 D455_COLOUR_HFOV_DEG = 90.0
 D455_DEPTH_VFOV_DEG = 58.0
-# Which camera the overhead pair (cam1, cam2) is. OVERHEAD_CAMERA_MODEL picks its field of view and its depth-noise
-# profile (cell.depth_noise.PROFILES key of the same name) everywhere the sim reads them for an overhead camera; the
-# wrist D405 and the station camera are not affected. The default is D455 (owner 2026-12-20, issue #152, after the smoke
-# runs of results/area-3-d455-cell.md); the environment variable of the same name overrides it per run (D435 reproduces the old cell).
+# OVERHEAD_CAMERA_MODEL (set above, with the lens height) picks the overhead pair's field of view here.
 OVERHEAD_CAMERA_FOVS = {"D435": D435_HFOV_DEG, "D455": D455_HFOV_DEG}
-OVERHEAD_CAMERA_MODEL = os.environ.get("OVERHEAD_CAMERA_MODEL", "D455").strip().upper()
-if OVERHEAD_CAMERA_MODEL not in OVERHEAD_CAMERA_FOVS:
-    raise ValueError(f"OVERHEAD_CAMERA_MODEL={OVERHEAD_CAMERA_MODEL!r}: choose one of {', '.join(OVERHEAD_CAMERA_FOVS)}")
 
 
 def overhead_hfov_deg(model=None):
     """Horizontal field of view (deg) the sim gives an overhead camera of `model` (default: OVERHEAD_CAMERA_MODEL)."""
     return OVERHEAD_CAMERA_FOVS[OVERHEAD_CAMERA_MODEL if model is None else model.upper()]
+
+
+def overhead_height_m(model=None):
+    """Lens height (m) of an overhead camera of `model` (default: OVERHEAD_CAMERA_MODEL, at OVERHEAD_CAMERA_Z)."""
+    if model is None or model.upper() == OVERHEAD_CAMERA_MODEL:
+        return OVERHEAD_CAMERA_Z
+    return OVERHEAD_CAMERA_HEIGHTS[model.upper()]
 
 
 def overhead_depth_profile(model=None):
@@ -116,7 +132,7 @@ def focal_length_mm(hfov_deg, horizontal_aperture_mm=20.955):
 
 def in_camera_view(x, y, camera="cam1", margin=0.0, hfov_deg=None, height=None):
     """Whether the table point (x, y) is inside the straight-down footprint of an overhead camera, shrunk by
-    `margin` metres on every side (the footprint is 2.27 x 1.28 m for a D435 at 1.64 m, 3.11 x 1.75 m for a D455; x along the table;
+    `margin` metres on every side (the footprint is 2.27 x 1.28 m for a D435 at 1.64 m and 2.28 x 1.28 m for a D455 at 1.2 m; x along the table;
     the model is OVERHEAD_CAMERA_MODEL unless hfov_deg is given)."""
     cx, cy, cz = OVERHEAD_CAMERAS[camera]
     w, h = footprint(overhead_hfov_deg() if hfov_deg is None else hfov_deg, cz if height is None else height)

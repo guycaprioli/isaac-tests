@@ -44,9 +44,10 @@ REACH_NEAR_M = 0.14                  # tool 0.20 m, tool down, results of reach-
 REACH_FAR_M = 0.84                   # and the farthest
 def cam1_y_range(model=None):
     """The y range on the tabletop that cam1 sees straight down, for an overhead camera of `model` (default
-    G.OVERHEAD_CAMERA_MODEL): (-0.18, 1.10) for a D435 at 1.64 m, (-0.42, 1.33) for a D455."""
+    G.OVERHEAD_CAMERA_MODEL, at that model's lens height): (-0.18, 1.10) for a D435 at 1.64 m, (-0.18, 1.10) for a D455 at
+    1.2 m (the same 2.28 x 1.28 m footprint), (-0.42, 1.33) for a D455 at 1.64 m."""
     cy = G.OVERHEAD_CAMERAS["cam1"][1]
-    h = G.footprint(G.overhead_hfov_deg(model), G.OVERHEAD_CAMERA_Z)[1]
+    h = G.footprint(G.overhead_hfov_deg(model), G.overhead_height_m(model))[1]
     return (cy - h / 2, cy + h / 2)
 
 
@@ -228,25 +229,34 @@ def reach_edge(n, seed, models) -> Layout:
     return Layout(specs, notes=f"{sum(1 for s in specs if 'outside' in s.tag or 'beyond' in s.tag)} placed outside the reach")
 
 
-# Only cam1 is simulated by the benchmark, and in the real cell cam1 (a D435: y from -0.18 to 1.10 m) and cam2 (y from
-# -1.10 to 0.18 m) together cover every point inside the arm's reach, so nothing inside reach is outside both
-# cameras (a D455 pair overlaps by 0.84 m and each alone covers the whole 2.4 x 1.8 m table in x and 1.75 m in y). These spots are outside cam1's footprint and inside reach, on the south side but clear of the pads
-# (arc radius 0.65 m, 200 to 340 deg) and the station (0, -0.33): the loop's overhead never sees them. In the
-# real cell cam2 would; here they test what the loop does with a phone its one camera cannot see.
-OFF_CAMERA_SPOTS = [(0.21, -0.21), (-0.21, -0.21)]    # D435: 0.09 m or more from every pad and the station box (the 18 pads of 2026-12-19 leave only the middle free: centres just south of cam1's footprint edge, y = -0.182)
-# A D455 at 1.64 m sees down to y = -0.418, so those two spots are in view. The free ground south of it that is clear of
+# Only cam1 is simulated by the benchmark, and in the real cell cam1 (y from -0.18 to 1.10 m, a D435 at 1.64 m or a D455 at
+# 1.2 m) and cam2 (y from -1.10 to 0.18 m) together cover every point inside the arm's reach, so nothing inside reach is
+# outside both cameras (the two overlap by 0.36 m; a D455 at 1.64 m would overlap by 0.84 m and each alone cover the whole
+# 2.4 x 1.8 m table in x and 1.75 m in y). These spots are outside cam1's footprint and inside reach, on the south side but
+# clear of the pads (arc radius 0.65 m, 200 to 340 deg) and the station (0, -0.33): the loop's overhead never sees them. In
+# the real cell cam2 would; here they test what the loop does with a phone its one camera cannot see.
+# 0.09 m or more from every pad and the station box (the 18 pads of 2026-12-19 leave only the middle free: centres just south
+# of cam1's footprint edge, y = -0.182):
+OFF_CAMERA_SPOTS = [(0.21, -0.21), (-0.21, -0.21)]
+# A camera that sees down to y = -0.418 (a D455 at 1.64 m) has those two in view. The free ground south of it that is clear of
 # the pads (0.09 m or more) and the station box is the strip between the station and the inner pads: 0.05 m past the edge.
-OFF_CAMERA_SPOTS_D455 = [(0.14, -0.52), (-0.14, -0.52)]
-OFF_CAMERA_SPOTS_BY_MODEL = {"D435": OFF_CAMERA_SPOTS, "D455": OFF_CAMERA_SPOTS_D455}
+OFF_CAMERA_SPOTS_WIDE = [(0.14, -0.52), (-0.14, -0.52)]
+OFF_CAMERA_SPOT_PAIRS = [OFF_CAMERA_SPOTS, OFF_CAMERA_SPOTS_WIDE]
 
 
 def off_camera_spots(model=None):
-    """The spots outside cam1's footprint for an overhead camera of `model` (default G.OVERHEAD_CAMERA_MODEL)."""
-    return OFF_CAMERA_SPOTS_BY_MODEL[G.OVERHEAD_CAMERA_MODEL if model is None else model.upper()]
+    """The first pair of spots lying outside cam1's footprint (by 0.02 m or more) for an overhead camera of `model`
+    (default G.OVERHEAD_CAMERA_MODEL, at its lens height): the middle pair for the 2.28 x 1.28 m footprints (a D435 at
+    1.64 m, a D455 at 1.2 m), the wider pair for a D455 at 1.64 m."""
+    lo = cam1_y_range(model)[0]
+    for pair in OFF_CAMERA_SPOT_PAIRS:
+        if all(y < lo - 0.02 for _, y in pair):
+            return pair
+    raise ValueError(f"no off-camera spots outside cam1's footprint (y from {lo:.3f} m) for {model or G.OVERHEAD_CAMERA_MODEL}")
 
 
 def off_camera(n, seed, models) -> Layout:
-    """n - 2 phones in the standard pile and two below cam1's footprint (a D435: south of y = -0.18; a D455: y = -0.42), inside reach."""
+    """n - 2 phones in the standard pile and two below cam1's footprint (y = -0.18 for the 2.28 x 1.28 m footprints, -0.42 for a D455 at 1.64 m), inside reach."""
     spots = off_camera_spots()
     n_off = min(len(spots), n)
     specs = pile_specs(n - n_off, G.PILE_SIZE, np.random.default_rng(seed), G.PILE_CENTRE, models)
