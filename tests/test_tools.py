@@ -378,3 +378,16 @@ def test_sort_pile_holds_a_refused_phone_without_a_miss_and_stops():
     assert len(calls) == 1 and len(res) == 1
     assert res[0].skipped and res[0].jaw_refused == "edge" and not res[0].ok
     assert "set_gripper_position" not in names(arm)
+
+
+def test_jaw_precheck_hook_gets_the_pick_yaw_when_it_asks_for_it():
+    """issue #167: an asymmetric tool (the real BIO) needs the tool yaw to place its body; a hook taking tool_yaw gets it."""
+    arm = ready_fake(T.FINGERS, stop_pulses=720)
+    got = []
+
+    def hook(det, tool, width_m, unseen, tool_yaw=None):
+        got.append(tool_yaw)
+        return None
+    s = SortSettings(); s.jaw_access_hook = hook
+    res = pick_and_place(arm, _jaw_det(), G.legacy_pad_layout()["samsung"], 0.0, s)
+    assert res.ok and got == [pytest.approx(120.0)]                      # the phone's 30 deg plus a quarter turn

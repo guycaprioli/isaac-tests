@@ -243,6 +243,23 @@ class SimArm(FakeArm):
         # are the tool's own (bare) length from that face; spec.tool_length (on the stack) stays flange to TCP.
         f = self.flange_offset_local + Gf.Vec3d(0.0, 0.0, self.stack.mount_m)
         L = self.tool_length - self.stack.mount_m
+        if spec.kind == "jaws" and spec.body_box:
+            # Issue #167, the real BIO: the body as measured (the spec's body_box in the TCP frame, from its lower face up
+            # to the tool's mounting face), colliding: part of link6's rigid body, so it shoves what it meets (the fouling
+            # counts). spec.tcp_xyz is from the flange (on_stack adds the stack); the body hangs from the mounting face f.
+            x0, x1, y0, y1, z0 = (float(v) for v in spec.body_box)
+            tx, ty, tz = spec.tcp_xyz
+            h = tz - z0 - self.stack.mount_m
+            body = UsdGeom.Cube.Define(self.stage, base + "/body")
+            body.CreateSizeAttr(1.0)
+            xf = UsdGeom.Xformable(body.GetPrim())
+            xf.AddTranslateOp().Set(f + Gf.Vec3d(tx + (x0 + x1) / 2, ty + (y0 + y1) / 2, h / 2))
+            xf.AddScaleOp().Set(Gf.Vec3f(x1 - x0, y1 - y0, h))
+            body.CreateDisplayColorAttr([Gf.Vec3f(0.85, 0.85, 0.86)])
+            UsdPhysics.CollisionAPI.Apply(body.GetPrim())
+            if not getattr(self, "tool_body_visible", True):
+                UsdGeom.Imageable(body.GetPrim()).MakeInvisible()
+            return
         if spec.kind == "jaws":
             # The gripper body: a palm box from the flange down to just above the pads (visual only;
             # it sits 0.13 m above the fingertips and never reaches a pile).
@@ -353,7 +370,8 @@ class SimArm(FakeArm):
         M = ik.link_world(self.link)
         R, p0 = M.ExtractRotationMatrix(), M.ExtractTranslation()
         f = self.flange_offset_local
-        zc = self.tool_length - spec.pad_height / 2
+        tx, ty, tz = spec.tcp_xyz
+        zc = tz - spec.pad_height / 2
         open_half = spec.stroke_mm / 2000.0
         mat = UsdShade.Material.Define(self.stage, self.JAW_ROOT + "/pad_material")
         pm = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
@@ -366,7 +384,7 @@ class SimArm(FakeArm):
         for side, sign in (("left", -1), ("right", 1)):
             jpath = f"{self.JAW_ROOT}/{side}"
             jaw = UsdGeom.Xform.Define(self.stage, jpath)
-            local = f + Gf.Vec3d(sign * open_half, 0, zc)
+            local = f + Gf.Vec3d(tx + sign * open_half, ty, zc)
             world = p0 + local * R
             UsdGeom.Xformable(jaw.GetPrim()).AddTransformOp().Set(Gf.Matrix4d(R, world))
             UsdPhysics.RigidBodyAPI.Apply(jaw.GetPrim())
@@ -386,12 +404,22 @@ class SimArm(FakeArm):
                 pad.GetPrim().CreateAttribute("physxCollision:contactOffset", Sdf.ValueTypeNames.Float).Set(0.002)
                 pad.GetPrim().CreateAttribute("physxCollision:restOffset", Sdf.ValueTypeNames.Float).Set(0.0)
             UsdShade.MaterialBindingAPI.Apply(pad.GetPrim()).Bind(mat, materialPurpose="physics")
+            if spec.finger_bar:          # issue #167: the BIO's finger bar from the pad back to the body, moving with the pad
+                by0, by1, bz0 = (float(v) for v in spec.finger_bar)
+                bz1 = bz0 + 0.019
+                bar = UsdGeom.Cube.Define(self.stage, jpath + "/bar")
+                bar.CreateSizeAttr(1.0)
+                bxf = UsdGeom.Xformable(bar.GetPrim())
+                bxf.AddTranslateOp().Set(Gf.Vec3d(sign * spec.pad_thickness / 2, (by0 + by1) / 2, spec.pad_height / 2 - (bz0 + bz1) / 2))
+                bxf.AddScaleOp().Set(Gf.Vec3f(spec.pad_thickness, by1 - by0, bz1 - bz0))
+                bar.CreateDisplayColorAttr([Gf.Vec3f(0.3, 0.5, 0.6)])
+                UsdPhysics.CollisionAPI.Apply(bar.GetPrim())
             joint = UsdPhysics.PrismaticJoint.Define(self.stage, f"{self.JAW_ROOT}/joint_{side}")
             joint.CreateAxisAttr("X")
             joint.CreateExcludeFromArticulationAttr().Set(True)
             joint.CreateBody0Rel().SetTargets([link_path])
             joint.CreateBody1Rel().SetTargets([jpath])
-            joint.CreateLocalPos0Attr().Set(Gf.Vec3f(f[0], f[1], f[2] + zc))
+            joint.CreateLocalPos0Attr().Set(Gf.Vec3f(f[0] + tx, f[1] + ty, f[2] + zc))
             joint.CreateLocalRot0Attr().Set(Gf.Quatf(1, 0, 0, 0))
             joint.CreateLocalPos1Attr().Set(Gf.Vec3f(0, 0, 0))
             joint.CreateLocalRot1Attr().Set(Gf.Quatf(1, 0, 0, 0))
@@ -608,9 +636,13 @@ class SimArm(FakeArm):
         M = ik.link_world(self.link)
         return M.ExtractTranslation(), M.ExtractRotationMatrix()
 
+    def _tcp_local(self):
+        """The TCP in the flange frame: on the axis at tool_length, or the spec's off-axis offset (issue #167, the BIO)."""
+        return Gf.Vec3d(*self.tool.tcp_xyz)
+
     def _tcp(self):
         p6, R6 = self._flange()
-        return p6 + (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length)) * R6, self.C * R6
+        return p6 + (self.flange_offset_local + self._tcp_local()) * R6, self.C * R6
 
     def _tcp_pose_sdk(self) -> List[float]:
         p, R = self._tcp()
@@ -619,7 +651,7 @@ class SimArm(FakeArm):
 
     def _flange_goal(self, p_tcp_m: Gf.Vec3d, R_tcp: Gf.Matrix3d):
         R6 = self.C.GetInverse() * R_tcp
-        return p_tcp_m - (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length)) * R6, R6
+        return p_tcp_m - (self.flange_offset_local + self._tcp_local()) * R6, R6
 
     def _track(self, p_goal, R_goal, targets):
         """One IK update toward a flange goal; returns new targets and the errors."""
@@ -1067,7 +1099,8 @@ class SimArm(FakeArm):
                 logging.getLogger(__name__).warning("attach_ik_oracle: %s", self.ik_oracle_error)
                 return False
             api.clean_error(); api.motion_enable(True); api.set_mode(0); api.set_state(0)
-            api.set_tcp_offset([0, 0, self.tool_length * 1000, 0, 0, 0]); api.set_state(0)
+            tx, ty, tz = self.tool.tcp_xyz
+            api.set_tcp_offset([tx * 1000, ty * 1000, tz * 1000, 0, 0, 0]); api.set_state(0)
             self.oracle = api
             self.ik_oracle_error = None
             return True
@@ -1353,7 +1386,7 @@ class SimArm(FakeArm):
             return None
         p6, R6 = self._flange()
         Ri = R6.GetInverse()
-        mid = p6 + (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length - self.tool.pad_height / 2)) * R6
+        mid = p6 + (self.flange_offset_local + self._tcp_local() - Gf.Vec3d(0, 0, self.tool.pad_height / 2)) * R6
         half_open = self.jaw_opening_mm() / 2000.0
         best, best_d = None, None
         # phones, and (issue #167) the scenarios' non-phone objects under /World/clutter, which the cup's surface gripper

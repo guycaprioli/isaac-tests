@@ -1547,7 +1547,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if s.jaw_precheck and s.jaw_access_hook is not None:
             acc = None
             try:
-                acc = s.jaw_access_hook(det, tool, w_pick, s.jaw_unseen)
+                yaw_kw = {"tool_yaw": pick_yaw} if accepts_keyword(s.jaw_access_hook, "tool_yaw") else {}
+                acc = s.jaw_access_hook(det, tool, w_pick, s.jaw_unseen, **yaw_kw)
             except Exception as exc:             # an instrument failing is not a refusal: say so, go on without it
                 if log is not None:
                     log(f"RESULT   jaw pre-check failed: {type(exc).__name__}: {exc}")

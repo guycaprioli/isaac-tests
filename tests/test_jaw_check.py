@@ -107,3 +107,42 @@ def test_bio_needs_a_wider_slot():
 def test_cup_tool_is_refused():
     with pytest.raises(ValueError):
         J.jaw_access(np.zeros((1, 3)), (0, 0), 0.0, W, TH, TH, T.CUP30)
+
+
+# ----- the BIO as built: an off-axis TCP, the body beyond one end of the phone (issue #167) ---------------
+def stack_at(cx, cy, n, yaw=0.0):
+    return np.vstack([phone(cx=cx, cy=cy, z0=k * TH, yaw=yaw) for k in range(n)])
+
+
+def test_bio_l_body_lies_beyond_the_end_the_tool_yaw_points_away_from():
+    # tool yaw 90 on a phone along x: the tool's y is +x, the body at -153 to -78 mm along it: beyond the phone's -x end
+    tall = stack_at(-0.115, 0.0, 3)                                     # three phones (24 mm) beyond the -x end
+    a = J.jaw_access(cloud(phone(), tall), (0, 0), 0.0, W, TH, TH, T.BIO_L, tool_yaw_deg=90.0)
+    assert not a.ok and a.kind == "body", a.reason
+    b = J.jaw_access(cloud(phone(), tall), (0, 0), 0.0, W, TH, TH, T.BIO_L, tool_yaw_deg=-90.0)   # the other end: free
+    assert b.ok, b.reason
+
+
+def test_bio_l_body_clears_a_neighbour_at_the_targets_level():
+    flat = phone(cx=-(L + 0.003))                                       # end to end on the table: its top 8 mm, the body's underside 16 mm
+    assert J.jaw_access(cloud(phone(), flat), (0, 0), 0.0, W, TH, TH, T.BIO_L, tool_yaw_deg=90.0).ok
+
+
+def test_bio_l_finger_bar_passes_over_a_low_neighbour_but_not_a_tall_one_beside_the_edge():
+    # touching the +y long edge only beyond the pads (x from -45 to -95 mm), on the bar's side of the grip
+    low = J.box_surface_points(np.array([-0.070, W / 2 + 0.010, TH / 2]), np.eye(3), (0.025, 0.010, TH / 2))
+    assert J.jaw_access(cloud(phone(), low), (0, 0), 0.0, W, TH, TH, T.BIO_L, tool_yaw_deg=90.0).ok
+    tall = J.box_surface_points(np.array([-0.070, W / 2 + 0.010, 0.015]), np.eye(3), (0.025, 0.010, 0.015))
+    a = J.jaw_access(cloud(phone(), tall), (0, 0), 0.0, W, TH, TH, T.BIO_L, tool_yaw_deg=90.0)
+    assert not a.ok and a.kind == "edge"
+    # the same block on the far side of the grip (where no bar runs) is outside the 45 mm pad window: free
+    far = J.box_surface_points(np.array([0.070, W / 2 + 0.010, 0.015]), np.eye(3), (0.025, 0.010, 0.015))
+    assert J.jaw_access(cloud(phone(), far), (0, 0), 0.0, W, TH, TH, T.BIO_L, tool_yaw_deg=90.0).ok
+
+
+def test_bio_l_spec_geometry():
+    assert T.BIO_L.tcp_xyz == (0.0, 0.143, 0.060) and T.BIO_L.kind == "jaws" and T.BIO_L.mount == "reversed"
+    x0, x1, y0, y1, z0 = T.BIO_L.body_box
+    assert x1 - x0 == pytest.approx(0.177) and T.BIO_L.tcp_xyz[1] + y0 == pytest.approx(-0.010)   # 10 mm behind the axis
+    assert T.BIO_L.tcp_xyz[1] + y1 == pytest.approx(0.065) and z0 == pytest.approx(0.015)
+    assert T.FINGERS.tcp_xyz == (0.0, 0.0, 0.172) and not T.FINGERS.body_box

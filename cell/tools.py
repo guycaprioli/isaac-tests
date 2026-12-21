@@ -96,6 +96,15 @@ class ToolSpec:
     # spec_with_mount); min_opening_mm and stroke_mm above are the mounting in use, named by `mount`. () for one fixed range.
     mounts: Tuple[Tuple[str, float, float], ...] = ()
     mount: str = ""
+    # An off-axis TCP (issue #167, the real BIO Gripper G2): (x, y, z) m in the flange frame (x the jaw axis, z along the
+    # tool, down). () = on the axis, (0, 0, tool_length). tool_length is then the TCP's depth under the flange.
+    tcp_offset: Tuple[float, ...] = ()
+    # Jaw-tool envelope for the pre-check and the sim (issue #167), in the TCP frame: x the jaw axis, y the tool's y,
+    # z up from the pad bottoms. body_box (x0, x1, y0, y1, z0): the gripper body, nothing may stand inside it above z0;
+    # () = the sim's 70 x 45 mm palm centred over the pads, its lower face the pad height plus 10 mm up.
+    # finger_bar (y0, y1, z0): the finger bars beside the long edges beyond the pads (same slot across), from z0 up.
+    body_box: Tuple[float, ...] = ()
+    finger_bar: Tuple[float, ...] = ()
     sources: Tuple[str, ...] = ()
     estimates: Tuple[str, ...] = ()
 
@@ -128,6 +137,13 @@ class ToolSpec:
     @property
     def pad_thickness(self) -> float:
         return self.pad_size[2] if len(self.pad_size) > 2 else 0.0
+
+    @property
+    def tcp_xyz(self) -> Tuple[float, float, float]:
+        """The TCP in the flange frame (m): the off-axis offset, else on the axis at tool_length."""
+        if self.tcp_offset:
+            return (float(self.tcp_offset[0]), float(self.tcp_offset[1]), float(self.tcp_offset[2]))
+        return (0.0, 0.0, float(self.tool_length))
 
     @property
     def open_pulses(self) -> float:
@@ -197,7 +213,30 @@ BIO = ToolSpec(
     estimates=("fingers mounted reversed (4 to 83 mm range); the default 71 to 150 mm cannot close on a phone",
                "pads 30 x 40 x 8 mm, compliance 4 mm, friction 0.6", "TCP 160 mm under the flange"))
 
-TOOLS = {t.name: t for t in (CUP30, VACUUM5, VACUUM5_DP15, FINGERS, BIO)}
+# The BIO Gripper G2 as built (issue #167, 2026-12-21): the `bio` spec above is coaxial jaws on the tool axis, which the
+# real tool is not. From the vendor STEP (BIO-Gripper-G2-AB1100-20260512.STEP, the main session's measurements and the
+# CAD views in ~/vendor-cad/ufactory/renders/bio-views.png) and the manual's installation figure: the arm mounts on the
+# body's broad 177 x 90 mm face through a 73 mm adapter plate; the body is about 40 to 45 mm deep under the adapter face
+# and reaches about 65 mm out toward the fingers (10 mm behind the axis); the fingers leave its long edge and run in the
+# plane of the broad face, so with the tool pointing down they are horizontal: the pads (45 mm long along the finger,
+# 18 mm tall, 12 mm thick) sit at their ends, their centre about 143 mm from the tool axis, their bottoms about 60 mm under
+# the flange face; they close along the body's 177 mm length. Pointing down, the pads grip a flat phone's long sides and
+# the body lies beyond the phone's end, its underside 15 mm above the pad bottoms. ESTIMATED: the finger bars (55 mm
+# from the body edge to the pads, from 16 mm above the pad bottoms up), the reversed mounting keeping the same geometry
+# with the 4 to 83 mm range, pad friction 0.6 and the 4 mm compliance as in `bio`.
+BIO_L = ToolSpec(
+    name="bio_l", kind="jaws", tool_length=0.060, mass_kg=0.79,
+    stroke_mm=83.0, min_opening_mm=4.0, grip_force_n=20.0, pad_size=(0.045, 0.018, 0.012), pad_friction=0.6,
+    compliance_mm=4.0, hold_threshold_mm=20.0, side_clearance_mm=3.0, close_speed_mm_s=80.0, pulses_per_mm=10.0,
+    mounts=(("reversed", 4.0, 83.0), ("default", 71.0, 150.0)), mount="reversed",
+    tcp_offset=(0.0, 0.143, 0.060), body_box=(-0.0885, 0.0885, -0.153, -0.078, 0.015), finger_bar=(-0.078, -0.0225, 0.016),
+    sources=("docs.accessories.ufactory.cc/Bio_Gripper_G2/6.technical_specifications.html",
+             "~/vendor-cad/ufactory/BIO-Gripper-G2-AB1100-20260512.STEP (main session's measurements, 2026-12-21)",
+             "bio-gripper-g2-manual-v2.8.0.pdf installation figure"),
+    estimates=("finger bars 55 mm, from 16 mm over the pad bottoms", "reversed mounting keeps the geometry (4 to 83 mm)",
+               "pads 45 x 18 x 12 mm, friction 0.6, compliance 4 mm"))
+
+TOOLS = {t.name: t for t in (CUP30, VACUUM5, VACUUM5_DP15, FINGERS, BIO, BIO_L)}
 BENCH_TOOLS = ("cup30", "vacuum5", "fingers", "bio")
 DEFAULT_TOOL = CUP30
 
@@ -350,6 +389,9 @@ def on_stack(spec: ToolSpec, stack: Optional[ToolStack] = None) -> ToolSpec:
                        **CAD_TOOLS[spec.name])
     if stack.mount_m == 0.0:
         return spec
+    if spec.tcp_offset:          # an off-axis TCP (issue #167, the real BIO) moves out with the stack too
+        x, y, z = spec.tcp_xyz
+        return replace(spec, tool_length=spec.tool_length + stack.mount_m, tcp_offset=(x, y, z + stack.mount_m))
     return replace(spec, tool_length=spec.tool_length + stack.mount_m)
 
 

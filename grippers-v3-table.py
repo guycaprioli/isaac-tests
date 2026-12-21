@@ -14,8 +14,8 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAT = re.compile(r"^(?P<scene>[a-z0-9_]+)@tool-(?P<tool>[a-z0-9_]+)(?:@cam(?P<cam>[xy]))?(?P<hid>@bodyhidden)?@v3-(?P<seed>\d+)\.json$")
-TOOL_ORDER = ["cup30", "fingers", "bio", "vacuum5"]
+PAT = re.compile(r"^(?P<scene>[a-z0-9_]+)@tool-(?P<tool>[a-z0-9_]+)(?:@cam(?P<cam>[a-z]+))?(?P<hid>@bodyhidden)?@v3-(?P<seed>\d+)\.json$")
+TOOL_ORDER = ["cup30", "fingers", "bio", "bio_l", "vacuum5"]
 COND = ["flat", "tilted", "stacked", "edge_touch"]
 
 

@@ -121,8 +121,8 @@ WRIST_MOUNT = os.environ.get("WRIST_MOUNT", "x")  # x: the D405 60 mm along the 
 if TOOL and TOOL not in T.TOOLS:
     print(f"RESULT error: TOOL={TOOL!r}; choose one of {', '.join(T.TOOLS)}", flush=True)
     sys.exit(2)
-if WRIST_MOUNT not in ("x", "y"):
-    print(f"RESULT error: WRIST_MOUNT={WRIST_MOUNT!r}; x or y", flush=True)
+if WRIST_MOUNT not in ("x", "y", "pad", "standback"):
+    print(f"RESULT error: WRIST_MOUNT={WRIST_MOUNT!r}; x, y, pad (over an off-axis TCP) or standback (the real stand behind the BIO body)", flush=True)
     sys.exit(2)
 TOOL_BODY = os.environ.get("TOOL_BODY", "shown")    # hidden: a jaw tool's palm box invisible to the cameras (a bound: the camera where the body cannot shade it)
 if TOOL_BODY not in ("shown", "hidden"):
@@ -155,7 +155,9 @@ FT = os.environ.get("FT", "0") == "1"             # the F/T sensor model on (are
 GUARDED = os.environ.get("GUARDED", "0") == "1"   # the force backstop on the set-down and the pick (SortSettings.guarded_setdown, guarded_pick)
 CUP_CONTACT = os.environ.get("CUP_CONTACT", "0") == "1"   # the cup gets a compliant collider (SimArm.cup_contact)
 sim = SimArm(app, stage, arm, link6, tool_length=0.20, cup_contact=CUP_CONTACT, **({"tool": SPEC} if SPEC is not None else {}),
-             **({"wrist_camera_offset": (0.0, 0.06)} if WRIST_MOUNT == "y" else {}), tool_body_visible=(TOOL_BODY != "hidden"))
+             **({"wrist_camera_offset": {"y": (0.0, 0.06), "pad": ((SPEC.tcp_xyz[0], SPEC.tcp_xyz[1]) if SPEC is not None else (0.0, 0.0)),
+                                         "standback": (0.009, -0.0515)}[WRIST_MOUNT]} if WRIST_MOUNT != "x" else {}),
+             tool_body_visible=(TOOL_BODY != "hidden"))
 print(f"RESULT tool: {T.describe(sim.tool)}; wrist camera along the tool {WRIST_MOUNT}; tool body {TOOL_BODY}", flush=True)
 row["stack"] = sim.stack.name                    # issue #168: STACK=legacy (default) | stand (cell.tools.ToolStack)
 row["stand_physics"] = os.environ.get("STAND_PHYSICS", "collide") if sim.stack.stand else None   # #168 -913 test switch
@@ -265,6 +267,13 @@ if FIDUCIALS:
 sim.connect(); sim.motion_enable(True); sim.set_mode(0); sim.set_state(0)
 print(f"RESULT IK oracle: {'attached' if sim.attach_ik_oracle() else 'not available, straight-line transits'}", flush=True)
 sim.tune_drives()
+if sim.tool.tcp_offset:                             # issue #167: where the off-axis TCP sits against the flange (checks cell.jaw_check's frame)
+    _p6, _R6 = sim._flange()
+    _pt, _ = sim._tcp()
+    _yaw = sim._tcp_pose_sdk()[5]
+    _d = (_pt - _p6)
+    print(f"RESULT tool frame: TCP - flange = ({_d[0] * 1000:.0f}, {_d[1] * 1000:.0f}, {_d[2] * 1000:.0f}) mm at SDK yaw {_yaw:.1f}; "
+          f"cell.jaw_check expects ({1000 * SPEC.tcp_xyz[1] * math.sin(math.radians(_yaw)):.0f}, {-1000 * SPEC.tcp_xyz[1] * math.cos(math.radians(_yaw)):.0f}) in x, y", flush=True)
 if sim.tool.kind == "jaws":                         # issue #167: the jaws enabled and open before the first look
     sim.set_gripper_enable(True)
     sim.set_gripper_position(sim.tool.open_pulses, wait=True)

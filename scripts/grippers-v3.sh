@@ -1,7 +1,7 @@
 #!/bin/bash
 # Issue #167 (tool-v3): scenario-v1.py runs per tool, each under the GPU lock and under an hour.
 # Usage: scripts/grippers-v3.sh scene:seed:tool[:mount[:body]] ...  e.g. high40:100:cup30 high40:100:fingers:y high40:100:bio:y:hidden
-# mount: x (the D405 as built) or y (across the tool x); body: shown (default) or hidden (a jaw tool's palm hidden from the cameras)
+# mount: x (the D405 as built), y (across the tool x), pad (over an off-axis TCP), standback (the real stand behind the BIO body); body: shown (default) or hidden (a jaw tool's palm hidden from the cameras)
 # RUN_FROM: the checkout the runs execute in (default: this one). A detached worktree at a commit keeps later edits here
 # out of queued runs; logs (logs/scenario-<base>.log) and results (results/scenarios/<base>*) land in this checkout.
 set -u
