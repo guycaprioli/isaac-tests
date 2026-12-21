@@ -106,6 +106,48 @@ OVERHEAD_IDS = tuple(t.id for t in LAYOUT.values() if t.role == "overhead")
 WRIST_IDS = tuple(t.id for t in LAYOUT.values() if t.role == "wrist")
 
 
+# --- The fixture mask: the loop's detector ignores the tag plates ---------------------------------------------------
+MASK_MARGIN_M = 0.04            # a detection whose centre is within this of a plate's edge may be the plate
+MASK_MAX_Z_M = 0.004            # ... and flat: a plate is 0.2 mm of paper, the thinnest catalogue phone is several mm
+
+
+def on_plate(x: float, y: float, layout: Optional[Dict[int, Tag]] = None, margin: float = MASK_MARGIN_M) -> Optional[int]:
+    """The id of the tag whose plate (square, turned by its yaw) holds the table point (x, y) within `margin`, else None."""
+    layout = LAYOUT if layout is None else layout
+    for t in layout.values():
+        c, s = math.cos(math.radians(t.yaw_deg)), math.sin(math.radians(t.yaw_deg))
+        dx, dy = x - t.x, y - t.y
+        u, v = c * dx + s * dy, -s * dx + c * dy
+        if abs(u) <= t.size / 2 + margin and abs(v) <= t.size / 2 + margin:
+            return t.id
+    return None
+
+
+def plate_mask(layout: Optional[Dict[int, Tag]] = None, margin: float = MASK_MARGIN_M, max_z: float = MASK_MAX_Z_M,
+               on_drop=None):
+    """A `keep(det)` for cell.perception_detector.DetectorPerception: False for a detection that is a tag plate, True for
+    everything else. The sim-side stand-in for a fixture mask: the plates are fixed and known (LAYOUT), the detector reads
+    their black squares as phones (results/area-6-fiducials.md section 4). A detection is dropped only when its centre is
+    on a plate (within `margin`) AND its top face is flat on the table (z_top <= `max_z`): a phone lying on or across a
+    plate stands several mm proud, so it is kept and the loop still sees it. This is a perception filter on what the
+    detector reports; it changes no motion, no pick order and no threshold. `on_drop(det, tag_id)` is called for each drop
+    (a counter in the run's log)."""
+    def keep(det) -> bool:
+        tid = on_plate(det.x, det.y, layout, margin)
+        if tid is None or det.z_top > max_z:
+            return True
+        if on_drop is not None:
+            on_drop(det, tid)
+        return False
+    return keep
+
+
+def and_keep(*keeps):
+    """The conjunction of `keep` callables, skipping None."""
+    ks = [k for k in keeps if k is not None]
+    return lambda det: all(k(det) for k in ks)
+
+
 # --- Tag images (the sim texture and the sheet to print) ------------------------------------------------------------
 def dictionary():
     return cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, FAMILY))

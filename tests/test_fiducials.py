@@ -229,3 +229,47 @@ def test_run_check_schedule_totals_and_flag_lines():
     assert d["cam2"]["flags"] == 0 and d["cam2"]["worst_table_mm"] < 1.5
     lines = rc.summary_lines()
     assert len(lines) == 2 and lines[0].startswith("RESULT fiducials: h=1.20 m cam1: 3 checks")
+
+
+# --- the fixture mask --------------------------------------------------------------------------------------------------
+class _Det:
+    def __init__(self, x, y, z_top):
+        self.x, self.y, self.z_top = x, y, z_top
+
+
+def test_mask_drops_a_flat_detection_on_a_plate_and_keeps_the_rest():
+    keep = F.plate_mask()
+    t = F.LAYOUT[0]
+    assert not keep(_Det(t.x, t.y, 0.0))                       # the plate itself
+    assert not keep(_Det(t.x + 0.06, t.y - 0.05, 0.001))       # a loose box centre, inside plate + margin
+    assert keep(_Det(t.x + 0.15, t.y, 0.0))                    # beyond the margin: not this plate
+    assert keep(_Det(0.0, 0.457, 0.0))                         # the pile patch: no tag there
+
+
+def test_mask_keeps_a_phone_lying_on_a_plate():
+    keep = F.plate_mask()
+    t = F.LAYOUT[4]
+    assert keep(_Det(t.x, t.y, 0.0075))                        # a 7.5 mm phone on the plate is still seen
+    assert keep(_Det(t.x + 0.03, t.y, 0.012))
+
+
+def test_mask_counts_its_drops_and_composes_with_the_pile_filter():
+    seen = []
+    keep = F.and_keep(lambda d: d.z_top < 0.10, F.plate_mask(on_drop=lambda d, i: seen.append(i)), None)
+    t = F.LAYOUT[6]
+    assert not keep(_Det(t.x, t.y, 0.0)) and seen == [6]
+    assert not keep(_Det(0.0, 0.0, 0.2))                       # the pile filter still drops what it dropped
+    assert keep(_Det(0.0, 0.0, 0.01))
+
+
+def test_mask_respects_a_plate_yaw():
+    lay = {0: F.Tag(0, 0.0, 0.0, 45.0, 0.1, "overhead")}
+    assert F.on_plate(0.04, 0.04, lay, margin=0.0) is None     # an axis-aligned square would hold it; the turned one's corner is at 0.0707 on the diagonal
+    assert F.on_plate(0.03, 0.03, lay, margin=0.0) == 0
+    assert F.on_plate(0.0, 0.075, lay, margin=0.0) is None and F.on_plate(0.0, 0.065, {0: F.Tag(0, 0.0, 0.0, 0.0, 0.1, "overhead")}, margin=0.02) == 0
+
+
+def test_the_mask_leaves_every_pad_and_the_pile_unmasked():
+    for name, (x, y, _yaw) in G.pad_layout().items():
+        assert F.on_plate(x, y) is None, name                    # no pad centre lies on a plate or its margin
+    assert F.on_plate(*G.PILE_CENTRE) is None
