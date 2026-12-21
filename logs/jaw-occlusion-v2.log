@@ -18,3 +18,5 @@ RESULT bio (BIO G2 AB1100): face 40 mm, body solid to 120 mm: face seen 53 %, al
 RESULT bio (BIO G2 AB1100): face 40 mm, body solid to 140 mm: face seen 46 %, along the phone 7 to 72 mm (the camera's end +72), centre seen no, pad slots seen 33 / 33 %
 RESULT bio (BIO G2 AB1100): face 40 mm, body solid to 160 mm: face seen 42 %, along the phone 12 to 72 mm (the camera's end +72), centre seen no, pad slots seen 22 / 22 %
 RESULT bio (BIO G2 AB1100): face 40 mm, body solid to 195 mm: face seen 36 %, along the phone 22 to 72 mm (the camera's end +72), centre seen no, pad slots seen 0 / 0 %
+RESULT fingers (G2 measured body): face 10 mm, body solid to 100 mm: face seen 66 %, along the phone -23 to 72 mm (the camera's end +72), centre seen yes, pad slots seen 100 / 100 %
+RESULT fingers (G2 measured body): face 40 mm, body solid to 100 mm: face seen 61 %, along the phone -15 to 72 mm (the camera's end +72), centre seen yes, pad slots seen 100 / 100 %

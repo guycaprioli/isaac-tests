@@ -17,7 +17,11 @@ tool vertical, a 70 x 145 mm face at 10 or 40 mm, the TCP at the 150 mm hover an
 import numpy as np
 
 TOOLS = {"fingers (G2 AG1200)": dict(jaw=0.1309, narrow=0.0750, height=0.1813),
-         "bio (BIO G2 AB1100)": dict(jaw=0.1770, narrow=0.0654, height=0.1950)}
+         "bio (BIO G2 AB1100)": dict(jaw=0.1770, narrow=0.0654, height=0.1950),
+         # measured from the vendor STEP (main session, 2026-12-21; ~/vendor-cad/ufactory/renders/g2-views.png): the solid
+         # body 64 mm across the jaw axis, 131 mm along it at its flared top, solid to 100 mm under the mounting face,
+         # fingertips 174 mm under it. The BIO rows above are void: the real BIO is an L-shaped tool (see results).
+         "fingers (G2 measured body)": dict(jaw=0.1310, narrow=0.0640, height=0.1740, bottoms=(0.100,))}
 CAM_RADIAL, CAM_LATERAL, CAM_DEPTH = 0.0515, 0.009, 0.026
 HOVER, W, L = 0.150, 0.070, 0.145
 
@@ -40,7 +44,7 @@ def hit(p0, p1, lo, hi):
 
 for name, g in TOOLS.items():
     for top in (0.010, 0.040):
-        for bottom in (0.100, 0.120, 0.140, 0.160, g["height"]):
+        for bottom in g.get("bottoms", (0.100, 0.120, 0.140, 0.160, g["height"])):
             # frame: x the jaw axis (across the phone), y the narrow axis (along the phone), z depth under the gripper's top face
             cam = np.array([CAM_LATERAL, g["narrow"] / 2 + (CAM_RADIAL - g["narrow"] / 2), CAM_DEPTH])
             lo = np.array([-g["jaw"] / 2, -g["narrow"] / 2, 0.0])

@@ -65,6 +65,8 @@ fit at all, as in tool-v2. What the runs measure against this: the wrist and ove
 
 ### The BIO Gripper G2 finger mount per lot
 
+(The finger range arithmetic; the tool itself is not top-down capable in this cell as built: 5b'.)
+
 A mounting serves a lot when it opens past the widest phone plus 2 x the clearance and closes past the narrowest by the
 pads' compliance (4 mm: the squeeze that reaches the grip force). `cell.tools.bio_mount_for_lot`, `spec_with_mount`:
 
@@ -202,6 +204,46 @@ than about 130 mm; the BIO's body profile from its STEP file settles it (not rea
 venvs; `scripts/step-holes-v1.py` with cadquery could slice it). The hidden-body runs below are a stand-in for a camera the
 body cannot shade, not a model of either real gripper.
 
+**Update with the bodies measured from the vendor STEP files** (main session, 2026-12-21, renders in
+`~/vendor-cad/ufactory/renders/`): the G2's tool axis is the file's y; its solid body is about 108 x 64 mm in section
+(**64 mm across the jaw axis**, not the envelope's 75), flares to 131 mm along the jaw axis at its bottom, and **ends about
+100 mm below the mounting face**; the fingers are 71 to 75 mm long, the fingertips 174 mm below the mounting face (the
+spec's 172 mm TCP holds). With those (jaw-occlusion-v2.py, row "G2 measured body", logs/jaw-occlusion-v2.log):
+
+| tool | face height | face seen | along the phone, mm (camera end +72) | centre seen | pad slots seen |
+|---|---|---|---|---|---|
+| G2 measured body, real stand | 10 mm | 66 % | -23 to 72 | yes | 100 / 100 % |
+| G2 measured body, real stand | 40 mm | 61 % | -15 to 72 | yes | 100 / 100 % |
+
+So the statement above ("the G2 at least as badly shaded as the sim's mount") is **wrong on the measured body**: the
+narrower body puts the camera 19.5 mm outside its face, and the real stand sees more of the face (61 to 66 % against
+51 to 55 %) and both pad slots (100 % against 64 to 82 %). It is still not the whole face: the far 50 to 57 mm of the
+phone's length is hidden, so the wrist's centre (the midpoint of the visible extents) would land about 20 to 25 mm toward
+the camera, over the 10 mm re-centre threshold: the same failure as 5b (re-hover over a wrong centre, then the second
+look abandons) unless the refine stops re-centring on a face clipped at one end (a loop change; #172, the shared scene
+model, is the place for it). The fingers below the body do not shade the slots (the rays reach the slot below the
+fingertips). Not run in the sim with this geometry: the sim's palm box would have to be replaced by the measured body
+(#168 owns the tool models in the sim).
+
+**The BIO Gripper G2 is not the tool the sim models** (main session, from its STEP file and the manual's installation
+figure, `crop-mount.png`; the CAD front view `bio-views.png` agrees): the arm mounts on the body's broad 177 x 90 mm face
+through a 73 mm adapter plate, the body is about 65 mm thick along the tool axis, and the fingers leave the body's long
+narrow edge and run **perpendicular to the tool axis**: the pads sit about 60 mm below the flange face and about 150 mm
+sideways from the tool axis (the front view puts the pad centres about 143 mm from the adapter's centre), closing along
+the body's 177 mm length. Two ways to pick top-down with it:
+
+| approach | what happens | wrist camera (stand on the flange, looking along the tool axis) | pick from a pile? |
+|---|---|---|---|
+| tool axis vertical (as every pick in the loop) | the fingers are horizontal: the pads close on the phone's edges at table height while the body (177 x 45 mm in plan, its lowest face about 15 mm above the pads) hangs 130 to 165 mm beside the phone, 16 to 23 mm above the table | looks down at the body and the table under the flange, 130 to 165 mm from the phone: never at the target | **no**: the body lands on whatever lies beside the target; only an isolated phone on a clear table |
+| wrist turned 90 deg (the last link horizontal over the pile) | the fingers point down, a top-down jaw grasp; the body's lower edge about 55 mm above the pad tops (more clearance than the G2's) | looks sideways along the horizontal tool axis: the hover look, the cover check, the jaw pre-check and the held-phone measurement are all gone unless a second camera looks down from the body | **only with a second, downward camera and a TCP off the flange axis** (about 150 mm sideways, rotated 90 deg), which the loop's coaxial tool model (`tool_length` along the axis) and the sim's IK oracle do not express |
+
+**Verdict: as built, the BIO Gripper G2 is unsuitable for top-down picking from a pile in this cell.** Its geometry is
+the reason: tool-down puts the body into the pile, and wrist-turned removes the wrist view the loop depends on and needs a
+tool model the loop does not have. Not run with a corrected model. Every BIO row in this file (5a, 5c, the tables of
+steps 3 and 4, and the mount table) is **as modelled (coaxial jaws on the tool axis), not the real geometry**; the BIO
+mount arithmetic (reversed 4 to 83 mm for the catalogue lot) still holds for the finger range, but not for the tool.
+The remaining lock time goes to the cup against the G2 over the five scenes.
+
 ### Decision for the remaining runs (mine, written down here)
 
 The jaw tools run as a **bound**: the camera across the jaw axis and the palm box hidden from the renderer
@@ -213,6 +255,8 @@ What the bound hides is itself a finding for the owner: with the D405 on the fla
 tool can use the wrist view the loop is built on (E12), whichever side of the jaw axis it sits.
 
 ### 5c. high40 seed 100, the jaw tools as the bound (camera across the axis, body hidden; snapshot 7e571b6)
+
+(The bio row is as modelled, coaxial jaws on the tool axis: not the real BIO's geometry; see 5b'.)
 
 | tool | placed / 40 | good picks / attempted (pile) | operator items | drops | cycle s | tilted | stacked | edge touching | wall min |
 |---|---|---|---|---|---|---|---|---|---|
