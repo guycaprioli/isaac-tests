@@ -8,6 +8,11 @@ recommendation and what the owner needs to say. Numbers come from the
 simulation unless marked as vendor figures; hardware will revise them
 (docs/camera-day.md, docs/arm-day.md).
 
+Updated 2026-12-21 (issue #163), after the owner's decisions of 2026-12-20 and 21: decisions 4, 20 and 28 rewritten,
+22 annotated, 31 (frame v4) and 32 (bench day and upstream preparation) added. The D455 figures below are the owner's
+decisions as written, arithmetic (marked computed), sim results (marked sim) or a baseline-scaled model; no D455 has been
+measured.
+
 ## Decided
 
 ### 1. Purpose, in order: frame check, sorting software, training images
@@ -34,17 +39,38 @@ Decision (2026-12-17), superseded by 15: the arm comes months after the
 cameras. Evidence: the sim was usable in two days (sort-v3 on 2026-12-18).
 Reversal: none.
 
-### 4. Two D435 overhead on the camera pipes, one D405 on the wrist
-Decision (2026-12-17). Evidence (cell-v2, results/phase-1-cell.md): at 1.64 m
-each D435 covers 2.27 x 1.28 m at 0.56 px/mm, a phone 86 x 42 px; together
-100 percent of the 0.85 m disc, 27 percent by both; one camera alone would
-need 2.18 m of height. The D405 at 0.25 m: 2.70 px/mm, depth to 0.4 mm
-(`cell/depth_noise.py`), which is what gives height and tilt at the hover
-(results/area-3-perception.md: the overhead at 11 mm per pixel locates and
-ranks only). Reversal: one overhead camera means a taller frame or half the
-disc; no wrist camera means no millimetre height, no tilt, no covered check
-and no brand view at the hover (the wrist view re-routed 5 of 9 phones from
-unknown in sort-brand-v2); a fixed close camera cannot see into a pile.
+### 4. Two D455 overhead on the camera pipes at 1.2 m on frame v4, one D405 on the wrist
+Decision (owner, 2026-12-21, issue #162; the frame is decision 31). The two overhead cameras are RealSense D455, one over
+the pile (cam1, (0, +0.457)) and one over the pads (cam2, (0, -0.457)), lens straight down at 1.20 m; the pair was ordered
+2026-12-21. The wrist camera is a D405. Evidence: at 1.2 m each D455 (depth stream 87 x 58 degrees) covers 2.28 x 1.33 m at
+0.56 px/mm and the pair overlaps by about 0.4 m across the seam (PLAN.md; computed from the field of view). The sim,
+which renders 87 x 56.2 degrees, gives 2.278 x 1.281 m, 0.562 px/mm, a 150 mm phone 84 px and an overlap of 0.367 m
+(results/area-3-d455-cell.md on PR #156); two smoke runs of the `backs_up` scenario picked 6 of 6 (seed 100) and 6 of 8
+(seed 101, not examined), two seeds and not a rate. Depth: the model gives 3.5 mm at 1.2 m against 6.2 mm at 1.64 m
+(`cell/depth_noise.py`, b = 0.0021 /m, the D435's scaled by the 50 mm / 95 mm baselines): **a model, not a D455
+measurement**, which camera-day step 5b checks. The D455's 0.52 m near limit leaves 0.9 m to the top of a 12 in pile
+(issue #161). The D405 at 0.25 m: 2.70 px/mm, depth to 0.4 mm (`cell/depth_noise.py`), which is what gives height and tilt
+at the hover (results/area-3-perception.md: the overhead locates and ranks, the wrist measures). Because the housings sit
+within the tool's reach, the software ceiling stays 1.12 m (issue #157). Reversal: one overhead camera means a taller
+frame or half the disc; no wrist camera means no millimetre height, no tilt, no covered check and no brand view at the
+hover (the wrist view re-routed 5 of 9 phones from unknown in sort-brand-v2); a fixed close camera cannot see into a
+pile. Going back to 1.64 m is the cost of decision 31, not a setting: the lens height is set by the clamp under a pipe
+whose axis is 1.280 m, so a higher lens needs the v3 columns again (the code constants are `OVERHEAD_CAMERA_Z` and
+`OVERHEAD_CAMERA_HEIGHTS`; `OVERHEAD_CAMERA_MODEL=D435` reproduces the old sim).
+
+History, superseded layouts kept for the record:
+- **2026-12-17, two D435 at 1.64 m** (the original decision). Evidence (cell-v2, results/phase-1-cell.md): each D435
+  covered 2.27 x 1.28 m at 0.56 px/mm, a phone 86 x 42 px; together 100 percent of the 0.85 m disc, 27 percent by both; one
+  camera alone would need 2.18 m of height.
+- **2026-12-19, a quad of four D435 at 1.2 m**, at (+-0.55, +-0.457) (owner; results/area-3-view-fusion-v2.md: 0.999 of
+  the table covered with the arm over the pile, top-5 precision 0.85 against 0.58 at 1.64 m). Superseded 2026-12-20: it
+  kept a 1.17 m ceiling over the arm (the quad's underside).
+- **2026-12-20, a pair of D455 at 1.64 m** (owner, issue #150; results/area-3-view-fusion-v2.md "D455 profile": the 95 mm
+  baseline gives one camera at 1.64 m the parked ranking of a D435 at 1.2 m, top-5 precision 0.82 against 0.85; at the
+  hover any single overhead camera is held to 0.72 by the arm and the pre-scan takes it to 0.94). Superseded 2026-12-21 by
+  1.2 m on a lowered frame (issue #162): finer depth by the model (3.5 against 6.2 mm, a ratio of 1.8; PLAN.md says
+  "about 2.1x" beside 3.5 and 6.1 mm, which does not match its own figures), the same two cameras covering their halves
+  of the pick disc, and the near limit still clear of a 12 in pile. The D435s are no longer in the plan.
 
 ### 5. Control: xArm Python SDK on the real arm, the sim behind the same interface
 Decision (2026-12-17). Evidence: `cell/arm.py` holds the SDK's own names,
@@ -192,17 +218,22 @@ reversed (bare maple): add maple grain and the seam to the writer's finishes
 and expect glossy-table reflections of the cover near each camera's foot.
 The owner says: the finish, its colour, and whether the seam is covered.
 
-### 20. D435 resolution and frame rate (PLAN decision 4)
-Recommendation: 1280 x 720 colour and depth, depth aligned to colour, at
-15 fps; 30 only if each camera has its own USB 3 controller. Evidence: the
-sim renders 1280 x 720 and every pixel figure (86 x 42 px, 0.56 px/mm, the
-detector's 1280 px input) assumes it; the loop takes snapshots, not streams
-(one overhead frame per pick, 25 to 47 ms of detector time), so frame rate
-buys nothing but bandwidth: 220 MB/s per camera at 30 fps. `align_color_depth`
-true is what `cell/perception_vision.py` assumes. If reversed (848 x 480,
-the D435's best depth mode): phones at 57 x 28 px, the detector retrained,
-the classifier's overhead crops smaller still. The owner says: the mode, and
-how many USB controllers the PC has free.
+### 20. D455 resolution and frame rate (PLAN decision 4)
+Decided: the overhead camera is the D455 (decision 4), and the sim renders 1280 x 720 per camera, so every pixel figure
+(0.56 px/mm, a phone 84 x 42 px, the detector's 1280 px input) assumes that frame. The D455's own streams, as stated in the
+owner's decision of 2026-12-20 (the datasheet was not re-read): depth 1280 x 720 up to 90 fps, colour 1280 x 800 with a
+global shutter. Not decided: the mode the cell runs and how the 1280 x 800 colour frame reaches a detector built for
+1280 x 720. Recommendation: 1280 x 720 depth aligned to colour at 15 fps; 30 only if each camera has its own USB 3
+controller. Evidence: the loop takes snapshots, not streams (one overhead frame per pick, 25 to 47 ms of detector time), so
+frame rate buys nothing but bandwidth; the D435-era figure was 220 MB/s per camera at 30 fps for 1280 x 720 colour plus
+depth, and the D455's colour has 11 percent more pixels (1280 x 800 against 720, arithmetic); three USB 3 streams, two D455
+and the D405, share one host (ICD CAM-11, CAM-19). `align_color_depth` true is what `cell/perception_vision.py` assumes. If
+a lower mode were taken, the pixel size falls in proportion: at 848 x 480 it would be about 0.37 px/mm and a phone about
+56 x 28 px (computed), the detector retrained and the classifier's overhead crops smaller. What the bench measures
+(camera-day steps 3, 4 and 5b): achieved frame rate and dropped frames with all three streams at 15 and at 30 fps, the host
+controller each camera lands on (`lsusb -t`), the real colour frame size and how the detector takes it (crop, letterbox or
+a 1280 x 800 render in the sim), the aligned-depth quality, and the depth noise against the model at 1.2 m. The owner
+says: the mode, how many USB controllers the PC has free, and how the 1280 x 800 frame is handled.
 
 ### 21. Seam gap (PLAN decision 6)
 Recommendation: measure after the tables are set (camera-day step 1) and
@@ -232,6 +263,8 @@ sweep). Reversal: mirror in y and swap the camera roles; the numbers live in
 `cell/geometry.py` (`PILE_CENTRE`, `PAD_RADIUS`, `PAD_ARC_DEG`, `STATION`).
 The owner says: how big a dump is (beyond 0.45 m the pile leaves cam1's
 reach circle).
+2026-12-21 note: the cameras are now D455 at 1.2 m (decision 4); the layout is unchanged, the footprints are 2.28 x 1.33 m
+and overlap by about 0.4 m (0.367 m in the sim) instead of 363 mm, and the D435 figures above are the history.
 
 ### 23. Unknown-bin size (PLAN-v2 question 2)
 Recommendation: accept up to 15 percent unknown with the station, hold the
@@ -285,13 +318,18 @@ section D turns that off for the real arm, and the first hour is for
 watching (PLAN-v2 Area 6 risks). The owner says: the name.
 
 ### 28. Lighting construction (PLAN decision 7, decided optically, open mechanically)
-The cover is decided (15). Open: its height and material, and the bar
-brackets. Recommendation: a flat matte white sheet (albedo about 0.9) on
-the top ring at 1.80 m, above the cameras and the camera pipes (1.719 m), so
-it also blocks room light; brackets that point the bars up and slightly
-inward; no bar visible from the table. Evidence: light-v3 (flat at 1.80 m,
-table mean 183, std 9, no saturation). The owner says: sheet material and
-how it is tensioned.
+The cover is decided (15). Updated 2026-12-21 for frame v4 (decision 31). The cover rests on the top ring and the camera
+pipes at about 1.30 m (top ring axis 1.238 m, camera pipe axis 1.280 m; at 1.80 m on frame v3), above the cameras (lens
+1.20 m, housing undersides at least 1.168 m), so the cameras look down from under it and it still blocks room light. The
+four light bars sit on the lower ring at 0.67 m (1.109 m on v3), aimed up and slightly inward: the bar-to-cover spacing is
+0.63 m against 0.69 m on v3, within 60 mm. The camera bodies hang 0.1 m under the cover and 0.5 m above the bars, so the bars'
+light reaches the cover past them. Still open: its material and the bar brackets. Recommendation: a flat matte white sheet
+(albedo about 0.9); brackets that point the bars up and slightly inward; no bar visible from the table. Evidence: light-v3
+(flat at 1.80 m, table mean 183, std 9, no saturation) was run at the v3 heights; **the re-run of `light-v3.py` at the v4
+heights is pending under issue #162 (GPU)**, so the uniformity and saturation at 1.30 m are unmeasured. Expect faint shadow
+bands on the cover from the two camera pipes (frame v4 step 8); camera-day section 5 measures the real exposure. What to do
+if the re-run or the real frames show saturation or banding is not decided. The owner says: sheet material and how it is
+tensioned.
 
 ### 29. Reject area (owner, 2026-12-19)
 Decision: a seventh zone `reject`, a holding place for things that are not a
@@ -333,3 +371,42 @@ layout-v1.png and `RESULT pads` lines of layout-v1.py; results/area-11-edge-case
 three pads: the off-camera scenario's two spots moved to the middle (0.21, -0.21)
 because the inner pads cover the old ones; the reject area is 55 mm, not 60 mm, from
 its neighbour pad.
+
+### 31. Frame v4: the whole frame lowered, columns 48-3/4 in (owner, 2026-12-21)
+Decision: lower the whole camera pipe frame so that its top ring carries the camera pipes, chosen over adding camera rails
+inside the v3 frame and over hanging the pipes from the top ring (docs/frame-build-v4-2026-12-21.md; issue #162). Columns
+48-3/4 in (1.238 m; v3 66 in); top ring axis 1.238 m; camera pipes on the top ring, axis 1.280 m; D455 lens 1.20 m,
+housing (124 x 26 x 29 mm) underside at least 46 in (1.168 m), design about 1.187 m; lower ring 24 in below the top ring at
+0.627 m, the v3 braces unchanged; light bars 0.67 m; cover about 1.30 m; about 215 lb (v3 230 lb). The parts list is
+unchanged; only the column cut changes (each 10 ft pipe leaves a 71-1/4 in offcut, three braces each). The owner revises the
+v3 .docx from the frame doc. Evidence: the frame doc's cut list and clearance table, from the arm's link lengths (a sphere of
+about 1.13 m about the shoulder, an upper bound that ignores joint limits; the sim's IK found 0.758 m at the v3 lower ring
+where this gives 0.885 m). The readings: the lower ring at 0.627 m is at the edge of a tool-horizontal stretch (tip 1.10 m
+against the rail's nearest surface 1.096 m), so the reduced-mode TCP boundary goes to +-1050 mm (ICD ARM-18) and the
+loop never commands a tool-horizontal pose; the camera pipes (underside 1.259 m) and housings (1.187 m) are within reach of
+tool-up poses, which the 1.12 m software ceiling refuses (-920, stop for the operator; issue #157); the top ring and
+columns are clear. Not verified: `clearance-v1.py` and `light-v3.py` re-runs on the v4 geometry (GPU, issue #162); the
+D455 clamp and the lens offset under the pipe (the 80 mm is the v3 D435 figure; camera day measures it); the sim geometry
+(`COLUMN_HEIGHT`, `CAMERA_MIN_UNDERSIDE_Z`, `OVERHEAD_CAMERA_Z`) still has the v3 values on the tree until PR #156 or #162 lands.
+Reversal: the columns are cut, so going back to a higher frame (the D455 at 1.64 m, or any camera height above the
+clamp's reach) means new columns and new brace stock: the 71-1/4 in offcuts are the braces' stock (frame doc section 2),
+so check before cutting. It would also give back what v4 trades away: the ceiling over the arm would again be a
+belt-and-braces layer instead of a requirement, the lower ring would again be beyond a tool-horizontal stretch, so the ±1050 mm
+tightening would no longer be forced by it, and the depth model would go from 3.5 mm to 6.2 mm. In software: the three geometry
+constants, the tests that pin 1.64 m, 1.719 m or 0.56 px/mm, the cover height in `cell/build.py`, the Viam world-state
+frame pipes, and a re-run of clearance-v1 and light-v3.
+
+### 32. Bench day about 5 January 2027, and what the upstream process does (owner, 2026-12-21)
+Decision: the bench day moves to about 5 January 2027, after the frame is built (it was half a day "next week" on
+2026-12-19; PLAN.md's Bench day row still carries that wording and the D435 beside-the-D455 plan, to be updated). The
+D455 pair was ordered 2026-12-21. The upstream process removes charger cables and powers phones off before a pile reaches
+the cell (FMEA owner decision 7, issue #112), so the cell's handling is for stragglers only: a wrist-view cable check at
+the hover that refuses the pick and lists the phone for the operator, and a lit-screen class in the brand training set.
+No cabled scenario and no cased or cracked-screen stand-ins for now (cases and cracked glass stay with bench B, #13).
+Evidence: frame v4 is a new cut list and build (decision 31), so the camera day cannot precede it; the owner's comment on
+#112; docs/fmea-review-2026-12-20.md rows B9, B10, B19, which #112 says are to be marked with the decision first (not
+started). Reversal: if the bench day runs before the D455 pair arrives, step 5b has no camera to measure and the
+modelled depth noise stays a model (the D435s are out of the plan, so the old fallback of checking the range-squared half with
+them no longer applies); if the upstream process does not strip cables or power phones off, the cell has no cable or
+screen-on handling beyond the planned straggler checks, and cabled piles would have to become a scenario and a sorting
+stage before the first run.
