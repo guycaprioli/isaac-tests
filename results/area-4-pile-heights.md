@@ -139,6 +139,9 @@ in earlier logs) would move to a 0.25 m hover, changing every baseline. The rule
 up to 0.10 m, 50 mm TCP over the top at the hover) as it was and applies top + 150 mm only above it. The step at 0.10 m (150 mm
 to 250 mm hover) is deliberate and in one place (`PILE_TOP_ASSUMED_M`); setting it to 0 makes the margin rule apply everywhere.
 
+**Owner decision, 2026-12-21:** keep the step at a 0.10 m measured pile top as built: hover 150 mm at or below it, top +
+150 mm above it; not a margin at every height (relayed by the coordinating session on PR #170).
+
 ## Why a support block
 A free heap of 40 or 60 phones settles to about 0.10 m whatever the patch. MuJoCo (CPU, `~/env_mujoco`, friction 0.5 as the
 PhysX default, mujoco-pile-v1.py's phone boxes, 6 s settle, seeds 100 and 101; scratch probe, not committed):
@@ -167,8 +170,8 @@ as before; high40's top reads 0.106 m at its first pick, so that one pick ran at
 row (the pile-disturbance counts in particular cannot be told from noise on one seed); no tall run with the pre-scan on (its
 reach fallback is unit-tested only; the 12 in pre-scan pose is TCP 0.455 m, not #161's 0.655 m); the joint path's interior is
 not checked against the floor (endpoint rule); the clean-up scan height (K4), the stacks plus the held phone's hang over the
-pads (G4, C8: the rest of #114) are untouched; the step at 0.10 m (150 to 250 mm hover) is a deliberate choice for the owner to
-confirm (`PILE_TOP_ASSUMED_M`). Next: (1) the park and other transits at a 12 in floor come within 48 mm of the ceiling: park
+pads (G4, C8: the rest of #114) are untouched; #161's ICD rows are not written. The step at 0.10 m (150 to 250 mm hover,
+`PILE_TOP_ASSUMED_M`) is confirmed by the owner (2026-12-21): kept as built. Next: (1) the park and other transits at a 12 in floor come within 48 mm of the ceiling: park
 across only until off the patch, then down, before going round (one change in `sort_pile.park` and `WristPrescan._park`, then a
 CEILING_Z_M run); (2) the longer lift out of a tall pile lost 4 phones on tall_pile20: a slower first part of the lift, then the
 usual speed; (3) the sim arm's wait timeouts at 0.49 m hovers (code 100) set the tall_pile30 pace: a longer timeout for moves of
