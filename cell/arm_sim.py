@@ -181,9 +181,10 @@ class SimArm(FakeArm):
                            float(t[0]), float(t[1]), float(t[2]), 1.0)
 
     def _build_stand(self):
-        """The camera stand plate and the D405 body under the flange (stack "stand" only), colliding like the vacuum
-        pad's body. The camera prim sits on the body's front face looking away from it, so the body never shows in
-        its own image (and the near clip is 10 mm)."""
+        """The F/T sensor (a 77.6 mm cylinder, FT_SENSOR_HEIGHT_M long), the camera stand plate and the D405 body
+        under the flange (stack "stand" only), colliding like the vacuum pad's body. The camera prim sits at the
+        depth origin, 3.7 mm behind the body's front face and looking out through it: inside the 10 mm near clip,
+        so the body never shows in its own image."""
         if not self.stack.stand:
             return
         # Under link6/tool, so the ceiling check's hull (link_fk, the "tool" part) carries the plate's tab and the body.
@@ -199,6 +200,13 @@ class SimArm(FakeArm):
             xf.AddScaleOp().Set(Gf.Vec3f(*size))
             cube.CreateDisplayColorAttr([Gf.Vec3f(*colour)])
             UsdPhysics.CollisionAPI.Apply(cube.GetPrim())
+        zc, r, h = self.stack.ft_cylinder()
+        if h > 0.0:
+            ft = UsdGeom.Cylinder.Define(self.stage, f"{base}/ft_sensor")
+            ft.CreateRadiusAttr(r); ft.CreateHeightAttr(h); ft.CreateAxisAttr("Z")
+            UsdGeom.Xformable(ft.GetPrim()).AddTranslateOp().Set(self.flange_offset_local + Gf.Vec3d(0.0, 0.0, zc))
+            ft.CreateDisplayColorAttr([Gf.Vec3f(0.35, 0.36, 0.38)])
+            UsdPhysics.CollisionAPI.Apply(ft.GetPrim())
 
     def _build_tool(self, spec):
         """The tool's visible (and, for a pad body, colliding) geometry under the flange."""
