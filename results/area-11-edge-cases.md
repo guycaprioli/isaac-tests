@@ -475,6 +475,7 @@ Extra scenarios (added the second night, not in the default list; run by name: `
 | heap_covered@topness@t1b63eb5-3300@hs-canada-1 | 102 | 20 | 20/24 | 3 | 3 | 0 | 0 | 1 | 1 | 5 | 13.3 | 8.1 | other 4; skipped (covered) 1; skipped (not seen) 1; strays 1; lone phone in reject 1; loop reports 1 operator item(s); clean-up found 7 strays, re-sorted 5; picks under another phone 5 of 20 while a free one was there; covered skips 1 of 27 hovers, fallback rounds 0 | scenario-heap_covered@topness@t1b63eb5-3300@hs-canada-1-102.log |
 | heap_covered@old@t1b63eb5-3300@hs-canada-1 | 103 | 20 | 20/20 | 26 | 0 | 0 | 0 | 0 | 0 | 1 | 14.4 | 10.2 | skipped (covered) 1; skipped (not seen) 1; lone phone in reject 1; picks under another phone 18 of 46 while a free one was there; covered skips 20 of 46 hovers, fallback rounds 0 | scenario-heap_covered@old@t1b63eb5-3300@hs-canada-1-103.log |
 | heap_covered@topness@t1b63eb5-3300@hs-canada-1 | 103 | 20 | 20/22 | 37 | 2 | 0 | 0 | 0 | 0 | 3 | 14.0 | 12.9 | grip 2; skipped (covered) 1; skipped (not seen) 1; lone phone in reject 1; loop reports 2 operator item(s); clean-up found 14 strays, re-sorted 10; picks under another phone 29 of 45 while a free one was there; covered skips 21 of 59 hovers, fallback rounds 0 | scenario-heap_covered@topness@t1b63eb5-3300@hs-canada-1-103.log |
+| high40@off-rep@tf2c7913-3300@hs-canada-1 | 103 | 40 | 39/44 | 23 | 4 | 0 | 2 | 2 | 6 | 13.1 | 17.9 | approach 1; other 3; set-down 1; skipped (covered) 1; strays 2; loop reports 1 operator item(s); picks under another phone 21 of 67 while a free one was there; covered skips 23 of 67 hovers, fallback rounds 0 | scenario-high40@off-rep@tf2c7913-3300@hs-canada-1-103.log |
 
 ## Recorded trials (2026-12-19)
 
@@ -832,3 +833,24 @@ Reading:
 - Against 94e06a7 only calib_off (12 to 10) and suction_leak (12 to 10) lose 2 good picks; `sixty` gains 3 (23 to 26) and pads_full 1. One seed per scenario: 1 to 2 picks is inside the seed spread.
 - The point of the run, early -915 or -920 stops: none. Every run ended in "end", "end (n left)" or "wall budget"; the only run with a `RESULT stop reason:` line is controller_error, unchanged (`fault: controller error (code 1, controller error 31) on line to (-56, 407, 150) rpy (175, 4, 121)`). `pads_full` placed all 24 phones on its three pads with 1 operator item (`RESULT accounting: N 24 = placed 24 + operator 0 ...; reconciles`), so the pads-full refusal never had a 25th phone to refuse. `sixty` and `sixty_cap8` ran to the wall budget (26/28 and 32/35 picks ok, 39 and 32 operator items, 33 and 24 phones left) without a stop reason. The ceiling refusal (-920) did not show up either.
 - `sixty_cap8` is new on this suite (no earlier column): 32 picks ok of 35 in 23.2 min, cut short at the budget, against `sixty` 26 of 28 in 23.0 min.
+
+## Issue #158 bisect: high40 seed 103 with the pre-scan off, five trees between a39abbe and 62a1eda (2026-12-21, A6000)
+
+The question (#158): pre-scan off is worse on 62a1eda than on a39abbe (set A against the 19 Dec rows). The CPU log diff of PR #160 ranked #2 (aa6f962 against f2c7913), then #75 (1a1e615 against e06d5a7), then #21 (290c4cd) as the suspects. One scenario, `high40` seed 103 (`SEEDS=103 PRESCAN=0 TIMEOUT=3300`, budget 3180 s), the collapse seed of set A, run on the VM after a `git checkout -f --detach` of each commit (`git rev-parse --short HEAD` printed back each time), tag `@off@t<commit>-3300@hs-canada-1`, `@off-rep@...` for a repeat. 08:28 to 11:10 UTC (6 new runs, plus set A's run on 62a1eda; 2 h 42 min of VM time, about $1.4 at $0.51/h). Every run exited 0, no Traceback, none cut short. The per-run rows in the VM's table were lost to the next checkout (a forced checkout resets the tracked results file there); the logs and the per-run JSON under `results/scenarios/` are the evidence.
+
+| tree | merge at the tip | picks ok / tried | skipped | operator items | wall min | log |
+|---|---|---|---|---|---|---|
+| a39abbe (19 Dec, `@hs-canada-1`, TIMEOUT 1500) | reference | 38/44 | 16 | 4 | 17.2 | `logs/scenario-high40@hs-canada-1-103.log` |
+| f2c7913 | #70, the parent of #2 | 40/43 | 26 | 2 | 17.0 | `logs/scenario-high40@off@tf2c7913-3300@hs-canada-1-103.log` |
+| f2c7913, repeat | same | 39/44 | 23 | 6 | 17.9 | `logs/scenario-high40@off-rep@tf2c7913-3300@hs-canada-1-103.log` |
+| aa6f962 | #2 reject area and cap 8 | 38/47 | 34 | 11 (6 lone phones in reject) | 22.2 | `logs/scenario-high40@off@taa6f962-3300@hs-canada-1-103.log` |
+| e06d5a7 | #73 three-state grip | 31/47 | 55 | 16 | 24.8 | `logs/scenario-high40@off@te06d5a7-3300@hs-canada-1-103.log` |
+| 1a1e615 | #75 capacity recheck | 32/39 | 70 | 15 | 25.3 | `logs/scenario-high40@off@t1a1e615-3300@hs-canada-1-103.log` |
+| 62a1eda (set A) | 1a1e615 plus the 94e06a7 message fix | 17/25 | 88 | 24 | 25.9 | `logs/scenario-high40@off@t62a1eda-3300@hs-canada-1-103.log` |
+| 62a1eda, repeat | same | 23/38 | 76 | 22 | 26.0 | `logs/scenario-high40@off-rep@t62a1eda-3300@hs-canada-1-103.log` |
+
+Reading (one seed; the repeats give the spread):
+- No single merge is the cause. The two f2c7913 runs agree within a pick (40/43 and 39/44) and match a39abbe's 38/44: the trees before #2 are fine on this seed. #2 itself does not collapse it (38/47); six of its 11 operator items are lone phones in the reject area, which is by design of #2.
+- The decline is gradual and the large steps are on single runs: 38 to 31 picks ok between aa6f962 and e06d5a7 (five merges in between: #21, #74, #71, #72, #73), 32 to 17 or 23 between 1a1e615 and 62a1eda, whose code differs only by the 7-line message fix of 94e06a7 in `cell/sorting.py`. So three runs of effectively one code gave 32, 17 and 23: a spread of about 15 picks on this seed, and the 62a1eda pair is poor twice while 1a1e615 is one run.
+- Operator items and hover skips rise with each step (2 and 6, 11, 16, 15, 24 and 22 operator items; 26, 34, 55, 70, 88 skips), the signature of the second-look skips of #75 and the refusal paths, but that is the trend of one scenario seed, not an attribution.
+- Not done, and the next step: repeat aa6f962, e06d5a7 and 1a1e615 once each (three runs, 80 min) to see whether their order holds, then bisect aa6f962 to e06d5a7 over 290c4cd, ecc1c26 and 2bdc797 on seeds 103 and 101 (four to six runs, about 2 h). Confirmation with seed 101 on either side of a merge was not run because no merge was found.
