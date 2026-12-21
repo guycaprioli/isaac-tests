@@ -1,0 +1,290 @@
+{
+ "scenario": "clutter@fid-sanity",
+ "seed": 100,
+ "n_phones": 3,
+ "git": "faf8b9f",
+ "summary_text": "non-phone objects mixed in: flat dark box, cable coil, charger, phone case, coin",
+ "expect": "detector rejects most; a gripped object that is not a phone is carried to the reject area when the hold is sound (else released and listed for the operator)",
+ "fiducials": {
+  "cam1": {
+   "checks": 22,
+   "status": {
+    "ok": 22
+   },
+   "seen_min": 7,
+   "seen_max": 7,
+   "expected": 7,
+   "worst_table_mm": 0.2395966663359633,
+   "mean_table_mm": 0.21379452006124913,
+   "worst_reproj_px": 1.0179043306789988,
+   "flags": 0,
+   "missing_ids": [],
+   "drift_mm": 3.0,
+   "refuse_mm": 10.0
+  },
+  "cam2": {
+   "checks": 22,
+   "status": {
+    "ok": 22
+   },
+   "seen_min": 7,
+   "seen_max": 7,
+   "expected": 7,
+   "worst_table_mm": 0.35113339237941926,
+   "mean_table_mm": 0.2962491983354466,
+   "worst_reproj_px": 0.9328040419243001,
+   "flags": 0,
+   "missing_ids": [],
+   "drift_mm": 3.0,
+   "refuse_mm": 10.0
+  }
+ },
+ "memory": null,
+ "summary": {
+  "picks_ok": 5,
+  "picks_attempted": 7,
+  "skipped": 1,
+  "unknown": 0,
+  "unknown_models": [],
+  "wrong_pad": 0,
+  "wrong_pad_detail": [],
+  "placed": 2,
+  "left": 1,
+  "left_paths": [
+   "/World/phones/phone_01"
+  ],
+  "drops": 0,
+  "strays": 0,
+  "held": 0,
+  "fell": 0,
+  "states": {
+   "pad": 2,
+   "left": 1
+  },
+  "clutter_moved": 0,
+  "clutter_gripped": 3,
+  "rejected": 3,
+  "rejected_objects": 3,
+  "rejected_unit_phones": 0,
+  "phone_in_reject": 0,
+  "operator_items": 1,
+  "cycle_s": 11.68
+ },
+ "audit": null,
+ "failure_causes": "failed 2; skipped 1; left 1; CUT SHORT (wall budget 120 s used); gripped 3 non-phone object(s)",
+ "wall_min": 2.512632763385773,
+ "sim_s": 115.2166666666612,
+ "cut_short": "wall budget 120 s used",
+ "exception": null,
+ "stopped": false,
+ "pad_stacks": {
+  "motorola-1": {
+   "n": 1,
+   "max_z_m": 0.005
+  },
+  "google-1": {
+   "n": 1,
+   "max_z_m": 0.004
+  }
+ },
+ "finals": {
+  "/World/phones/phone_00": {
+   "state": "pad:motorola-1",
+   "brand": "motorola",
+   "model": "moto_g_power",
+   "face_up": false,
+   "xyz": [
+    0.274,
+    -0.373,
+    0.005
+   ]
+  },
+  "/World/phones/phone_01": {
+   "state": "left",
+   "brand": "other",
+   "model": "lg_g4",
+   "face_up": true,
+   "xyz": [
+    0.104,
+    0.605,
+    0.005
+   ]
+  },
+  "/World/phones/phone_02": {
+   "state": "pad:google-1",
+   "brand": "google",
+   "model": "pixel_3",
+   "face_up": false,
+   "xyz": [
+    -0.272,
+    -0.372,
+    0.004
+   ]
+  }
+ },
+ "clutter_finals": {
+  "flat_box": {
+   "state": "pad:reject",
+   "xyz": [
+    -0.701,
+    0.074,
+    0.004
+   ]
+  },
+  "cable_coil": {
+   "state": "left",
+   "xyz": [
+    0.065,
+    0.491,
+    0.007
+   ]
+  },
+  "charger": {
+   "state": "pad:reject",
+   "xyz": [
+    -0.737,
+    0.078,
+    0.022
+   ]
+  },
+  "phone_case": {
+   "state": "pad:reject",
+   "xyz": [
+    -0.645,
+    0.084,
+    0.011
+   ]
+  },
+  "coin": {
+   "state": "left",
+   "xyz": [
+    0.14,
+    0.614,
+    0.011
+   ]
+  }
+ },
+ "records": [],
+ "rows": [
+  {
+   "n": 1,
+   "path": "cam1:box1",
+   "model": "None",
+   "zone": "unknown-1",
+   "status": "skipped",
+   "cycle_s": 4.9,
+   "fault": "skipped",
+   "note": "RESULT pick 1: cam1:box1 (None) -> unknown-1: SKIPPED at the hover, 4.9 s, covered (wrist view at the hover)"
+  },
+  {
+   "n": 2,
+   "path": "cam1:box3",
+   "model": "?",
+   "zone": "reject",
+   "status": "ok",
+   "cycle_s": 12.3,
+   "fault": "",
+   "note": "RESULT pick 2: cam1:box3 (?) -> reject: OK, 12.3 s, not a phone (/World/clutter/flat_box), to the reject area, stack 0"
+  },
+  {
+   "n": 3,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "reject",
+   "status": "ok",
+   "cycle_s": 11.5,
+   "fault": "",
+   "note": "RESULT pick 3: cam1:box1 (?) -> reject: OK, 11.5 s, not a phone (/World/clutter/phone_case), to the reject area, stack 0"
+  },
+  {
+   "n": 4,
+   "path": "cam1:box2",
+   "model": "?",
+   "zone": "motorola-1",
+   "status": "ok",
+   "cycle_s": 12.4,
+   "fault": "",
+   "note": "RESULT pick 4: cam1:box2 (?) -> motorola-1: OK, 12.4 s, , stack 1"
+  },
+  {
+   "n": 5,
+   "path": "cam1:box0",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 7.9,
+   "fault": "failed",
+   "note": "RESULT pick 5: cam1:box0 (?) -> unknown-1: FAILED, 7.9 s, descent gate closed: the arm does not read at the verified hover None (code 0): abandoned before the g"
+  },
+  {
+   "n": 6,
+   "path": "cam1:box7",
+   "model": "?",
+   "zone": "google-1",
+   "status": "ok",
+   "cycle_s": 11.3,
+   "fault": "",
+   "note": "RESULT pick 6: cam1:box7 (?) -> google-1: OK, 11.3 s, , stack 1"
+  },
+  {
+   "n": 7,
+   "path": "cam1:box1",
+   "model": "?",
+   "zone": "unknown-1",
+   "status": "failed",
+   "cycle_s": 8.1,
+   "fault": "failed",
+   "note": "RESULT pick 7: cam1:box1 (?) -> unknown-1: FAILED, 8.1 s, descent gate closed: the arm does not read at the verified hover None (code 0): abandoned before the g"
+  },
+  {
+   "n": 8,
+   "path": "wrist:box2",
+   "model": "?",
+   "zone": "reject",
+   "status": "ok",
+   "cycle_s": 10.9,
+   "fault": "",
+   "note": "RESULT pick 8: wrist:box2 (?) -> reject: OK, 10.9 s, not a phone (/World/clutter/charger), to the reject area, stack 0"
+  }
+ ],
+ "layout_notes": "3 phones and 5 non-phone objects (flat_box, cable_coil, charger, phone_case, coin)",
+ "threshold": 0.95,
+ "classifier": "/home/guy/code/isaac-tests/runs/classify-v2",
+ "loop_report": {},
+ "where": {
+  "pad": 2,
+  "pile": 1,
+  "pile_under_another": 0,
+  "loose_in_cam1_view": [],
+  "loose_outside_cam1": [],
+  "off_table": [],
+  "held": []
+ },
+ "cover": {
+  "covered_skips": 0,
+  "hovers": 8,
+  "fallback_rounds": 0,
+  "choices_scored": 6,
+  "under_another": 0,
+  "under_another_any": 0
+ },
+ "view": {
+  "view": "down",
+  "rounds": 0,
+  "extra_sim_s": 0.0,
+  "extra_wall_s": 0.0,
+  "gpu_mb_max": 2057,
+  "gpu_mb_start": 1498,
+  "gpu_mb_end": 2057
+ },
+ "drops_injected": 0,
+ "drop_stats": {},
+ "noise_factor": 1.0,
+ "drop_rate": 0.0,
+ "seal_fail_rate": 0.0,
+ "loop_stats": "21 overhead frames, 37 detector calls at 26 ms, 74 boxes on noisy depth, 26 detections dropped outside the pile; wrist captures 31, split looks 8 (5 applied, 71 ms each); events {'wrist_looks': 8, 'not_seen': 0, 'moved': 0, 'wrist_covered': 1, 'wrong_phone': 0, 'identify_far': 0, 'hang_unseen': 0, 'wrist_split': 5, 'seam_straddle': 1, 'scan_frames': 16}",
+ "tilt_pick": true,
+ "stiff_seal": true,
+ "tilt_unsealed": 0,
+ "setdown_faults": 0
+}

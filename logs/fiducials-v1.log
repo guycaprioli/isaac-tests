@@ -1,25 +1,25 @@
 WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
-E0000 00:00:1797833369.282984 2039015 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
-W0000 00:00:1797833369.283020 2039015 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
+E0000 00:00:1797847951.914009 2300941 descriptor_database.cc:633] File already exists in database: grpc/health/v1/health.proto
+W0000 00:00:1797847951.914048 2300941 message.cc:301] Protobuf GeneratedMessageFactory: File is already registered: grpc/health/v1/health.proto
 TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD129 (VK_ERROR_INCOMPATIBLE_DRIVER)
 TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
-2026-12-21T06:09:29Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261221_060929.log
-[0.034s] [ext: omni.assets.plugins-0.0.0] startup
-[0.034s] [ext: omni.blobkey-1.1.2] startup
-[0.035s] [ext: omni.kit.async_engine-0.0.5] startup
-[0.101s] [ext: omni.client.lib-1.1.1] startup
-[0.108s] [ext: omni.client-1.3.0] startup
-[0.111s] [ext: omni.protobuf.lib-1.0.1] startup
-[0.111s] [ext: omni.grpc.lib-1.0.1] startup
-[0.115s] [ext: omni.metrics.core-0.0.3] startup
-[0.115s] [ext: omni.datastore-0.0.0] startup
-[0.116s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
-[0.119s] [ext: omni.hsscclient-1.1.4] startup
-[0.119s] [ext: omni.stats-1.0.1] startup
-[0.119s] [ext: omni.ujitso.default-1.0.0] startup
-[0.123s] [ext: omni.gpu_foundation-0.0.0] startup
-[0.251s] [ext: carb.windowing.plugins-1.0.1] startup
-[0.251s] [ext: omni.kit.renderer.init-1.0.1] startup
+2026-12-21T10:12:31Z [Info] [carb] Logging to file: /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim Python/6.2/kit_20261221_101231.log
+[0.042s] [ext: omni.assets.plugins-0.0.0] startup
+[0.043s] [ext: omni.blobkey-1.1.2] startup
+[0.043s] [ext: omni.kit.async_engine-0.0.5] startup
+[0.134s] [ext: omni.client.lib-1.1.1] startup
+[0.144s] [ext: omni.client-1.3.0] startup
+[0.147s] [ext: omni.protobuf.lib-1.0.1] startup
+[0.148s] [ext: omni.grpc.lib-1.0.1] startup
+[0.153s] [ext: omni.metrics.core-0.0.3] startup
+[0.153s] [ext: omni.datastore-0.0.0] startup
+[0.154s] [ext: omni.gpu_foundation.shadercache.vulkan-1.0.0] startup
+[0.157s] [ext: omni.hsscclient-1.1.4] startup
+[0.158s] [ext: omni.stats-1.0.1] startup
+[0.158s] [ext: omni.ujitso.default-1.0.0] startup
+[0.163s] [ext: omni.gpu_foundation-0.0.0] startup
+[0.323s] [ext: carb.windowing.plugins-1.0.1] startup
+[0.324s] [ext: omni.kit.renderer.init-1.0.1] startup
 
 |---------------------------------------------------------------------------------------------|
 | Driver Version: 615.71.09     | Graphics API: Vulkan
@@ -37,71 +37,71 @@ TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri
 | Processor: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
 | Cores: 16 | Logical Cores: 32
 |---------------------------------------------------------------------------------------------|
-| Total Memory (MB): 124123 | Free Memory: 114892
+| Total Memory (MB): 124123 | Free Memory: 114853
 | Total Page/Swap (MB): 8191 | Free Page/Swap: 8191
 |---------------------------------------------------------------------------------------------|
-2026-12-21T06:09:29Z [775ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
-2026-12-21T06:09:29Z [784ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
-[0.910s] [ext: omni.kit.pipapi-0.0.0] startup
-[0.911s] [ext: omni.kit.telemetry-0.5.2] startup
-[0.950s] [ext: omni.kit.loop-isaac-1.6.2] startup
-[0.951s] [ext: omni.kit.test-2.2.3] startup
-[0.994s] [ext: omni.materialx.libs-1.0.9] startup
-[1.001s] [ext: omni.gpucompute.plugins-0.0.0] startup
-[1.002s] [ext: omni.usd.config-1.0.8] startup
-[1.004s] [ext: omni.usd.libs-1.0.3] startup
-[1.104s] [ext: omni.iray.libs-0.0.1] startup
-[1.107s] [ext: omni.mdl-57.0.6] startup
-[1.150s] [ext: omni.mdl.neuraylib-0.2.23] startup
-[1.152s] [ext: omni.kit.usd.mdl-1.1.12] startup
-[1.237s] [ext: omni.appwindow-1.2.2] startup
-[1.239s] [ext: omni.kit.renderer.core-1.3.2] startup
-[1.291s] [ext: omni.kit.renderer.capture-2.0.2] startup
-[1.293s] [ext: omni.kit.renderer.imgui-2.2.1] startup
-[1.501s] [ext: omni.ui-3.3.10] startup
-[1.508s] [ext: omni.kit.mainwindow-1.0.4] startup
-[1.509s] [ext: carb.audio-0.1.0] startup
-[1.512s] [ext: omni.uiaudio-1.0.0] startup
-[1.512s] [ext: omni.kit.uiapp-0.0.0] startup
-[1.512s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
-[1.514s] [ext: omni.usd.schema.audio-0.0.1] startup
-[1.516s] [ext: omni.usd_resolver-1.0.0] startup
-[1.518s] [ext: omni.usd.core-1.10.42] startup
-[1.520s] [ext: omni.metropolis.schema-0.0.3] startup
-[1.520s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
-[1.521s] [ext: isaacsim.common-6.2.0] startup
-[1.521s] [ext: omni.usd.schema.anim-0.0.1] startup
-[1.532s] [ext: omni.usd.schema.geospatial-0.0.1] startup
-[1.534s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
-[1.537s] [ext: omni.usd.schema.semantics-0.0.0] startup
-[1.539s] [ext: omni.activity.core-1.0.4] startup
-[1.539s] [ext: omni.cubric-0.1.0] startup
-[1.540s] [ext: omni.graph.exec-0.9.6] startup
-[1.540s] [ext: omni.hydra.scene_delegate-0.3.5] startup
-[1.542s] [ext: usdrt.scenegraph-7.6.3] startup
-[1.559s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
-[1.563s] [ext: omni.inspect-1.0.2] startup
-[1.564s] [ext: omni.kit.actions.core-1.2.1] startup
-[1.565s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
-[1.566s] [ext: omni.kit.commands-1.6.2] startup
-[1.568s] [ext: omni.kit.exec.core-0.13.6] startup
-[1.569s] [ext: omni.kit.usd_undo-0.1.8] startup
-[1.569s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
-[1.572s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
-[1.576s] [ext: omni.timeline-1.1.2] startup
-[1.578s] [ext: omni.usd-1.19.11] startup
-[1.661s] [ext: omni.graph.core-3.1.8] startup
-[1.663s] [ext: omni.kit.notification_manager-1.0.17] startup
-[1.665s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
-[1.665s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
-[1.666s] [ext: isaacsim.robot.schema-7.0.2] startup
-[1.668s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
-[1.668s] [ext: omni.anim.behavior.schema-110.4.0] startup
-[1.669s] [ext: omni.anim.graph.schema-110.4.0] startup
-[1.669s] [ext: omni.anim.navigation.schema-110.4.0] startup
-[1.670s] [ext: omni.behavior.tree.schema-110.4.0] startup
-[1.670s] [ext: omni.kit.asset_converter-6.1.0] startup
-2026-12-21T06:09:30Z [1,660ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
+2026-12-21T10:12:32Z [906ms] [Warning] [omni.rtx] CPU performance profile is set to powersave. This profile sets the CPU to the lowest frequency reducing performance.
+2026-12-21T10:12:32Z [916ms] [Warning] [omni.rtx] PCIe link width current (4) and maximum (16) for device 0 don't match.
+[1.055s] [ext: omni.kit.pipapi-0.0.0] startup
+[1.057s] [ext: omni.kit.telemetry-0.5.2] startup
+[1.098s] [ext: omni.kit.loop-isaac-1.6.2] startup
+[1.099s] [ext: omni.kit.test-2.2.3] startup
+[1.146s] [ext: omni.materialx.libs-1.0.9] startup
+[1.154s] [ext: omni.gpucompute.plugins-0.0.0] startup
+[1.154s] [ext: omni.usd.config-1.0.8] startup
+[1.157s] [ext: omni.usd.libs-1.0.3] startup
+[1.233s] [ext: omni.iray.libs-0.0.1] startup
+[1.236s] [ext: omni.mdl-57.0.6] startup
+[1.284s] [ext: omni.mdl.neuraylib-0.2.23] startup
+[1.286s] [ext: omni.kit.usd.mdl-1.1.12] startup
+[1.382s] [ext: omni.appwindow-1.2.2] startup
+[1.384s] [ext: omni.kit.renderer.core-1.3.2] startup
+[1.439s] [ext: omni.kit.renderer.capture-2.0.2] startup
+[1.440s] [ext: omni.kit.renderer.imgui-2.2.1] startup
+[1.611s] [ext: omni.ui-3.3.10] startup
+[1.618s] [ext: omni.kit.mainwindow-1.0.4] startup
+[1.619s] [ext: carb.audio-0.1.0] startup
+[1.622s] [ext: omni.uiaudio-1.0.0] startup
+[1.622s] [ext: omni.kit.uiapp-0.0.0] startup
+[1.622s] [ext: omni.usd.schema.metrics.assembler-110.1.1] startup
+[1.624s] [ext: omni.usd.schema.audio-0.0.1] startup
+[1.626s] [ext: omni.usd_resolver-1.0.0] startup
+[1.628s] [ext: omni.usd.core-1.10.42] startup
+[1.630s] [ext: omni.metropolis.schema-0.0.3] startup
+[1.630s] [ext: isaacsim.anim.robot.schema-0.1.1] startup
+[1.631s] [ext: isaacsim.common-6.2.0] startup
+[1.631s] [ext: omni.usd.schema.anim-0.0.1] startup
+[1.641s] [ext: omni.usd.schema.geospatial-0.0.1] startup
+[1.643s] [ext: omni.usd.schema.omnigraph-1.0.1] startup
+[1.646s] [ext: omni.usd.schema.semantics-0.0.0] startup
+[1.647s] [ext: omni.activity.core-1.0.4] startup
+[1.648s] [ext: omni.cubric-0.1.0] startup
+[1.648s] [ext: omni.graph.exec-0.9.6] startup
+[1.648s] [ext: omni.hydra.scene_delegate-0.3.5] startup
+[1.650s] [ext: usdrt.scenegraph-7.6.3] startup
+[1.665s] [ext: omni.hydra.usdrt_delegate-7.5.2] startup
+[1.669s] [ext: omni.inspect-1.0.2] startup
+[1.670s] [ext: omni.kit.actions.core-1.2.1] startup
+[1.671s] [ext: omni.kit.audiodeviceenum-1.0.2] startup
+[1.672s] [ext: omni.kit.commands-1.6.2] startup
+[1.674s] [ext: omni.kit.exec.core-0.13.6] startup
+[1.675s] [ext: omni.kit.usd_undo-0.1.8] startup
+[1.675s] [ext: omni.kit.window.popup_dialog-2.0.26] startup
+[1.677s] [ext: omni.kit.widget.connection_manager-1.0.4] startup
+[1.680s] [ext: omni.timeline-1.1.2] startup
+[1.682s] [ext: omni.usd-1.19.11] startup
+[1.704s] [ext: omni.graph.core-3.1.8] startup
+[1.706s] [ext: omni.kit.notification_manager-1.0.17] startup
+[1.707s] [ext: isaacsim.core.deprecation_manager-0.4.5] startup
+[1.708s] [ext: isaacsim.replicator.agent.schema-0.1.2] startup
+[1.708s] [ext: isaacsim.robot.schema-7.0.2] startup
+[1.711s] [ext: isaacsim.robot_motion.schema-0.2.2] startup
+[1.711s] [ext: omni.anim.behavior.schema-110.4.0] startup
+[1.711s] [ext: omni.anim.graph.schema-110.4.0] startup
+[1.712s] [ext: omni.anim.navigation.schema-110.4.0] startup
+[1.712s] [ext: omni.behavior.tree.schema-110.4.0] startup
+[1.712s] [ext: omni.kit.asset_converter-6.1.0] startup
+2026-12-21T10:12:33Z [1,699ms] [Error] [omni.ext._impl._internal] Failed to import python module omni.kit.asset_converter from /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4. Error: libxml2.so.2: cannot open shared object file: No such file or directory. Traceback:
 Traceback (most recent call last):
   File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py", line 212, in _custom_importer
     return _import_public(ext_module.path, ext_module.name, reload_enabled)
@@ -134,7 +134,7 @@ Traceback (most recent call last):
                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 OSError: libxml2.so.2: cannot open shared object file: No such file or directory
 
-2026-12-21T06:09:30Z [1,660ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
+2026-12-21T10:12:33Z [1,699ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.asset_converter' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.asset_converter-6.1.0+110.1.1.lx64.r.cp312.u7f4' failed to load.
 
 At:
   /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
@@ -144,219 +144,219 @@ At:
   /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
   /home/guy/code/isaac-tests/.claude/worktrees/issue-142-fiducials-0327a9/fiducials-v1.py(30): <module>
 
-2026-12-21T06:09:30Z [1,660ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
+2026-12-21T10:12:33Z [1,699ms] [Error] [omni.ext.plugin] [ext: omni.kit.asset_converter-6.1.0] Failed to startup python extension.
 Warning: Possible version incompatibility. Attempting to load carb::ujitso::IFactory with version v0.3 against v0.2.
-[1.701s] [ext: omni.usd.schema.flow-110.0.0] startup
-[1.703s] [ext: omni.usd.schema.newton-1.5.0] startup
-[1.703s] [ext: omni.usd.schema.mujoco-1.1.4] startup
-[1.704s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
-[1.704s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
-[1.704s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
-[1.704s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
-[1.710s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
-[1.712s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
-[1.713s] [ext: omni.usd.schema.physx-110.4.4] startup
-[1.733s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
-[1.735s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
-[1.735s] [ext: omni.kit.menu.core-1.3.0] startup
-[1.736s] [ext: omni.kit.menu.utils-2.2.8] startup
-[1.740s] [ext: omni.kit.usd.layers-2.7.9] startup
-[1.745s] [ext: omni.kit.primitive.mesh-1.1.1] startup
-[1.746s] [ext: omni.kit.stage_template.core-1.1.23] startup
-[1.747s] [ext: omni.kit.stage_templates-2.0.3] startup
-[1.748s] [ext: omni.usd.metrics.assembler-110.1.2] startup
-[1.749s] [ext: omni.warp.core-1.17.0] startup
-[1.849s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
-[1.849s] [ext: omni.convexdecomposition-110.4.4] startup
-[1.852s] [ext: omni.physics-110.4.4] startup
-[1.856s] [ext: omni.physx.gpu-110.4.4] startup
-[1.856s] [ext: omni.physx.foundation-110.4.4] startup
-[1.858s] [ext: omni.usdphysics-110.4.4] startup
-[1.860s] [ext: omni.physx.cooking-110.4.4] startup
-[1.862s] [ext: omni.physx-110.4.4] startup
-[1.872s] [ext: omni.physics.physx-110.4.4] startup
-[1.875s] [ext: omni.physics.stageupdate-110.4.4] startup
-[1.877s] [ext: omni.physics.tensors-110.4.4] startup
-[1.881s] [ext: omni.physx.tensors-110.4.4] startup
-[1.886s] [ext: omni.usdex.libs-3.0.0] startup
-[1.898s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
-[1.908s] [ext: isaacsim.test.docstring-1.3.2] startup
-[1.912s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
-[2.092s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
-[2.094s] [ext: omni.kit.clipboard-1.1.1] startup
-[2.095s] [ext: omni.kit.widget.context_menu-1.5.0] startup
-[2.096s] [ext: omni.kit.context_menu-1.10.0] startup
-[2.097s] [ext: omni.kit.helper.file_utils-0.1.10] startup
-[2.099s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
-[2.099s] [ext: omni.kit.search_core-1.0.8] startup
-[2.099s] [ext: omni.kit.widget.path_field-2.0.14] startup
-[2.100s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
-[2.101s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
-[2.104s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
-[2.104s] [ext: omni.kit.widget.options_menu-1.1.7] startup
-[2.106s] [ext: omni.kit.widget.options_button-1.0.3] startup
-[2.106s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
-[2.107s] [ext: omni.ui.scene-2.1.1] startup
-[2.112s] [ext: omni.kit.window.filepicker-3.0.18] startup
-[2.125s] [ext: omni.kit.window.file_importer-1.1.22] startup
-[2.129s] [ext: omni.kit.material.library-3.1.8] startup
-[2.136s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
-[2.138s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
-[2.198s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
-[2.214s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
-[2.221s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
-[2.231s] [ext: isaacsim.core.version-2.2.1] startup
-[2.232s] [ext: isaacsim.app.about-2.3.2] startup
-[2.237s] [ext: isaacsim.asset.transformer-6.2.1] startup
-[2.240s] [ext: omni.scene.optimizer.core-110.3.1] startup
-[2.282s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
-[2.285s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
-[2.292s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
-[2.300s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
-[2.302s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
-[2.305s] [ext: isaacsim.storage.native-1.12.2] startup
-[2.306s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
-[2.307s] [ext: isaacsim.core.utils-4.1.9] startup
-[2.310s] [ext: isaacsim.core.prims-0.11.7] startup
-[3.143s] [ext: isaacsim.core.api-5.3.2] startup
-[3.147s] [ext: isaacsim.core.cloner-1.7.6] startup
-[3.149s] [ext: omni.graph.tools-1.81.0] startup
-[3.166s] [ext: omni.graph-1.142.6] startup
-[3.199s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
-[3.230s] [ext: omni.hydra.engine.stats-1.0.5] startup
-[3.233s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
-[3.234s] [ext: omni.index.libs-392300.2120.0] startup
-[3.234s] [ext: omni.index-1.0.1] startup
-[3.235s] [ext: omni.ujitso.client-0.0.0] startup
-[3.235s] [ext: omni.usd.schema.playback-1.1.0] startup
-[3.236s] [ext: omni.volume-0.5.2] startup
-[3.241s] [ext: omni.hydra.rtx-1.0.5] startup
-2026-12-21T06:09:32Z [3,241ms] [Warning] [omni.log] Source: omni.hydra was already registered.
-[3.271s] [ext: omni.kit.hydra_texture-1.6.2] startup
-[3.277s] [ext: omni.kit.raycast.query-1.2.0] startup
-[3.281s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
-[3.283s] [ext: omni.kit.viewport.registry-104.0.6] startup
-[3.284s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
-[3.286s] [ext: omni.kit.widget.viewport-110.0.1] startup
-[3.290s] [ext: omni.kit.window.drop_support-1.0.8] startup
-[3.290s] [ext: omni.kit.viewport.window-110.0.5] startup
-[3.309s] [ext: omni.kit.viewport.utility-2.1.2] startup
-[3.311s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
-[3.313s] [ext: omni.graph.action_core-1.1.9] startup
-[3.316s] [ext: omni.graph.action_nodes_core-2.11.0] startup
-[3.320s] [ext: omni.graph.action_nodes-2.11.0] startup
-[3.351s] [ext: omni.graph.action-2.10.2] startup
-[3.353s] [ext: omni.graph.image.core-0.6.1] startup
-[3.355s] [ext: omni.graph.image.nodes-1.3.2] startup
-[3.355s] [ext: omni.graph.nodes_core-2.11.0] startup
-[3.361s] [ext: omni.graph.nodes-2.12.1] startup
-[3.367s] [ext: omni.kit.hotkeys.core-1.6.1] startup
-[3.368s] [ext: omni.kit.property.adapter.core-1.1.1] startup
-[3.370s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
-[3.371s] [ext: omni.kit.widget.filter-1.1.9] startup
-[3.372s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
-[3.372s] [ext: omni.kit.widget.searchfield-1.1.8] startup
-[3.374s] [ext: omni.kit.window.file_exporter-1.0.38] startup
-[3.375s] [ext: omni.kit.widget.stage-4.7.2] startup
-[3.382s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
-[3.383s] [ext: omni.kit.window.file-2.0.17] startup
-[3.385s] [ext: omni.kit.window.content_browser-3.1.14] startup
-[3.393s] [ext: omni.kit.window.property-1.15.2] startup
-[3.405s] [ext: omni.kit.property.usd-4.9.18] startup
-[3.413s] [ext: omni.graph.scriptnode-2.10.2] startup
-[3.427s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
-[3.432s] [ext: omni.kit.widget.settings-2.0.1] startup
-[3.434s] [ext: omni.kit.window.preferences-1.8.5] startup
-[3.441s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
-[3.452s] [ext: omni.syntheticdata-0.6.17] startup
-[3.489s] [ext: omni.replicator.nv-1.1.7] startup
-[3.495s] [ext: omni.videoencoding-0.2.1] startup
-[3.497s] [ext: omni.replicator.core-1.13.38] startup
-2026-12-21T06:09:32Z [3,491ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
-2026-12-21T06:09:32Z [3,573ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
-[3.733s] [ext: isaacsim.core.nodes-5.10.15] startup
-[3.763s] [ext: isaacsim.core.throttling-2.3.7] startup
-[3.765s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
-[3.766s] [ext: omni.graph.visualization.nodes-2.1.4] startup
-[3.786s] [ext: omni.kit.window.extensions-1.7.0] startup
-[3.792s] [ext: isaacsim.gui.components-1.8.9] startup
-[3.797s] [ext: isaacsim.examples.base-1.3.4] startup
-[3.799s] [ext: omni.kit.widget.zoombar-1.0.7] startup
-[3.800s] [ext: omni.kit.browser.core-2.3.18] startup
-[3.803s] [ext: omni.kit.browser.folder.core-2.0.3] startup
-[3.807s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
-[3.808s] [ext: omni.kit.window.stage-2.6.4] startup
-[3.811s] [ext: omni.kit.menu.stage-1.2.7] startup
-[3.813s] [ext: omni.kit.usd.collect-3.0.7] startup
-[3.816s] [ext: omni.kit.widget.prompt-1.0.7] startup
-[3.816s] [ext: omni.kit.tool.collect-2.3.0] startup
-[3.819s] [ext: isaacsim.examples.browser-0.3.4] startup
-[3.822s] [ext: omni.kit.search.files-1.0.4] startup
-[3.823s] [ext: omni.kit.widget.calendar-1.0.9] startup
-[3.824s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
-[3.832s] [ext: omni.simready.content.browser-0.3.10] startup
-[3.909s] [ext: isaacsim.gui.content_browser-0.5.1] startup
-[3.912s] [ext: omni.kit.selection-0.1.6] startup
-[3.914s] [ext: isaacsim.gui.menu-2.10.12] startup
-[3.921s] [ext: isaacsim.gui.property-1.6.4] startup
-[3.927s] [ext: omni.kit.viewport.actions-110.1.1] startup
-[3.930s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
-[3.931s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
-[3.934s] [ext: omni.behavior.scripting.core-110.4.0] startup
-[3.937s] [ext: isaacsim.replicator.behavior-1.6.2] startup
-[3.941s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
-[3.954s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
-[4.023s] [ext: isaacsim.replicator.writers-1.5.7] startup
-[4.045s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
-[4.067s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
-[4.080s] [ext: isaacsim.robot.manipulators-3.4.5] startup
-[4.090s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
-[4.119s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
-[4.124s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
-[4.162s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
-[4.172s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
-[4.181s] [ext: omni.kit.numpy.common-0.1.3] startup
-[4.184s] [ext: omni.rtx.spg-0.4.0] startup
-[4.190s] [ext: omni.sensors.nv.camera-1.4.0] startup
-[4.199s] [ext: isaacsim.sensors.camera-1.7.13] startup
-[4.220s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
-[4.231s] [ext: omni.sensors.net-1.4.0] startup
-[4.234s] [ext: omni.sensors.nv.common-3.4.0] startup
-[4.248s] [ext: omni.sensors.nv.materials-2.4.0] startup
-[4.252s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
-[4.255s] [ext: omni.sensors.nv.ids-2.4.0] startup
-[4.257s] [ext: omni.sensors.nv.lidar-3.4.0] startup
-[4.264s] [ext: omni.sensors.nv.radar-3.4.0] startup
-[4.268s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
-[4.486s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
-[4.499s] [ext: isaacsim.util.debug_draw-3.2.8] startup
-[4.506s] [ext: isaacsim.sensors.physx-2.5.7] startup
-[4.517s] [ext: isaacsim.sensors.rtx-15.17.5] startup
-[4.533s] [ext: isaacsim.simulation_app-2.19.0] startup
-[4.534s] [ext: omni.anim.curve.core-1.6.1] startup
-[4.548s] [ext: omni.graph.ui_nodes-2.11.2] startup
-[4.576s] [ext: omni.kit.manipulator.camera-110.1.1] startup
-[4.580s] [ext: omni.kit.manipulator.selector-1.1.4] startup
-[4.581s] [ext: omni.kit.manipulator.transform-107.0.1] startup
-[4.585s] [ext: omni.kit.widget.toolbar-2.1.0] startup
-[4.589s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
-[4.594s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
-[4.596s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
-[4.604s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
-[4.606s] [ext: omni.kit.manipulator.prim-108.0.0] startup
-[4.606s] [ext: omni.kit.manipulator.selection-110.1.0] startup
-[4.608s] [ext: omni.kit.menu.create-2.0.2] startup
-[4.610s] [ext: omni.kit.property.audio-1.0.18] startup
-[4.614s] [ext: omni.kit.property.camera-1.0.14] startup
-[4.615s] [ext: omni.kit.property.geometry-2.1.2] startup
-[4.619s] [ext: omni.kit.property.light-1.0.16] startup
-[4.727s] [ext: omni.kit.property.material-1.15.1] startup
-[4.733s] [ext: omni.kit.property.render-1.2.2] startup
-[4.734s] [ext: omni.kit.property.transform-1.6.13] startup
-[4.737s] [ext: omni.kit.property.bundle-1.5.3] startup
-[4.739s] [ext: omni.kit.usdz_export-1.1.1] startup
-[4.743s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
-2026-12-21T06:09:33Z [4,731ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
+[1.742s] [ext: omni.usd.schema.flow-110.0.0] startup
+[1.745s] [ext: omni.usd.schema.newton-1.5.0] startup
+[1.745s] [ext: omni.usd.schema.mujoco-1.1.4] startup
+[1.745s] [ext: omni.usd.schema.omni_dome_light-1.0.0] startup
+[1.745s] [ext: omni.usd.schema.omni_lens_distortion-1.0.0] startup
+[1.746s] [ext: omni.usd.schema.omni_projectors-1.0.0] startup
+[1.746s] [ext: omni.usd.schema.omni_sensors-0.0.0] startup
+[1.750s] [ext: omni.usd.schema.omniscripting-1.0.1] startup
+[1.753s] [ext: omni.usd.schema.physical_lighting-0.1.0] startup
+[1.754s] [ext: omni.usd.schema.physx-110.4.4] startup
+[1.772s] [ext: omni.usd.schema.render_settings.rtx-1.0.3] startup
+[1.774s] [ext: omni.usd.schema.usd_particle_field-1.0.0] startup
+[1.775s] [ext: omni.kit.menu.core-1.3.0] startup
+[1.775s] [ext: omni.kit.menu.utils-2.2.8] startup
+[1.780s] [ext: omni.kit.usd.layers-2.7.9] startup
+[1.784s] [ext: omni.kit.primitive.mesh-1.1.1] startup
+[1.785s] [ext: omni.kit.stage_template.core-1.1.23] startup
+[1.786s] [ext: omni.kit.stage_templates-2.0.3] startup
+[1.787s] [ext: omni.usd.metrics.assembler-110.1.2] startup
+[1.788s] [ext: omni.warp.core-1.17.0] startup
+[1.889s] [ext: isaacsim.core.experimental.utils-0.23.3] startup
+[1.889s] [ext: omni.convexdecomposition-110.4.4] startup
+[1.892s] [ext: omni.physics-110.4.4] startup
+[1.895s] [ext: omni.physx.gpu-110.4.4] startup
+[1.895s] [ext: omni.physx.foundation-110.4.4] startup
+[1.897s] [ext: omni.usdphysics-110.4.4] startup
+[1.898s] [ext: omni.physx.cooking-110.4.4] startup
+[1.900s] [ext: omni.physx-110.4.4] startup
+[1.909s] [ext: omni.physics.physx-110.4.4] startup
+[1.911s] [ext: omni.physics.stageupdate-110.4.4] startup
+[1.912s] [ext: omni.physics.tensors-110.4.4] startup
+[1.916s] [ext: omni.physx.tensors-110.4.4] startup
+[1.920s] [ext: omni.usdex.libs-3.0.0] startup
+[1.929s] [ext: isaacsim.core.simulation_manager-1.17.4] startup
+[1.938s] [ext: isaacsim.test.docstring-1.3.2] startup
+[1.941s] [ext: isaacsim.core.experimental.prims-1.12.1] startup
+[2.062s] [ext: isaacsim.core.experimental.primdata-0.3.6] startup
+[2.063s] [ext: omni.kit.clipboard-1.1.1] startup
+[2.064s] [ext: omni.kit.widget.context_menu-1.5.0] startup
+[2.065s] [ext: omni.kit.context_menu-1.10.0] startup
+[2.066s] [ext: omni.kit.helper.file_utils-0.1.10] startup
+[2.067s] [ext: omni.kit.widget.nucleus_info-2.0.2] startup
+[2.067s] [ext: omni.kit.search_core-1.0.8] startup
+[2.067s] [ext: omni.kit.widget.path_field-2.0.14] startup
+[2.068s] [ext: omni.kit.widget.browser_bar-2.0.11] startup
+[2.068s] [ext: omni.kit.widget.filebrowser-2.14.5] startup
+[2.070s] [ext: omni.kit.widget.nucleus_connector-2.4.0] startup
+[2.071s] [ext: omni.kit.widget.options_menu-1.1.7] startup
+[2.072s] [ext: omni.kit.widget.options_button-1.0.3] startup
+[2.072s] [ext: omni.kit.widget.search_delegate-1.0.10] startup
+[2.073s] [ext: omni.ui.scene-2.1.1] startup
+[2.076s] [ext: omni.kit.window.filepicker-3.0.18] startup
+[2.084s] [ext: omni.kit.window.file_importer-1.1.22] startup
+[2.085s] [ext: omni.kit.material.library-3.1.8] startup
+[2.089s] [ext: isaacsim.core.experimental.materials-0.11.1] startup
+[2.090s] [ext: isaacsim.core.experimental.objects-0.9.1] startup
+[2.131s] [ext: isaacsim.robot_motion.experimental.motion_generation-7.2.0] startup
+[2.141s] [ext: isaacsim.robot_motion.controllers-0.4.0] startup
+[2.146s] [ext: isaacsim.robot_motion.cumotion-1.5.0] startup
+[2.153s] [ext: isaacsim.core.version-2.2.1] startup
+[2.154s] [ext: isaacsim.app.about-2.3.2] startup
+[2.157s] [ext: isaacsim.asset.transformer-6.2.1] startup
+[2.160s] [ext: omni.scene.optimizer.core-110.3.1] startup
+[2.189s] [ext: isaacsim.asset.importer.utils-1.9.1] startup
+[2.191s] [ext: isaacsim.asset.exporter.urdf-2.2.10] startup
+[2.196s] [ext: isaacsim.asset.transformer.rules-1.7.25] startup
+[2.202s] [ext: isaacsim.asset.importer.mjcf-3.13.0] startup
+[2.203s] [ext: isaacsim.asset.importer.urdf-3.11.12] startup
+[2.206s] [ext: isaacsim.storage.native-1.12.2] startup
+[2.207s] [ext: omni.usd.metrics.assembler.physics-110.4.4] startup
+[2.208s] [ext: isaacsim.core.utils-4.1.9] startup
+[2.209s] [ext: isaacsim.core.prims-0.11.7] startup
+[2.785s] [ext: isaacsim.core.api-5.3.2] startup
+[2.788s] [ext: isaacsim.core.cloner-1.7.6] startup
+[2.789s] [ext: omni.graph.tools-1.81.0] startup
+[2.802s] [ext: omni.graph-1.142.6] startup
+[2.824s] [ext: isaacsim.core.experimental.actuators-0.2.1] startup
+[2.835s] [ext: omni.hydra.engine.stats-1.0.5] startup
+[2.837s] [ext: omni.hydra.rtx.shadercache.vulkan-1.0.0] startup
+[2.838s] [ext: omni.index.libs-392300.2120.0] startup
+[2.838s] [ext: omni.index-1.0.1] startup
+[2.838s] [ext: omni.ujitso.client-0.0.0] startup
+[2.838s] [ext: omni.usd.schema.playback-1.1.0] startup
+[2.839s] [ext: omni.volume-0.5.2] startup
+[2.843s] [ext: omni.hydra.rtx-1.0.5] startup
+2026-12-21T10:12:34Z [2,837ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+[2.865s] [ext: omni.kit.hydra_texture-1.6.2] startup
+[2.867s] [ext: omni.kit.raycast.query-1.2.0] startup
+[2.870s] [ext: omni.kit.viewport.legacy_gizmos-1.0.24] startup
+[2.872s] [ext: omni.kit.viewport.registry-104.0.6] startup
+[2.872s] [ext: omni.kit.viewport.scene_camera_model-1.0.7] startup
+[2.874s] [ext: omni.kit.widget.viewport-110.0.1] startup
+[2.877s] [ext: omni.kit.window.drop_support-1.0.8] startup
+[2.878s] [ext: omni.kit.viewport.window-110.0.5] startup
+[2.889s] [ext: omni.kit.viewport.utility-2.1.2] startup
+[2.890s] [ext: isaacsim.core.rendering_manager-0.5.3] startup
+[2.892s] [ext: omni.graph.action_core-1.1.9] startup
+[2.893s] [ext: omni.graph.action_nodes_core-2.11.0] startup
+[2.895s] [ext: omni.graph.action_nodes-2.11.0] startup
+[2.912s] [ext: omni.graph.action-2.10.2] startup
+[2.913s] [ext: omni.graph.image.core-0.6.1] startup
+[2.913s] [ext: omni.graph.image.nodes-1.3.2] startup
+[2.914s] [ext: omni.graph.nodes_core-2.11.0] startup
+[2.918s] [ext: omni.graph.nodes-2.12.1] startup
+[2.922s] [ext: omni.kit.hotkeys.core-1.6.1] startup
+[2.923s] [ext: omni.kit.property.adapter.core-1.1.1] startup
+[2.924s] [ext: omni.kit.property.adapter.usd-1.0.6] startup
+[2.925s] [ext: omni.kit.widget.filter-1.1.9] startup
+[2.926s] [ext: omni.kit.widget.highlight_label-1.0.3] startup
+[2.926s] [ext: omni.kit.widget.searchfield-1.1.8] startup
+[2.927s] [ext: omni.kit.window.file_exporter-1.0.38] startup
+[2.928s] [ext: omni.kit.widget.stage-4.7.2] startup
+[2.933s] [ext: omni.kit.window.content_browser_registry-0.0.6] startup
+[2.934s] [ext: omni.kit.window.file-2.0.17] startup
+[2.936s] [ext: omni.kit.window.content_browser-3.1.14] startup
+[2.942s] [ext: omni.kit.window.property-1.15.2] startup
+[2.950s] [ext: omni.kit.property.usd-4.9.18] startup
+[2.956s] [ext: omni.graph.scriptnode-2.10.2] startup
+[2.963s] [ext: omni.kit.widget.searchable_combobox-1.0.7] startup
+[2.963s] [ext: omni.kit.widget.settings-2.0.1] startup
+[2.965s] [ext: omni.kit.window.preferences-1.8.5] startup
+[2.968s] [ext: omni.kit.viewport.menubar.core-110.0.4] startup
+[2.975s] [ext: omni.syntheticdata-0.6.17] startup
+[2.995s] [ext: omni.replicator.nv-1.1.7] startup
+[2.999s] [ext: omni.videoencoding-0.2.1] startup
+[3.000s] [ext: omni.replicator.core-1.13.38] startup
+2026-12-21T10:12:34Z [2,989ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-21T10:12:34Z [3,036ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+[3.135s] [ext: isaacsim.core.nodes-5.10.15] startup
+[3.158s] [ext: isaacsim.core.throttling-2.3.7] startup
+[3.159s] [ext: omni.kit.manipulator.viewport-107.0.1] startup
+[3.160s] [ext: omni.graph.visualization.nodes-2.1.4] startup
+[3.170s] [ext: omni.kit.window.extensions-1.7.0] startup
+[3.174s] [ext: isaacsim.gui.components-1.8.9] startup
+[3.177s] [ext: isaacsim.examples.base-1.3.4] startup
+[3.179s] [ext: omni.kit.widget.zoombar-1.0.7] startup
+[3.180s] [ext: omni.kit.browser.core-2.3.18] startup
+[3.182s] [ext: omni.kit.browser.folder.core-2.0.3] startup
+[3.184s] [ext: omni.kit.widget.stage_icons-1.0.8] startup
+[3.185s] [ext: omni.kit.window.stage-2.6.4] startup
+[3.188s] [ext: omni.kit.menu.stage-1.2.7] startup
+[3.189s] [ext: omni.kit.usd.collect-3.0.7] startup
+[3.190s] [ext: omni.kit.widget.prompt-1.0.7] startup
+[3.191s] [ext: omni.kit.tool.collect-2.3.0] startup
+[3.193s] [ext: isaacsim.examples.browser-0.3.4] startup
+[3.195s] [ext: omni.kit.search.files-1.0.4] startup
+[3.195s] [ext: omni.kit.widget.calendar-1.0.9] startup
+[3.196s] [ext: omni.kit.widget.extended_searchfield-1.0.31] startup
+[3.202s] [ext: omni.simready.content.browser-0.3.10] startup
+[3.256s] [ext: isaacsim.gui.content_browser-0.5.1] startup
+[3.258s] [ext: omni.kit.selection-0.1.6] startup
+[3.259s] [ext: isaacsim.gui.menu-2.10.12] startup
+[3.264s] [ext: isaacsim.gui.property-1.6.4] startup
+[3.269s] [ext: omni.kit.viewport.actions-110.1.1] startup
+[3.271s] [ext: omni.kit.viewport.menubar.display-110.0.0] startup
+[3.272s] [ext: isaacsim.gui.sensors.icon-2.2.4] startup
+[3.274s] [ext: omni.behavior.scripting.core-110.4.0] startup
+[3.276s] [ext: isaacsim.replicator.behavior-1.6.2] startup
+[3.279s] [ext: isaacsim.replicator.experimental.domain_randomization-1.2.12] startup
+[3.289s] [ext: isaacsim.replicator.domain_randomization-1.2.4] startup
+[3.337s] [ext: isaacsim.replicator.writers-1.5.7] startup
+[3.352s] [ext: isaacsim.robot.experimental.wheeled_robots-0.2.17] startup
+[3.366s] [ext: isaacsim.robot.surface_gripper-3.7.1] startup
+[3.374s] [ext: isaacsim.robot.manipulators-3.4.5] startup
+[3.381s] [ext: isaacsim.robot.policy.examples-7.2.3] startup
+[3.400s] [ext: isaacsim.robot.wheeled_robots-5.2.5] startup
+[3.403s] [ext: isaacsim.robot.wheeled_robots.nodes-0.1.14] startup
+[3.417s] [ext: isaacsim.robot_motion.lula-4.1.4] startup
+[3.422s] [ext: isaacsim.robot_motion.motion_generation-9.0.0] startup
+[3.426s] [ext: omni.kit.numpy.common-0.1.3] startup
+[3.427s] [ext: omni.rtx.spg-0.4.0] startup
+[3.431s] [ext: omni.sensors.nv.camera-1.4.0] startup
+[3.435s] [ext: isaacsim.sensors.camera-1.7.13] startup
+[3.449s] [ext: isaacsim.sensors.experimental.physics-4.0.0] startup
+[3.455s] [ext: omni.sensors.net-1.4.0] startup
+[3.457s] [ext: omni.sensors.nv.common-3.4.0] startup
+[3.467s] [ext: omni.sensors.nv.materials-2.4.0] startup
+[3.469s] [ext: omni.sensors.nv.acoustic-3.4.0] startup
+[3.471s] [ext: omni.sensors.nv.ids-2.4.0] startup
+[3.473s] [ext: omni.sensors.nv.lidar-3.4.0] startup
+[3.475s] [ext: omni.sensors.nv.radar-3.4.0] startup
+[3.478s] [ext: isaacsim.sensors.experimental.rtx-2.0.1] startup
+[3.608s] [ext: isaacsim.sensors.physics.nodes-1.6.2] startup
+[3.613s] [ext: isaacsim.util.debug_draw-3.2.8] startup
+[3.617s] [ext: isaacsim.sensors.physx-2.5.7] startup
+[3.622s] [ext: isaacsim.sensors.rtx-15.17.5] startup
+[3.630s] [ext: isaacsim.simulation_app-2.19.0] startup
+[3.630s] [ext: omni.anim.curve.core-1.6.1] startup
+[3.637s] [ext: omni.graph.ui_nodes-2.11.2] startup
+[3.659s] [ext: omni.kit.manipulator.camera-110.1.1] startup
+[3.661s] [ext: omni.kit.manipulator.selector-1.1.4] startup
+[3.662s] [ext: omni.kit.manipulator.transform-107.0.1] startup
+[3.665s] [ext: omni.kit.widget.toolbar-2.1.0] startup
+[3.669s] [ext: omni.kit.manipulator.tool.snap-1.5.15] startup
+[3.671s] [ext: omni.kit.viewport.manipulator.transform-107.0.4] startup
+[3.672s] [ext: omni.kit.manipulator.prim.core-108.0.2] startup
+[3.676s] [ext: omni.kit.manipulator.prim.usd-107.0.3] startup
+[3.677s] [ext: omni.kit.manipulator.prim-108.0.0] startup
+[3.677s] [ext: omni.kit.manipulator.selection-110.1.0] startup
+[3.678s] [ext: omni.kit.menu.create-2.0.2] startup
+[3.679s] [ext: omni.kit.property.audio-1.0.18] startup
+[3.681s] [ext: omni.kit.property.camera-1.0.14] startup
+[3.682s] [ext: omni.kit.property.geometry-2.1.2] startup
+[3.685s] [ext: omni.kit.property.light-1.0.16] startup
+[3.709s] [ext: omni.kit.property.material-1.15.1] startup
+[3.713s] [ext: omni.kit.property.render-1.2.2] startup
+[3.714s] [ext: omni.kit.property.transform-1.6.13] startup
+[3.716s] [ext: omni.kit.property.bundle-1.5.3] startup
+[3.717s] [ext: omni.kit.usdz_export-1.1.1] startup
+[3.719s] [ext: omni.kit.tool.asset_importer-6.0.4] startup
+2026-12-21T10:12:35Z [3,702ms] [Error] [omni.ext._impl.custom_importer] Failed to import python module omni.kit.tool.asset_importer. Error: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location). Traceback:
 Traceback (most recent call last):
   File "/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/custom_importer.py", line 107, in import_module
     return importlib.import_module(name)
@@ -378,7 +378,7 @@ Traceback (most recent call last):
     from omni.kit.asset_converter import OmniClientWrapper
 ImportError: cannot import name 'OmniClientWrapper' from 'omni.kit.asset_converter' (unknown location)
 
-2026-12-21T06:09:33Z [4,731ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
+2026-12-21T10:12:35Z [3,703ms] [Error] [carb.scripting-python.plugin] Exception: Extension python module: 'omni.kit.tool.asset_importer' in '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/extscache/omni.kit.tool.asset_importer-6.0.4+110.1.1' failed to load.
 
 At:
   /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit/kernel/py/omni/ext/_impl/_internal.py(240): startup
@@ -388,30 +388,30 @@ At:
   /home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py(294): __init__
   /home/guy/code/isaac-tests/.claude/worktrees/issue-142-fiducials-0327a9/fiducials-v1.py(30): <module>
 
-2026-12-21T06:09:33Z [4,731ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
-[5.028s] [ext: omni.kit.ui.actions-1.0.5] startup
-[5.032s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
-[5.037s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
-[5.039s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
-[5.042s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
-[5.044s] [ext: omni.kit.window.console-1.1.12] startup
-[5.049s] [ext: omni.kit.window.status_bar-0.1.11] startup
-[5.051s] [ext: omni.kit.window.toolbar-3.0.3] startup
-[5.053s] [ext: omni.ocio-0.1.1] startup
-[5.054s] [ext: omni.physx.commands-110.4.4] startup
-[5.058s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
-[5.072s] [ext: omni.rtx.window.settings-0.8.5] startup
-[5.078s] [ext: omni.rtx.settings.core-0.7.2] startup
-[5.081s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
-[5.089s] [ext: semantics.schema.editor-2.0.2] startup
-[5.091s] [ext: semantics.schema.property-2.0.2] startup
-[5.093s] [ext: omni.kit.menu.common-2.0.2] startup
-[5.094s] [ext: isaacsim.exp.base-6.2.0] startup
-[5.094s] [ext: isaacsim.exp.base.python-6.2.0] startup
-[5.096s] Simulation App Starting
-2026-12-21T06:09:34Z [5,097ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
-[6.752s] Simulation App Startup Complete
-[6.762s] app ready
+2026-12-21T10:12:35Z [3,703ms] [Error] [omni.ext.plugin] [ext: omni.kit.tool.asset_importer-6.0.4] Failed to startup python extension.
+[3.898s] [ext: omni.kit.ui.actions-1.0.5] startup
+[3.901s] [ext: omni.kit.viewport.menubar.camera-107.0.16] startup
+[3.904s] [ext: omni.kit.viewport.menubar.lighting-107.3.4] startup
+[3.906s] [ext: omni.kit.viewport.menubar.render-110.1.1] startup
+[3.907s] [ext: omni.kit.viewport.menubar.settings-110.0.2] startup
+[3.910s] [ext: omni.kit.window.console-1.1.12] startup
+[3.913s] [ext: omni.kit.window.status_bar-0.1.11] startup
+[3.915s] [ext: omni.kit.window.toolbar-3.0.3] startup
+[3.916s] [ext: omni.ocio-0.1.1] startup
+[3.917s] [ext: omni.physx.commands-110.4.4] startup
+[3.919s] [ext: omni.replicator.replicator_yaml-2.0.12] startup
+[3.927s] [ext: omni.rtx.window.settings-0.8.5] startup
+[3.930s] [ext: omni.rtx.settings.core-0.7.2] startup
+[3.932s] [ext: omni.usd.metrics.assembler.ui-110.1.3] startup
+[3.941s] [ext: semantics.schema.editor-2.0.2] startup
+[3.944s] [ext: semantics.schema.property-2.0.2] startup
+[3.945s] [ext: omni.kit.menu.common-2.0.2] startup
+[3.947s] [ext: isaacsim.exp.base-6.2.0] startup
+[3.947s] [ext: isaacsim.exp.base.python-6.2.0] startup
+[3.949s] Simulation App Starting
+2026-12-21T10:12:35Z [3,938ms] [Warning] [carb.omniclient.plugin]  Main: core: Core::getServerInfo: rejecting empty URL as invalid
+[4.941s] Simulation App Startup Complete
+[4.948s] app ready
 Starting kit application with the following args:  ['/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts/isaacsim.simulation_app/isaacsim/simulation_app/simulation_app.py', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps/isaacsim.exp.base.python.kit', '--/app/tokens/exe-path=/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/kit', '--/persistent/app/viewport/displayOptions=3094', '--/rtx/materialDb/syncLoads=True', '--/rtx/hydra/materialSyncLoads=True', '--/omni/kit/plugin/syncUsdLoads=True', '--/app/renderer/resolution/width=1280', '--/app/renderer/resolution/height=720', '--/app/window/width=1440', '--/app/window/height=900', '--/renderer/multiGpu/enabled=True', '--/app/fastShutdown=True', '--/app/installSignalHandlers=0', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/exts', '--ext-folder', '/home/guy/env_isaacsim/lib/python3.12/site-packages/isaacsim/apps', '--/app/window/dpiScaleOverride=2.0', '--/physics/cudaDevice=0', '--/plugins/carb.tasking.plugin/threadCount=16', '--/plugins/omni.tbb.globalcontrol/maxThreadCount=16', '--portable', '--no-window', '--/app/window/hideUi=1']
 Passing the following args to the base kit application:  []
 Warp 1.17.0 initialized:
@@ -421,44 +421,45 @@ Warp 1.17.0 initialized:
      "cuda:0"   : "NVIDIA GeForce RTX 5060 Ti" (16 GiB, sm_120, mempool enabled)
    Kernel cache:
      /home/guy/.cache/warp/1.17.0
-RESULT 19 tags on the table (TAGS=1), plates written to logs/fiducial-textures
+RESULT overhead camera height h = 1.20 m (F.OVERHEAD_Z; cell.geometry.OVERHEAD_CAMERA_Z = 1.64 is not used here)
+RESULT 23 tags on the table (TAGS=1), plates written to logs/fiducial-textures
 SDK_VERSION: 1.18.16
 ROBOT_IP: 127.0.0.1, VERSION: v2.4.0, PROTOCOL: V1, DETAIL: 6,12, ,XX0000,v2.4.0, TYPE1300: [0, 0]
 change protocol identifier to 3
 [clean_error], xArm is ready to move
-[SDK][ERROR][2026-12-21 06:09:44][base.py:449] - - API -> motion_enable -> code=3
+[SDK][ERROR][2026-12-21 10:12:44][base.py:449] - - API -> motion_enable -> code=3
 RESULT IK oracle: attached
 RESULT cam1: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT cam1: detected [0, 1, 2, 6, 7, 8]; expected from the stage pose [0, 1, 2, 6, 7, 8, 9]; missing [9]; unexpected []
-RESULT   principal point pixel: cam1: ok, seen 6 of 7 expected [0, 1, 2, 6, 7, 8], reprojection 1.00 px rms / 1.34 max, deviation at the table 0.2 mm max / 0.1 rms (camera 0.5 mm, 0.02 deg); against the renderer's camera pose: 0.52 mm, 0.016 deg, 0.21 mm at the table
-RESULT   principal point isaac: cam1: ok, seen 6 of 7 expected [0, 1, 2, 6, 7, 8], reprojection 1.00 px rms / 1.34 max, deviation at the table 1.8 mm max / 1.7 rms (camera 2.2 mm, 0.02 deg); against the renderer's camera pose: 2.18 mm, 0.016 deg, 1.77 mm at the table
+RESULT h=1.20 m cam1: detected [0, 1, 2, 6, 7, 8, 9]; expected from the stage pose [0, 1, 2, 6, 7, 8, 9]; missing []; unexpected []
+RESULT   h=1.20 m principal point pixel: cam1: ok, seen 7 of 7 expected [0, 1, 2, 6, 7, 8, 9], reprojection 1.02 px rms / 1.58 max, deviation at the table 0.2 mm max / 0.1 rms (camera 0.3 mm, 0.02 deg); against the renderer's camera pose: 0.31 mm, 0.015 deg, 0.21 mm at the table
+RESULT   h=1.20 m principal point isaac: cam1: ok, seen 7 of 7 expected [0, 1, 2, 6, 7, 8, 9], reprojection 1.02 px rms / 1.58 max, deviation at the table 1.3 mm max / 1.2 rms (camera 1.4 mm, 0.02 deg); against the renderer's camera pose: 1.37 mm, 0.015 deg, 1.26 mm at the table
 RESULT cam1: renderer pose differs from cell.calibration.nominal_overhead_camera by 0.000 mm, 0.000 deg
 RESULT cam2: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT cam2: detected [3, 4, 5, 6, 7, 9]; expected from the stage pose [3, 4, 5, 6, 7, 8, 9]; missing [8]; unexpected []
-RESULT   principal point pixel: cam2: ok, seen 6 of 7 expected [3, 4, 5, 6, 7, 9], reprojection 0.98 px rms / 1.25 max, deviation at the table 0.3 mm max / 0.2 rms (camera 0.7 mm, 0.02 deg); against the renderer's camera pose: 0.68 mm, 0.016 deg, 0.26 mm at the table
-RESULT   principal point isaac: cam2: ok, seen 6 of 7 expected [3, 4, 5, 6, 7, 9], reprojection 0.98 px rms / 1.25 max, deviation at the table 1.9 mm max / 1.7 rms (camera 2.1 mm, 0.02 deg); against the renderer's camera pose: 2.07 mm, 0.016 deg, 1.90 mm at the table
+RESULT h=1.20 m cam2: detected [3, 4, 5, 10, 11, 12, 13]; expected from the stage pose [3, 4, 5, 10, 11, 12, 13]; missing []; unexpected []
+RESULT   h=1.20 m principal point pixel: cam2: ok, seen 7 of 7 expected [3, 4, 5, 10, 11, 12, 13], reprojection 0.92 px rms / 1.33 max, deviation at the table 0.3 mm max / 0.2 rms (camera 0.8 mm, 0.03 deg); against the renderer's camera pose: 0.82 mm, 0.027 deg, 0.27 mm at the table
+RESULT   h=1.20 m principal point isaac: cam2: ok, seen 7 of 7 expected [3, 4, 5, 10, 11, 12, 13], reprojection 0.92 px rms / 1.33 max, deviation at the table 1.3 mm max / 1.1 rms (camera 0.9 mm, 0.03 deg); against the renderer's camera pose: 0.86 mm, 0.027 deg, 1.28 mm at the table
 RESULT cam2: renderer pose differs from cell.calibration.nominal_overhead_camera by 0.000 mm, 0.000 deg
-RESULT tags seen by both cameras: [6, 7]
+RESULT h=1.20 m tags seen by both cameras: []
 RESULT cam1 nudged 5 mm and 0.5 deg: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT cam1 nudged 5 mm and 0.5 deg: detected [0, 1, 2, 6, 7, 8]; expected from the stage pose [0, 1, 2, 6, 7, 8, 9]; missing [9]; unexpected []
-RESULT   principal point pixel: cam1: refuse, seen 6 of 7 expected [0, 1, 2, 6, 7, 8], reprojection 0.93 px rms / 1.16 max, deviation at the table 13.2 mm max / 11.1 rms (camera 5.5 mm, 0.51 deg); against the renderer's camera pose: 1.57 mm, 0.045 deg, 0.50 mm at the table
-RESULT   principal point isaac: cam1: refuse, seen 6 of 7 expected [0, 1, 2, 6, 7, 8], reprojection 0.93 px rms / 1.16 max, deviation at the table 12.0 mm max / 10.0 rms (camera 7.1 mm, 0.51 deg); against the renderer's camera pose: 3.09 mm, 0.045 deg, 2.10 mm at the table
-RESULT cam1 nudged 5 mm in x and 0.5 deg about y: status refuse, 13.2 mm at the table, flagged True
+RESULT h=1.20 m cam1 nudged 5 mm and 0.5 deg: detected [0, 1, 2, 6, 7, 8, 9]; expected from the stage pose [0, 1, 2, 6, 7, 8, 9]; missing []; unexpected []
+RESULT   h=1.20 m principal point pixel: cam1: refuse, seen 7 of 7 expected [0, 1, 2, 6, 7, 8, 9], reprojection 0.95 px rms / 1.29 max, deviation at the table 10.6 mm max / 8.2 rms (camera 5.5 mm, 0.52 deg); against the renderer's camera pose: 0.57 mm, 0.024 deg, 0.37 mm at the table
+RESULT   h=1.20 m principal point isaac: cam1: drift, seen 7 of 7 expected [0, 1, 2, 6, 7, 8, 9], reprojection 0.95 px rms / 1.29 max, deviation at the table 9.8 mm max / 7.4 rms (camera 6.4 mm, 0.52 deg); against the renderer's camera pose: 1.80 mm, 0.025 deg, 1.30 mm at the table
+RESULT h=1.20 m cam1 nudged 5 mm in x and 0.5 deg about y: status refuse, 10.6 mm at the table, flagged True
 RESULT pile hover, tool yaw 0 deg: move code 0; wrist camera at (+0.060, +0.457, 0.349) m, 0.2 deg off vertical
 RESULT pile hover, tool yaw 0 deg: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT pile hover, tool yaw 0 deg: detected [10]; expected from the stage pose [10]; missing []; unexpected []
-RESULT   principal point pixel: wrist: ok, seen 1 of 1 expected [10], reprojection 0.08 px rms / 0.09 max, deviation at the table 3.0 mm max / 2.4 rms (camera 5.7 mm, 0.46 deg); against the renderer's camera pose: 5.65 mm, 0.464 deg, 2.99 mm at the table
-RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [10], reprojection 0.08 px rms / 0.09 max, deviation at the table 3.4 mm max / 2.3 rms (camera 5.4 mm, 0.46 deg); against the renderer's camera pose: 5.43 mm, 0.464 deg, 3.36 mm at the table
+RESULT pile hover, tool yaw 0 deg: detected [14]; expected from the stage pose [14]; missing []; unexpected []
+RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [14], reprojection 0.09 px rms / 0.10 max, deviation at the table 3.0 mm max / 2.4 rms (camera 5.7 mm, 0.47 deg); against the renderer's camera pose: 5.71 mm, 0.469 deg, 3.03 mm at the table
+RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [14], reprojection 0.09 px rms / 0.10 max, deviation at the table 3.4 mm max / 2.3 rms (camera 5.5 mm, 0.47 deg); against the renderer's camera pose: 5.48 mm, 0.469 deg, 3.40 mm at the table
 RESULT pile hover, tool yaw 90 deg: move code 0; wrist camera at (+0.000, +0.517, 0.349) m, 0.2 deg off vertical
 RESULT pile hover, tool yaw 90 deg: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT pile hover, tool yaw 90 deg: detected [12]; expected from the stage pose [12]; missing []; unexpected []
-RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [12], reprojection 0.06 px rms / 0.08 max, deviation at the table 3.4 mm max / 2.3 rms (camera 4.8 mm, 0.40 deg); against the renderer's camera pose: 4.79 mm, 0.397 deg, 3.37 mm at the table
-RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [12], reprojection 0.06 px rms / 0.08 max, deviation at the table 3.5 mm max / 2.2 rms (camera 4.5 mm, 0.40 deg); against the renderer's camera pose: 4.52 mm, 0.397 deg, 3.50 mm at the table
+RESULT pile hover, tool yaw 90 deg: detected [16]; expected from the stage pose [16]; missing []; unexpected []
+RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [16], reprojection 0.04 px rms / 0.05 max, deviation at the table 3.2 mm max / 2.4 rms (camera 4.6 mm, 0.32 deg); against the renderer's camera pose: 4.61 mm, 0.324 deg, 3.15 mm at the table
+RESULT   principal point isaac: wrist: ok, seen 1 of 1 expected [16], reprojection 0.04 px rms / 0.05 max, deviation at the table 2.9 mm max / 2.3 rms (camera 4.4 mm, 0.32 deg); against the renderer's camera pose: 4.41 mm, 0.324 deg, 2.91 mm at the table
 RESULT pile hover, tool yaw 180 deg: move code 0; wrist camera at (-0.060, +0.457, 0.349) m, 0.2 deg off vertical
 RESULT pile hover, tool yaw 180 deg: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT pile hover, tool yaw 180 deg: detected [11]; expected from the stage pose [11]; missing []; unexpected []
-RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [11], reprojection 0.07 px rms / 0.08 max, deviation at the table 3.8 mm max / 2.8 rms (camera 5.1 mm, 0.29 deg); against the renderer's camera pose: 5.06 mm, 0.290 deg, 3.77 mm at the table
-RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [11], reprojection 0.07 px rms / 0.08 max, deviation at the table 3.6 mm max / 2.6 rms (camera 4.8 mm, 0.29 deg); against the renderer's camera pose: 4.84 mm, 0.290 deg, 3.56 mm at the table
+RESULT pile hover, tool yaw 180 deg: detected [15]; expected from the stage pose [15]; missing []; unexpected []
+RESULT   principal point pixel: wrist: ok, seen 1 of 1 expected [15], reprojection 0.03 px rms / 0.03 max, deviation at the table 2.8 mm max / 2.2 rms (camera 5.2 mm, 0.41 deg); against the renderer's camera pose: 5.15 mm, 0.414 deg, 2.82 mm at the table
+RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [15], reprojection 0.03 px rms / 0.03 max, deviation at the table 3.2 mm max / 2.1 rms (camera 4.9 mm, 0.41 deg); against the renderer's camera pose: 4.90 mm, 0.414 deg, 3.19 mm at the table
 RESULT pile hover, tool yaw 270 deg: move code 0; wrist camera at (+0.000, +0.397, 0.349) m, 0.2 deg off vertical
 RESULT pile hover, tool yaw 270 deg: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
 RESULT pile hover, tool yaw 270 deg: detected []; expected from the stage pose []; missing []; unexpected []
@@ -466,18 +467,18 @@ RESULT   principal point pixel: wrist: too_few_tags, seen 0 of 0 expected []
 RESULT   principal point isaac: wrist: too_few_tags, seen 0 of 0 expected []
 RESULT google-3 hover, tool yaw radial: move code 0; wrist camera at (-0.094, -0.754, 0.347) m, 0.3 deg off vertical
 RESULT google-3 hover, tool yaw radial: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT google-3 hover, tool yaw radial: detected [15]; expected from the stage pose [15]; missing []; unexpected []
-RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [15], reprojection 0.15 px rms / 0.17 max, deviation at the table 6.7 mm max / 3.8 rms (camera 5.6 mm, 0.43 deg); against the renderer's camera pose: 5.62 mm, 0.431 deg, 6.67 mm at the table
-RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [15], reprojection 0.15 px rms / 0.17 max, deviation at the table 6.5 mm max / 3.6 rms (camera 5.4 mm, 0.43 deg); against the renderer's camera pose: 5.41 mm, 0.431 deg, 6.46 mm at the table
+RESULT google-3 hover, tool yaw radial: detected [19]; expected from the stage pose [19]; missing []; unexpected []
+RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [19], reprojection 0.17 px rms / 0.20 max, deviation at the table 7.5 mm max / 4.3 rms (camera 5.4 mm, 0.39 deg); against the renderer's camera pose: 5.43 mm, 0.389 deg, 7.49 mm at the table
+RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [19], reprojection 0.17 px rms / 0.20 max, deviation at the table 7.3 mm max / 4.0 rms (camera 5.3 mm, 0.39 deg); against the renderer's camera pose: 5.29 mm, 0.389 deg, 7.29 mm at the table
 RESULT motorola-2 hover, tool yaw radial: move code 0; wrist camera at (+0.094, -0.754, 0.347) m, 0.3 deg off vertical
 RESULT motorola-2 hover, tool yaw radial: the stage prim's pose is 0.00 mm and 0.000 deg from the renderer's pose
-RESULT motorola-2 hover, tool yaw radial: detected [16]; expected from the stage pose [16]; missing []; unexpected []
-RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [16], reprojection 0.14 px rms / 0.16 max, deviation at the table 9.5 mm max / 4.9 rms (camera 7.0 mm, 0.67 deg); against the renderer's camera pose: 7.00 mm, 0.670 deg, 9.45 mm at the table
-RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [16], reprojection 0.14 px rms / 0.16 max, deviation at the table 9.7 mm max / 5.0 rms (camera 6.8 mm, 0.67 deg); against the renderer's camera pose: 6.77 mm, 0.670 deg, 9.73 mm at the table
-RESULT wrist detections per hover: pile hover, tool yaw 0 deg: [10]; pile hover, tool yaw 90 deg: [12]; pile hover, tool yaw 180 deg: [11]; pile hover, tool yaw 270 deg: []; google-3 hover, tool yaw radial: [15]; motorola-2 hover, tool yaw radial: [16]
-2026-12-21T06:09:37Z [8,401ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_3390169075181903931/link6
+RESULT motorola-2 hover, tool yaw radial: detected [20]; expected from the stage pose [20]; missing []; unexpected []
+RESULT   principal point pixel: wrist: drift, seen 1 of 1 expected [20], reprojection 0.18 px rms / 0.21 max, deviation at the table 6.6 mm max / 3.8 rms (camera 5.4 mm, 0.33 deg); against the renderer's camera pose: 5.44 mm, 0.331 deg, 6.60 mm at the table
+RESULT   principal point isaac: wrist: drift, seen 1 of 1 expected [20], reprojection 0.18 px rms / 0.21 max, deviation at the table 6.9 mm max / 3.9 rms (camera 5.3 mm, 0.33 deg); against the renderer's camera pose: 5.30 mm, 0.331 deg, 6.87 mm at the table
+RESULT wrist detections per hover: pile hover, tool yaw 0 deg: [14]; pile hover, tool yaw 90 deg: [16]; pile hover, tool yaw 180 deg: [15]; pile hover, tool yaw 270 deg: []; google-3 hover, tool yaw radial: [19]; motorola-2 hover, tool yaw radial: [20]
+2026-12-21T10:12:37Z [6,178ms] [Warning] [omni.fabric.plugin] Warning: attribute material:binding not found for path /__Prototype_6226265219269018423/link_base
 
-2026-12-21T06:09:37Z [8,406ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
-2026-12-21T06:09:45Z [16,336ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
-2026-12-21T06:09:50Z [21,456ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 378 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=378
-[35.514s] Simulation App Shutting Down
+2026-12-21T10:12:37Z [6,180ms] [Warning] [omni.usd] Encountered USD Warnings but USD Diagnostics are currently muted. To view USD Warnings, please set the '/persistent/app/usd/muteUsdDiagnostics' setting to false in Preferences page.
+2026-12-21T10:12:45Z [13,671ms] [Warning] [omni.syntheticdata.plugin] OgnSdPostRenderVarToHost : rendervar copy from texture directly to host buffer is counter-performant. Please use copy from texture to device buffer first.
+2026-12-21T10:12:50Z [18,352ms] [Warning] [rtx.scenedb.plugin] [InstanceTransformStorage] The amount of world update transforms WorldUpdateStorageWindow 378 needed to cover is larger than max allowed storage MaxHistoryTransformCount 8.            Motions may be wrong for long exposure sensors/cameras. Consider allow a larger storage for transforms through --/rtx/scenedb/maxHistoryTransformCount=378
+[30.116s] Simulation App Shutting Down

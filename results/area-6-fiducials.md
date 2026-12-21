@@ -108,30 +108,30 @@ flags (both cameras)**, thresholds (1 mm ok, 4.5 mm drift, 20 mm refuse, 0.05 de
 two tags missing still solve, fewer than three is a status, **a tag under a phone** is missing and the rest pass (and a drifted camera
 is still caught without it), **a moved sticker** (30 mm) is dropped as an outlier, the wrist with one tag, `RunCheck`.
 
-## 3. The tags in Isaac Sim: `fiducials-v1.py`
-
-> **Layout and height of this section's numbers: the first version, ten overhead tags (ids 0 to 9, 150 mm) and wrist tags 10 to 18, cameras at h = 1.64 m**,
-> run before the brief changed to 1.2 m. Ids below are that layout's. The rerun at h = 1.2 m (`logs/fiducials-v1.log`, `scenario-clutter@fiducials-hidden-100.log`
-> and `@fiducials-visible-100.log`) is queued on the GPU lock behind other sessions' runs; the 1.64 m logs are `logs/fiducials-v1-run1.log` and
-> `logs/scenario-clutter@fiducials*-100.log`. Whatever the height, the qualitative results should carry over (the solver, the orientation of the textures, the
-> principal point, the detector's reading of the tags); the numbers should be read again from the new logs.
+## 3. The tags in Isaac Sim: `fiducials-v1.py` (h = 1.2 m)
 
 `cell.build.fiducial_tags` writes each tag to `logs/fiducial-textures/` (320 px, 10 x 10 cells) and puts a quad with a
 `UsdPreviewSurface` texture on the table at `TAG_Z` = 0.2 mm (paper sticker), upright toward +y, no collision. The cell is built as
-`scenario-v1.py` builds it (uf850, tables, frame, 19 pads, station, D455 cameras, the D405 on the flange); headless under the GPU
-lock, 30 s (`logs/fiducials-v1.log`, the first run `logs/fiducials-v1-run1.log`; frames `figures/fiducials-v1-*.png`).
+`scenario-v1.py` builds it (uf850, tables, frame, 18 pads and the reject area, station, the D455 pair at `F.overhead_xyz` = **h = 1.2 m**, the D405 on the flange); headless under the GPU
+lock, `logs/fiducials-v1.log` (frames `figures/fiducials-v1-*.png`; the first run at 1.64 m with the first layout is `logs/fiducials-v1-1p64m.log`
+and `logs/fiducials-v1-run1.log`). Run 2026-12-21 10:13 UTC, 156 s.
 
-- **Texture orientation is right:** all 19 tags decode (36h11 is not mirror symmetric, so a flipped texture would read nothing).
-- **cam1 and cam2 at the arm's start pose:** both read **six of the seven expected tags**, the seventh (cam1 id 9, cam2 id 8,
-  the far short-edge tag) being under the arm, which in its start pose reaches over it at height (see section 5). Solved pose against the renderer's:
-  cam1 0.52 mm and 0.016 degree, cam2 0.68 mm and 0.016 degree; reprojection 1.00 and 0.98 px rms; the check against the nominal pose reads 0.2 and 0.3 mm
-  at the table, status `ok`. The stage prim's pose equals the renderer's (0.00 mm) for every camera including the wrist.
-- **cam1 nudged 5 mm in x and 0.5 degree about y in the stage:** status **`refuse`, 13.2 mm at the table**, solved displacement 5.5 mm and
-  0.51 degree (the true 5 mm and 0.5 degree), flagged.
+- **Texture orientation is right:** all 23 tags decode (36h11 is not mirror symmetric, so a flipped texture would read nothing); every detection equals the
+  geometric prediction from the stage pose (no missing, no unexpected, at all eight views).
+- **cam1 and cam2 at the arm's start pose, h = 1.2 m: all seven expected tags read by each** (cam1 [0, 1, 2, 6, 7, 8, 9], cam2 [3, 4, 5, 10, 11, 12, 13]; none seen by both).
+  Against the renderer's camera pose the solve is **0.31 mm and 0.015 degree (cam1) and 0.82 mm and 0.027 degree (cam2)**; reprojection 1.02 and 0.92 px rms; the check
+  against the nominal pose reads **0.2 and 0.3 mm at the table**, status `ok`. The stage prim's pose equals the renderer's (0.00 mm) for every camera including the wrist.
+  (At 1.64 m the arm in its start pose hid one tag per camera, section 5 item 2; at 1.2 m with the tags re-laid for it none is hidden at this pose, but the arm
+  still covers tags at other poses during a run: section 4.)
+- **Principal point:** with Isaac's (W/2, H/2) convention instead of the pixel-centre ((W-1)/2, (H-1)/2) the same frames read 1.3 mm at the table and 1.4 mm of camera
+  offset against 0.1 to 0.3 mm: the pixel-centre one is right and is what `overhead_K` uses. (Worth 1 mm at the table; it matters against a 3 mm flag.)
+- **cam1 nudged 5 mm in x and 0.5 degree about y in the stage:** status **`refuse`, 10.6 mm at the table**, solved displacement 5.5 mm and
+  0.52 degree (the true 5 mm and 0.5 degree), flagged (`isaac` convention: 9.8 mm, `drift`).
 - **The wrist** at 0.35 m (camera at z = 0.349 and 0.347 m, 0.2 to 0.3 degree off vertical): detections equal the geometric prediction at all six
-  hovers: pile at tool yaw 0, 90, 180 degrees saw id 10, 12, 11; yaw 270 none (predicted none); google-3 and motorola-2 radially saw 15 and 16.
-  The pose solved from that **one** 50 mm tag is **4.8 to 7.0 mm and 0.29 to 0.67 degree off** the renderer's (3.0 to 9.5 mm at the table) with a
-  reprojection of only 0.06 to 0.15 px: the single-tag planar-pose ambiguity, not a detection problem. See the open items.
+  hovers: pile at tool yaw 0, 90, 180 degrees saw ids 14, 16, 15; yaw 270 none (predicted none); google-3 and motorola-2 radially saw 19 and 20.
+  The pose solved from that **one** 50 mm tag is **4.4 to 5.7 mm and 0.32 to 0.47 degree off** the renderer's (2.8 to 7.5 mm at the table) with a
+  reprojection of only 0.03 to 0.18 px: the single-tag planar-pose ambiguity, not a detection problem. Status `ok` or `drift` by the 3 mm flag, i.e. the flag cannot be
+  used with one wrist tag (section 5 item 3).
 
 ## 4. In a scenario run: `FIDUCIALS=1 SCENARIO=clutter SEED=100`
 
