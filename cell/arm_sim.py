@@ -91,7 +91,8 @@ class SimArm(FakeArm):
                  lead_rad: float = 0.15, settle_timeout_s: float = 3.0, calibrate_zero: bool = False,
                  gripper: bool = True, tool_visual: bool = True, retry_interval: float = 1.0,
                  joint_enabled_at_start: bool = True, forward_sign: int = 1, tool: Optional[T.ToolSpec] = None,
-                 cup_contact: bool = False, ft_sensor: bool = False, stack: Optional[T.ToolStack] = None):
+                 cup_contact: bool = False, ft_sensor: bool = False, stack: Optional[T.ToolStack] = None,
+                 wrist_camera_offset: Optional[Tuple[float, float]] = None):
         super().__init__(port="sim")
         # cup_contact: the cup (bellows) gets a collider with a compliant contact (CUP_CONTACT_STIFFNESS),
         # so a cup pressed on a phone pushes it and the F/T sensor feels it. Off: the cup passes through
@@ -111,6 +112,10 @@ class SimArm(FakeArm):
         self.stack = stack if stack is not None else T.get_stack()
         self.tool = T.on_stack(self.tool, self.stack)
         self.tool_length = float(self.tool.tool_length)
+        # Where the wrist D405 sits on the flange, (x, y) m in the levelled camera's frame; None: G.WRIST_CAMERA_OFFSET
+        # (60 mm along the tool x). Issue #167: on a jaw tool the tool x is the jaw axis, so the default puts the camera
+        # over one long edge, behind the near pad and the palm; (0, 0.06) is the mount across the jaw axis (sim study only).
+        self.wrist_camera_offset = None if wrist_camera_offset is None else (float(wrist_camera_offset[0]), float(wrist_camera_offset[1]))
         self.grip_events: List[dict] = []
         # Drop injection (PLAN.md decisions of 2026-12-18): with drop_rate > 0, a carry move (a
         # joint-space move while the gripper holds a phone; the lift, the station frame's pause
@@ -175,7 +180,10 @@ class SimArm(FakeArm):
         -Z with +Y up the image: its rows are the OpenCV camera's x, -y, -z (cell.tools.ToolStack.camera_rotation)."""
         R = self.stack.camera_rotation()
         x, y, z = R[:, 0], -R[:, 1], -R[:, 2]
-        t = self.flange_offset_local + Gf.Vec3d(*self.stack.camera_offset)
+        cx, cy, cz = self.stack.camera_offset
+        if getattr(self, "wrist_camera_offset", None) is not None:   # issue #167 study mounts: (x, y) moved, the stack's height kept
+            cx, cy = self.wrist_camera_offset
+        t = self.flange_offset_local + Gf.Vec3d(cx, cy, cz)
         return Gf.Matrix4d(float(x[0]), float(x[1]), float(x[2]), 0.0,
                            float(y[0]), float(y[1]), float(y[2]), 0.0,
                            float(z[0]), float(z[1]), float(z[2]), 0.0,
@@ -1334,20 +1342,33 @@ class SimArm(FakeArm):
         lies nearest the pads' mid-point, within the opening across and a pad height up."""
         if self.jaws is None or not T.jaw_holding(self.jaw_opening_mm(), self.tool):
             return None
-        root = self.stage.GetPrimAtPath("/World/phones")
-        if not root:
-            return None
         p6, R6 = self._flange()
         Ri = R6.GetInverse()
         mid = p6 + (self.flange_offset_local + Gf.Vec3d(0, 0, self.tool_length - self.tool.pad_height / 2)) * R6
         half_open = self.jaw_opening_mm() / 2000.0
         best, best_d = None, None
-        for prim in root.GetChildren():
-            if not prim.GetAttribute("phone:model"):
+        # phones, and (issue #167) the scenarios' non-phone objects under /World/clutter, which the cup's surface gripper
+        # reports when it holds one: a jaw close on a cable coil is a hold on a non-phone, not a hold on nothing
+        prims = []
+        for root_path in ("/World/phones", "/World/clutter"):
+            root = self.stage.GetPrimAtPath(root_path)
+            if root:
+                prims.extend(root.GetChildren())
+        bbox = None
+        for prim in prims:
+            phone = bool(prim.GetAttribute("phone:model"))
+            if not phone and not str(prim.GetPath()).startswith("/World/clutter/"):
                 continue
             c = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
             d = (c - mid) * Ri
-            size = prim.GetAttribute("phone:size").Get() if prim.GetAttribute("phone:size") else (0.15, 0.075, 0.008)
+            if phone:
+                size = prim.GetAttribute("phone:size").Get() if prim.GetAttribute("phone:size") else (0.15, 0.075, 0.008)
+            else:
+                if bbox is None:
+                    bbox = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_])
+                rng = bbox.ComputeWorldBound(prim).ComputeAlignedRange()
+                ext = rng.GetMax() - rng.GetMin()
+                size = (max(ext[0], ext[1], 0.02), min(ext[0], ext[1]), max(ext[2], 0.005))
             if abs(d[0]) > half_open + 0.01 or abs(d[1]) > float(size[0]) / 2 or abs(d[2]) > self.tool.pad_height / 2 + float(size[2]):
                 continue
             dist = math.hypot(d[0], d[1])
