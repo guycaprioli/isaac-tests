@@ -214,27 +214,28 @@ BIO = ToolSpec(
                "pads 30 x 40 x 8 mm, compliance 4 mm, friction 0.6", "TCP 160 mm under the flange"))
 
 # The BIO Gripper G2 as built (issue #167, 2026-12-21): the `bio` spec above is coaxial jaws on the tool axis, which the
-# real tool is not. From the vendor STEP (BIO-Gripper-G2-AB1100-20260512.STEP, the main session's measurements and the
-# CAD views in ~/vendor-cad/ufactory/renders/bio-views.png) and the manual's installation figure: the arm mounts on the
-# body's broad 177 x 90 mm face through a 73 mm adapter plate; the body is about 40 to 45 mm deep under the adapter face
-# and reaches about 65 mm out toward the fingers (10 mm behind the axis); the fingers leave its long edge and run in the
-# plane of the broad face, so with the tool pointing down they are horizontal: the pads (45 mm long along the finger,
-# 18 mm tall, 12 mm thick) sit at their ends, their centre about 143 mm from the tool axis, their bottoms about 60 mm under
-# the flange face; they close along the body's 177 mm length. Pointing down, the pads grip a flat phone's long sides and
-# the body lies beyond the phone's end, its underside 15 mm above the pad bottoms. ESTIMATED: the finger bars (55 mm
-# from the body edge to the pads, from 16 mm above the pad bottoms up), the reversed mounting keeping the same geometry
-# with the 4 to 83 mm range, pad friction 0.6 and the 4 mm compliance as in `bio`.
+# real tool is not (owner, 2026-12-21: it picks parallel to the table, the grips along the phone's sides). Verified from
+# the vendor STEP (part AB1100) by the #168 session (results/area-3-tool-stack.md section 7, issue #168 comment
+# 7916587176), in mm below the mounting face (the adapter plate) / sideways from the tool axis toward the fingers / width
+# along the jaw axis: plate 0-5 / +-36.5 / 86; body 5.5-45.5 / -17 to +59 / 165; finger carriages 16-39 / +40 to +76 / 140;
+# finger bars 19.5-50.5 / +59.5 to +157.5 / 2 x 18.5; pads 40.5-59.5 / +113.5 to +157.5 (44 long) / 13 thick. Pointing
+# down, the fingers are horizontal, the pads grip a flat phone's long sides and the body lies beyond the phone's end,
+# its underside 14 mm above the pad bottoms. TCP: the pads' bottom centre, 135.5 mm off the axis, 59.5 mm under the plate.
+# In the TCP frame (z up from the pad bottoms, y along the tool's y, negative toward the body): body x +-82.5,
+# y -152.5 to -76.5, from z 14 mm; finger bars y -76 to -22 beside the pads' slots, from z 9 mm. ESTIMATED: the
+# reversed mounting keeping this geometry with the 4 to 83 mm range (the file's fingers are loose solids at one pose),
+# pad friction 0.6 and the 4 mm compliance as in `bio`; the carriages folded into the body box.
 BIO_L = ToolSpec(
-    name="bio_l", kind="jaws", tool_length=0.060, mass_kg=0.79,
-    stroke_mm=83.0, min_opening_mm=4.0, grip_force_n=20.0, pad_size=(0.045, 0.018, 0.012), pad_friction=0.6,
+    name="bio_l", kind="jaws", tool_length=0.0595, mass_kg=0.79,
+    stroke_mm=83.0, min_opening_mm=4.0, grip_force_n=20.0, pad_size=(0.044, 0.019, 0.013), pad_friction=0.6,
     compliance_mm=4.0, hold_threshold_mm=20.0, side_clearance_mm=3.0, close_speed_mm_s=80.0, pulses_per_mm=10.0,
     mounts=(("reversed", 4.0, 83.0), ("default", 71.0, 150.0)), mount="reversed",
-    tcp_offset=(0.0, 0.143, 0.060), body_box=(-0.0885, 0.0885, -0.153, -0.078, 0.015), finger_bar=(-0.078, -0.0225, 0.016),
+    tcp_offset=(0.0, 0.1355, 0.0595), body_box=(-0.0825, 0.0825, -0.1525, -0.0765, 0.014), finger_bar=(-0.076, -0.022, 0.009),
     sources=("docs.accessories.ufactory.cc/Bio_Gripper_G2/6.technical_specifications.html",
-             "~/vendor-cad/ufactory/BIO-Gripper-G2-AB1100-20260512.STEP (main session's measurements, 2026-12-21)",
+             "~/vendor-cad/ufactory/BIO-Gripper-G2-AB1100-20260512.STEP via results/area-3-tool-stack.md section 7 (#168)",
              "bio-gripper-g2-manual-v2.8.0.pdf installation figure"),
-    estimates=("finger bars 55 mm, from 16 mm over the pad bottoms", "reversed mounting keeps the geometry (4 to 83 mm)",
-               "pads 45 x 18 x 12 mm, friction 0.6, compliance 4 mm"))
+    estimates=("reversed mounting keeps the geometry (4 to 83 mm)", "pads 44 x 19 x 13 mm, friction 0.6, compliance 4 mm",
+               "the finger carriages folded into the body box"))
 
 TOOLS = {t.name: t for t in (CUP30, VACUUM5, VACUUM5_DP15, FINGERS, BIO, BIO_L)}
 BENCH_TOOLS = ("cup30", "vacuum5", "fingers", "bio")

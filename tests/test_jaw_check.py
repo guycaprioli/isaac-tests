@@ -141,8 +141,10 @@ def test_bio_l_finger_bar_passes_over_a_low_neighbour_but_not_a_tall_one_beside_
 
 
 def test_bio_l_spec_geometry():
-    assert T.BIO_L.tcp_xyz == (0.0, 0.143, 0.060) and T.BIO_L.kind == "jaws" and T.BIO_L.mount == "reversed"
+    """The verified STEP numbers (#168, results/area-3-tool-stack.md section 7) in the TCP frame."""
+    assert T.BIO_L.tcp_xyz == (0.0, 0.1355, 0.0595) and T.BIO_L.kind == "jaws" and T.BIO_L.mount == "reversed"
     x0, x1, y0, y1, z0 = T.BIO_L.body_box
-    assert x1 - x0 == pytest.approx(0.177) and T.BIO_L.tcp_xyz[1] + y0 == pytest.approx(-0.010)   # 10 mm behind the axis
-    assert T.BIO_L.tcp_xyz[1] + y1 == pytest.approx(0.065) and z0 == pytest.approx(0.015)
+    assert x1 - x0 == pytest.approx(0.165) and T.BIO_L.tcp_xyz[1] + y0 == pytest.approx(-0.017)   # 17 mm behind the axis
+    assert T.BIO_L.tcp_xyz[1] + y1 == pytest.approx(0.059) and T.BIO_L.tcp_xyz[2] - z0 == pytest.approx(0.0455)
+    assert T.BIO_L.pad_size == (0.044, 0.019, 0.013)
     assert T.FINGERS.tcp_xyz == (0.0, 0.0, 0.172) and not T.FINGERS.body_box

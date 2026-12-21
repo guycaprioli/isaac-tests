@@ -225,6 +225,15 @@ model, is the place for it). The fingers below the body do not shade the slots (
 fingertips). Not run in the sim with this geometry: the sim's palm box would have to be replaced by the measured body
 (#168 owns the tool models in the sim).
 
+**G2 envelope as verified by the #168 session** (issue #168 comment 7916587176; depths from the contact ring, 2 mm more
+than the figures above): the solid body ends at 104 mm, the linkage and finger bases run 104 to 136 mm, the fingers alone
+from 136 mm; the fingertip depth follows the manual's L = 121.606 + sqrt(55^2 - (0.5 d_open - 8.997)^2) mm: 170.1, 168.6 and
+167.0 mm at 70, 75 and 80 mm openings. Two consequences for the sim and the loop, not changed in this issue's runs:
+the sim's fixed 172 mm TCP is 2 to 5 mm long at phone openings, so on the real arm the pads would stop that much higher
+than the loop intends (the loop needs the opening-dependent TCP from the formula before a real G2 pick); and at a phone
+opening the linkage elbows swing out to about 150 to 170 mm along the jaw axis 36 to 68 mm above the fingertips, wider
+than the pre-check's 70 mm palm box, so the G2 pre-check here under-counts body refusals beside tall neighbours.
+
 **The BIO Gripper G2 is not the tool the sim models** (main session, from its STEP file and the manual's installation
 figure, `crop-mount.png`; the CAD front view `bio-views.png` agrees): the arm mounts on the body's broad 177 x 90 mm face
 through a 73 mm adapter plate, the body is about 65 mm thick along the tool axis, and the fingers leave the body's long
@@ -240,9 +249,10 @@ the body's 177 mm length. Two ways to pick top-down with it:
 **Corrected verdict (owner, 2026-12-21):** with the tool pointing down the BIO picks parallel to the table, pads along
 the phone's long sides, and the body over the far side of one end, 8 mm above the phone's top: a top-down pick from a
 pile is geometrically possible. My first verdict ("unsuitable") had the body beside the phone at table height; that was
-wrong. Modelled as built in `cell.tools.BIO_L` (`bio_l`: TCP 143 mm off the tool axis and 60 mm under the flange, pads
-45 x 18 x 12 mm, finger bars back to a 177 mm colliding body; commit 527d7d3), with the pre-check placing the body and the
-bars in the tool frame from the pick yaw. Its wrist camera: the stand fits only behind the body, 195 mm from the grip
+wrong. Modelled as built in `cell.tools.BIO_L` (`bio_l`, from the #168 session's verified STEP numbers, results/area-3-tool-stack.md
+section 7: TCP 135.5 mm off the tool axis and 59.5 mm under the adapter plate, pads 44 x 19 x 13 mm, finger bars from 9 mm
+over the pad bottoms back to a 165 mm colliding body whose underside is 14 mm over them), with the pre-check placing the body and the
+bars in the tool frame from the pick yaw. Its wrist camera: the stand fits only behind the body (which reaches 59 mm toward the fingers), 187 mm from the grip
 (`WRIST_MOUNT=standback`); the stand-in is a camera on a bracket over the pads (`WRIST_MOUNT=pad`), where nothing of the
 tool hangs over the phone. Runs queued after the cup and G2 scenes (step 5d). Still not modelled: which end the body
 goes to is the first yaw candidate (a grasp planner, #68, would try the other end when one is blocked). Every BIO row in this file (5a, 5c, the tables of
