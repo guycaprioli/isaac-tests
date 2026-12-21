@@ -83,9 +83,10 @@ D455_COLOUR_HFOV_DEG = 90.0
 D455_DEPTH_VFOV_DEG = 58.0
 # Which camera the overhead pair (cam1, cam2) is. OVERHEAD_CAMERA_MODEL picks its field of view and its depth-noise
 # profile (cell.depth_noise.PROFILES key of the same name) everywhere the sim reads them for an overhead camera; the
-# wrist D405 and the station camera are not affected. Environment variable of the same name overrides it per run.
+# wrist D405 and the station camera are not affected. The default is D455 (owner 2026-12-20, issue #152, after the smoke
+# runs of results/area-3-d455-cell.md); the environment variable of the same name overrides it per run (D435 reproduces the old cell).
 OVERHEAD_CAMERA_FOVS = {"D435": D435_HFOV_DEG, "D455": D455_HFOV_DEG}
-OVERHEAD_CAMERA_MODEL = os.environ.get("OVERHEAD_CAMERA_MODEL", "D435").strip().upper()
+OVERHEAD_CAMERA_MODEL = os.environ.get("OVERHEAD_CAMERA_MODEL", "D455").strip().upper()
 if OVERHEAD_CAMERA_MODEL not in OVERHEAD_CAMERA_FOVS:
     raise ValueError(f"OVERHEAD_CAMERA_MODEL={OVERHEAD_CAMERA_MODEL!r}: choose one of {', '.join(OVERHEAD_CAMERA_FOVS)}")
 

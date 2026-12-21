@@ -136,3 +136,8 @@ def test_environment_variable_selects_the_model_at_import():
 def test_unknown_model_is_refused():
     r = _env_run("D999", "from cell import geometry")
     assert r.returncode != 0 and "OVERHEAD_CAMERA_MODEL" in r.stderr
+
+
+def test_the_default_model_is_the_d455_pair():
+    code = "from cell import geometry as G; print(G.OVERHEAD_CAMERA_MODEL, G.OVERHEAD_HFOV_DEG, G.overhead_depth_profile())"
+    assert _env_run(None, code).stdout.split() == ["D455", "87.0", "D455"]
