@@ -529,9 +529,9 @@ def test_welded_names_lists_both_phones_of_each_pair():
 
 
 def test_tall_piles_stand_on_a_support_at_the_owner_heights():
-    """Issue #161: tall_pile20 / tall_pile30 are high40's draws over a static support (0.16 and 0.26 m), 40 and 60 phones,
+    """Issue #161: tall_pile20 / tall_pile30 are high40's draws over a static support (0.16 and 0.29 m), 40 and 60 phones,
     every phone released above the support's top."""
-    for name, n, h in (("tall_pile20", 40, 0.16), ("tall_pile30", 60, 0.26)):
+    for name, n, h in (("tall_pile20", 40, 0.16), ("tall_pile30", 60, 0.29)):
         scn = S.SCENARIOS[name]
         lay = scn.layout(scn.default_n, 100, S.models_for(scn))
         assert scn.default_n == n and len(lay.phones) == n

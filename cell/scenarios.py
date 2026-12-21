@@ -351,7 +351,9 @@ def dumped_spill(n, seed, models) -> Layout:
 # phones, or phones heaped on something. So the tall piles are high40's mound (the same draws as cell.phones.random_pile, kind
 # "high": the 0.18 m patch, phones released every 25 mm) dropped over a static support block 0.14 m square: the block holds
 # a cap of phones at the owner's heights and the rest slide down round it (probe: a 0.16 m block gives a 0.207 / 0.215 m top
-# with 40 phones, a 0.26 m block a 0.301 / 0.317 m top with 60). The support is not a phone and not clutter (no rigid body,
+# with 40 phones, a 0.26 m block a 0.301 / 0.317 m top with 60). In Isaac (PhysX) fewer phones stay on the block: the 0.16 m
+# block gave a 0.203 m top (seed 100) but the 0.26 m block only 0.277 m (2 phones above 0.20 m), so tall_pile30 stands on a
+# 0.29 m block (results/area-4-pile-heights.md). The support is not a phone and not clutter (no rigid body,
 # not scored); the overhead and the wrist see it as part of the pile, which is what the pile-top estimate must clear.
 SUPPORT_PATH = "/World/pile_support"
 SUPPORT_COLOUR = (0.25, 0.25, 0.27)
@@ -383,8 +385,8 @@ def tall_pile20(n, seed, models) -> Layout:
 
 
 def tall_pile30(n, seed, models) -> Layout:
-    """A 12 in pile (0.305 m top): 60 phones over a 0.26 m support."""
-    return tall_mound(n, seed, models, 0.26, "12 in, 0.305 m top")
+    """A 12 in pile (0.305 m top): 60 phones over a 0.29 m support (0.26 m gave 0.277 m in Isaac, seed 100)."""
+    return tall_mound(n, seed, models, 0.29, "12 in, 0.305 m top")
 
 
 def pads_full(n, seed, models) -> Layout:
@@ -837,7 +839,7 @@ EXTRA = [
     _s("tall_pile20", "an 8 in pile (issue #161): 40 phones heaped over a 0.16 m support, top about 0.20 m",
        "hover, carry and swing-back clear the measured top; no held phone dragged through the pile; the upper phones offered",
        layout=tall_pile20, default_n=40, settle_s=8.0),
-    _s("tall_pile30", "a 12 in pile (issue #161): 60 phones heaped over a 0.26 m support, top about 0.305 m",
+    _s("tall_pile30", "a 12 in pile (issue #161): 60 phones heaped over a 0.29 m support, top about 0.305 m",
        "as tall_pile20 at the owner's 12 in envelope; the far-edge pre-scan pose comes lower or is skipped and reported",
        layout=tall_pile30, default_n=60, settle_s=8.0),
     _s("heap_prescan", "heap_covered with the wrist pre-scan on: before each round the wrist flies over the mound (three poses, 0.35 m over the top)",
