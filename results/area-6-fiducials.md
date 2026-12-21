@@ -132,17 +132,17 @@ scenario would flag), for cam2 the design pose. A flagged frame prints `RESULT f
 and `row["fiducials"]` in `results/scenarios/<name>.json`. `FIDUCIALS_TAGS=overhead` (default) puts the ten overhead tags on the table,
 `all` adds the wrist tags.
 
-Four runs of `SCENARIO=clutter SEED=100` on this tree, one after the other under the GPU lock (`logs/scenario-clutter@*-100.log`,
+Three runs of `SCENARIO=clutter SEED=100` on this tree, one after the other under the GPU lock (`logs/scenario-clutter@*-100.log`,
 rows `results/scenarios/clutter@*-100.json`):
 
-| | control, no tags (`@nofid`) | the ten overhead tags, visible to every camera (`@fiducials-overhead`, `FIDUCIALS_VISIBLE=1`) | all 19 tags, visible (`@fiducials`) | ten overhead tags, shown to the fiducial cameras only (`@fiducials-hidden`) |
-|---|---|---|---|---|
-| first frame | 10 detections for 10 phones, 13 boxes, detector 40 ms | 10 for 10, **38 boxes**, 524 ms | **13 for 10**, 43 boxes, 529 ms | HIDDEN-FIRST |
-| picks ok of attempted, skipped | 12 / 14, 22 | 12 / 13, 23 | 10 / 13, 25 | HIDDEN-PICKS |
-| strays found by the clean-up scan | 10 | **28** | **27** | HIDDEN-STRAYS |
-| operator items the loop reports | 2 | **18** | **17** | HIDDEN-OPS |
-| wall time | 7.3 min | 11.4 min | 9.2 min | HIDDEN-WALL |
-| fiducial checks | none | cam1 and cam2: 18 each, none flagged, worst 0.3 mm | 18 each, none flagged, worst 0.3 and 0.4 mm | HIDDEN-CHECKS |
+| | control, no tags (`@nofid`) | the ten overhead tags, visible to every camera (`@fiducials-overhead`; visible was the only mode when it ran) | all 19 tags, visible (`@fiducials`) |
+|---|---|---|---|
+| first frame | 10 detections for 10 phones, 13 boxes, detector 40 ms | 10 for 10, **38 boxes**, 524 ms | **13 for 10**, 43 boxes, 529 ms |
+| picks ok of attempted, skipped | 12 / 14, 22 | 12 / 13, 23 | 10 / 13, 25 |
+| strays found by the clean-up scan | 10 | **28** | **27** |
+| operator items the loop reports | 2 | **18** | **17** |
+| wall time | 7.3 min | 11.4 min | 9.2 min |
+| fiducial checks | none | cam1 and cam2: 18 each, none flagged, worst 0.3 mm | 18 each, none flagged, worst 0.3 and 0.4 mm |
 
 (The older committed row `results/scenarios/clutter-100.json`, git a7aafca, read 12 of 13 and 2 operator items; the loop has changed since, and two
 runs of one tree differ in the details anyway, so the control is the one to compare with.)
@@ -153,10 +153,18 @@ scan's strays are at the tags' positions (cam1 boxes at (-0.903, 1.035), (-0.045
 re-sort them and reports them. The check itself ran as designed in all of them: 18 checks per camera, none flagged, 0.3 to 0.4 mm worst, six or seven
 tags read, never fewer (the others are under the arm at some capture: cam1 never read id 9 in the all-tags run, ids 7 and 9 in the overhead run; cam2 id 8, ids 6 and 8).
 
-So `FIDUCIALS=1` keeps the tags **hidden from the loop's own cameras by default** (their visibility is switched on only while the two fiducial cameras render, in a
+So `FIDUCIALS=1` is meant to keep the tags **hidden from the loop's own cameras by default** (their visibility is switched on only while the two fiducial cameras render, in a
 capture of their own; one more warm-up of simulation steps per check, so the trajectory is not bit-identical to a run without it, as two runs of one tree
 are not either) and `FIDUCIALS_VISIBLE=1` leaves them on the table for everyone, the real cell's case, which needs the detector trained with the tags in view
 (or the loop given a fixture mask) before the real tags go down.
+
+**Not verified on the GPU:** the hidden-tag mode (the default of `FIDUCIALS=1`) was written after the three runs above, when the lock queue was already
+hours long (four runs of other sessions ahead at 08:05 UTC). Its run is queued (`scripts/with-gpu-lock.sh ... run142d.sh`: a 3-phone, 2-minute sanity run with a
+check every capture, then the full `@fiducials-hidden` clutter run), and writes `logs/scenario-clutter@fid-sanity-100.log` and
+`logs/scenario-clutter@fiducials-hidden-100.log` in this worktree when the lock comes. What to read in them: `RESULT fiducials: tags on the table: overhead ... shown to
+the fiducial cameras only`, the first-frame line must read 10 detections, 13 boxes (as the control) and the strays and operator items must fall back to the control's
+(about 10 and 2), with the same 18 checks per camera and 6 to 7 tags seen. If the hidden mode does not hold, use `FIDUCIALS_VISIBLE=1` (the tested path) and treat
+the loop numbers as the detector's.
 
 ## 5. What the sim showed that the plan did not say
 
@@ -192,7 +200,8 @@ tags in each camera (four shared), 4.8 to 6.8 px per cell, all ten beyond the ar
 sheets in `figures/`. `cell/fiducials.py` detects, solves each camera's pose in the table frame and reports the deviation at the table in mm with a drift flag at 3 mm
 (noise floor 0.5 to 1.5 mm, a 3 mm shift reads 3.5 and flags 10 of 10); 21 CPU tests including the 5 mm and 0.5 degree nudge, a missing tag, a tag under a
 phone and a moved sticker. In Isaac Sim the tags render as textures and all 19 decode; the overhead solve is within 0.5 to 0.7 mm and 0.02 degree of the renderer's
-pose; the nudged cam1 is flagged at 13.2 mm; a `FIDUCIALS=1` clutter run made 18 checks per camera, none flagged, worst 0.4 mm. **What is not:** the wrist
+pose; the nudged cam1 is flagged at 13.2 mm; a `FIDUCIALS=1` clutter run (tags visible to every camera) made 18 checks per camera, none flagged, worst 0.4 mm, but the detector read the tags as phones (28 strays against 10, 18 operator
+items against 2). **What is not:** the hidden-tag mode that is meant to keep the loop untouched is written but its GPU run is still queued (section 4), the detector or fixture mask that the real tags need is an open follow-up, the wrist
 check is coarse with one tag (5 mm and 0.5 degree), the pile-side wrist tags disturb the sim detector (owner decision above), the runtime refusal, auditor note,
 operator item, ICD and FMEA rows are not wired, and nothing was measured on hardware. **Camera day picks it up** at docs/camera-day.md step 2b: print
 `figures/fiducials-print-v1.pdf` at 100 percent, measure one tag per size, stick the ten overhead tags (the nine wrist ones only if the owner keeps them) at the
