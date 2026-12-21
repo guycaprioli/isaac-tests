@@ -50,6 +50,7 @@ drop_30 19:44, tight_stack 20:09. Start times are in the table below.
 | scene | tree | start UTC | picks (incl. clean-up) | good | placed | rejected | operator | drops | video s | mp4 MB |
 |---|---|---|---|---|---|---|---|---|---|---|
 | high40 | 62a1eda | 14:01 | 105 | 30 | 23 of 40 | 0 (lone phone in reject 5) | 19 | 0 | 1339 | 244 |
+| high40 repeat (`base2b`, #153) | 62a1eda | 00:59 (21 Dec) | 84 | 21 | 19 of 40 | 0 (lone phone in reject 2) | 23 | 0 | 1049 | 187 |
 | clutter | 62a1eda | 17:27 | 33 | 12 | 8 of 10 | 4 (lone phone in reject 2) | 4 | 0 | 444 | 73 |
 | stuck_pair | 62a1eda | 18:05 | 6 | 6 | 4 of 8 | 4 | 0 | 0 | 113 | 17 |
 | on_edge | 62a1eda | 18:37 | 17 | 11 | 11 of 12 | 0 | 1 | 0 | 304 | 48 |
@@ -110,3 +111,19 @@ Reading (two runs; "placed" is the accounting line, which also says "OVER by 9" 
 - On the same tree the scenario runner places 32 and 33 of 40, 37 and 34 good picks, 12 and 9 operator items: placed and good picks are close to the chained recording (34/35, operator 7) and well above the re-record (23/30, operator 19); operator items sit between the two. The two runner runs differ by 1 placed, 3 good picks and 3 operator items, so run-to-run spread on one tree is small against the 9-to-10 placed gap to the re-record.
 - The recorder on 290c4cd (same `demo-record-v1.py`, same cap-8 layout) placed 34, so the recorder as such does not explain 23: the outlier is the recorder on 62a1eda. Against the runner on the same tree it differs in video at 24 fps, `AUDIT=1`, 179.5 min wall (105 picks, real-time factor 0.15, a timeout at pick 62 in the audit) against 17 to 19 min, and a single run; whether that is the tree interacting with the recorder or the recorder's own run-to-run spread is not separated by two runner runs.
 - Not done: a second `demo-record-v1.py` high40 on 62a1eda (to see the recorder's own spread), and a runner run with `AUDIT=1`; one recorder run is not a spread.
+
+### Recorder repeat on 62a1eda (2026-12-21, issue #153)
+
+`demo-record-v1.py` run again on tree `62a1eda` (detached worktree, `runs/` symlinked), `scripts/with-gpu-lock.sh issue-153 env HEADLESS=1 AUDIT=1 SEED=100 TAG=base2b-high40 SCENARIO=high40`, local card, 00:59 to 03:06 UTC; exit 0, no Traceback beyond the two libxml2 import messages at start. Records `demo/phone-sort-base2b-high40.json`, `demo/phone-sort-highlight-base2b-high40.json`, `demo/poster-base2b-high40.jpg`, `logs/phone-sort-base2b-high40.audit.json`, `logs/phone-sort-base2b-high40.audit-records.json`, `logs/demo-record-base2b-high40.log`. The record carries no `commit` field (null); the tree is the worktree HEAD. Recording: 25187 frames over 1259.4 simulated s in 126.3 min wall, real-time factor 0.17; cycle_s 14.7; picks_ok 21/24, skipped 60, unknown 2, grip failures 2, other 1, clean-up found 26 strays, re-sorted 1.
+
+RESULT audit: phone-sort-base2b-high40: FLAGGED phone_penetration (2 over 3 mm, worst 7.8 mm), press_depth (1, worst 6.1 mm), setdown_force (2 over 40 N, worst 55.3 N), transit_force (1 over 80 N, worst 86.1 N), timeout (2, picks 40 and 48); 84 picks audited, 6 flagged [16, 25, 40, 43, 48, 76]. neighbour_shift, final_shift, topple: ok (first run on this tree: 15 flagged of 105, final_shift worst 704.1 mm).
+
+| run | tree | placed | good picks | operator | wall min |
+|---|---|---|---|---|---|
+| recorder, first run | 62a1eda | 23 | 30 | 19 | 179.5 |
+| recorder, repeat (this run) | 62a1eda | 19 | 21 | 23 | 126.6 |
+| recorder | 290c4cd | 34 | 35 | 7 | n/a |
+| scenario runner, two runs | 62a1eda | 32, 33 | 37, 34 | 12, 9 | 17.1, 18.8 |
+
+Reading for #153: the repeat placed 19 of 40, against 23 (first recorder run on this tree), 34 (recorder on 290c4cd) and 32 and 33 (runner on this tree). The two recorder runs on 62a1eda differ by 4 placed, 9 good picks and 4 operator items, and both sit 9 to 15 placed below the runner on the same tree and the recorder on 290c4cd, so recorder run-to-run spread on this tree (4 placed) is smaller than the gap to the runner (9 to 14 placed). The recorder path on 62a1eda (24 fps video, `AUDIT=1`, pre-scan on, real-time factor 0.15 to 0.17) therefore gives 19 and 23, while the runner on the same tree gives 32 and 33; spread alone does not explain the 23, and what in the recorder path (or its interaction with this tree) causes it is not separated by this run.
+
