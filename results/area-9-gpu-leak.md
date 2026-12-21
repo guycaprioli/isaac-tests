@@ -104,3 +104,60 @@ flat means a loop action (station indicator material and light changes, gripper 
 cleanup) drives the growth, rising means the scene's content does; then bisect. A higher
 threshold (`CAMERA_RIG_RUNNING_FRACTION=0.7`) would keep the fast phase longer on the 16 GB
 card; 0.5 was chosen to leave room for a second process.
+
+## Scene probe run (issue #67, 2026-12-20)
+
+Command (tree `d7107f9`, branch `issue-67-leak-probe`, worktree run under the GPU lock):
+
+```
+scripts/with-gpu-lock.sh --wait-max 7200 issue-67 env MEM_PROBE_MOVES=60 SCENARIO=heap_covered \
+  MEMWATCH=1 HEADLESS=1 ~/env_isaacsim/bin/python scenario-v1.py 2>&1 | tee logs/scenario-heap_covered@leak-probe.log
+```
+
+What it does: builds the heap_covered scene (20 phones, 580 prims, 4 render products, pause mode:
+`CAMERA_RIG_MODE` default auto, the 50 % threshold never reached), then 60 times moves the wrist
+between two poses (`sim.move_joint_space_to_pose_mm`) and captures one camera alternately
+(overview `cam1`, `wrist`) through `rig.capture`, so each move is one pause-to-resume cycle. No picks,
+no station capture (`MEM_PROBE_STATION` unset: `cap_station 0`), no gripper attach, no phone moved.
+`RESULT memory:` is this pid's `nvidia-smi` GPU memory every 5 moves. Wall time 55 s after scene setup.
+
+| move | captures | GPU this pid (MiB) | card (MiB) | step (MiB) |
+|-----:|---------:|-------------------:|-----------:|-----------:|
+| start | 2 | 2082 | 2398 | |
+| 5 | 7 | 2130 | 2446 | +48 |
+| 10 | 12 | 2130 | 2446 | 0 |
+| 15 | 17 | 2130 | 2446 | 0 |
+| 20 | 22 | 2130 | 2446 | 0 |
+| 25 | 27 | 2130 | 2446 | 0 |
+| 30 | 32 | 2130 | 2446 | 0 |
+| 35 | 37 | 2130 | 2446 | 0 |
+| 40 | 42 | 2130 | 2446 | 0 |
+| 45 | 47 | 2130 | 2446 | 0 |
+| 50 | 52 | 2130 | 2446 | 0 |
+| 55 | 57 | 2130 | 2446 | 0 |
+| 60 | 62 | 2130 | 2446 | 0 |
+
+Other columns flat: torch alloc 52 MiB, reserved 142 MiB, cuda tensors 122, render products 4, prims 580,
+Python objects 714544 -> 715626 (+1082, noise), rss 8671 -> 8733 MiB (+62, all in the first 15 moves).
+
+Reading: growth over moves 5 to 60 is 0 MiB in 55 captures (0 MiB/capture), against 30 MiB/capture in a
+real sorting run. The one-off +48 MiB (about the 64 MiB chunk step) is the known first-resume cost
+(`memleak-probe-v1/v2`: +221 to +432 MiB once, then flat). So the scene's content (20 phones, the lighting,
+render products, the full-scene camera views) does not drive the growth, and neither does resuming a paused
+product while the wrist moves. The probe cannot say which loop action does, since it exercises none of them.
+
+## Hand-over (scene probe)
+
+Done: the scene probe ran once, 60 moves, 62 captures; flat after +48 MiB (table above, log
+`logs/scenario-heap_covered@leak-probe.log`). Known now: the leak is not in pause/resume plus arm motion
+plus the heap_covered scene. It must come from something `sort_pile` does between captures that the probe
+skips: phones moving (attach, set-down, drop in zones, so changed prim transforms or physics bodies seen by
+the renderer), station indicator material and light changes, the station-view capture, the perception
+classifier's input, or the cleanup. Not known: which one. One caveat: the probe moves phones never, and
+`memleak-probe-v2` moved phones but not the gripper-attach path. Next step: bisect by adding the loop
+actions to the probe one at a time, 60 moves each (about 1 min of run, 4 min with scene start): first
+`MEM_PROBE_STATION=1` (the knob already exists, captures the station view every 5 moves; check the code
+actually fires, it guards on `station_view.__self__`), then a probe step that attaches and releases a phone
+with the gripper and drops it in a zone, then station indicator material and light changes. The first
+action whose run rises 20 to 30 MiB per capture is the culprit; then look at what it changes on the stage
+(`memleak-probe-v2`'s moved-phones result suggests plain transform changes are not enough).
