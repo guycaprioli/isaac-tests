@@ -35,6 +35,15 @@ day; the other ten documents an integrator would write (requirements, part study
 to ISO 12100/10218/TS 15066, HMI spec, acceptance plan, sim-to-real correlation plan, vision study, maintenance) are on hold in
 issue #101 until the owner releases one.
 
+### Phase 2 plan (2026-12-21)
+The plan from the simulated loop to the first real picks is docs/phase-2-plan-2026-12-21.md (owner's question of 2026-12-21;
+"Phase 2" there means the step to the real cell, since the sim-side Phase 2 below is done): the 110 open issues on the
+25-capability checklist with PR #179's verdicts, the target architecture box by box, 42 items that must be true before the
+first real pick sequenced against frame day, bench day (about 5 January 2027) and arm day, the capability gaps in unblock
+order, the sim work stopped or demoted, and 29 owner decisions in the order they unblock work. Its blind critical review and
+the verdict on each finding are in docs/phase-2-plan-review-2026-12-21.md. It proposes; it decides nothing: every decision
+in this file stands until the owner answers a question there. The #101 documents stay on hold.
+
 ## Decisions so far (2026-12-17)
 
 | Topic | Decision |
