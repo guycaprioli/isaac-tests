@@ -473,7 +473,7 @@ docs/bench-day.md (#10) takes section 3 as its measurement list.
 | #111 | B1, B17, B18 | area-6: fixed manual exposure and gain in the camera configs, recorded with every frame, plus a per-frame light check (saturation fraction per box, a grey reference patch) | area-6 area-3 needs-bench |
 | #112 | B9, B10, B11, B19 | area-2: cased phones, cracked screens, plugged cables and lit screens as stand-ins in the catalogue, the writer and the scenarios; cable detection at the wrist | area-2 area-1 area-3 needs-gpu |
 | #113 | B20, I6 | area-4: a size gate in the destination check: objects longer than the pad or wider than the cup can hold go to the reject area, never to a brand pad | area-4 agent-ok |
-| #114 | B21, D8, G4, C8, K4 | area-4: hover, carry, approach and clean-up scan heights from the pile top and the tallest known stack plus the held phone's hang, instead of the fixed 150 mm hover_mm | area-4 needs-gpu |
+| #114 | B21, D8, G4, C8, K4, G10 | area-4: hover, carry, approach and clean-up scan heights from the pile top and the tallest known stack plus the held phone's hang, instead of the fixed 150 mm hover_mm | area-4 needs-gpu |
 | #115 | D6, H5 | area-3: a per-frame quality check for the wrist and station cameras (mean, contrast, valid-depth fraction) with an operator alarm, so a dirty or dark camera does not skip every pick silently | area-3 agent-ok |
 | #116 | E4 | area-3: choose the grip point on the flat part of the face, away from the camera bump, buttons and the edge, instead of the box centre | area-3 area-8 needs-gpu |
 | #117 | E6 | area-4: a clearance check of the tool body along the descent from the wrist depth, so a neighbour sticking up next to the target is seen before the tool hits it | area-4 area-3 needs-gpu |
