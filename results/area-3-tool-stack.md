@@ -126,16 +126,15 @@ Draft row for docs/fmea-review-2026-12-20.md section L (next to P11), for the ow
 |---|---|---|---|---|---|---|---|---|---|---|
 | P11b | Tool stack not in the TCP offset or the geometry | F/T sensor (61.6 mm, vendor STEP) and camera stand plate (3 mm) between flange and tool; D405 on the stand's tab, 83.9 mm down the tool axis and 52 mm off it; vacuum gripper 126.5 mm, not the 95 mm estimate | TCP off by 64.6 mm (more on the vacuum gripper) along the tool if the controller's offset is the bare tool: picks and set-downs at the wrong height, the real-arm ceiling check's flange 64.6 mm low, the +-1050 mm TCP boundary letting the tip 18.6 mm past the lower ring; pre-scan range 84 mm short | B | Tool data from the vendor CAD in the controller's TCP and payload, verified by a touch-off | the controller TCP offset = tool + 64.6 mm, verified by a touch-off on bench day; `RealArm(tool_length_mm=...)` the same; `STACK=stand` as the sim default; pre-scan formula from the camera's axial offset | cell.tools.ToolStack (one constant, FT_SENSOR_HEIGHT_M; CAD_TOOLS) | tests/test_tool_stack.py | results/area-3-tool-stack.md section 4 | sim-only; default legacy until the owner flips it |
 
-## 6. For the ICD and the bench (PR #166 not merged when this was written, so docs/icd-cell-v2.md is not edited)
-- CAM-09 design value: `T_flange_cam` = (51.5, -9, 83.9) mm, yaw 90 deg (image x along flange +y): stand CAD,
-  D405 datasheet (tables 3-54, 4-17, 4-22, figure 10-14) and the F/T sensor STEP; yaw and the plate's quarter turn
-  assumed. Was (60, 0, 0) mm. `nominal_wrist_camera(stack="stand")` gives it. Hand-eye (CAM-09) measures the real pose.
-- ARM-18 / the TCP: the controller's TCP offset is the tool's own length + 64.6 mm (cup 264.6, vacuum gripper 191.1,
-  Gripper G2 240.9 mm); `RealArm(tool_length_mm=...)` the same, or the ceiling check's flange is 64.6 mm low and the
-  +-1050 mm boundary lets the tip 18.6 mm past the lower ring. Payload: sensor 0.6 kg + stand + D405 58 g + tool.
+## 6. ICD and bench
+docs/icd-cell-v2.md (PR #166 merged before this PR) carries the change as change-log entry 12: CAM-09 (design pose),
+ARM-15 (TCP offset = own length + 64.6 mm), ARM-16 (stand plate about 40 g, D405 58 g), ARM-18 (the lower ring is 48 mm
+within a tool-horizontal stretch; the ±1050 mm boundary holds only with the full TCP offset), FT-11 (stack order and
+61.6 mm). No Exists letter changed, so section 1's counts stand.
 - docs/arm-day.md E still says "60 mm off the tool axis along the flange's x (`WRIST_CAMERA_OFFSET`)": now 51.5 mm
   out on the stand's tab, 9 mm across, 83.9 mm down the tool axis. Not edited here (a held pre-hardware document).
 - Real-arm scripts that call `nominal_wrist_camera()` without `stack=` get the legacy pose unless `STACK=stand` is set.
+- Bench day: a caliper on the F/T sensor (61.6 mm), a touch-off for the TCP, the D405's fit beside the tool (section 7).
 
 ## 7. Vendor files (read 2026-12-21; `~/vendor-cad/ufactory/`, index docs/vendor/README.md)
 Read with cadquery (python -I, readers in this session's scratchpad: an overall survey, ISO pilot and bolt-circle
