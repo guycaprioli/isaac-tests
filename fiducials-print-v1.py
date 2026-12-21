@@ -57,4 +57,4 @@ for k, i in enumerate(F.WRIST_IDS):
 pages.append(page)
 os.makedirs("figures", exist_ok=True)
 pages[0].save("figures/fiducials-print-v1.pdf", save_all=True, append_images=pages[1:], resolution=DPI)
-print(f"RESULT print sheets: {len(pages)} pages, figures/fiducials-print-v1.pdf; plate {F.plate_size_m(F.LAYOUT[0]) * 1000:.1f} mm for a {F.BIG_M * 1000:.0f} mm tag, {F.plate_size_m(F.LAYOUT[10]) * 1000:.1f} mm for {F.SMALL_M * 1000:.0f} mm")
+print(f"RESULT print sheets: {len(pages)} pages, figures/fiducials-print-v1.pdf; plate {F.plate_size_m(F.LAYOUT[0]) * 1000:.1f} mm for a {F.BIG_M * 1000:.0f} mm tag, {F.plate_size_m(F.LAYOUT[F.WRIST_IDS[0]]) * 1000:.1f} mm for {F.SMALL_M * 1000:.0f} mm")
