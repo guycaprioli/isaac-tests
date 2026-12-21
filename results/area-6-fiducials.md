@@ -22,17 +22,17 @@ need fewer pixels per cell but misread far more often.
 (the issue's 0.56 px/mm was the D435 at 69.4 degrees, f = 922 px; its 0.77 px/mm at 1.2 m is the quad, gone). Off the nadir the
 range grows and the slant foreshortens the radial direction; for the layout below (`logs/fiducials-layout-v1.log`):
 
-| tag | where | px/mm across / along the radius | tag across | px per cell |
-|---|---|---|---|---|
-| long-edge middle (1, 4) | 1.05 m from the cameras' row | 0.387 / 0.364 | 58 px | 6.8 |
-| long-edge corners (0, 2, 3, 5) | | 0.348 / 0.294 | 52 px | 5.5 |
-| short edge, same side as the camera (6, 8 for cam1; 7, 9 for cam2) | | 0.344 / 0.288 | 52 px | 5.4 |
-| short edge, far side (7, 9 for cam1; 6, 8 for cam2) | frame edge 38 px away | 0.326 / 0.258 | 49 px | **4.8 (worst)** |
+| tag (ids) | px/mm across / along the radius | tag across | px per cell |
+|---|---|---|---|
+| long-edge middle (1, 4) | 0.387 / 0.364 | 58 px | 6.8 |
+| long-edge corners (0, 2, 3, 5) | 0.348 / 0.294 | 52 px | 5.5 |
+| short edge, the camera's own side (6, 8 for cam1; 7, 9 for cam2) | 0.344 / 0.288 | 52 px | 5.4 |
+| short edge, far side of the seam (7, 9 for cam1; 6, 8 for cam2), 38 px from the frame edge | 0.326 / 0.258 | 49 px | **4.8 (worst)** |
 
 **Printed size: 150 mm** black square (a plate of 187.5 mm with its one-cell white margin, so one A4 sheet each). A tag wants
 about 5 px per cell to read reliably through a real lens; 150 mm gives 4.8 to 6.8 px, 100 mm would give 3.2 to 4.5. If the first real
 frames read fewer than seven per camera, reprint at 200 mm on A3 (6.4 px worst; `BIG_M`; every overhead plate then still ends
-50 mm inside the table edge). The wrist tags are **50 mm** (62.5 mm plate): the D405 at its 0.35 m hover is at 1.93 px/mm, 96 px across,
+44 mm inside the table edge). The wrist tags are **50 mm** (62.5 mm plate): the D405 at its 0.35 m hover is at 1.93 px/mm, 96 px across,
 12 px per cell.
 
 **Count and placement** (figure `figures/fiducials-layout-v1.png`, positions in `cell/fiducials.py` `LAYOUT`; table frame, x along the
@@ -83,7 +83,7 @@ Choices measured on the way:
 **Thresholds.** Drift **3 mm** at the table (the issue's start value), refusal **10 mm** (proposed, nothing is wired to it):
 
 - Noise floor (`fiducials-noise-v1.py`, synthetic D455 frames, 40 seeds a camera): a good camera reads 0.5 mm with no jitter, 0.9 mm
-  mean and 1.45 to 1.6 worst with 0.3 px of random shift per tag, 1.3 mean and 2.4 worst with 0.5 px; **no false flag in 160 frames**. The
+  mean and 1.45 to 1.6 worst with 0.3 px of random shift per tag, 1.3 mean and 2.4 worst with 0.5 px; **no false flag in 320 frames**. The
   Isaac renders (1.0 px rms reprojection, texture blur) read 0.2 to 0.4 mm over 36 checks (section 4).
 - A real 3 mm shift reads 3.5 mm and is flagged 10 of 10 times per camera; 2 mm reads 2.5 and is not; 0.05 degree reads 2.2 (ok), 0.1 degree
   4.0 (drift). 5 mm and 0.5 degree reads 23 mm (synthetic) or 13 mm (Isaac, section 3).
@@ -118,17 +118,77 @@ lock, 30 s (`logs/fiducials-v1.log`, the first run `logs/fiducials-v1-run1.log`;
   0.51 degree (the true 5 mm and 0.5 degree), flagged.
 - **The wrist** at 0.35 m (camera at z = 0.349 and 0.347 m, 0.2 to 0.3 degree off vertical): detections equal the geometric prediction at all six
   hovers: pile at tool yaw 0, 90, 180 degrees saw id 10, 12, 11; yaw 270 none (predicted none); google-3 and motorola-2 radially saw 15 and 16.
-  The pose solved from that **one** 50 mm tag is **5.0 to 7.0 mm and 0.29 to 0.67 degree off** the renderer's (3.0 to 9.5 mm at the table) with a
+  The pose solved from that **one** 50 mm tag is **4.8 to 7.0 mm and 0.29 to 0.67 degree off** the renderer's (3.0 to 9.5 mm at the table) with a
   reprojection of only 0.06 to 0.15 px: the single-tag planar-pose ambiguity, not a detection problem. See the open items.
 
 ## 4. In a scenario run: `FIDUCIALS=1 SCENARIO=clutter SEED=100`
 
-PENDING-SCENARIO
+`scenario-v1.py` with `FIDUCIALS=1` puts the tags on the table, adds two render-only cameras at the cam1 and cam2 poses with the D455 field of
+view (`fid_cam1`, `fid_cam2`; the loop's own cam1 is untouched, and on this base it still has the D435's 69.4 degrees until PR #156 lands),
+and wraps `rig.capture`: on the first capture of the pile camera and every `FIDUCIALS_EVERY`-th (default 5), and once more for the
+`-after` frame, the two extra cameras are rendered **in the same warm-up steps** as the loop's capture (no extra simulation time) and
+`RunCheck.add` runs the check on them. The nominal pose for cam1 is the one the perception uses (`loop.frames.model`, so a `calib_off`
+scenario would flag), for cam2 the design pose. A flagged frame prints `RESULT fiducials flag ...` at once; at the end one line per camera
+and `row["fiducials"]` in `results/scenarios/<name>.json`. `FIDUCIALS_TAGS=overhead` (default) puts the ten overhead tags on the table,
+`all` adds the wrist tags.
+
+**All 19 tags** (`logs/scenario-clutter@fiducials-100.log`, 9.2 min, `TAG=@fiducials`):
+
+```
+RESULT fiducials: cam1: 18 checks, seen 6 to 7 of 7 tags, worst 0.3 mm at the table (mean 0.2), reprojection worst 0.99 px, flags 0 of 18 (ok 18) at drift 3 mm / refuse 10 mm; never seen [9]
+RESULT fiducials: cam2: 18 checks, seen 6 to 7 of 7 tags, worst 0.4 mm at the table (mean 0.3), reprojection worst 0.98 px, flags 0 of 18 (ok 18) at drift 3 mm / refuse 10 mm; never seen [8]
+```
+
+The check works on a run: 18 checks per camera (every fifth capture, 90 captures of the pile camera), none flagged, 0.3 and 0.4 mm worst.
+But the run itself is not the run without tags:
+
+| `clutter` seed 100 | no tags (committed row, a7aafca) | all 19 tags |
+|---|---|---|
+| first frame | 10 detections for 10 phones, 13 boxes, detector 93 ms | **13 detections**, 43 boxes, detector 529 ms |
+| picks ok / attempted, skipped | 12 / 13, 19 | 10 / 13, 25 |
+| clean-up strays found | 6 | **27** |
+| operator items reported by the loop | 2 | **17** |
+
+PENDING-OVERHEAD
 
 ## 5. What the sim showed that the plan did not say
 
-PENDING-FINDINGS
+1. **The wrist tags next to the pile disturb the loop's perception.** With all 19 tags the overhead detector reports three more boxes than phones
+   at the first frame and the end-of-run clean-up scan reports 27 strays (the wrist tags and plates read as objects on the table), 15 more operator
+   items. The three tags 35 to 45 mm from the pile patch are inside the region the loop treats as the pile; the ones behind the pads are inside the
+   clean-up scan's serpentine. This is the sim detector and the sim wrist scan; a real one would be trained with the tags in view, but until then the
+   wrist tags are a perception hazard and the scenario default leaves them off. **Decision for the owner:** (a) keep them and train the detector and
+   the clean-up with the tags on the table, (b) drop ids 10 to 12 and keep the wrist check to the pad side, (c) no wrist tags, check the wrist by
+   the hand-eye board only.
+2. **The arm in its start pose covers one overhead tag per camera** (cam1 id 9, cam2 id 8: both on the +x side, 1.05 m out). The overhead tags are
+   beyond the 0.85 m reach, but the arm is at 0.3 to 0.5 m height and the camera is at 1.64 m, so a point on the arm at 0.8 m from the base hides a table point
+   at 1.05 m on the far side of it (ray from cam1 at (0, 0.457, 1.64 m) to id 9 at (1.05, -0.25) is at (0.79, -0.08) at 0.4 m height, 0.80 m from the base). Every
+   check of the run read six tags for that reason, never fewer. The check needs three, so it works; but "beyond the reach" is not "never covered".
+   The tags nearest the arm's side of the seam (ids 6 to 9) are the exposed ones; the long-edge tags (0 to 5, rays at 1.1 m from the base or more) never were.
+3. **A single 50 mm wrist tag solves the wrist pose only to about 5 mm and 0.5 degree** (section 3), however clean the detection (0.06 to 0.15 px
+   reprojection): the planar pose ambiguity of a small tag at low perspective. The 3 mm flag cannot be used with one wrist tag; the wrist
+   report is a coarse "the camera is where the arm's kinematics say, within about 10 mm and 1 degree" check. Better: two tags in view
+   (the layout gives that nowhere), 80 mm tags (the largest that fit between the patch and the frame edge at the pile; about 3 mm), or the
+   hand-eye board for the wrist and the tags for the overhead pair only.
+4. **The inner pads and the reject area have no wrist tag in reach** (0.44 m from the nearest one). The issue's "one over the pads" holds for the 12
+   outer pads only.
+5. **The fiducial check is blind to what it does not see:** `expected_ids` lists the tags the nominal pose predicts, the report lists the ones missing
+   (`never seen [9]`), but a tag lost to a phone or the arm is not told from a tag lost to a camera that moved so far it sees different ones; below
+   three tags the status is `too_few_tags`, which an operator must read as "check the cell", not as "all well".
+6. **Not done in this piece, by design:** the runtime wiring of the second threshold (refuse to start), the auditor note and the operator item, the ICD
+   row and the FMEA row (the two sessions' PRs, #102 and #141, are still open), and the camera-day measurements (they need the table and the cameras).
 
 ## 6. Hand-over
 
-PENDING-HANDOVER
+**What is done.** AprilTag 36h11, ten 150 mm overhead tags (ids 0 to 9) and nine 50 mm wrist tags (10 to 18) laid out for the D455 pair at 1.64 m: seven overhead
+tags in each camera (four shared), 4.8 to 6.8 px per cell, all ten beyond the arm's reach and clear of the pile, pads, reject area and station, figure and printable
+sheets in `figures/`. `cell/fiducials.py` detects, solves each camera's pose in the table frame and reports the deviation at the table in mm with a drift flag at 3 mm
+(noise floor 0.5 to 1.5 mm, a 3 mm shift reads 3.5 and flags 10 of 10); 21 CPU tests including the 5 mm and 0.5 degree nudge, a missing tag, a tag under a
+phone and a moved sticker. In Isaac Sim the tags render as textures and all 19 decode; the overhead solve is within 0.5 to 0.7 mm and 0.02 degree of the renderer's
+pose; the nudged cam1 is flagged at 13.2 mm; a `FIDUCIALS=1` clutter run made 18 checks per camera, none flagged, worst 0.4 mm. **What is not:** the wrist
+check is coarse with one tag (5 mm and 0.5 degree), the pile-side wrist tags disturb the sim detector (owner decision above), the runtime refusal, auditor note,
+operator item, ICD and FMEA rows are not wired, and nothing was measured on hardware. **Camera day picks it up** at docs/camera-day.md step 2b: print
+`figures/fiducials-print-v1.pdf` at 100 percent, measure one tag per size, stick the ten overhead tags (the nine wrist ones only if the owner keeps them) at the
+`LAYOUT` positions, survey each centre from the base mark to 1 mm and put the surveyed values in `LAYOUT`, measure the sticker thickness for `TAG_Z`; then on the first colour frame
+of each overhead camera run `F.check_frame(img, K, F.nominal_pose(cam), cam)` with the camera's real intrinsics: expect seven tags seen (six or seven with the arm
+mounted), reprojection under about 1 px, and the deviation at the table is the mounting error to compare with check 5b of step 7. If fewer than seven read, reprint at 200 mm.
