@@ -268,6 +268,8 @@ v2.4.0 (results/control-stack.md).
 
 ## G. Mirror mode against the real arm (Area 6 step 9)
 
+**Dropped 2026-12-22 (owner): Viam is retired and viam-server never runs on the cell PC (PLAN.md row "Viam retired"). Kept below for the record only; do not run it.**
+
 - [ ] `mirror-v1.py` with the real IP at slow speeds (speed 100, mvacc 1000;
       the script's 250 mm/s is for the simulator), the e-stop person at the
       button. Its check poses: straight lines to (500, 100, 150) yaw 0,

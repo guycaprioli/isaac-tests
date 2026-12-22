@@ -1,3 +1,5 @@
+> **Archived evaluation (owner, 2026-12-22).** Viam is retired from the project: viam-server does not run on agent1 or the cell PC, and nothing here is on the loop's path. Kept for the record and as a dormant motion-planner option (`ViamArm`, `cell/obstacles.py`). See PLAN.md row "Viam retired" and docs/project-review-2026-12-21.md section 6.
+
 # Viam layer
 
 ## Starting and stopping (one command)
