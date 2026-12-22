@@ -3,8 +3,8 @@
 Owner decisions of 2026-12-22 (PLAN.md): records gate the first real pick (project review Q6); a phone's identity is
 `<batch>-<seq>`, one per pick, with the pick's frames in the record and no intake label (Q7); a batch is one loose pile
 of 40 mixed phones (Q2); every colour and depth frame is kept indefinitely and this writer never prunes (Q13); until
-the cell profile file lands (#184) the settings dict and its hash stand in for the profile hash. FMEA rows S1 to S8 of
-docs/fmea-review-2026-12-20.md.
+the cell profile file lands (#184) the settings dict and its hash stand in for the profile hash. FMEA rows U1 to U10 of
+docs/fmea-review-2026-12-20.md (section U; it was S until the review of 2026-12-22).
 
 Layout, under the repo's git-ignored `data/real/` (the `capture-v1.py` convention: <root>/<date>/<name>/...):
 
@@ -14,18 +14,21 @@ Layout, under the repo's git-ignored `data/real/` (the `capture-v1.py` conventio
         log.txt                       the run's RESULT lines, each with a UTC time
         picks/<batch>-<seq>.json      format cell-pick-v1: one per pick, created exclusively, never overwritten
         frames/<batch>-<seq>/NN-<camera>.png         colour, 8-bit RGB
-                             NN-<camera>-depth.png   depth, 16-bit PNG in millimetres (0 = no reading)
+                             NN-<camera>-depth.png   depth, 16-bit PNG in the sensor's raw units (0 = no reading);
+                                                     metres = value * depth_scale (in the JSON)
                              NN-<camera>.json        format cell-frame-v1: the frame source's `last_meta`
 
 A batch id is `<yyyymmdd>-<nn>` (the next free number of that date), a pick id `<batch>-<seq>` with a 4-digit
 sequence from 0001. The frames a pick's record lists are those taken since the previous pick's record: the overhead
 look that chose the phone and every look during the pick. Frames after the last pick (the final look that found the
 pile empty) stay under the next, unused sequence number and are counted in the manifest as `trailing_frames`.
+Every frame file is created exclusively and numbered after the files already in its folder, so a resume that takes
+that sequence number goes on at the next look number and never replaces a frame (FMEA U4, U9).
 
 What the recorder never does inside the loop is raise: a failed write is logged and counted (`failed`), and
-`cell.sorting.sort_pile` stops before the next pick with `CODE_RECORD_FAILED` (FMEA S1). `run_batch` is the real
-path's entry: it refuses a threshold mismatch (S6) and a missing model file (S7), sets `expected_phones` from the
-operator-entered count (S8) and finalises the manifest in `finally` on a normal end, a stop and an exception (S3).
+`cell.sorting.sort_pile` stops before the next pick with `CODE_RECORD_FAILED` (FMEA U1). `run_batch` is the real
+path's entry: it refuses a threshold mismatch (U6) and a missing model file (U7), sets `expected_phones` from the
+operator-entered count (U8) and finalises the manifest in `finally` on a normal end, a stop and an exception (U3).
 """
 from __future__ import annotations
 
@@ -48,11 +51,12 @@ FORMAT_PICK = "cell-pick-v1"
 FORMAT_STATE = "cell-batch-state-v1"
 FORMAT_FRAME = "cell-frame-v1"
 SHA_PREFIX = 16                         # hex characters of a sha256 kept in records
-DEPTH_MAX_MM = 65535                    # a 16-bit depth PNG holds 0..65.535 m
+DEPTH_MAX_RAW = 65535                   # a 16-bit depth PNG: 0..65.535 m at the D455's 1 mm unit, 0..6.5535 m at the D405's 0.1 mm
+SIM_DEPTH_SCALE = 0.001                 # metres per raw unit for a source with no depth_scale (the sim, capture-v1)
 
 
 class RecordRefused(RuntimeError):
-    """A batch that cannot be recorded does not start (FMEA S2, S4, S7)."""
+    """A batch that cannot be recorded does not start (FMEA U2, U4, U7)."""
 
 
 # ----- small helpers -----------------------------------------------------------------------------------------------
@@ -158,7 +162,7 @@ def model_identity(detector_weights: Optional[str] = None, detector_names: Optio
                    classifier: Any = None, classifier_dir: Optional[str] = None,
                    calibration_files: Sequence[str] = (), require: bool = False) -> dict:
     """sha256 prefixes of the detector and classifier weights and of the calibration files, with the class lists
-    (issue #137, FMEA S7). `classifier` is a cell.brand.BrandClassifier (or anything with weights_path, cal and
+    (issue #137, FMEA U7). `classifier` is a cell.brand.BrandClassifier (or anything with weights_path, cal and
     threshold); `classifier_dir` names a run folder instead. With `require`, a named file that is missing refuses."""
     out: Dict[str, Any] = {"detector": None, "classifier": None, "calibration_files": []}
     if detector_weights:
@@ -229,18 +233,47 @@ def arm_identity(arm: Any) -> dict:
     return out
 
 
-def depth_png16(depth_m: np.ndarray) -> np.ndarray:
-    """Depth in metres to the 16-bit millimetre image capture-v1 writes (0 where there is no reading)."""
+def depth_raw16(depth_m: np.ndarray, depth_scale: float = SIM_DEPTH_SCALE):
+    """Depth in metres back to the sensor's raw 16-bit units (FMEA U10): round(depth_m / depth_scale), 0 where there
+    is no reading. The frame source scaled z16 by depth_scale, so this gives the sensor's values back exactly (0.1 mm
+    on a D405, 1 mm on a D455). Returns (image, clipped): readings past the 16-bit range are clipped and counted."""
+    scale = float(depth_scale)
+    if not (scale > 0 and math.isfinite(scale)):
+        raise ValueError(f"depth_scale {depth_scale!r} is not a positive number")
     d = np.asarray(depth_m, dtype=np.float64)
     ok = np.isfinite(d) & (d > 0)
-    mm = np.where(ok, np.round(d * 1000.0), 0.0)
-    return np.clip(mm, 0, DEPTH_MAX_MM).astype(np.uint16)
+    raw = np.where(ok, np.round(d / scale), 0.0)
+    clipped = int(np.count_nonzero(raw > DEPTH_MAX_RAW))
+    return np.clip(raw, 0, DEPTH_MAX_RAW).astype(np.uint16), clipped
 
 
-def write_png(path: str, array: np.ndarray) -> int:
+def depth_png16(depth_m: np.ndarray) -> np.ndarray:
+    """Depth in metres to the 16-bit millimetre image capture-v1 writes (0 where there is no reading)."""
+    return depth_raw16(depth_m, 0.001)[0]
+
+
+def write_png(path: str, array: np.ndarray, exclusive: bool = False) -> int:
+    """Write a PNG; `exclusive` refuses an existing file (FileExistsError) instead of replacing it."""
     from PIL import Image
-    Image.fromarray(array).save(path, optimize=False, compress_level=3)
+    if exclusive:
+        with open(path, "xb") as fh:
+            Image.fromarray(array).save(fh, format="PNG", optimize=False, compress_level=3)
+    else:
+        Image.fromarray(array).save(path, optimize=False, compress_level=3)
     return os.path.getsize(path)
+
+
+def _last_look(folder: str) -> int:
+    """The highest look number among the `NN-<camera>...` files in a pick's frame folder (0 when none)."""
+    best = 0
+    try:
+        for n in os.listdir(folder):
+            head = n.split("-", 1)[0]
+            if head.isdigit():
+                best = max(best, int(head))
+    except OSError:
+        pass
+    return best
 
 
 def _write_json(path: str, obj: Any, exclusive: bool = False) -> int:
@@ -285,6 +318,7 @@ class Recorder:
         self.bytes = {"frames": 0, "records": 0}
         self.frames_written = 0
         self.last_stop: dict = {}
+        self.last_frames: Dict[str, dict] = {}      # per camera: the last frame saved (the state file's live view)
         self.finished = False
 
     # ----- opening -------------------------------------------------------------------------------------------------
@@ -295,7 +329,7 @@ class Recorder:
              settings: Any = None, models: Optional[dict] = None, cameras: Optional[dict] = None,
              arm: Any = None, extra: Optional[dict] = None, repo: str = HERE,
              log: Callable[[str], None] = print) -> "Recorder":
-        """Start a batch (or resume one inside its folder). Refuses (RecordRefused, FMEA S2 and S4): no operator-entered
+        """Start a batch (or resume one inside its folder). Refuses (RecordRefused, FMEA U2 and U4): no operator-entered
         input count of at least 1 for a batch; a folder that fails a probe write; an existing batch without `resume`;
         resuming a closed batch or one with no state file; a resume the operator does not confirm. `confirm(state)` is
         shown the state file and returns True, or a dict {"confirmed": bool, "removed_from_cup": [text, ...]} whose
@@ -313,7 +347,7 @@ class Recorder:
             os.remove(probe)
         except OSError as exc:
             raise RecordRefused(f"the record folder {day} is not writable ({exc})") from exc
-        if not resume:                                   # FMEA S3: a batch left open (a killed process) is shown at the next start
+        if not resume:                                   # FMEA U3: a batch left open (a killed process) is shown at the next start
             for other in sorted(os.listdir(day)):
                 mp = os.path.join(day, other, "manifest.json")
                 try:
@@ -396,6 +430,7 @@ class Recorder:
         self.pads_uncertain = {k: int(v) for k, v in (state.get("pads_uncertain") or {}).items()}
         self.next_seq = int(state.get("next_seq", 1))
         self.last_stop = dict(state.get("last_stop") or {})
+        self.last_frames = dict(state.get("last_frames") or {})
         self.picks = list(state.get("picks") or [])
         self.operator_items = list(man.get("operator_items") or [])
         self.cameras = dict(man.get("cameras") or {})
@@ -414,7 +449,7 @@ class Recorder:
 
     @property
     def failed(self) -> str:
-        """The first write failure, '' when every write succeeded (FMEA S1: the loop stops before the next pick)."""
+        """The first write failure, '' when every write succeeded (FMEA U1: the loop stops before the next pick)."""
         return self.failures[0] if self.failures else ""
 
     def _fail(self, what: str, exc: BaseException):
@@ -443,24 +478,31 @@ class Recorder:
 
     # ----- frames --------------------------------------------------------------------------------------------------
     def frame(self, rgb, depth_m, camera: str, meta: Optional[dict] = None) -> Optional[dict]:
-        """Save one look (colour PNG, 16-bit depth PNG, the meta JSON) under the next pick's folder. Never raises."""
+        """Save one look (colour PNG, 16-bit raw depth PNG, the meta JSON) under the next pick's folder. The look
+        number goes on after the files already there (an earlier session's look under the same pick, FMEA U4) and every
+        file is created exclusively: a frame is never replaced (U9). Never raises."""
         pid = self.pick_id(self.next_seq)
-        self.look += 1
-        base = os.path.join(self.folder, "frames", pid, f"{self.look:02d}-{camera}")
+        folder = os.path.join(self.folder, "frames", pid)
         try:
-            os.makedirs(os.path.dirname(base), exist_ok=True)
-            n = 0
-            entry = {"camera": camera, "look": self.look}
-            if rgb is not None:
-                n += write_png(base + ".png", np.ascontiguousarray(np.asarray(rgb)[..., :3]).astype(np.uint8))
-                entry["colour"] = self.rel(base + ".png")
-            if depth_m is not None:
-                n += write_png(base + "-depth.png", depth_png16(depth_m))
-                entry["depth"] = self.rel(base + "-depth.png")
+            os.makedirs(folder, exist_ok=True)
+            self.look = max(self.look, _last_look(folder)) + 1
+            base = os.path.join(folder, f"{self.look:02d}-{camera}")
             m = dict(meta or {})
-            doc = {"format": FORMAT_FRAME, "pick": pid, "camera": camera, "look": self.look, "saved": utc_now(),
-                   "depth_unit": "mm", "aligned_to": "colour", "meta": m}
-            n += _write_json(base + ".json", doc)
+            n = 0
+            entry = {"camera": camera, "look": self.look, "session": self.session}
+            if rgb is not None:
+                n += write_png(base + ".png", np.ascontiguousarray(np.asarray(rgb)[..., :3]).astype(np.uint8), exclusive=True)
+                entry["colour"] = self.rel(base + ".png")
+            scale, clipped = m.get("depth_scale"), 0
+            if depth_m is not None:
+                scale = float(scale) if isinstance(scale, (int, float)) and not isinstance(scale, bool) and scale > 0 else SIM_DEPTH_SCALE
+                img, clipped = depth_raw16(depth_m, scale)
+                n += write_png(base + "-depth.png", img, exclusive=True)
+                entry["depth"] = self.rel(base + "-depth.png")
+            doc = {"format": FORMAT_FRAME, "pick": pid, "camera": camera, "look": self.look, "session": self.session,
+                   "saved": utc_now(), "depth_unit": "raw", "depth_scale": scale if depth_m is not None else None,
+                   "depth_clipped": clipped, "aligned_to": "colour", "meta": m}
+            n += _write_json(base + ".json", doc, exclusive=True)
             entry["meta"] = self.rel(base + ".json")
             entry["serial"] = m.get("serial")
             entry["capture_time_ns"] = m.get("capture_time_ns")
@@ -468,6 +510,9 @@ class Recorder:
             self.bytes["frames"] += n
             self.frames_written += 1
             self.pending_frames.append(entry)
+            self.last_frames[camera] = {"pick": pid, "look": self.look, "meta": entry["meta"], "colour": entry.get("colour"),
+                                        "serial": m.get("serial"), "capture_time_ns": m.get("capture_time_ns"),
+                                        "saved": doc["saved"]}
             serial = m.get("serial")
             if camera not in self.cameras or (serial and not self.cameras[camera].get("serial")):
                 self.cameras[camera] = {"serial": serial, "source": m.get("source", "camera"),
@@ -476,6 +521,18 @@ class Recorder:
         except Exception as exc:              # never inside the loop: counted, and the loop stops before the next pick
             self._fail(f"frame {pid} look {self.look} {camera}", exc)
             return None
+
+    def _earlier_frames(self, pid: str) -> List[str]:
+        """Frame JSON files under `pid` that this session's pending list does not hold: the looks an earlier session
+        left there at its stop (U4). The pick record lists them so none is orphaned."""
+        folder = os.path.join(self.folder, "frames", pid)
+        mine = {f.get("meta") for f in self.pending_frames}
+        try:
+            names = sorted(os.listdir(folder))
+        except OSError:
+            return []
+        return [self.rel(os.path.join(folder, n)) for n in names
+                if n.endswith(".json") and self.rel(os.path.join(folder, n)) not in mine]
 
     # ----- picks ---------------------------------------------------------------------------------------------------
     def begin_pick(self, det, zone: str = "", cleanup: bool = False, candidates: int = 0):
@@ -502,7 +559,8 @@ class Recorder:
                "time": {"start": op["start"], "end": utc_now(), "wall_s": round(time.time() - op["t0"], 3),
                         "cycle_s": getattr(res, "cycle_s", None)},
                "result": jsonable(res) if res is not None else None,
-               "frames": list(self.pending_frames), "frame_bytes": sum(f.get("bytes", 0) for f in self.pending_frames)}
+               "frames": list(self.pending_frames), "frame_bytes": sum(f.get("bytes", 0) for f in self.pending_frames),
+               "frames_earlier_sessions": self._earlier_frames(pid)}
         try:
             n = _write_json(os.path.join(self.folder, "picks", f"{pid}.json"), rec, exclusive=True)
             self.bytes["records"] += n
@@ -521,10 +579,23 @@ class Recorder:
         self.operator_items.append({"text": str(text), "kind": kind, "pick": pick, "session": self.session, "at": utc_now()})
 
     # ----- state and manifest --------------------------------------------------------------------------------------
+    def running(self) -> dict:
+        """The batch so far, for a live view (the cell page, #188): written into the state file after every pick, as
+        the manifest is rewritten only at the start, a resume and the end."""
+        outcomes: Dict[str, int] = {}
+        for p in self.picks:
+            outcomes[p["outcome"]] = outcomes.get(p["outcome"], 0) + 1
+        so_far = reconcile_records(self.input_count, self.picks, self.operator_items) if self.input_count else None
+        return {"picks": len(self.picks), "frames": self.frames_written, "bytes": dict(self.bytes), "outcomes": outcomes,
+                "on_brand_pads": so_far["on_brand_pads"] if so_far else None, "unknown": so_far["unknown"] if so_far else None,
+                "reject": so_far["reject"] if so_far else None, "operator_items": so_far["operator_items"] if so_far else None,
+                "left": so_far["difference"] if so_far else None, "record_failures": len(self.failures)}
+
     def write_state(self):
         st = {"format": FORMAT_STATE, "batch": self.batch, "updated": utc_now(), "next_seq": self.next_seq,
               "next_pick": self.pick_id(self.next_seq), "pad_counts": self.stacks, "pads_uncertain": self.pads_uncertain,
-              "last_stop": self.last_stop, "session": self.session, "picks": self.picks}
+              "last_stop": self.last_stop, "session": self.session, "picks": self.picks,
+              "running": self.running(), "last_frames": self.last_frames}
         try:
             _write_json(os.path.join(self.folder, "state.json"), st)
         except Exception as exc:
@@ -563,9 +634,11 @@ class Recorder:
                 self.stacks = dict(getattr(results, "_rec_stacks", None) or self.stacks)
                 self.pads_uncertain = dict(getattr(results, "pads_uncertain", None) or self.pads_uncertain)
             if exception is not None:
+                from cell.sorting import stop_code_of
                 kind = "stopped" if isinstance(exception, (KeyboardInterrupt, SystemExit)) else "exception"
                 stop_reason = stop_reason or (f"operator interrupt ({type(exception).__name__})" if kind == "stopped"
                                               else f"exception: {type(exception).__name__}: {exception}")
+                stop_code = stop_code or stop_code_of(exception)      # FMEA U3: every stop counted by its cause
             else:
                 kind = end_kind or ("stopped" if stop_reason else "normal")
             if stop_reason:
@@ -678,6 +751,13 @@ class RecordedFrames:
         self._recorder.frame(rgb, depth, name, meta)
         return out
 
+    def capture(self) -> dict:
+        """One recorded frame as the dict WristDepthRefiner's `source` takes, the shape of
+        cell.frames_real.RealFrames.capture. Defined here so the wrist hover frames are recorded too: through
+        `__getattr__` the source's own `capture` would call the unwrapped source (FMEA U9, review 2026-12-22 F7)."""
+        rgb, depth, _, _ = self()
+        return {"rgb": rgb, "distance_to_image_plane": depth, "meta": getattr(self._source, "last_meta", None)}
+
     def __getattr__(self, name):
         return getattr(self._source, name)
 
@@ -693,8 +773,8 @@ def run_batch(arm, perception, zones, settings, recorder: Recorder, *, classifie
               zone_threshold: Optional[float] = None, pad_audit: Optional[Callable[[], Optional[dict]]] = None,
               log: Callable[[str], None] = print, **sort_kwargs):
     """One batch on the real path through the recorder (issue #140): refuses a threshold mismatch before any motion
-    (FMEA S6), runs cell.sorting.sort_pile with expected_phones from the operator-entered count (S8) and the
-    recorder's pad counts, and finalises the manifest on a normal end, a stop and an exception (S3). `pad_audit()`,
+    (FMEA U6), runs cell.sorting.sort_pile with expected_phones from the operator-entered count (U8) and the
+    recorder's pad counts, and finalises the manifest on a normal end, a stop and an exception (U3). `pad_audit()`,
     called at a non-exception end, returns the operator's end-of-batch pad count or None. Returns sort_pile's results."""
     from cell import sorting as SRT
     brand_routed = settings.station or (zone_of is not None and SRT.zone_threshold_of(zone_of) is not None) or zone_threshold is not None

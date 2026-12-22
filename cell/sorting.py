@@ -458,7 +458,7 @@ def brand_zone_of(det, lookup: Optional[Dict[str, str]] = None, threshold: float
 
 
 class ThresholdMismatch(ValueError):
-    """The routing or station threshold is not the loaded classifier's (issue #137, FMEA S6): refused before any motion."""
+    """The routing or station threshold is not the loaded classifier's (issue #137, FMEA U6): refused before any motion."""
 
 
 def zone_threshold_of(zone_of) -> Optional[float]:
@@ -582,7 +582,7 @@ class SortResults(list):
         self.pads_uncertain: Dict[str, int] = {} # issue #73: per pad, phones that may lie on it beyond its count and record (see _pick_and_place)
         self.reserved: Dict[str, int] = {}       # issue #75: zone -> slots held by the phone in flight (cell.capacity); empty between picks
         self.reservations: List[dict] = []       # issue #75: one per attempted pick: brand, primary, fallback, outcome, released
-        self.record_halt = ""                    # issue #140, FMEA S1: the recorder's first write failure; the run stops before the next pick
+        self.record_halt = ""                    # issue #140, FMEA U1: the recorder's first write failure; the run stops before the next pick
 
 
 def pads_of(brand, zones) -> List[str]:
@@ -622,9 +622,34 @@ CODE_GRIP_UNKNOWN = -911          # the grip state could not be read after the l
 CODE_RELEASE_FAILED = -912        # the vacuum-off (or jaw open) did not let go: the phone is on the cup over the pad
 CODE_SETDOWN_UNVERIFIED = -913    # the final set-down did not arrive (no ok code, not within setdown_arrived_mm): no release
 CODE_NO_DESTINATION = -914        # issue #75: a held phone has no pad below its cap, no fallback and no reject-area room
-CODE_RECORD_FAILED = -916        # issue #140, FMEA S1: a pick record or frame could not be written: the run stops before the next pick
 CODE_PADS_FULL = -915             # issue #98: every pad of a known brand is at the cap when its next phone is to be picked:
                                   # the run stops before the pick (nothing held, no vacuum call), the operator empties or swaps pads
+# -916 to -918 are cell.pile_top's, -920 cell.arm's ceiling (and -921 the floor of PR #200).
+CODE_RECORD_FAILED = -919         # issue #140, FMEA U1: a pick record or frame could not be written: the run stops before the next pick
+# Stop codes of a run that ends by an exception (issue #140, FMEA U3), so stops can be counted by cause (owner
+# 2026-12-22): the batch manifest's stop_code. A camera refusal (cell.frames_real.FrameRefused, PR #195) by its code
+# family, the string code kept in the reason; any other exception -929.
+CODE_EXCEPTION = -929
+CAMERA_REFUSAL_CODES = {
+    "camera_missing": -930, "camera_unexpected": -931, "camera_model": -931, "camera_serial": -931, "usb_link": -932,
+    "time_domain": -933, "frame_stale": -934, "frame_frozen": -935, "camera_settings": -936, "frame_light": -937,
+    "calibration_missing": -938, "calibration_serial": -938, "calibration_rms": -938, "calibration_size": -938,
+    "calibration_intrinsics": -938, "calibration_kind": -938, "frame_timeout": -939,
+}
+CODE_CAMERA_REFUSED = -940         # a camera refusal whose code is not in the table above
+
+
+def stop_code_of(exc: BaseException) -> int:
+    """The stop code a run ending by `exc` records (FMEA U3): a camera refusal's by its code, a controller fault's own
+    negative code when it carries one, else CODE_EXCEPTION. 0 for an operator interrupt (Ctrl-C, SystemExit)."""
+    if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+        return 0
+    if type(exc).__name__ == "FrameRefused" or (hasattr(exc, "camera") and isinstance(getattr(exc, "code", None), str)):
+        return CAMERA_REFUSAL_CODES.get(getattr(exc, "code", ""), CODE_CAMERA_REFUSED)
+    code = getattr(exc, "code", None)
+    if isinstance(code, int) and not isinstance(code, bool) and code < 0:
+        return code
+    return CODE_EXCEPTION
 
 
 def pads_full_stops(brand) -> bool:
@@ -2144,7 +2169,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     clean-up bookkeeping as attributes).
 
     `recorder` (cell.recorder.Recorder, issue #140): each pick, the clean-up's included, gets a record keyed
-    `<batch>-<seq>`; a failed record write stops the run before the next pick (CODE_RECORD_FAILED, FMEA S1)."""
+    `<batch>-<seq>`; a failed record write stops the run before the next pick (CODE_RECORD_FAILED, FMEA U1)."""
     s = settings or SortSettings()
     from cell.perception import Perception as _Perception
     _Perception.DEFER_TILT_DEG = s.defer_tilt_deg if s.tilt_approach else None    # the rank's tilt key follows the loop's policy (issue #21)
@@ -2252,7 +2277,7 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         return res, stop
 
     def record_lost():
-        """FMEA S1: True (after stopping the run) when the recorder failed a write; checked before each new pick."""
+        """FMEA U1: True (after stopping the run) when the recorder failed a write; checked before each new pick."""
         if not results.record_halt:
             return False
         log(f"RESULT STOP: the batch record failed ({results.record_halt}); nothing held, no new pick: the operator checks the "
@@ -2872,7 +2897,7 @@ def _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt,
             continue
         model = dest.zone
         if results.record_halt and getattr(results, "record_lost", None) is not None:
-            results.record_lost()                 # issue #140, FMEA S1: no new pick without its record; the strays left are listed
+            results.record_lost()                 # issue #140, FMEA U1: no new pick without its record; the strays left are listed
             operator += [f"({o.x * 1000:.0f}, {o.y * 1000:.0f}) mm not tried: the batch record failed" for o in ordered[i_d:]]
             break
         log(f"RESULT clean-up: re-picking {d.model or '?'} / {d.brand} at ({d.x:.3f}, {d.y:.3f})")

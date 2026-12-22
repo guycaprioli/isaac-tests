@@ -27,7 +27,7 @@ command trace. The dry run also drives do_move against a scripted MockSDK, nomin
 each fault, and stops before the live pass if the guard misbehaves. Done with the e-stop
 person at the button.
 Controller lock (~/.cell-locks/controller) for the live pass: it moves the arm.
-Run record (issue #140, FMEA S2/S3): the live pass writes a `first-contact` record through cell.recorder under
+Run record (issue #140, FMEA U2/U3): the live pass writes a `first-contact` record through cell.recorder under
 data/real/<date>/<batch>/ (manifest with the tree, the arm's firmware and serial, the first-motion outcome and its
 command trace, the stop reason), finalised on a normal end, a refusal, Ctrl-C and an exception; a record that cannot be
 opened refuses the live pass. `main(record_root=...)` also records the dry run (tests).
@@ -504,7 +504,7 @@ def main(record_root=None):
     arm = RealArm(IP, **kwargs)
     rec = open_record(arm, record_root or REC.DEFAULT_ROOT, "live")
     if rec is None:
-        say("[live] no run record: no live pass (FMEA S2)")
+        say("[live] no run record: no live pass (FMEA U2)")
         sys.exit(1)
 
     def on_sigint(signum, frame):
