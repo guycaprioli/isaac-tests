@@ -46,15 +46,16 @@ that lands in the GitHub work queue.
   page is underlined. Plain HTML and CSS, wraps on a phone width.
 - `/scenario/<log>`: the RESULT lines of one scenario run, with a feedback box.
 - `/feedback`: the local feedback log.
-- `/cell` (issue #188): a read-only live view of the newest recorder batch under `data/real/<date>/<batch>/`
-  (batch manifest, pick records `<batch>-<seq>`, saved colour frames with their `last_meta`): batch, tree commit,
-  cell profile hash, phones in, correct / unknown / wrong / reject / operator items, the reconciliation difference
-  (red when non-zero at the batch end), the last pick, the stop reason and code, operator items, the latest colour
-  frame per camera serial (thumbnail linking to the full PNG, red past 10 s while the batch runs), the page's own
-  data age, and the day's batches against the interim finish line. It opens no camera, takes no lock and starts
-  nothing. The folder is rescanned every 5 s (local files only); the page reloads itself every 10 s. The frame
-  PNGs are served from `/files/data/real/...` (PNG only, same traversal guard as the other folders). `/status`
-  has a one-line Cell row with the same facts.
+- `/cell` (issue #188): a read-only live view of the newest recorder batch under `data/real/<date>/<batch>/`, read in
+  the recorder's own formats (`cell-batch-v1` manifest, `cell-batch-state-v1`, `cell-pick-v1`, `cell-frame-v1`; see
+  `cell/recorder.py`): batch, tree commit, cell profile hash, phones in, the counts so far (on brand pads, unknown,
+  reject, operator items; correct and wrong once the operator's pad audit is in), the reconciliation difference (red
+  when non-zero at the batch end), the last pick, the stop reason and code, operator items, the latest colour frame per
+  camera (thumbnail linking to the full PNG, red past 10 s while the batch runs), the page's own data age, and the
+  day's batches against the interim finish line. It opens no camera, takes no lock and starts nothing. The folder is
+  rescanned every 5 s (local files only); the page reloads itself every 10 s. The frame PNGs are served from
+  `/files/data/real/...` (PNG only, same traversal guard as the other folders). `/status` has a one-line Cell row with
+  the same facts. The tests write their batches with the recorder (`tests/fixtures/make_cell_batches.py`).
 - `/status` (also at the top of the index): live status, one row per resource with three
   columns: running (the lock holder), queued (the `.queue` tickets with their owner names in
   order; on the VM also its tmux session names) and planned next (the non-done entries of

@@ -198,54 +198,81 @@ takes no lock and starts no run or agent: it shows what the runner and recorder 
 caches) rescans the newest day; JSON files are memoised by path, mtime and size, so a rescan reads only what changed.
 The page reloads every 10 s and shows its own data age (red past 30 s).
 
-What it shows: batch id, state (running, finished, stopped, or unfinished when there is no end time and nothing has
+What it shows: batch id, state (running, finished, stopped, or unfinished when the manifest is still open and nothing has
 been written for 10 min), folder, start time, tree commit (and dirty flag), cell profile hash; phones in (red if the
-manifest has no operator count); correct, unknown, wrong, reject and operator items so far (from the manifest's
-reconciliation when present, else counted from the pick records' `outcome`, shown as `?` when neither exists); the
-reconciliation difference (red and "does not reconcile" when non-zero on a finished batch, neutral while it runs,
-"not computed" when it cannot be); the last pick (id, brand, pad, cycle s, age); the stop reason and code (a "done"
-or code 0 end is not a stop); the operator items as a list; the latest saved colour frame per camera serial from the
-manifest's camera list (thumbnail linking to the full PNG, capture time from `last_meta.capture_time_ns`, age, red
-past 10 s while the batch runs, "no frame saved yet" in red for a camera with none); and the day's batches with
-correct / N against the interim finish line (a finished batch under 34 of 40, scaled to its own count, is red; the day
-total is compared with 224 of 240 on finished batches only). `/status` has one line: batch, state, correct of in,
-difference, stop, last pick age, camera count and newest frame age (red when any frame is stale).
+manifest has no operator count); the counts so far; the reconciliation difference (red and "does not reconcile" when
+non-zero on a closed batch, neutral while it runs, "incomplete" when the run ended by an exception); the last pick (id,
+outcome, brand, pad, cycle s, age); the stop reason and code; the operator items as a list; the latest saved colour frame
+per camera (thumbnail linking to the full PNG, capture time from `last_meta.capture_time_ns`, age, red past 10 s while
+the batch runs, "no frame saved yet" in red for a camera with none); and the day's batches against the interim finish
+line (224 of 240 a day, no batch under 34 of 40). `/status` has one line: batch, state, count, difference, stop, last
+pick age, camera count and newest frame age, with "n stale or missing" in red.
+
+Counts. The recorder cannot tell correct from wrong (only the operator's end-of-batch pad audit can), so the page does
+not either. While a batch runs it counts from the pick records by the rules of `cell.recorder.reconcile_records`: phones
+on brand pads, unknown, rejected phones (a refused unit counts at least two), operator items that are phones, and picks
+that ended otherwise ("not placed"). At the end it shows the manifest's own `reconciliation`: with the audit, correct and
+wrong; without it, "on brand pads N (correct / wrong come from the operator's pad audit)", and the day table says "correct
+not audited". A closed, unaudited batch is red against 34 of 40 only when even every brand-pad phone would fall short;
+otherwise it has no verdict. The day line sums audited batches and says how many finished batches wait for the audit.
 
 Serving: `/files/data/real/**.png` only, by the same guard as demo/, figures/ and logs/ (normalised path, no `..`, the
 real path must stay under `data/real`, so a symlink out is refused; JSON, manifests and sidecars are not served). The
 tailscale-only binding is untouched. `/status` never mentioned viam-server in this tree (the controller entry is the
-lock name only); a test now asserts neither `/status` nor `/cell` contains "viam".
+lock name only); a test asserts neither `/status` nor `/cell` contains "viam".
 
-Record format. `cell/recorder.py` (#140) had not merged, so the parser works from the recorder brief and reads every
-field defensively (several spellings, a missing key shown as a gap, a bad file skipped, markup escaped). It looks for
-`manifest.json` (also `batch-manifest.json`, `batch.json`) with `batch`, `start_time`, `end_time`, `tree_commit`,
-`tree_dirty`, `cell_profile_hash`, `input_count`, `cameras` ({role: serial}, {role: {serial}}, or a list),
-`operator_items`, `stop_reason`, `stop_code` and `reconciliation` ({in, correct, unknown, wrong, reject,
-operator_items, difference}); pick records `picks/<batch>-<seq>.json` (or in the batch folder) with `brand`,
-`target_pad`, `cycle_s`, `t_end` and `outcome` (correct, unknown, wrong, reject, operator_items), the PickResult
-fields also read one level down in `result`; colour PNGs anywhere under the batch (depth files skipped) with the frame's
-`last_meta` from the pick record's `frames` entry or a sidecar `<frame>.json`. Field names the recorder may spell
-differently are a one-place change (`load_batch`, `pick_summary`); after #140 merges, rebase and check the fixture
-against its example manifest.
+Record format (rework of 2026-12-22, after the real-path review found the first version read a hand-written format that
+`cell/recorder.py` does not write; on a recorder batch it showed no commit, no profile hash, every camera as "no frame
+saved yet", one merged "(no serial in last_meta)" card and "?" for every count until the end). The branch is now rebased
+onto `issue-140-recorder` (PR #194) and reads exactly the recorder's formats, with no alternative spellings:
+- `manifest.json` (`cell-batch-v1`): `status` open/closed, `tree.commit`, `tree.dirty`, `profile.hash`, `input_count`,
+  `start`, `end`, `end_kind`, `stop_reason`, `stop_code`, `operator_items[{text, kind, at}]`, `cameras{name: {serial}}`,
+  `sessions[-1].start`, `reconciliation{in, correct, wrong, on_brand_pads, unknown, reject, operator_items, difference,
+  audited, complete, line}` (null while open);
+- `state.json` (`cell-batch-state-v1`): `last_stop{reason, code, at}` (the stop of a batch that is still open; a resumed
+  batch's earlier stop is ignored unless it is newer than the session's start), `updated`;
+- `picks/<batch>-<seq>.json` (`cell-pick-v1`): `id`, `seq`, `outcome`, `target.pad`, `time.end`, `time.cycle_s`,
+  `result.{zone, brand, rejected, phones}`, `detection`;
+- `frames/<pick>/*.json` (`cell-frame-v1`, one per saved frame, written after its PNG): `camera`, `saved`, `look`,
+  `meta.{serial, capture_time_ns, frame_number}`; the colour file is the sidecar's name with `.png`. The latest frame
+  of each camera comes from these sidecars, not from the pick records, because the freshest look (the one that chooses
+  the next phone) is under the next, unused sequence number until its pick is recorded. Cards are keyed by camera name,
+  with the serial from the frame's meta or the manifest.
+A manifest whose `format` is not `cell-batch-v1` is flagged in red on the page; a missing field is shown as missing, red
+where the recorder always writes it; a bad file is skipped; markup is escaped.
 
-Fixture and tests. `tests/fixtures/make_cell_batches.py` writes `tests/fixtures/cell_batches/` (committed, 58 small files):
-three batches on 2026-12-30 (b1 finished and reconciled, b2 stopped by the overflow stop and off by 2, b3 running with 12
-picks, one camera 20 s behind and one with no frame) and one on the day before (ignored). Seven new tests in
-`tests/test_review_server.py`: the fixture renders (counts, last pick, operator item, thumbnails, day table), a stopped
-batch shows its reason and code (and a normal end does not), a non-zero reconciliation is red only at the end, a stale
-frame is red only while the batch runs, traversal is refused (`..`, `%2e%2e`, symlink out, non-PNG, other `data/`
-folders), garbage input does not raise and is escaped, the unfinished state and the data-age colour, and the wiring
-(nav item, 10 s refresh, Cell row, no "viam", cache in the periodic list). The nav test now expects five links. 35
-tests pass in that file (28 before, 7 new). Live check on a spare
-loopback port (8799, not the service): the fixture shifted to the wall clock (`make_cell_batches.py --t0`) rendered
-with the real PNGs of `figures/`; `/cell` 200 and `/status` Cell row 200, the frame PNG 200 `image/png`, the manifest
-404, `/files/data/real/../../etc/passwd` and the `%2e%2e` form 404. Static render: `figures/review-cell-v1.png`
-(headless Chrome at 1100 px: b3 running, overhead-2 red at 45 s, no frame for the station camera, b2 red under 34 of
-40 and off by 2, finished batches 66 of 80 below the 93.3 % line).
+Tests, and what keeps the page and the recorder together. The batches in `tests/test_review_server.py` are no longer a
+committed hand-written fixture (deleted): `tests/fixtures/make_cell_batches.py` drives `cell.recorder.Recorder` and
+`RecordedFrames` with a fake frame source and `cell.sorting.PickResult`s, under a replaced recorder clock, and writes a
+day: `-01` finished and reconciled (35 correct of 40 after the audit), `-02` stopped by the overflow stop (-915), off by
+9, one operator item, 26 of 40, `-03` running with 14 picks, one overhead camera 20 s behind, no frame from the station
+camera and a look for the next pick with no pick record, plus a batch on the day before (ignored). The page's constants
+for the four formats are compared with the recorder's. `test_cell_page_contract_follows_the_recorder` looks up every
+field the page reads in a batch the recorder wrote, at the path the page uses, and requires the page's own parse to
+find a value for each: I checked it by renaming `tree.commit` and `capture_time_ns` and the frame sidecar's `camera` in
+the recorder, and it failed each time. Other tests: a running batch (commit, profile hash, live counts, last pick,
+frames), frames per camera including the unrecorded look, a stopped batch and an open batch's stop from `state.json`,
+the reconciliation colour (red only at the end), the finish line with and without the audit, a stale frame (red only
+while the batch runs), traversal refused (`..`, `%2e%2e`, symlink out, non-PNG, other `data/` folders), garbage input,
+the unfinished state and the data-age colour, the wiring (nav item, 10 s refresh, Cell row, no "viam"). 39 tests pass in
+that file. Live check on a spare loopback port (8799, not the service) against a day written by the recorder and
+shifted to the wall clock (`make_cell_batches.py --out DIR --t0 ISO`; the frames replaced by real PNGs of `figures/`):
+`/cell` 200, the `/status` Cell row, a frame PNG 200 `image/png`, the manifest 404, `/files/data/real/../../etc/passwd`
+404. Static render: `figures/review-cell-v1.png` (headless Chrome at 1100 px: the running batch with commit and profile
+hash, three camera cards in red past 10 s, no frame for the station camera, the day table with `-02` red under 34 of 40
+and off by 9).
 
-Hand-over. Done: `/cell` and the Cell row on fixtures and on a live spare-port check; PNG serving from `data/real`
-guarded; tests green. Not done: the real recorder format (match the fixture to #140's example manifest after it merges;
-if a field name differs it is a gap on the page, not an error), a restart of `isaac-review` (the owner's: the running
-service does not have `/cell` until it is restarted), thumbnails are the full PNGs scaled by the browser (no PIL in the
-server; fine for 1280x720, revisit if depth or 4k frames are ever linked), and the day line compares finished batches
-only. The next step starts in `load_batch` once `cell/recorder.py` is on `fix/wrist-cam-tilt`.
+Gap found in the recorder's format (for #140, not changed here): the manifest is written at the start and at the end
+only, so the loop's operator items and the operator-added ones reach `manifest.json` only when the batch closes, and
+`state.json` does not carry them. While a batch runs the page can say "none listed yet" but cannot list them. Writing
+`operator_items` into `state.json` (or rewriting the manifest at each pick) would close it; the page reads
+`manifest.operator_items` and would be extended to read the state file's.
+
+Hand-over. Done: `/cell` and the Cell row reading the recorder's real format, tested on batches the recorder wrote, with a
+test that fails when a field the page reads is renamed; PNG serving from `data/real` guarded. Depends on PR #194 (the
+branch is based on `issue-140-recorder` at 437c9fa); merge order #195, #194, #193. Not done: a restart of
+`isaac-review` (the owner's: the running service does not have `/cell` until it is restarted); live operator items (the
+gap above); a pass over #194's review fixes when they land (frame file names may change if the sessions are put into
+them: the page reads whatever sidecar JSONs sit under `frames/<pick>/`, so it should not care, and the contract test
+will say if a field moved); thumbnails are the full PNGs scaled by the browser (no PIL in the server; fine for 1280x720).
+The next step starts in `load_batch` and `latest_frames` if #194's final format differs.
