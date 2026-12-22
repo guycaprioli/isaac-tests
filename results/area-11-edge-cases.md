@@ -1013,9 +1013,9 @@ Three repeats of each seed on the same tree and settings (TIMEOUT 3300, tags @sp
 
 | seed | picks ok, r1 / r2 / r3 | operator items, r1 / r2 / r3 | picks ok min / median / max |
 |---|---|---|---|
-| 101 | None / None / None | None / None / None | n/a |
-| 102 | None / None / None | None / None / None | n/a |
-| 103 | None / None / None | None / None / None | n/a |
+| 101 | 20/23 / 19/21 / 19/21 | 6 / 3 / 2 | 19 / 19 / 20 |
+| 102 | 19/25 / 19/24 / 16/23 | 4 / 4 / 4 | 16 / 19 / 19 |
+| 103 | 20/20 / 21/23 / 20/20 | 1 / 5 / 1 | 20 / 20 / 21 |
 
 Rows:
 
