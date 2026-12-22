@@ -140,6 +140,9 @@ unit-check half turn and no "tool turned" line followed. Fix: back to the hover 
   first is open.
 - The local GPU takes 34 to 52 min a high40 run against the 53 min wall budget; an arm that adds rows (S5) risks
   `CUT SHORT` here, not on the A6000 lane (about 20 min a run).
+- The branch was rebased onto `fix/wrist-cam-tilt` d60132e afterwards (PRs #197 to #200 and #189's first step, among
+  them #200's Z floor in the same five files); the rebased tree passes the CPU suite (1347 passed) but has not run on the
+  GPU, because of the pause.
 - Intermediate trees: 2b48384 (high40 101: 27/40, the straight-line half turn still closed the gate 4 times) and 885fe5f
   (short diagnosis run only) are superseded by 39f4774; their logs are kept for the record.
 
