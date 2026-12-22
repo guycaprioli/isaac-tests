@@ -96,6 +96,14 @@ The full plan is in PLAN.md (phases, decisions, open questions). Short form:
 - Keep results in RESULTS.md.
 - Explain tradeoffs and ask before changing system settings, kernel parameters
   or anything about the dock. No sudo without asking.
+- FMEA first (owner 2026-12-22, project review Q15): no new or changed loop
+  behaviour without its row in docs/fmea-review-2026-12-20.md (failure mode,
+  effect, detection, response) written before the code.
+- Measure after (owner 2026-12-22, Q15): every loop change reports correct-pad
+  placements / phones in, before and after, on the same tree, scenes and seeds,
+  with a binomial 95 % interval; `picks_ok` is not the yardstick. The yardstick
+  is the interim pilot finish line in PLAN.md (224 of 240 a day, no 40-phone
+  batch under 34).
 
 ## Working in parallel (added 2026-12-18)
 
