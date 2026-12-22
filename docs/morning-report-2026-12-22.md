@@ -1,6 +1,6 @@
 # Morning report, 2026-12-22
 
-Written by the coordinating session (Opus 5.5) after the cloud lane reported set F block 3 at about 00:35 UTC. Every number
+Written by the coordinating session (Opus 5.5) after the cloud lane reported set F block 3 at about 00:30 UTC. Every number
 names its results file and logs. **Correct** means the phone ended on the pad of its true brand. It is computed from each
 run's `RESULT pads:` line as placed on a pad, minus those on a wrong pad, minus those on the unknown pad. That is the
 project review's method; it reproduces its 89 of 120 for high40 and 48 of 60 for heap_covered on 69778c2. `picks_ok` is
@@ -160,7 +160,7 @@ Set F block 2, section "Pre-scan A/B at D455 1.2 m", seeds 101 to 103.
   Q2 there is now answered by review Q4.
 - **Owner side.** Revise the frame v3 .docx from docs/frame-build-v4-2026-12-21.md; place the D455 and spares orders.
 
-## 7. Resources at 00:40 UTC
+## 7. Resources at 00:32 UTC
 
 | resource | running | queued | planned next |
 |---|---|---|---|
