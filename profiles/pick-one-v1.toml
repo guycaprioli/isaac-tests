@@ -1,0 +1,244 @@
+# Every physical number the one-phone program uses (issue #189, pick-one-v1.py). Change numbers here, not in code.
+#
+# Each number has:  value (or unset = why it is not known yet), unit, step (where the program uses it), measure (how to
+# get it), status:
+#   "measure"  must be measured on the real cell; a live run refuses while it is unset
+#   "start"    a cautious first value; change it from what the first tries show
+#   "decided"  the owner's decision or the vendor's figure
+# `from` reads the number from profiles/cell-v1.toml instead, so a shared number lives in one place: change it there.
+# `dry` is used by a dry run only, while the number is unset.
+# docs/one-phone-setup.md is this file as a page: python pick-one-v1.py --page > docs/one-phone-setup.md
+
+format = "pick-one-v1"
+cell_profile = "profiles/cell-v1.toml"
+cameras = "profiles/pick-one-cameras-v1.json"
+camera = "wrist"
+
+# ----- the arm and its tool ------------------------------------------------------------------------------------------
+[numbers.arm_ip]
+unset = "on the control box label"
+dry = "dry-run"
+unit = ""
+step = "2 connect"
+measure = "Read the label on the control box; ping it."
+status = "measure"
+
+[numbers.tcp_offset_mm]
+from = "tool.tools.vacuum5.tcp_offset_mm"
+unit = "mm, deg"
+step = "2 connect: sent to the controller and read back"
+measure = "Flange to cup lips with a caliper, cup not squeezed. 191.1 mm by the drawings."
+status = "decided"
+
+[numbers.tcp_length_checked]
+unset = "the 191.1 mm is from drawings only"
+dry = true
+unit = "true"
+step = "2 connect: a live run refuses until this is true"
+measure = "Set to true once the caliper agrees with tcp_offset_mm within 1 mm (or tcp_offset_mm has been corrected)."
+status = "measure"
+
+[numbers.payload_kg]
+from = "tool.tools.vacuum5.payload_kg"
+dry = 1.3
+unit = "kg"
+step = "2 connect: sent to the controller and read back"
+measure = "The controller's load identification in Studio, with sensor, plate, camera and gripper mounted."
+status = "measure"
+
+[numbers.payload_cog_mm]
+from = "tool.tools.vacuum5.payload_cog_mm"
+dry = [0.0, 0.0, 80.0]
+unit = "mm"
+step = "2 connect: sent to the controller and read back"
+measure = "Same load identification: the centre of gravity it reports."
+status = "measure"
+
+[numbers.boundary_mm]
+from = "limits.reduced_tcp_boundary_mm"
+unit = "mm [x max, x min, y max, y min, z max, z min]"
+step = "2 connect: the controller refuses to leave this box"
+measure = "Check against the real table and frame before the first move."
+status = "decided"
+
+[numbers.speed_cap_mm_s]
+from = "limits.reduced_max_tcp_speed_mm_s"
+unit = "mm/s"
+step = "2 connect: the controller's own speed cap"
+measure = "Leave as is for the first days."
+status = "decided"
+
+[numbers.joint_speed_cap_deg_s]
+from = "limits.reduced_max_joint_speed_deg_s"
+unit = "deg/s"
+step = "2 connect: the controller's own joint speed cap"
+measure = "Leave as is for the first days."
+status = "decided"
+
+[numbers.ceiling_z_m]
+from = "limits.ceiling_z_m"
+unit = "m"
+step = "every move: nothing above it"
+measure = "Below the camera housings by 5 cm; measure the real housings."
+status = "decided"
+
+# ----- the table and the pick area -----------------------------------------------------------------------------------
+[numbers.table_z_mm]
+unset = "the table's height in the arm's own coordinates"
+dry = 0.0
+unit = "mm"
+step = "5 aim and 7 come down: every height counts from it"
+measure = "Jog the cup in Studio until its lips just touch the bare table in the pick area; read z. Do it at three spots; they should agree within 1 mm."
+status = "measure"
+
+[numbers.pick_box_mm]
+unset = "the clear area the arm may pick in"
+dry = [300.0, 500.0, -100.0, 100.0]
+unit = "mm [x min, x max, y min, y max]"
+step = "5 aim: a click outside it is refused"
+measure = "Jog the cup to two opposite corners of the clear area; read x and y."
+status = "measure"
+
+[numbers.floor_margin_mm]
+value = 1.0
+unit = "mm"
+step = "every move: nothing lower than the table minus this"
+measure = "Raise only if the table is uneven."
+status = "start"
+
+# ----- aiming ----------------------------------------------------------------------------------------------------------
+[numbers.look_z_min_mm]
+value = 200.0
+unit = "mm over the table"
+step = "4 start pose: the pose you jog to must be at least this high"
+measure = "High enough for the camera to see the whole phone (D435: lens 28 cm or more away)."
+status = "start"
+
+[numbers.phone_nominal_mm]
+value = 8.0
+unit = "mm"
+step = "5 aim: turns the click into a place on the table"
+measure = "Typical phone thickness. 4 mm wrong moves the aim about 2 mm at most."
+status = "start"
+
+# ----- coming down and touching ----------------------------------------------------------------------------------------
+[numbers.touch]
+value = "force"
+unit = "force or seal"
+step = "7 come down: what tells the arm it has touched"
+measure = "\"seal\" only if the force sensor cannot be fitted (owner, 2026-12-22)."
+status = "decided"
+
+[numbers.slow_from_mm]
+value = 30.0
+unit = "mm over the table"
+step = "7 come down: slow from here"
+measure = "Above the thickest phone in its case."
+status = "start"
+
+[numbers.lowest_mm]
+value = 2.0
+unit = "mm over the table"
+step = "7 come down: stop here if nothing was touched"
+measure = "Below the thinnest phone, above the table's unevenness."
+status = "start"
+
+[numbers.phone_min_mm]
+value = 4.0
+unit = "mm over the table"
+step = "7 come down: a touch lower than this is the table, not a phone"
+measure = "A little under the thinnest phone."
+status = "start"
+
+[numbers.touch_speed_mm_s]
+value = 10.0
+unit = "mm/s"
+step = "7 come down"
+measure = "Raise after the first ten tries if the touches are gentle (see peak force in the record)."
+status = "start"
+
+[numbers.touch_force_n]
+value = 3.0
+unit = "N"
+step = "7 come down: more than this is a touch"
+measure = "Three times the force noise seen while moving in air; the record keeps the trace of every descent."
+status = "start"
+
+[numbers.press_mm]
+value = 2.0
+unit = "mm"
+step = "7 come down: squeeze the cup this much after the touch"
+measure = "Raise if the cup touches but does not seal."
+status = "start"
+
+[numbers.press_max_n]
+value = 10.0
+unit = "N"
+step = "7 come down: never squeeze harder than this"
+measure = "Lower it if a screen cracks."
+status = "start"
+
+# ----- suction, lift and put down --------------------------------------------------------------------------------------
+[numbers.vacuum_connection]
+value = 1
+unit = "1 plug, 2 contact"
+step = "3 check suction"
+measure = "How the gripper is wired: 1 for its cable plug, 2 for the pins in the flange."
+status = "start"
+
+[numbers.seal_wait_s]
+value = 3.0
+unit = "s"
+step = "8 suction: wait this long for the holding signal"
+measure = "Twice the longest time seen in the record."
+status = "start"
+
+[numbers.lift_mm]
+value = 100.0
+unit = "mm over the table"
+step = "9 lift"
+measure = "Keep low at first so a dropped phone falls little."
+status = "start"
+
+[numbers.lift_speed_mm_s]
+value = 40.0
+unit = "mm/s"
+step = "9 lift"
+measure = "Raise in steps while no phone is dropped."
+status = "start"
+
+[numbers.hold_s]
+value = 5.0
+unit = "s"
+step = "9 lift: hang still while you watch for swing"
+measure = "Long enough to see whether it swings."
+status = "start"
+
+[numbers.place_mm]
+value = "same"
+unit = "\"same\" or [x, y] in mm"
+step = "10 put down"
+measure = "\"same\" puts it back where it was. For a carry, jog to the spot and give its x and y."
+status = "start"
+
+[numbers.release_s]
+value = 1.0
+unit = "s"
+step = "10 put down: wait after suction off before lifting"
+measure = "Raise if a phone comes up with the cup."
+status = "start"
+
+# ----- moving -----------------------------------------------------------------------------------------------------------
+[numbers.move_speed_mm_s]
+value = 80.0
+unit = "mm/s"
+step = "every move without a phone"
+measure = "Raise in steps, up to the controller's cap."
+status = "start"
+
+[numbers.move_acc_mm_s2]
+value = 300.0
+unit = "mm/s2"
+step = "every move"
+measure = "Raise only after the holding test (bench B)."
+status = "start"

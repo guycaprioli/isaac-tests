@@ -1,0 +1,9 @@
+{
+ "note": "The one camera the one-phone program uses: a D435 on UFACTORY's camera plate (owner 2026-12-22, PLAN.md 'Wrist camera: D435'). Put in the serial of the D435 that is on the arm: the two on this machine are 244222072115 and 243322071016. It needs calib/table-frame-<serial>.json with T_flange_cam from the hand-eye calibration (docs/arm-day.md section E); without it the camera refuses to start. 848 x 480 allows a lens distance down to 19.5 cm, 1280 x 720 needs 28 cm (datasheet).",
+ "unexpected_devices": "ignore",
+ "calibration_dir": "calib",
+ "cameras": {
+  "wrist": {"role": "wrist", "serial": "000000000001", "model": "D435", "width": 1280, "height": 720, "fps": 30,
+            "min_usb": 3.0, "settle_ms": 70}
+ }
+}
