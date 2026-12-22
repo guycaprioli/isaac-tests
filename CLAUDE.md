@@ -99,11 +99,21 @@ The full plan is in PLAN.md (phases, decisions, open questions). Short form:
 - FMEA first (owner 2026-12-22, project review Q15): no new or changed loop
   behaviour without its row in docs/fmea-review-2026-12-20.md (failure mode,
   effect, detection, response) written before the code.
-- Measure after (owner 2026-12-22, Q15): every loop change reports correct-pad
-  placements / phones in, before and after, on the same tree, scenes and seeds,
-  with a binomial 95 % interval; `picks_ok` is not the yardstick. The yardstick
-  is the interim pilot finish line in PLAN.md (224 of 240 a day, no 40-phone
-  batch under 34).
+- Measure after (owner 2026-12-22, Q15; reworded the same day): every loop change
+  reports failure counts by cause per 100 phones in (dropped in transit, left in
+  the pile, unit-check false trips, unknown pad, wrong pad, gate closures), before
+  and after, on the same tree, scenes and seeds. The counts decide whether a fix
+  worked. Correct-pad placements / phones in is reported beside them with a
+  binomial 95 % interval, pooled over at least 240 phones per scene, never read
+  per run (one phone is 2.5 to 5 points on a single run), and is not a gate;
+  `picks_ok` is not the yardstick. The cell's yardstick stays the interim pilot
+  finish line in PLAN.md (224 of 240 a day, no 40-phone batch under 34).
+- Sim work is for failure modes, not rates (owner 2026-12-22): a sim finding
+  earns work only if it is a new failure mode (no FMEA row yet) or a mapped
+  response that fails or breaks something else, not if it only moves a rate.
+  Thresholds that depend on real depth, seal or phone surfaces stay named
+  parameters with an FMEA row and are set from bench data, not tuned in the sim.
+  More sim seeds only to check that a fix broke nothing else.
 
 ## Working in parallel (added 2026-12-18)
 
