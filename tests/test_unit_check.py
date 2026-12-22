@@ -372,3 +372,17 @@ def test_loop_with_the_check_off_sends_the_pair_to_its_brand_pad():
     res = sort_pile(arm, OneUnit(arm, G.PILE_CENTRE), ZONES, SortSettings(max_picks=6, unit_check=False), log=lambda m: None,
                     zone_of=lambda d: d.brand, live=live)
     assert len(res) == 1 and res[0].zone == "apple"
+
+
+def test_connected_face_opening_cuts_a_thin_bridge_only_when_asked():
+    # two 80 x 40 mm patches joined by a 4 mm wide bridge: one region by default, two with open_cells=1
+    g = np.arange(-0.04, 0.04, 0.001)
+    a = np.column_stack([np.repeat(g, 40), np.tile(np.linspace(-0.02, 0.02, 40), len(g))])
+    b = a + [0.13, 0.0]
+    bridge = np.column_stack([np.repeat(np.arange(0.04, 0.09, 0.001), 4), np.tile(np.linspace(-0.0015, 0.0015, 4), 50)])
+    xy = np.vstack([a, bridge, b])
+    on = np.ones(len(xy), bool)
+    seed = np.hypot(xy[:, 0], xy[:, 1]) < 0.01
+    assert U.connected_face(xy, on, seed, (0.0, 0.0))[-len(b):].all()
+    opened = U.connected_face(xy, on, seed, (0.0, 0.0), open_cells=1)
+    assert opened[: len(a)].all() and not opened[-len(b):].any()

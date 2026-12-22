@@ -98,13 +98,16 @@ FACE_CONNECTED_ENV = "UNIT_FACE_CONNECTED"   # "0" restores the old face (every 
 
 
 def connected_face(xy: np.ndarray, on_plane: np.ndarray, seed: np.ndarray, centre_xy: Tuple[float, float],
-                   radius_m: float = 0.25, cell_m: float = FACE_CELL_M) -> np.ndarray:
+                   radius_m: float = 0.25, cell_m: float = FACE_CELL_M, open_cells: int = 0) -> np.ndarray:
     """The on-plane points that form one connected region with the points under the cup (issue #158, FMEA S1).
 
     `xy` (n, 2) world x, y of every wrist point; `on_plane` the points within the band of the held face's plane;
     `seed` the on-plane points next to the cup tip (they are the held face). The on-plane points are binned on a
-    `cell_m` grid within `radius_m` of `centre_xy` and labelled 8-connected; a region that holds a seed point is
-    the face, any other region (a pile top, a stack or the table crossing a tilted plane) is dropped. Returns the
+    `cell_m` grid within `radius_m` of `centre_xy`, opened by `open_cells` when given (a strip or bridge narrower than
+    about 2 x open_cells cells is cut; off by default: on the diagnosis frames one cell hid a real two-phone lift and two
+    cut faces apart along the cup's shadow) and labelled 8-connected; a region that holds a seed point is the face, grown back
+    inside the on-plane cells; any other region (a pile top, a stack, the table crossing a tilted plane, the arm's own
+    link) is dropped. Returns the
     face mask (a subset of `on_plane`); `on_plane` unchanged when no seed point falls on the grid."""
     from cell.obstacles import label_cells
     on_plane = np.asarray(on_plane, bool)
@@ -118,14 +121,50 @@ def connected_face(xy: np.ndarray, on_plane: np.ndarray, seed: np.ndarray, centr
     use = on_plane & inside
     occ = np.zeros((n, n), bool)
     occ[iy[use], ix[use]] = True
-    lab = label_cells(occ)
-    keep_labels = np.unique(lab[iy[seed & inside], ix[seed & inside]])
-    keep_labels = keep_labels[keep_labels > 0]
-    if keep_labels.size == 0:
-        return on_plane
+    keep = None
+    if open_cells > 0:
+        # opened first (eroded, labelled, the kept region grown back inside occ): a thin strip or bridge (the arm's own
+        # link crossing the plane beside the face) is cut; a phone, 58 mm or more across, survives the erosion
+        core = _erode(occ, open_cells)
+        lab = label_cells(core)
+        ks = np.unique(lab[iy[seed & inside], ix[seed & inside]])
+        ks = ks[ks > 0]
+        if ks.size:
+            keep = _dilate(np.isin(lab, ks), open_cells, occ)
+    if keep is None:
+        lab = label_cells(occ)
+        ks = np.unique(lab[iy[seed & inside], ix[seed & inside]])
+        ks = ks[ks > 0]
+        if ks.size == 0:
+            return on_plane
+        keep = np.isin(lab, ks)
     face = np.zeros_like(on_plane)
-    face[use] = np.isin(lab[iy[use], ix[use]], keep_labels)
+    face[use] = keep[iy[use], ix[use]]
     return face
+
+
+def _shift_all(a: np.ndarray, op) -> np.ndarray:
+    """op over a cell and its 8 neighbours (outside the grid counts as empty)."""
+    p = np.pad(a, 1, constant_values=False)
+    out = p[1:-1, 1:-1].copy()
+    H, W = a.shape
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if dy or dx:
+                out = op(out, p[1 + dy:H + 1 + dy, 1 + dx:W + 1 + dx])
+    return out
+
+
+def _erode(a: np.ndarray, k: int) -> np.ndarray:
+    for _ in range(k):
+        a = _shift_all(a, np.logical_and)
+    return a
+
+
+def _dilate(a: np.ndarray, k: int, within: np.ndarray) -> np.ndarray:
+    for _ in range(k + 1):                       # one more ring than the erosion: the cells the erosion's edge left
+        a = _shift_all(a, np.logical_or) & within
+    return a
 
 
 def phones_in(u: Optional[HeldUnit]) -> int:
