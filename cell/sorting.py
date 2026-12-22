@@ -332,6 +332,9 @@ class SortSettings:
     # Issue #158 (FMEA S4): every first refusal of the unit check is set back in the pile once and only the second refusal of
     # the same unit goes to the reject area (decision 29 sends it there directly; a switch for the owner's A/B, default off).
     unit_set_back_first: bool = False
+    # Issue #158 (FMEA S5): max_picks counts only the rows that reached the descent (a skip at the hover is free), with
+    # 3 x max_picks rows in all as the hard bound; False: every row counts (the old rule). An A/B switch, default off.
+    budget_attempts_only: bool = False
     # Drops are noticed during the carry (owner, 2026-12-19): with a backend that can watch the gripper while a move runs
     # (cell.arm.Arm.hold_watch; SimArm at every physics step) a carry stops at the step the hold was lost, the TCP position and
     # time of the loss go on the PickResult, and with `scan_frame` one wrist frame looks for the fallen phone below
@@ -2627,7 +2630,14 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         except AttributeError:
             pass
     stopped = False
-    while len(results) < s.max_picks:
+    def budget_left() -> bool:
+        """issue #158 (FMEA S5): every row counts (the old rule), or with budget_attempts_only only the rows that reached the
+        descent, with 3 x max_picks rows in all as the hard bound."""
+        if not s.budget_attempts_only:
+            return len(results) < s.max_picks
+        return sum(1 for r in results if not r.skipped) < s.max_picks and len(results) < 3 * s.max_picks
+
+    while budget_left():
         if record_lost():
             stopped = True
             break

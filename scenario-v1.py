@@ -383,6 +383,9 @@ settings.hold_watch = settings.locate_drops = settings.cleanup_early_exit = HOLD
 if os.environ.get("UNIT_SET_BACK_FIRST", "0") == "1":    # issue #158 (FMEA S4): every first unit-check refusal set back once before the reject area
     settings.unit_set_back_first = True
     print("RESULT unit check: every first refusal is set back in the pile once (UNIT_SET_BACK_FIRST=1)", flush=True)
+if os.environ.get("BUDGET_ATTEMPTS_ONLY", "0") == "1":   # issue #158 (FMEA S5): skips at the hover do not spend max_picks (3 x max_picks rows in all)
+    settings.budget_attempts_only = True
+    print("RESULT pick budget: attempts only (BUDGET_ATTEMPTS_ONLY=1)", flush=True)
 if os.environ.get("PILE_TOP", "1") == "0":           # issues #114, #161: 0 runs the fixed heights (no pile top wired, nothing checked)
     settings.pile_top_fn = None
 for k, v in scn.settings.items():

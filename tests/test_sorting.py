@@ -1470,3 +1470,26 @@ def test_a_station_detour_climbs_before_the_station_and_descends_only_over_the_p
     assert xyz[i - 1] == (0, round(G.PILE_CENTRE[1] * 1000), hz)                 # straight up over the pile first
     px, py = (round(v * 1000) for v in zones[res.zone][:2])
     assert xyz[i + 1] == (px, py, hz) and xyz[i + 2][:2] == (px, py) and xyz[i + 2][2] < hz   # across high, then down
+
+
+@pytest.mark.parametrize("attempts_only", [False, True])
+def test_a_skip_at_the_hover_spends_the_pick_budget_only_with_the_old_rule(attempts_only):
+    # issue #158 (FMEA S5): max_picks 2, the first look at p0 covered; the old rule stops after the skip and p1's pick
+    import copy as _copy
+    arm = ready_fake()
+    zones = G.drop_zones()
+    p1 = Detection("/World/phones/p1", "alpha", 0.60, 0.00, 0.008, 0.004, 0.0, True)
+    p0 = Detection("/World/phones/p0", "golf", 0.50, 0.00, 0.016, 0.012, 0.0, True)
+    per = ScriptedPerception([p1, p0], zones, arm)
+    tries = []
+
+    def refine(d):
+        d = _copy.copy(d)
+        tries.append(d.path)
+        d.wrist_seen = True
+        d.covered = d.path == "/World/phones/p0" and tries.count("/World/phones/p0") == 1
+        return d
+
+    results = sort_pile(arm, per, zones, SortSettings(max_picks=2, budget_attempts_only=attempts_only), log=lambda m: None, refine=refine)
+    oks = [r.path for r in results if r.ok]
+    assert oks == (["/World/phones/p1", "/World/phones/p0"] if attempts_only else ["/World/phones/p1"])
