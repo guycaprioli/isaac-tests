@@ -5,7 +5,7 @@
 
 What it does, with RESULT lines:
 1. Lists the connected RealSense devices (serial, name, firmware, USB, port) and checks them against the profile
-   (default profiles/cell-profile-cameras-standin-v1.json): the S1 and S2 refusals on the real device list.
+   (default profiles/cell-profile-cameras-standin-v1.json): the V1 and V2 refusals on the real device list.
 2. Per camera of the profile that is connected, alone: opens it through RealFrames (allow_uncalibrated: no
    calibration file exists yet, so the model is the device's intrinsics with an identity pose; the calibration
    refusal is shown first), takes FRAMES frames, and reports the delivered frame rate (frame numbers over capture
@@ -157,7 +157,7 @@ def main():
         say(f"device {sn}: {d}")
     try:
         F.check_devices(prof, devices)
-        say("rig check (S1, S2): every profile camera connected, nothing unexpected")
+        say("rig check (V1, V2): every profile camera connected, nothing unexpected")
     except F.FrameRefused as exc:
         say(f"rig check refused: {exc}")
     # the calibration refusal on a real camera: no calib/table-frame-<serial>.json exists yet

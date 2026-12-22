@@ -5,7 +5,7 @@ Branch `issue-135-realsense-frames`, cut from `fix/wrist-cam-tilt` at e277e97, 2
 Q4); Viam is retired; the cell profile is the real runner's only configuration (Q9, #184); D455 mode 1280 x 720 depth
 aligned to colour at 30 fps, colour cropped from 1280 x 800 (Phase 2 Q6); a station D405, colour only (Phase 2 Q20).
 
-FMEA first: section S of docs/fmea-review-2026-12-20.md (rows S1 to S14) was committed before the code (f6f459a); its
+FMEA first: section V of docs/fmea-review-2026-12-20.md (rows V1 to V14) was committed before the code (752badc); its
 Handling, Test and Measured columns were filled when the code landed.
 
 ## 1. What was built
@@ -25,19 +25,19 @@ What a frame source does, by FMEA row (stop codes in `FrameRefused.CODES`):
 
 | Row | Behaviour | Code |
 |---|---|---|
-| S1 | A profile camera not connected: refuse to start | `camera_missing` |
-| S2 | A connected RealSense the profile does not name (unless `unexpected_devices: ignore`), a device of another model, a stream from another serial: refuse. Cameras are opened by serial only, never by device order | `camera_unexpected`, `camera_model`, `camera_serial` |
-| S3 | A link below the profile's `min_usb` | `usb_link` |
-| S4 | Frame times not in RealSense's global time domain (the camera clock mapped onto the host's), at open and per frame | `time_domain` |
-| S5 | A frame captured before `motion_ended(t_ns)` + `settle_ms` (host wall clock, `time.time_ns()`): drain, re-capture up to `stale_retries` (3), then stop. `capture_time_ns` is the older of the colour and depth frame times | `frame_stale` |
-| S6 | A frame number not above the last, or colour and depth equal to the last frame's (a sparse sample first, then the full compare): re-capture `frozen_retries` (1), then stop | `frame_frozen` |
-| S7, S12 | Manual exposure and gain per sensor from the profile, set, read back against the option's step; auto-exposure still on, or a value that reads back different, refuses. The D405's colour and depth share one sensor: different values for the two refuse. The colour sensor counts exposure in 100 us steps on a separate RGB sensor, in us on the stereo module (to confirm on the device, section 3) | `camera_settings` |
-| S8 | Per frame: saturated fraction (brightest channel at 250 or more, every second pixel), mean, and a grey patch's mean when the profile names one; refuse past `max_saturated_fraction` or the patch tolerance (both unset by default: record only), re-capture `light_retries` (1), then stop | `frame_light` |
-| S9 | `calib/table-frame-<serial>.json`: missing, serial mismatch, rms over 0.5 px or none, image size not the stream's output size, K more than 1 px off the device's live intrinsics (crop applied), a file of the wrong kind for the role (`T_base_cam` for fixed cameras, `T_flange_cam` for the wrist): refuse. The calibration id (file name and sha256 prefix) goes with every frame | `calibration_*` |
-| S10 | Decimation, spatial, temporal, hole filling per camera from the profile, in Intel's order with the disparity transform around spatial and temporal; recorded per frame; off by default | (bad option: `camera_settings`) |
-| S11 | The wrist model's pose is set from the flange pose read right after a frame that passed S5; the flange pose is recorded with the frame | |
-| S13 | `timeout_ms` (2000) on every grab | `frame_timeout` |
-| S14 | Distortion's largest displacement at the image corners and edge midpoints recorded as `intrinsics.distortion_px`; not corrected | |
+| V1 | A profile camera not connected: refuse to start | `camera_missing` |
+| V2 | A connected RealSense the profile does not name (unless `unexpected_devices: ignore`), a device of another model, a stream from another serial: refuse. Cameras are opened by serial only, never by device order | `camera_unexpected`, `camera_model`, `camera_serial` |
+| V3 | A link below the profile's `min_usb` | `usb_link` |
+| V4 | Frame times not in RealSense's global time domain (the camera clock mapped onto the host's), at open and per frame | `time_domain` |
+| V5 | A frame captured before `motion_ended(t_ns)` + `settle_ms` (host wall clock, `time.time_ns()`): drain, re-capture up to `stale_retries` (3), then stop. `capture_time_ns` is the older of the colour and depth frame times | `frame_stale` |
+| V6 | A frame number not above the last, or colour and depth equal to the last frame's (a sparse sample first, then the full compare): re-capture `frozen_retries` (1), then stop | `frame_frozen` |
+| V7, V12 | Manual exposure and gain per sensor from the profile, set, read back against the option's step; auto-exposure still on, or a value that reads back different, refuses. The D405's colour and depth share one sensor: different values for the two refuse. The colour sensor counts exposure in 100 us steps on a separate RGB sensor, in us on the stereo module (to confirm on the device, section 3) | `camera_settings` |
+| V8 | Per frame: saturated fraction (brightest channel at 250 or more, every second pixel), mean, and a grey patch's mean when the profile names one; refuse past `max_saturated_fraction` or the patch tolerance (both unset by default: record only), re-capture `light_retries` (1), then stop | `frame_light` |
+| V9 | `calib/table-frame-<serial>.json`: missing, serial mismatch, rms over 0.5 px or none, image size not the stream's output size, K more than 1 px off the device's live intrinsics (crop applied), a file of the wrong kind for the role (`T_base_cam` for fixed cameras, `T_flange_cam` for the wrist): refuse. The calibration id (file name and sha256 prefix) goes with every frame | `calibration_*` |
+| V10 | Decimation, spatial, temporal, hole filling per camera from the profile, in Intel's order with the disparity transform around spatial and temporal; recorded per frame; off by default | (bad option: `camera_settings`) |
+| V11 | The wrist model's pose is set from the flange pose read right after a frame that passed V5; the flange pose is recorded with the frame | |
+| V13 | `timeout_ms` (2000) on every grab | `frame_timeout` |
+| V14 | Distortion's largest displacement at the image corners and edge midpoints recorded as `intrinsics.distortion_px`; not corrected | |
 
 ## 2. Tests
 
@@ -74,7 +74,8 @@ so the filter chain would have crashed on the first camera with filters on; the 
 
 `scripts/with-camera-lock.sh frames-real-v1 ~/env_viam/bin/python frames-real-v1.py` (log `logs/frames-real-v1.log`)
 ran under the camera lock and released it. librealsense listed no devices, so the run stopped at the rig check with
-`camera_missing (S1): not connected: cam1 (244222072115), cam2 (243322071016), wrist (261122272404); connected: none`,
+`camera_missing (S1): not connected: cam1 (244222072115), cam2 (243322071016), wrist (261122272404); connected: none`
+(the log predates the section's rename from S to V: S1 there is V1 now),
 and the calibration probe the same: the refusal path works on a real empty device list, nothing else was measured.
 
 The cameras are there: `lsusb` shows two D435 (8086:0b07, bus 4 devices 5 and 6) and the D405 (8086:0b5b, bus 6), and
@@ -111,7 +112,7 @@ no stereo baseline, so this is a flag for #147's bench measurement (a phone is 7
 
 Not measured (needs the cameras): receipt latency, delivered rates with one and with three cameras, how many queued
 frames the stale gate refuses after a motion, D405 intrinsics, distortion and depth scale (#136 asks for them),
-the colour exposure units, the D405 shared-sensor path (S12).
+the colour exposure units, the D405 shared-sensor path (V12).
 
 ## 5. Example `last_meta`
 
@@ -248,17 +249,17 @@ camera set, the arm and the recorder meet.
 
 ## Hand-over
 
-Done: `cell/frames_real.py` implements the frames contract on pyrealsense2 with every refusal of FMEA section S (S1 to
-S13 handled, S14 recorded), the camera section of the cell profile (bench-day and stand-in files), the calibration
+Done: `cell/frames_real.py` implements the frames contract on pyrealsense2 with every refusal of FMEA section V (V1 to
+V13 handled, V14 recorded), the camera section of the cell profile (bench-day and stand-in files), the calibration
 loader of #136 (fixed cameras from `T_base_cam`, the wrist from `T_flange_cam` and the flange pose, the station from the
 device intrinsics), the Detection stamp, 46 CPU tests on a fake backend and 4 software-device tests of the librealsense
 processing path; module overhead 5.16 ms per frame at the D455 mode and 1.49 ms at 640 x 480. Not done: the live capture
 per serial, because the cameras cannot be opened by this user today (no udev rules, the seat ACL belongs to the greeter;
 section 3); so the pipeline start, device options, receipt latency, rates and D405 parameters are unmeasured. Also open:
 the loop calls `motion_ended` nowhere yet (#189, with the recorder's `cell/sorting.py`); per-box saturation (#111); the
-filter choice per camera (#147, bench); undistortion for the D405 (S14, once its coefficients are read); the wrist's
+filter choice per camera (#147, bench); undistortion for the D405 (V14, once its coefficients are read); the wrist's
 `T_flange_cam` (arm day); the D455 and station serials in the profile; `capture_time_ns` is on the wall clock, which NTP
 can step (M9; the receipt latency recorded per frame shows a step). Next step: once the udev rules are in (or the owner
 is logged in at the seat), run `scripts/with-camera-lock.sh frames-real-v1 ~/env_viam/bin/python frames-real-v1.py`,
-paste its RESULT lines into section 3 and the three `last_meta` files into section 5, and fill S1 to S4, S7 and S12's
+paste its RESULT lines into section 3 and the three `last_meta` files into section 5, and fill V1 to V4, V7 and V12's
 Measured columns.

@@ -5,24 +5,24 @@
 (cell/perception_detector.py): a call returns `(rgb, depth_m, CameraModel, camera_name)`, and every frame
 leaves `last_meta`, a dict the recorder (#140) saves with the frame (keys in `META_KEYS`, format `FORMAT`).
 
-What a frame source does here, each with its FMEA row (docs/fmea-review-2026-12-20.md section S):
+What a frame source does here, each with its FMEA row (docs/fmea-review-2026-12-20.md section V):
 - finds each camera by the serial the cell profile gives it, never by device order; refuses a missing camera
-  (S1), a connected RealSense the profile does not name, a device of another model (S2), a USB 2 link (S3), and
-  frame times not on the host clock (S4);
+  (V1), a connected RealSense the profile does not name, a device of another model (V2), a USB 2 link (V3), and
+  frame times not on the host clock (V4);
 - aligns depth to colour, crops colour (the D455's 1280 x 800 to the detector's 1280 x 720) when the profile
   says so, and returns depth in metres;
-- refuses a stale frame (S5, #110): older than the end of the last motion the loop passes in with
+- refuses a stale frame (V5, #110): older than the end of the last motion the loop passes in with
   `motion_ended(t_ns)`, plus `settle_ms`; the queue is drained and a new frame taken up to `stale_retries` times;
-- refuses a frozen frame (S6): a frame number not above the last one, or colour and depth equal to the last frame's;
-- sets fixed manual exposure and gain per sensor from the profile, reads them back and refuses a mismatch (S7,
-  S12, #111), and records the set values and each frame's metadata exposure and gain;
+- refuses a frozen frame (V6): a frame number not above the last one, or colour and depth equal to the last frame's;
+- sets fixed manual exposure and gain per sensor from the profile, reads them back and refuses a mismatch (V7,
+  V12, #111), and records the set values and each frame's metadata exposure and gain;
 - records a light check per frame (saturated fraction, mean, a grey patch's mean) and refuses past the profile's
-  limits (S8, #111; no limits by default, record only, until the bench measures them);
-- applies the depth post-processing the profile chooses per camera, off by default (S10, #147), and records it;
-- builds each `CameraModel` from `calib/table-frame-<serial>.json` (S9, #136) and refuses a missing file, a serial
+  limits (V8, #111; no limits by default, record only, until the bench measures them);
+- applies the depth post-processing the profile chooses per camera, off by default (V10, #147), and records it;
+- builds each `CameraModel` from `calib/table-frame-<serial>.json` (V9, #136) and refuses a missing file, a serial
   mismatch, an rms over 0.5 px, an image size not the stream's, or intrinsics more than 1 px off the device's;
   the wrist's file carries `T_flange_cam` (hand-eye) and its pose follows the flange pose read right after each
-  frame (S11); the model has the stream's own resolution (the wrist D405 at 640 x 480);
+  frame (V11); the model has the stream's own resolution (the wrist D405 at 640 x 480);
 - raises `FrameRefused` with the row's stop code; during a run, after the re-captures run out, that ends the run.
 
 Clock. RealSense "global time" maps the camera's hardware clock onto the host's system clock (milliseconds since
@@ -74,14 +74,14 @@ META_KEYS = ("format", "camera", "role", "serial", "model", "capture_time_ns", "
 # ---------------------------------------------------------------------------------------------------------------
 
 class FrameRefused(RuntimeError):
-    """A refusal of the frame source, with the stop code of its FMEA row (section S). At start the runner does not
-    start; during a run it ends the run (after the re-captures of S5, S6, S8)."""
+    """A refusal of the frame source, with the stop code of its FMEA row (section V). At start the runner does not
+    start; during a run it ends the run (after the re-captures of V5, V6, V8)."""
 
     CODES = {
-        "camera_missing": "S1", "camera_unexpected": "S2", "camera_model": "S2", "camera_serial": "S2",
-        "usb_link": "S3", "time_domain": "S4", "frame_stale": "S5", "frame_frozen": "S6", "camera_settings": "S7",
-        "frame_light": "S8", "calibration_missing": "S9", "calibration_serial": "S9", "calibration_rms": "S9",
-        "calibration_size": "S9", "calibration_intrinsics": "S9", "calibration_kind": "S9", "frame_timeout": "S13",
+        "camera_missing": "V1", "camera_unexpected": "V2", "camera_model": "V2", "camera_serial": "V2",
+        "usb_link": "V3", "time_domain": "V4", "frame_stale": "V5", "frame_frozen": "V6", "camera_settings": "V7",
+        "frame_light": "V8", "calibration_missing": "V9", "calibration_serial": "V9", "calibration_rms": "V9",
+        "calibration_size": "V9", "calibration_intrinsics": "V9", "calibration_kind": "V9", "frame_timeout": "V13",
     }
 
     def __init__(self, code: str, message: str, camera: Optional[str] = None):
@@ -274,7 +274,7 @@ def rowvec_from_T_base_cam(T_base_cam) -> np.ndarray:
 
 def distortion_px(K, dist, size) -> float:
     """The largest displacement (px) Brown-Conrady distortion `dist` (k1, k2, p1, p2, k3) makes at the image's
-    corners and edge midpoints: what a pinhole CameraModel ignores (FMEA S14)."""
+    corners and edge midpoints: what a pinhole CameraModel ignores (FMEA V14)."""
     k = list(np.asarray(dist if dist is not None else [], dtype=float).reshape(-1)) + [0.0] * 5
     k1, k2, p1, p2, k3 = k[:5]
     K = np.asarray(K, dtype=float)
@@ -352,7 +352,7 @@ def crop_K(K: np.ndarray, spec: CameraSpec) -> np.ndarray:
 def load_calibration(spec: CameraSpec, calib_dir: str = DEFAULT_CALIB_DIR, device_intrinsics: Optional[dict] = None,
                      max_rms_px: float = MAX_CALIB_RMS_PX, tol_px: float = INTRINSICS_TOL_PX) -> Calibration:
     """The camera's calibration file (`calib/table-frame-<serial>.json`, written by calib-table-v1.py for a fixed
-    camera; the wrist's carries T_flange_cam from arm day's hand-eye solve instead of T_base_cam). Refuses (S9) a
+    camera; the wrist's carries T_flange_cam from arm day's hand-eye solve instead of T_base_cam). Refuses (V9) a
     missing file, a serial mismatch, an rms over `max_rms_px` or none recorded, an image size not the stream's
     output size, a file of the wrong kind for the role, and, given the device's live intrinsics, a K more than
     `tol_px` off them."""
@@ -550,7 +550,7 @@ class RealSenseStream:
             for k in ("exposure_us", "gain"):
                 if a[k] is not None and b[k] is not None and a[k] != b[k]:
                     raise FrameRefused("camera_settings", f"colour and depth share one sensor on this camera; the profile "
-                                       f"asks {k} {a[k]} and {b[k]} (FMEA S12)", spec.name)
+                                       f"asks {k} {a[k]} and {b[k]} (FMEA V12)", spec.name)
         out = {"colour": self._apply_one(self.colour_sensor, spec.colour, colour_unit, colour=True)}
         if self.depth_sensor is not None:
             ds = spec.depth_settings
@@ -722,7 +722,7 @@ def _usb_version(text) -> Optional[float]:
 
 
 def check_devices(profile: CameraProfile, devices: Dict[str, dict], names: Optional[Iterable[str]] = None) -> None:
-    """S1 and S2 at the rig level: every camera of `names` (default all) is connected, and no RealSense the profile
+    """V1 and V2 at the rig level: every camera of `names` (default all) is connected, and no RealSense the profile
     does not name is (unless the profile says to ignore them)."""
     wanted = [profile.cameras[n] for n in (names or profile.cameras)]
     missing = [f"{c.name} ({c.serial})" for c in wanted if c.serial not in devices]
@@ -856,7 +856,7 @@ class RealFrames:
     # --- the loop's side ---
     def motion_ended(self, t_ns: Optional[int] = None) -> None:
         """The end of a motion that can change the scene, on the host wall clock (`time.time_ns()`, the clock RealSense
-        global time maps onto); default now. Frames captured before it plus `settle_ms` are refused (S5)."""
+        global time maps onto); default now. Frames captured before it plus `settle_ms` are refused (V5)."""
         self.not_before_ns = int(self.clock_ns() if t_ns is None else t_ns)
 
     def _refusal(self, raw: RawFrame) -> Optional[Tuple[str, str]]:
@@ -1013,7 +1013,7 @@ class CameraSet(dict):
 
 def open_cameras(profile, backend=None, names: Optional[Sequence[str]] = None,
                  flange_pose: Optional[Callable[[], np.ndarray]] = None, **kw) -> CameraSet:
-    """Open the profile's cameras (or `names`) after the rig-level S1 and S2 checks; on any refusal the ones already
+    """Open the profile's cameras (or `names`) after the rig-level V1 and V2 checks; on any refusal the ones already
     opened are closed again."""
     prof = profile if isinstance(profile, CameraProfile) else load_profile(profile)
     backend = backend or RealSenseBackend()

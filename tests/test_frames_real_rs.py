@@ -112,7 +112,7 @@ def test_a_hardware_clock_frame_is_reported_as_such():
     sets, keep = framesets(6, depth, rgb, time.time() * 1000, domain=rs.timestamp_domain.hardware_clock)
     assert sets, "the syncer matched no hardware-clock frames"
     raw = stream_for().process(sets[-1], time.time_ns())
-    assert raw.time_domain == "hardware_clock"           # RealFrames refuses it (S4)
+    assert raw.time_domain == "hardware_clock"           # RealFrames refuses it (V4)
 
 
 def test_the_filter_chain_runs_on_framesets_and_is_recorded():

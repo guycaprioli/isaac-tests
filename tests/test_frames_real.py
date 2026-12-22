@@ -1,5 +1,5 @@
 """cell/frames_real.py (issue #135, with #110, #111, #147, #136) on a fake device layer: no pyrealsense2, no
-camera. Every refusal of FMEA section S that the module raises has a test here, plus the frames contract
+camera. Every refusal of FMEA section V that the module raises has a test here, plus the frames contract
 (rgb, depth_m, CameraModel, name), the stable last_meta keys the recorder (#140) reads, and the Detection stamp.
     python -m pytest tests/test_frames_real.py -q
 """
@@ -144,7 +144,7 @@ def test_importing_the_module_does_not_import_pyrealsense2_or_opencv():
     assert out == ["False", "False"]
 
 
-# --- S1, S2, S3: which camera ---------------------------------------------------------------------------------
+# --- V1, V2, V3: which camera ---------------------------------------------------------------------------------
 def test_cameras_are_found_by_serial_not_device_order(calib):
     # the backend lists the devices in the opposite order; each name still gets its own serial's frames
     devices = {SNW: D405, SN2: D455, SN1: D455}
@@ -165,7 +165,7 @@ def test_a_missing_camera_refuses_to_start(calib):
     prof.calibration_dir = calib
     with pytest.raises(FrameRefused) as e:
         open_cameras(prof, backend(devices={SN1: D455, SNW: D405}), flange_pose=lambda: np.eye(4))
-    assert e.value.code == "camera_missing" and e.value.row == "S1" and SN2 in str(e.value)
+    assert e.value.code == "camera_missing" and e.value.row == "V1" and SN2 in str(e.value)
     with pytest.raises(FrameRefused) as e:
         frames_for("cam2", calib, be=backend(devices={SN1: D455})).open()
     assert e.value.code == "camera_missing"
@@ -201,7 +201,7 @@ def test_a_usb2_link_is_refused():
     be = backend(devices={SN1: {**D455, "usb": "2.1"}, SN2: D455, SNW: D405})
     with pytest.raises(FrameRefused) as e:
         frames_for("cam1", "/nonexistent", be=be).open()
-    assert e.value.code == "usb_link" and e.value.row == "S3"
+    assert e.value.code == "usb_link" and e.value.row == "V3"
 
 
 def test_a_failed_open_closes_the_ones_already_opened(calib):
@@ -221,16 +221,16 @@ def test_a_failed_open_closes_the_ones_already_opened(calib):
     assert opened and all(s.closed for s in opened)
 
 
-# --- S4: the clock ---------------------------------------------------------------------------------------------
+# --- V4: the clock ---------------------------------------------------------------------------------------------
 def test_frames_not_on_global_time_are_refused_at_start(calib):
     t = time.time_ns()
     be = backend({SN1: Script([raw(1, t, domain="hardware_clock")])})
     with pytest.raises(FrameRefused) as e:
         frames_for("cam1", calib, be=be).open()
-    assert e.value.code == "time_domain" and e.value.row == "S4"
+    assert e.value.code == "time_domain" and e.value.row == "V4"
 
 
-# --- S9: calibration (#136) --------------------------------------------------------------------------------------
+# --- V9: calibration (#136) --------------------------------------------------------------------------------------
 def test_calibration_missing_serial_rms_size_intrinsics_and_kind(tmp_path):
     prof = load_profile(profile_dict())
     spec = prof.cameras["cam1"]
@@ -380,7 +380,7 @@ def test_intrinsics_only_calibration_is_refused_for_the_overhead(tmp_path):
     assert e.value.code == "calibration_kind"
 
 
-# --- S5: stale frames (#110) -------------------------------------------------------------------------------------
+# --- V5: stale frames (#110) -------------------------------------------------------------------------------------
 def test_a_frame_from_before_the_motion_end_is_discarded_and_a_fresh_one_taken(calib):
     t = time.time_ns()
     old = [raw(n, t - 10**9 + n) for n in range(1, 4)]          # warm-up 2 + one buffered frame from before
@@ -410,7 +410,7 @@ def test_stale_frames_past_the_retries_stop_with_frame_stale(calib):
     f.motion_ended(t)
     with pytest.raises(FrameRefused) as e:
         f()
-    assert e.value.code == "frame_stale" and e.value.row == "S5" and f.counts["stale"] == 4
+    assert e.value.code == "frame_stale" and e.value.row == "V5" and f.counts["stale"] == 4
 
 
 def test_no_motion_end_no_stale_check(calib):
@@ -420,7 +420,7 @@ def test_no_motion_end_no_stale_check(calib):
     assert f.last_meta["checks"]["not_before_ns"] is None
 
 
-# --- S6: frozen frames -------------------------------------------------------------------------------------------
+# --- V6: frozen frames -------------------------------------------------------------------------------------------
 def test_the_same_frame_number_twice_is_refused_then_recovers(calib):
     t = time.time_ns()
     frames = [raw(1, t), raw(2, t + 1), raw(3, t + 2), raw(3, t + 3), raw(4, t + 4)]
@@ -438,7 +438,7 @@ def test_a_frozen_sequence_stops_with_frame_frozen(calib):
     f()
     with pytest.raises(FrameRefused) as e:
         f()
-    assert e.value.code == "frame_frozen" and e.value.row == "S6"
+    assert e.value.code == "frame_frozen" and e.value.row == "V6"
 
 
 def test_an_identical_image_under_a_new_frame_number_is_frozen(calib):
@@ -453,7 +453,7 @@ def test_an_identical_image_under_a_new_frame_number_is_frozen(calib):
     assert e.value.code == "frame_frozen" and "same image" in str(e.value)
 
 
-# --- S8: light (#111) --------------------------------------------------------------------------------------------
+# --- V8: light (#111) --------------------------------------------------------------------------------------------
 def test_saturation_is_recorded_and_refused_only_past_a_profile_limit(calib):
     t = time.time_ns()
 
@@ -469,7 +469,7 @@ def test_saturation_is_recorded_and_refused_only_past_a_profile_limit(calib):
     f = frames_for("cam1", calib, prof=prof, be=backend({SN1: Script([blown(n) for n in range(1, 10)])})).open()
     with pytest.raises(FrameRefused) as e:
         f()
-    assert e.value.code == "frame_light" and e.value.row == "S8" and f.counts["light"] == 2
+    assert e.value.code == "frame_light" and e.value.row == "V8" and f.counts["light"] == 2
 
 
 def test_grey_patch_drift_is_refused(calib):
@@ -485,7 +485,7 @@ def test_grey_patch_drift_is_refused(calib):
     assert e.value.code == "frame_light" and "grey patch" in str(e.value)
 
 
-# --- S7, S12: exposure and gain read back (#111) -----------------------------------------------------------------
+# --- V7, V12: exposure and gain read back (#111) -----------------------------------------------------------------
 def test_manual_settings_are_checked_against_the_readback(calib):
     prof = profile_dict(cam1={"colour": {"exposure_us": 10000, "gain": 64}})
     f = frames_for("cam1", calib, prof=prof).open()
@@ -502,7 +502,7 @@ def test_manual_settings_are_checked_against_the_readback(calib):
     assert e.value.code == "camera_settings" and "8000" in str(e.value)
 
 
-# --- S13: timeout ------------------------------------------------------------------------------------------------
+# --- V13: timeout ------------------------------------------------------------------------------------------------
 def test_a_timeout_is_a_named_stop(calib):
     t = time.time_ns()
     state = {"n": 0}
@@ -516,7 +516,7 @@ def test_a_timeout_is_a_named_stop(calib):
     f()
     with pytest.raises(FrameRefused) as e:
         f()
-    assert e.value.code == "frame_timeout" and e.value.row == "S13" and f.counts["timeout"] == 1
+    assert e.value.code == "frame_timeout" and e.value.row == "V13" and f.counts["timeout"] == 1
 
 
 def test_unknown_refusal_codes_are_a_programming_error():
