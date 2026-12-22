@@ -187,3 +187,65 @@ Tests: `tests/test_review_server.py`, 16 on fixtures (blocks, ranges, path safet
 options, the decision writer with gh faked, locks and queue tickets, newest log, the VM report parser,
 the status panel with ssh and gh faked); CI green on each push. Not done: panel 2 of the plan (flags on
 picks, #52 and #56, another agent); a Tailscale Serve HTTPS front; lingering (still off).
+
+
+## Live cell page (issue #188, 2026-12-22)
+
+`/cell` and a Cell row on `/status`, both in `review/review-server-v1.py`; owner approved it read-only on 2026-12-22 as
+the replacement for Viam's remote view (with the frames module #135 and the recorder #140). The page opens no camera,
+takes no lock and starts no run or agent: it shows what the runner and recorder have already written under
+`data/real/<date>/<batch>/`. A `Cached("cell", scan_cell, ttl=5)` ticker (local files only, so faster than the 60 s hub
+caches) rescans the newest day; JSON files are memoised by path, mtime and size, so a rescan reads only what changed.
+The page reloads every 10 s and shows its own data age (red past 30 s).
+
+What it shows: batch id, state (running, finished, stopped, or unfinished when there is no end time and nothing has
+been written for 10 min), folder, start time, tree commit (and dirty flag), cell profile hash; phones in (red if the
+manifest has no operator count); correct, unknown, wrong, reject and operator items so far (from the manifest's
+reconciliation when present, else counted from the pick records' `outcome`, shown as `?` when neither exists); the
+reconciliation difference (red and "does not reconcile" when non-zero on a finished batch, neutral while it runs,
+"not computed" when it cannot be); the last pick (id, brand, pad, cycle s, age); the stop reason and code (a "done"
+or code 0 end is not a stop); the operator items as a list; the latest saved colour frame per camera serial from the
+manifest's camera list (thumbnail linking to the full PNG, capture time from `last_meta.capture_time_ns`, age, red
+past 10 s while the batch runs, "no frame saved yet" in red for a camera with none); and the day's batches with
+correct / N against the interim finish line (a finished batch under 34 of 40, scaled to its own count, is red; the day
+total is compared with 224 of 240 on finished batches only). `/status` has one line: batch, state, correct of in,
+difference, stop, last pick age, camera count and newest frame age (red when any frame is stale).
+
+Serving: `/files/data/real/**.png` only, by the same guard as demo/, figures/ and logs/ (normalised path, no `..`, the
+real path must stay under `data/real`, so a symlink out is refused; JSON, manifests and sidecars are not served). The
+tailscale-only binding is untouched. `/status` never mentioned viam-server in this tree (the controller entry is the
+lock name only); a test now asserts neither `/status` nor `/cell` contains "viam".
+
+Record format. `cell/recorder.py` (#140) had not merged, so the parser works from the recorder brief and reads every
+field defensively (several spellings, a missing key shown as a gap, a bad file skipped, markup escaped). It looks for
+`manifest.json` (also `batch-manifest.json`, `batch.json`) with `batch`, `start_time`, `end_time`, `tree_commit`,
+`tree_dirty`, `cell_profile_hash`, `input_count`, `cameras` ({role: serial}, {role: {serial}}, or a list),
+`operator_items`, `stop_reason`, `stop_code` and `reconciliation` ({in, correct, unknown, wrong, reject,
+operator_items, difference}); pick records `picks/<batch>-<seq>.json` (or in the batch folder) with `brand`,
+`target_pad`, `cycle_s`, `t_end` and `outcome` (correct, unknown, wrong, reject, operator_items), the PickResult
+fields also read one level down in `result`; colour PNGs anywhere under the batch (depth files skipped) with the frame's
+`last_meta` from the pick record's `frames` entry or a sidecar `<frame>.json`. Field names the recorder may spell
+differently are a one-place change (`load_batch`, `pick_summary`); after #140 merges, rebase and check the fixture
+against its example manifest.
+
+Fixture and tests. `tests/fixtures/make_cell_batches.py` writes `tests/fixtures/cell_batches/` (committed, 58 small files):
+three batches on 2026-12-30 (b1 finished and reconciled, b2 stopped by the overflow stop and off by 2, b3 running with 12
+picks, one camera 20 s behind and one with no frame) and one on the day before (ignored). Seven new tests in
+`tests/test_review_server.py`: the fixture renders (counts, last pick, operator item, thumbnails, day table), a stopped
+batch shows its reason and code (and a normal end does not), a non-zero reconciliation is red only at the end, a stale
+frame is red only while the batch runs, traversal is refused (`..`, `%2e%2e`, symlink out, non-PNG, other `data/`
+folders), garbage input does not raise and is escaped, the unfinished state and the data-age colour, and the wiring
+(nav item, 10 s refresh, Cell row, no "viam", cache in the periodic list). The nav test now expects five links. 35
+tests pass in that file (28 before, 7 new). Live check on a spare
+loopback port (8799, not the service): the fixture shifted to the wall clock (`make_cell_batches.py --t0`) rendered
+with the real PNGs of `figures/`; `/cell` 200 and `/status` Cell row 200, the frame PNG 200 `image/png`, the manifest
+404, `/files/data/real/../../etc/passwd` and the `%2e%2e` form 404. Static render: `figures/review-cell-v1.png`
+(headless Chrome at 1100 px: b3 running, overhead-2 red at 45 s, no frame for the station camera, b2 red under 34 of
+40 and off by 2, finished batches 66 of 80 below the 93.3 % line).
+
+Hand-over. Done: `/cell` and the Cell row on fixtures and on a live spare-port check; PNG serving from `data/real`
+guarded; tests green. Not done: the real recorder format (match the fixture to #140's example manifest after it merges;
+if a field name differs it is a gap on the page, not an error), a restart of `isaac-review` (the owner's: the running
+service does not have `/cell` until it is restarted), thumbnails are the full PNGs scaled by the browser (no PIL in the
+server; fine for 1280x720, revisit if depth or 4k frames are ever linked), and the day line compares finished batches
+only. The next step starts in `load_batch` once `cell/recorder.py` is on `fix/wrist-cam-tilt`.

@@ -83,7 +83,7 @@ def main(argv=None):
     shutil.rmtree(ROOT, ignore_errors=True)
     day = T0.strftime("%Y-%m-%d")
     # an older day: the page shows only the newest day's batches
-    put(os.path.join(ROOT, "2026-12-29", "b0", "manifest.json"), manifest("b0", T0 - dt.timedelta(days=1), end_time=(T0 - dt.timedelta(days=1, hours=-1)).isoformat()))
+    put(os.path.join(ROOT, (T0 - dt.timedelta(days=1)).strftime("%Y-%m-%d"), "b0", "manifest.json"), manifest("b0", T0 - dt.timedelta(days=1), end_time=(T0 - dt.timedelta(days=1, hours=-1)).isoformat()))
 
     # b1: finished, reconciles
     s1 = T0 - dt.timedelta(hours=2)
