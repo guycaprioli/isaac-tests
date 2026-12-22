@@ -1,5 +1,7 @@
 # Project review: the phone-sorting cell judged as a working pilot, 2026-12-21
 
+> Correction 2026-12-22: "the gripper hides 82 to 97 % of the wrist patch" and "overlaps the D405 by 5 to 7 mm" are wrong (results/area-3-plate-correction.md); the wrist camera is now a D435.
+
 Written on branch `project-review` from `fix/wrist-cam-tilt` at 10b06b4, at the coordinating session's request, framed
 by the owner on 2026-12-21 (evening):
 - Judge the project as a **working pilot cell**, not a sim programme and not a production line.

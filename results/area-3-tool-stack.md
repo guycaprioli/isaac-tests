@@ -1,5 +1,10 @@
 # Area 3: the tool stack and the wrist D405 on the UFACTORY camera stand (issue #168, 2026-12-21)
 
+> **Corrected 2026-12-22, see results/area-3-plate-correction.md.** Wrong here: the D405 pose (51.5, -9, 83.9) mm and its
+> "slot pair" (section 1), the plate sliding 4 mm on "8 mm slots", the gripper as one box, "hides 82 to 97 % of the refine
+> patch" (sections 3, 4) and "overlaps by 5 to 7 mm" (section 7). The tool lengths (126.5, 176.3 mm), the sensor's 61.6 mm
+> and the plate's 3 mm stand.
+
 Branch `issue-168-tool-stack`. Code: `cell/tools.py` (ToolStack, `STACK`), `cell/geometry.py` (the D405 pose),
 `cell/arm_sim.py` (stand geometry, camera prim), `cell/calibration.py` (`nominal_wrist_camera`). Tests
 `tests/test_tool_stack.py`. GPU runs `wrist-view-v1.py`, `clearance-v2.py`, `scenario-v1.py` through

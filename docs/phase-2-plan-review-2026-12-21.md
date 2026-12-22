@@ -1,5 +1,7 @@
 # Blind critical review of the Phase 2 plan, and the verdict on each finding, 2026-12-21
 
+> Correction 2026-12-22: "the gripper hides 82 to 97 % of the wrist patch" and "overlaps the D405 by 5 to 7 mm" are wrong (results/area-3-plate-correction.md); the wrist camera is now a D435.
+
 The plan: docs/phase-2-plan-2026-12-21.md. The review ran on v1 (b8ec2d4, rebased as 4662c06). v2 folds in the confirmed
 findings; its change log lists what changed.
 
