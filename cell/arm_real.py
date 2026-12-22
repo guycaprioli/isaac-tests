@@ -50,6 +50,7 @@ class RealArm(Arm):
         if dry_run:
             self._shadow = FakeArm(port=port or "dry-run", do_not_open=do_not_open)
             self._shadow.ceiling_z_m = None      # the wrapper checks the ceiling; the stand-in controller does not refuse twice
+            self._shadow.floor_z_m = None        # nor the floor (issue #118)
             log.info("RealArm dry run: no commands will be sent (port=%s)", port)
         else:
             from xarm.wrapper import XArmAPI   # imported here so dry runs need no SDK
@@ -152,7 +153,7 @@ class RealArm(Arm):
         """The resolved absolute TCP target against the ceiling, before the SDK gets the request. A relative target was
         resolved by _check_relative_pose; an absolute one with every field given needs no read, otherwise the current
         pose fills the omitted fields (the SDK keeps them)."""
-        if self.ceiling_z_m is None:
+        if self.pose_limits_off():                     # neither the ceiling nor the floor (issue #118) is set
             return CODE_OK
         if relative:
             target, self._resolved_pose = self._resolved_pose, None
