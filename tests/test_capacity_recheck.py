@@ -346,6 +346,32 @@ def test_the_unit_check_turn_is_a_hover_change_with_its_own_look(arm, dx_mm, ok)
         assert r.skipped and "the turned hover" in r.note and vacuum_calls(arm) == []
 
 
+@pytest.mark.parametrize("turn_back", [True, False])
+def test_an_unverified_unit_check_turn_goes_back_to_the_hover_it_left(arm, turn_back):
+    # issue #158 / #192 (FMEA S2): the half turn ends 10 mm off (ok code, not verified within hover_verify_mm)
+    real = arm.set_position
+
+    def set_position(*a, **k):
+        c = real(*a, **k)
+        yaw = k.get("yaw")
+        if yaw is not None and abs(abs(float(yaw)) - 180.0) < 1.0:
+            arm._settle()
+            arm._position[0] += 10.0
+            arm._target_position[0] += 10.0
+        return c
+    arm.set_position = set_position
+    s = SortSettings(unit_check=True, turn_back_on_unverified=turn_back)
+    split = phone(wrist_seen=True, wrist_shift_mm=0.)
+    split.wrist_split_applied, split.wrist_camera_xy, split.wrist_neighbour = True, (.56, 0.), (.43, 0.)
+    lines = []
+    r = pick(arm, s, refine=looks(split, split), stack_tops={}, log=lines.append)
+    if turn_back:
+        assert r.ok and vacuum_calls(arm) == [True, False]
+        assert any("half turn did not arrive verified" in m and "verified, the pick goes on un-turned" in m for m in lines)
+    else:                                                         # the old behaviour: the gate stays shut, no grip
+        assert not r.ok and "descent gate closed" in r.note and vacuum_calls(arm) == []
+
+
 def test_first_look_within_moved_mm_needs_no_second_look(arm):
     rf = looks(phone(x=.51, wrist_seen=True, wrist_shift_mm=10.))
     r = pick(arm, refine=rf, stack_tops={})

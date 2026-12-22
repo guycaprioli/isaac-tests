@@ -20,6 +20,7 @@ how sort-v5.py runs with DEPTH_NOISE=realsense.
 from __future__ import annotations
 
 import logging
+import os
 import math
 from typing import Dict, List, Optional
 
@@ -724,6 +725,7 @@ class WristDepthRefiner:
         it means it stayed (None when fewer than 15 are in view, or the lift is under `min_lift_m`).
         The thickness is the hover's (Detection.wrist_unit_thickness), filled in by the loop. None
         when nothing hangs under the cup."""
+        from cell import unit_check as UC
         from cell.unit_check import HeldUnit
         self.last_unit = None
         data = self.capture() if data is None else data
@@ -748,6 +750,17 @@ class WristDepthRefiner:
         face = (np.abs((pts - c) @ n) < 0.002) & (r < 0.25)
         if face.sum() < 30:
             return None
+        stray = 0
+        if os.environ.get(UC.FACE_CONNECTED_ENV, "1") != "0":
+            # issue #158 (FMEA S1): only the on-plane region connected to the points under the cup is the face; a tilted
+            # plane, or one at the height of a pile top or a stack, also crosses other surfaces within 0.25 m
+            # the seed: on-plane points next to the cup (35 mm is inside every phone's half width around a TCP on its face;
+            # wider would take a surface just past a narrow face's edge as part of it)
+            seed_r = max(0.035, float(r[face].min()) + 0.010)
+            conn = UC.connected_face(pts[:, :2], face, face & (r < seed_r), (tx, ty))
+            if conn.sum() >= 30:
+                stray = int(face.sum() - conn.sum())
+                face = conn
         hv = self.last_hover or {}
         F = pts[face]
         dx, dy = F[:, 0] - tx, F[:, 1] - ty
@@ -789,7 +802,8 @@ class WristDepthRefiner:
                     stay += 1
             if up + stay >= 15:
                 co = up >= (up + stay) / 3
-        self.last_unit = HeldUnit(length_m=length, width_m=width, clipped=clipped, co_lifted=co, centre_dx=centre[0], centre_dy=centre[1])
+        self.last_unit = HeldUnit(length_m=length, width_m=width, clipped=clipped, co_lifted=co, centre_dx=centre[0], centre_dy=centre[1],
+                                  stray_face_pts=stray)
         return self.last_unit
 
 def brand_from_crops(classifier, rgb: np.ndarray, dets: List[Detection], boxes, view_name: str,

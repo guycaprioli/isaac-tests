@@ -94,6 +94,7 @@ class SortSettings:
     approach_mm: float = 2.0           # cup tip above the face centre before suction
     approach_guard_mm: float = 5.0     # give up the grip if the descend ended farther off than this
     hover_verify_mm: float = 5.0       # the descent gate (issue #71): the TCP must read within this of the commanded hover before any descent or grip
+    turn_back_on_unverified: bool = True   # issue #158 / #192 (FMEA S2): a unit-check half turn that does not arrive verified goes back to the hover it left (verified again) instead of leaving the gate shut
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
     slow: tuple = (80.0, 1000.0)       # for approach and set-down
@@ -1537,6 +1538,15 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                         det = again
                         px, py, ptop = det.pick_point()
                         yaw_shift = pick_yaw - det.yaw_deg
+                    elif o_turn != MO.REFUSED and s.turn_back_on_unverified:
+                        # issue #158 / #192 (FMEA S2): the turn did not arrive verified and closed the gate; back to the hover
+                        # it left (the pre-turn yaw) with the same verified move: the gate opens again only on a verified
+                        # arrival, else the descent check below abandons the pick as before. The pick goes on un-turned.
+                        c_back, o_back = hover_move(px * 1000, py * 1000, pick_yaw, False, False)
+                        codes.append(c_back)
+                        if log is not None:
+                            log(f"RESULT   unit check: the half turn did not arrive verified ({o_turn}, code {c_turn}); back to the "
+                                f"hover at yaw {pick_yaw:.0f}: {'verified, the pick goes on un-turned' if o_back == MO.OK else f'{o_back} (code {c_back})'}")
             if zones is not None:                 # the wrist view may have changed the brand answer
                 d_wr = _dest(zone_of(det))
                 if not d_wr.ok:
@@ -1890,7 +1900,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if log is not None:
             hm = held_meas
             log(f"RESULT   unit check: face {('?' if hm.length_m is None else f'{hm.length_m * 1000:.0f}')} x {('?' if hm.width_m is None else f'{hm.width_m * 1000:.0f}')} mm"
-                f"{' (clipped)' if hm.clipped else ''}, thickness {('?' if hm.thickness_m is None else f'{hm.thickness_m * 1000:.1f}')} mm, "
+                f"{' (clipped)' if hm.clipped else ''}{f', {hm.stray_face_pts} stray face points dropped' if getattr(hm, 'stray_face_pts', 0) else ''}, thickness {('?' if hm.thickness_m is None else f'{hm.thickness_m * 1000:.1f}')} mm, "
                 f"neighbour came up {'?' if hm.co_lifted is None else ('yes' if hm.co_lifted else 'no')}: "
                 + (f"NOT ONE PHONE ({unit_reason}), trip {unit_trips + 1}" if unit_reason else "one phone"))
     if unit_reason:
