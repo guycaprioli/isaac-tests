@@ -2176,6 +2176,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     if s.ceiling_z_m is not None:
         from cell.link_watch import install_ceiling
         install_ceiling(arm, s.ceiling_z_m, log=log, raise_on_cross=s.ceiling_raise)
+    if hasattr(type(arm), "set_floor_for_layout"):     # issue #118: the z floor, table top and each zone's surface minus the margin
+        arm.set_floor_for_layout(zones, log=log)
     if zone_of is None:
         zone_of = lambda d: perception.classify(d) or G.UNKNOWN_ZONE   # noqa: E731
     stacks = stacks if stacks is not None else {k: 0 for k in zones}

@@ -83,6 +83,9 @@ CODE_EMERGENCY_STOP = -9
 # Negative, so the sorting loop's auto-recovery never clears it (cell.motion_outcome: a fault, the run stops). Next to
 # cell.guarded's -901..-907 and cell.sorting's -911..-914.
 CODE_CEILING = -920
+# Not an SDK code: a target below the software z floor (issue #118, FMEA E8), refused before anything is sent. Negative
+# like the ceiling's, so cell.motion_outcome classes it a fault and the run stops.
+CODE_FLOOR = -921
 
 # --- The z ceiling (issue #66, owner decision 2026-12-20 15:00 UTC; results/area-4-arm-ceiling.md)
 # The overhead cameras' underside in world z (= the SDK base frame's z: the arm base sits on the tabletop, z = 0): lens
@@ -95,6 +98,16 @@ QUAD_UNDERSIDE_Z_M = 1.17
 # vacuum hose and cable dress over the wrist (in no model), 10 mm for kinematic model error (results file, "Clearance").
 CEILING_CLEARANCE_M = 0.05
 DEFAULT_CEILING_Z_M = round(QUAD_UNDERSIDE_Z_M - CEILING_CLEARANCE_M, 3)      # 1.12 m: no part of the arm or tool above it
+
+# --- The z floor (issue #118, FMEA E8, owner decision 2026-12-22; results/area-4-z-floor.md)
+# No TCP target below the surface under it minus a margin. The tabletop is world z 0 (cell.geometry: the arm base sits
+# on it, so it is also the SDK base frame's z 0). Pads and the reject area are painted on the table today, so their
+# surface is the tabletop too; a region carries its own surface so a raised pad or a measured offset (#184) changes one
+# number. The margin is below the lowest legitimate TCP target found in code and logs (results file): cup grip 8.4 mm,
+# its in-pick retry 6.9 mm, jaw set-down 5.0 mm, a jaw grip on a phone flat on the table 1 mm and its retry -0.5 mm.
+TABLE_TOP_Z_M = 0.0
+FLOOR_MARGIN_M = 0.005
+DEFAULT_FLOOR_Z_M = round(TABLE_TOP_Z_M - FLOOR_MARGIN_M, 6)     # -5 mm: the floor anywhere outside a region
 
 # --- Controller states (get_state / set_state)
 STATE_MOTION = 0        # set_state(0): accept motion commands
@@ -267,6 +280,47 @@ def resolve_joint_target(cur: Any, servo_id: Any, angle: Any, relative: bool,
     target = list(cur)
     target[servo_id - 1] = (cur[servo_id - 1] if relative else 0.0) + float(angle)
     return CODE_OK, target
+
+
+class FloorRegion:
+    """A rectangle on the table (centre x, y in metres, long side along yaw_deg, size long x short in metres) with its
+    own TCP z floor z_m (metres): a pad or the reject area at its surface minus the margin (issue #118)."""
+
+    __slots__ = ("name", "x", "y", "yaw_deg", "long", "short", "z_m")
+
+    def __init__(self, name: str, x: float, y: float, yaw_deg: float, long: float, short: float, z_m: float):
+        vals = (x, y, yaw_deg, long, short, z_m)
+        if not all(_real(v) for v in vals) or long <= 0 or short <= 0:
+            raise ValueError(f"floor region {name!r}: finite numbers and a positive size, not {vals!r}")
+        self.name = str(name)
+        self.x, self.y, self.yaw_deg, self.long, self.short, self.z_m = (float(v) for v in vals)
+
+    def contains_mm(self, x_mm: float, y_mm: float) -> bool:
+        """Whether the point (mm, base frame) lies in the rectangle, edges included."""
+        dx, dy = float(x_mm) / 1000.0 - self.x, float(y_mm) / 1000.0 - self.y
+        c, s = math.cos(math.radians(self.yaw_deg)), math.sin(math.radians(self.yaw_deg))
+        u, v = dx * c + dy * s, -dx * s + dy * c
+        return abs(u) <= self.long / 2 + 1e-9 and abs(v) <= self.short / 2 + 1e-9
+
+    def __repr__(self) -> str:
+        return (f"FloorRegion({self.name!r}, x={self.x:.3f}, y={self.y:.3f}, yaw={self.yaw_deg:.1f}, "
+                f"{self.long:.3f} x {self.short:.3f} m, floor {self.z_m * 1000:.1f} mm)")
+
+
+def floor_regions_for_zones(zones: Optional[dict] = None, surfaces_m: Optional[dict] = None,
+                            margin_m: float = FLOOR_MARGIN_M, table_z_m: float = TABLE_TOP_Z_M) -> Tuple[FloorRegion, ...]:
+    """One FloorRegion per zone (name -> (x, y, yaw_deg), metres; default cell.geometry.pad_layout(): the 18 pads and
+    the reject area), sized by cell.geometry.zone_size, its floor the zone's surface (surfaces_m[name], default the
+    tabletop) minus the margin. The yaw is the zone's long side, as pad_layout and reject_zone give it."""
+    from cell import geometry as G           # here, so importing cell.arm stays light
+    zones = G.pad_layout() if zones is None else zones
+    surfaces_m = surfaces_m or {}
+    out = []
+    for name, z in zones.items():
+        x, y, yaw = (float(v) for v in tuple(z)[:3])
+        long, short = G.zone_size(name)
+        out.append(FloorRegion(name, x, y, yaw, long, short, float(surfaces_m.get(name, table_z_m)) - margin_m))
+    return tuple(out)
 
 
 class Arm(ABC):
@@ -568,15 +622,92 @@ class Arm(ABC):
 
     def check_ceiling_poses(self, poses: Sequence[Sequence[float]], what: str = "set_position") -> int:
         """CODE_OK, or CODE_CEILING (logged, recorded) when a TCP pose [x, y, z, roll, pitch, yaw] (mm, degrees) in
-        `poses` (the target and any waypoints) puts the TCP or the flange above the ceiling. At the ceiling passes."""
+        `poses` (the target and any waypoints) puts the TCP or the flange above the ceiling. At the ceiling passes.
+        Then the same poses against the z floor (check_floor_poses, issue #118): every wrapper calls this on every
+        Cartesian target, so the floor rides on the ceiling's call sites."""
         lim = self._ceiling_limit_mm()
-        if lim is None:
+        if lim is not None:
+            L = self.ceiling_tool_length_mm()
+            for pose in poses:
+                for part, z in pose_heights_mm(pose, L):
+                    if z > lim:
+                        return self._ceiling_refuse(what, part, z, list(pose))
+        return self.check_floor_poses(poses, what)
+
+    def pose_limits_off(self) -> bool:
+        """True when neither the ceiling nor the floor is set: a wrapper may skip resolving the target for them."""
+        return self.ceiling_z_m is None and self.floor_z_m is None
+
+    # ----- the z floor (issue #118, FMEA E8) ----------------------------------------------------------------------------
+    #: World z (m) below which no TCP target may go outside every region; None switches the floor off (regions too).
+    #: Regions (floor_regions, FloorRegion) carry their own floor: a pad or the reject area at its surface minus the
+    #: margin. Where a target lies in several regions the highest floor holds. Refusals return CODE_FLOOR before anything
+    #: is sent, print one RESULT line (ceiling_log) and are kept in floor_refusals. Checked on every Cartesian target
+    #: (through check_ceiling_poses): set_position, the pose moves, the target pose of a joint-space transit. A straight
+    #: line's lowest TCP point is one of its ends and the start is where the arm already is, so checking the target covers
+    #: the line while the floors along it are equal; a raw joint move's path is not checked.
+    floor_z_m: Optional[float] = DEFAULT_FLOOR_Z_M
+    floor_regions: Tuple["FloorRegion", ...] = ()
+
+    def set_floor(self, floor_z_m: Optional[float], regions: Optional[Sequence["FloorRegion"]] = None) -> None:
+        """Set the floor (metres, world z) outside the regions, and the regions (None keeps the present ones, () clears
+        them); set_floor(None) switches the floor off altogether, regions included, for a script that must go lower."""
+        if floor_z_m is not None and not _real(floor_z_m):
+            raise ValueError(f"floor_z_m must be a finite number of metres or None, not {floor_z_m!r}")
+        if floor_z_m is None:
+            self.floor_z_m, self.floor_regions = None, ()
+            return
+        self.floor_z_m = float(floor_z_m)
+        if regions is not None:
+            regs = tuple(regions)
+            for r in regs:
+                if not isinstance(r, FloorRegion):
+                    raise ValueError(f"a floor region must be a FloorRegion, not {r!r}")
+            self.floor_regions = regs
+
+    def set_floor_for_layout(self, zones: Optional[dict] = None, surfaces_m: Optional[dict] = None,
+                             margin_m: float = FLOOR_MARGIN_M, table_z_m: float = TABLE_TOP_Z_M, log=None) -> None:
+        """The floor for a sort: the tabletop minus the margin everywhere, each zone (pad, reject area) at its surface
+        (surfaces_m[name], default the tabletop) minus the margin, sized by cell.geometry.zone_size. zones: name ->
+        (x, y, yaw_deg) in metres, default cell.geometry.pad_layout(). One RESULT line through `log` (default print)."""
+        regs = floor_regions_for_zones(zones, surfaces_m=surfaces_m, margin_m=margin_m, table_z_m=table_z_m)
+        self.set_floor(table_z_m - margin_m, regs)
+        hi = max([r.z_m for r in regs], default=table_z_m - margin_m)
+        msg = (f"RESULT floor: TCP z floor {(table_z_m - margin_m) * 1000:.1f} mm (table top {table_z_m * 1000:.1f} minus "
+               f"{margin_m * 1000:.1f}), {len(regs)} regions (highest {hi * 1000:.1f} mm); below it a move is refused, code {CODE_FLOOR}")
+        (log or self._ceiling_log)(msg)
+
+    def floor_at_mm(self, x_mm: float, y_mm: float) -> Tuple[Optional[float], str]:
+        """(floor mm, region name) at the point (mm, base frame): the highest floor of the regions it lies in, else the
+        floor outside them ("table"); (None, "") when the floor is off."""
+        if self.floor_z_m is None:
+            return None, ""
+        best, name = round(float(self.floor_z_m) * 1000.0, 6), "table"
+        for r in self.floor_regions:
+            if r.contains_mm(x_mm, y_mm) and r.z_m * 1000.0 > best:
+                best, name = round(r.z_m * 1000.0, 6), r.name
+        return best, name
+
+    def _floor_refuse(self, what: str, z_mm: float, floor_mm: float, region: str, target: Any) -> int:
+        tgt = [round(float(v), 1) for v in target]
+        rec = {"what": what, "z_mm": round(float(z_mm), 1), "floor_mm": floor_mm, "region": region, "target": tgt}
+        if "floor_refusals" not in self.__dict__:
+            self.floor_refusals = []
+        self.floor_refusals.append(rec)
+        self._ceiling_log(f"RESULT floor refused: {what} would take the TCP to z {z_mm:.1f} mm, {floor_mm - z_mm:.1f} mm below "
+                          f"the {floor_mm:.1f} mm floor ({region}); target {tgt}; code {CODE_FLOOR}, nothing sent")
+        return CODE_FLOOR
+
+    def check_floor_poses(self, poses: Sequence[Sequence[float]], what: str = "set_position") -> int:
+        """CODE_OK, or CODE_FLOOR (logged, recorded) when a TCP pose [x, y, z, ...] (mm) in `poses` lies below the floor
+        at its x, y. At the floor passes."""
+        if self.floor_z_m is None:
             return CODE_OK
-        L = self.ceiling_tool_length_mm()
         for pose in poses:
-            for part, z in pose_heights_mm(pose, L):
-                if z > lim:
-                    return self._ceiling_refuse(what, part, z, list(pose))
+            x, y, z = (float(v) for v in list(pose)[:3])
+            lim, region = self.floor_at_mm(x, y)
+            if lim is not None and z < lim:
+                return self._floor_refuse(what, z, lim, region, list(pose))
         return CODE_OK
 
     def ceiling_can_check_joints(self) -> bool:

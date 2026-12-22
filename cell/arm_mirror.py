@@ -266,8 +266,8 @@ class MirrorArm(SimArm):
             return code
         t0 = time.time()
         c0, start = self.api.get_position()
-        if self.ceiling_z_m is not None:
-            # issue #66: the resolved target against the ceiling before the controller gets it
+        if not self.pose_limits_off():
+            # issue #66: the resolved target against the ceiling (and the floor, issue #118) before the controller gets it
             code, ctarget = resolve_pose_target(start, (x, y, z, roll, pitch, yaw), relative) if c0 == 0 else (c0, None)
             if code != CODE_OK:
                 return code

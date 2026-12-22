@@ -11,7 +11,8 @@ Every code an arm command returns (cell.arm codes, the xArm SDK's APIState) is o
   issued from below the hover or with a phone on the cup cannot be retried that way and escalates to a stop.
 * ``fault``: anything else: a positive controller error (1 has error, 2 warning, 9 not ready, a collision code), the
   emergency stop (-9), the z ceiling (-920, issue #66: a target or planned path above it, refused before sending; never
-  cleared by auto-recovery, it is negative), not connected (-1), not ready (-2), any other or unreadable code (an unknown state). The sequence
+  cleared by auto-recovery, it is negative), the z floor (-921, issue #118: a TCP target below the table, pad or reject
+  surface minus the margin, refused before sending; negative too), not connected (-1), not ready (-2), any other or unreadable code (an unknown state). The sequence
   ends at once: no further ordinary move, no gripper command; the run ends with a stop reason. The one exception is the
   existing recovery policy (cell.sorting.SortSettings.auto_recover AND the backend's auto_recover_allowed, sim backends
   only): a positive controller code is cleared with arm.recover() and the command counts as not done.
@@ -20,7 +21,7 @@ from __future__ import annotations
 
 import numbers
 
-from cell.arm import (CODE_CEILING, CODE_EMERGENCY_STOP, CODE_HAS_ERROR, CODE_HAS_WARN, CODE_HOLD_LOST, CODE_JOINT_LIMIT, CODE_NOT_CONNECTED,
+from cell.arm import (CODE_CEILING, CODE_EMERGENCY_STOP, CODE_FLOOR, CODE_HAS_ERROR, CODE_HAS_WARN, CODE_HOLD_LOST, CODE_JOINT_LIMIT, CODE_NOT_CONNECTED,
                       CODE_NOT_READY, CODE_OUT_OF_RANGE, CODE_PARAM_ERROR, CODE_STATE_NOT_READY, CODE_SUCTION_CUP_TOUT,
                       CODE_TCP_LIMIT, CODE_WAIT_FINISH_TIMEOUT)
 
@@ -30,7 +31,7 @@ RECOVERED = "recovered"            # a fault cleared by the auto-recovery policy
 CODES_SOFT = (CODE_WAIT_FINISH_TIMEOUT, CODE_SUCTION_CUP_TOUT, CODE_HOLD_LOST)
 CODES_REFUSED = (CODE_TCP_LIMIT, CODE_JOINT_LIMIT, CODE_OUT_OF_RANGE, CODE_PARAM_ERROR)
 
-_FAULT_KINDS = {CODE_CEILING: "ceiling refusal", CODE_EMERGENCY_STOP: "emergency stop", CODE_NOT_CONNECTED: "not connected", CODE_NOT_READY: "not ready",
+_FAULT_KINDS = {CODE_CEILING: "ceiling refusal", CODE_FLOOR: "floor refusal", CODE_EMERGENCY_STOP: "emergency stop", CODE_NOT_CONNECTED: "not connected", CODE_NOT_READY: "not ready",
                 CODE_STATE_NOT_READY: "controller not ready", CODE_HAS_ERROR: "controller error", CODE_HAS_WARN: "controller warning"}
 
 
