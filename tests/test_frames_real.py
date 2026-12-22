@@ -526,6 +526,7 @@ def test_unknown_refusal_codes_are_a_programming_error():
 
 # --- the loop's side: Detection stamp, WristDepthRefiner source, CameraSet ---------------------------------------
 def test_detections_carry_capture_time_serial_frame_and_calibration(tmp_path):
+    pytest.importorskip("cv2")                       # the detector path needs OpenCV (absent in ~/env_viam)
     from cell.perception_detector import Box, DetectorPerception
     w, h = 640, 480                                  # at 1.2 m a 150 x 75 mm phone is about 42 x 21 px here
     write_calib(tmp_path, SN1, size=(w, h), T_base_cam=looking_down())

@@ -464,6 +464,14 @@ class RealSenseStream:
         except RuntimeError as exc:
             raise FrameRefused("camera_settings", f"cannot stream {spec.width}x{spec.height} at {spec.fps} fps "
                                f"colour{' + depth' if spec.depth else ''}: {exc}", spec.name)
+        try:
+            self._setup(backend)
+        except Exception:
+            self.close()                  # a refusal after the start must not leave the camera streaming
+            raise
+
+    def _setup(self, backend: RealSenseBackend):
+        rs, spec = self.rs, self.spec
         dev = self.profile.get_device()
         self.device = dev
 
@@ -566,9 +574,10 @@ class RealSenseStream:
                 continue
             f = makers[k]()
             applied = {}
+            supported = set(f.get_supported_options())      # a filter's supports() takes camera_info only
             for name, value in opts.items():
                 opt = getattr(rs.option, name, None)
-                if opt is None or not f.supports(opt):
+                if opt is None or opt not in supported:
                     raise FrameRefused("camera_settings", f"filter {k} has no option {name}", self.spec.name)
                 f.set_option(opt, float(value))
                 applied[name] = float(f.get_option(opt))
@@ -594,9 +603,13 @@ class RealSenseStream:
         return frames
 
     def grab(self, timeout_ms: int) -> RawFrame:
-        rs = self.rs
         frames = self._newest(timeout_ms)
-        host = time.time_ns()
+        return self.process(frames, time.time_ns())
+
+    def process(self, frames, host: int) -> RawFrame:
+        """A frameset from the pipeline through the filters and the alignment to a RawFrame (separate from the
+        acquisition so it can be exercised on software-device frames, tests/test_frames_real_rs.py)."""
+        rs = self.rs
         for _, f in self.filters:
             frames = f.process(frames).as_frameset()
         if self.align is not None:

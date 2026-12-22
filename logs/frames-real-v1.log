@@ -1,0 +1,5 @@
+RESULT camera lock: frames-real-v1 2026-12-22T07:01:53+00:00 pid 2728386
+RESULT pyrealsense2 2.59.2; profile profiles/cell-profile-cameras-standin-v1.json sha256 1462df088352
+RESULT rig check refused: camera_missing (S1): not connected: cam1 (244222072115), cam2 (243322071016), wrist (261122272404); connected: none
+RESULT cam1 without allow_uncalibrated: refused as designed: camera_missing (S1) cam1: serial 244222072115 not connected; connected: none
+RESULT frames-real-v1 done
