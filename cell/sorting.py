@@ -328,6 +328,9 @@ class SortSettings:
     # there when the hold is sound, a unit the one-phone test refuses goes there directly (a marginal thickness refusal gets one
     # set-back first). Needs a zone named "reject" in `zones`; without one the old rules hold (release in place, unknown pad).
     reject_area: bool = True
+    # Issue #158 (FMEA S4): every first refusal of the unit check is set back in the pile once and only the second refusal of
+    # the same unit goes to the reject area (decision 29 sends it there directly; a switch for the owner's A/B, default off).
+    unit_set_back_first: bool = False
     # Drops are noticed during the carry (owner, 2026-12-19): with a backend that can watch the gripper while a move runs
     # (cell.arm.Arm.hold_watch; SimArm at every physics step) a carry stops at the step the hold was lost, the TCP position and
     # time of the loss go on the PickResult, and with `scan_frame` one wrist frame looks for the fallen phone below
@@ -1962,7 +1965,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         # Where a refused unit goes: straight to the reject area (a marginal thickness refusal gets one set-back first), else,
         # with no reject area, back to the pile once and then to the unknown pad.
         marginal = reject_ok and UC.marginal(held_meas)
-        set_back = not (reject_ok or has_unknown) or (unit_trips + 1 < UC.TRIPS_TO_UNKNOWN and (marginal or not reject_ok))
+        # issue #158 (FMEA S4): with unit_set_back_first every first refusal is set back once (loose phones separate)
+        set_back = not (reject_ok or has_unknown) or (unit_trips + 1 < UC.TRIPS_TO_UNKNOWN and (marginal or not reject_ok or s.unit_set_back_first))
         if set_back:
             # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it away.
             fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))

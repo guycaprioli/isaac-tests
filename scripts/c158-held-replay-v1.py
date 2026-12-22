@@ -41,6 +41,7 @@ def main(argv):
     d = argv[0]
     show_all = "--all" in argv
     n = changed = trips_old = trips_new = 0
+    lifted = {"n": 0, "old": 0, "new": 0}
     for p in sorted(glob.glob(os.path.join(d, "held-*.npz"))):
         z = np.load(p, allow_pickle=False)
         old, new = measure(z, False), measure(z, True)
@@ -50,11 +51,16 @@ def main(argv):
         trips_new += bool(tn)
         if bool(to) != bool(tn):
             changed += 1
+        if float(z["tcp"][2]) > 100.0:                    # the after-lift look the unit check reads (the hover); lower: at the grip
+            lifted["n"] += 1
+            lifted["old"] += bool(to)
+            lifted["new"] += bool(tn)
         if show_all or bool(to) != bool(tn) or to or tn:
-            print(f"{os.path.basename(p)}: old [{fmt(old)}] {to or 'one phone'}  |  new [{fmt(new)}] {tn or 'one phone'}")
+            print(f"{os.path.basename(p)} tcp z {float(z['tcp'][2]):.0f}: old [{fmt(old)}] {to or 'one phone'}  |  new [{fmt(new)}] {tn or 'one phone'}")
     os.environ.pop(UC.FACE_CONNECTED_ENV, None)
     print(f"RESULT held replay {d}: {n} frames; refusals (extents and co-lift, thickness not in the frame) old {trips_old}, "
-          f"connected face {trips_new}; verdict changed on {changed}")
+          f"connected face {trips_new}; verdict changed on {changed}; after the lift (TCP over 100 mm, the frames the unit check "
+          f"reads): {lifted['n']} frames, refusals old {lifted['old']}, connected face {lifted['new']}")
 
 
 if __name__ == "__main__":

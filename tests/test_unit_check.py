@@ -259,6 +259,17 @@ def test_held_unit_a_surface_crossing_a_tilted_face_plane_is_not_part_of_the_fac
     assert U.unit_trip(refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP)))
 
 
+def test_held_unit_a_phone_turned_on_the_cup_measures_its_own_width(monkeypatch):
+    # issue #158 (FMEA S1, second cause): the phone hangs 40 deg off the hover's yaw (held-028 of the diagnosis run)
+    L, W, T = by("lg_g4")
+    model, depth = lifted_frame([(0.0, 0.0, L, W, TCP[2] - 0.002, 50.0)])
+    hover = {"z_top": T, "yaw_deg": 90.0, "neighbour_pts": []}
+    u = refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP))
+    assert u.width_m == pytest.approx(W, abs=0.004) and U.unit_trip(u) is None
+    monkeypatch.setenv(U.FACE_CONNECTED_ENV, "0")          # the old search within 15 deg of the hover's yaw: a false refusal
+    assert U.unit_trip(refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP)))
+
+
 def test_connected_face_bridges_a_seam_under_one_cell_and_not_a_gap_of_two():
     xs = np.arange(-0.04, 0.04, 0.0005)
     a = np.column_stack([np.repeat(xs, 20), np.tile(np.linspace(-0.02, 0.02, 20), len(xs))])

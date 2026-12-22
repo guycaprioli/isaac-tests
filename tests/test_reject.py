@@ -86,6 +86,16 @@ def test_a_marginal_thickness_refusal_gets_one_set_back_first_then_reject():
     assert not U.marginal(U.HeldUnit(**clear))
 
 
+def test_with_set_back_first_every_refusal_is_set_back_once_then_reject():
+    # issue #158 (FMEA S4): the owner's A/B switch; off (decision 29) the same unit goes straight to the reject area
+    unit = {"length_m": 0.146, "width_m": 0.140, "co_lifted": True}
+    res, _, lines = run_unit(unit, unit_set_back_first=True)
+    assert [r.unit_trip for r in res] == [True, False] and res[1].zone == G.REJECT_ZONE
+    assert any("set back down in the pile" in m for m in lines)
+    res, _, _ = run_unit(unit)
+    assert len(res) == 1 and res[0].zone == G.REJECT_ZONE and not res[0].unit_trip
+
+
 def test_without_a_reject_zone_the_old_rule_holds_set_back_then_unknown():
     zones = G.legacy_pad_layout()
     res, _, _ = run_unit({"length_m": 0.146, "width_m": 0.140, "co_lifted": True}, zones=zones)

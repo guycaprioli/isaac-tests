@@ -751,7 +751,8 @@ class WristDepthRefiner:
         if face.sum() < 30:
             return None
         stray = 0
-        if os.environ.get(UC.FACE_CONNECTED_ENV, "1") != "0":
+        connected = os.environ.get(UC.FACE_CONNECTED_ENV, "1") != "0"
+        if connected:
             # issue #158 (FMEA S1): only the on-plane region connected to the points under the cup is the face; a tilted
             # plane, or one at the height of a pile top or a stack, also crosses other surfaces within 0.25 m
             # the seed: on-plane points next to the cup (35 mm is inside every phone's half width around a TCP on its face;
@@ -766,7 +767,8 @@ class WristDepthRefiner:
         dx, dy = F[:, 0] - tx, F[:, 1] - ty
         best = None
         y0 = float(hv.get("yaw_deg", 0.0))
-        for dyaw in np.arange(-yaw_search_deg, yaw_search_deg + 0.1, 1.0):
+        # issue #158 (FMEA S1): every yaw, 2 deg apart (a phone can turn on the cup); the old search kept within yaw_search_deg
+        for dyaw in (np.arange(-90.0, 90.0, 2.0) if connected else np.arange(-yaw_search_deg, yaw_search_deg + 0.1, 1.0)):
             a = math.radians(y0 + dyaw)
             across = -dx * math.sin(a) + dy * math.cos(a)
             w = float(np.percentile(across, 99.5) - np.percentile(across, 0.5))
