@@ -1,0 +1,10 @@
+{
+ "note": "The cameras on agent1 on 2026-12-22, for the live checks of cell/frames_real.py (frames-real-v1.py): the two D435 stand-ins as overhead cameras and the wrist D405. Not the bench-day cell (profiles/cell-profile-cameras-v1.json). No calibration files exist yet, so the probe runs with allow_uncalibrated.",
+ "unexpected_devices": "refuse",
+ "calibration_dir": "calib",
+ "cameras": {
+  "cam1": {"role": "overhead", "serial": "244222072115", "model": "D435", "width": 1280, "height": 720, "fps": 30, "min_usb": 3.0},
+  "cam2": {"role": "overhead", "serial": "243322071016", "model": "D435", "width": 1280, "height": 720, "fps": 30, "min_usb": 3.0},
+  "wrist": {"role": "wrist", "serial": "261122272404", "model": "D405", "width": 640, "height": 480, "fps": 30, "min_usb": 3.0}
+ }
+}

@@ -57,6 +57,22 @@ class Detection:
     tilt_dir_deg: Optional[float] = None    # the direction (deg about z from +x) the top face's outward normal leans toward (its low side);
                                             # None: unknown (the loop then descends vertically). From the wrist plane fit at the hover, the
                                             # overhead's face fit as the fallback (issue #21; cell.tilt_pick.tilt_of_normal)
+    # The frame this detection came from (issue #135): set from the frame source's `last_meta` (cell/frames_real.py);
+    # None on the sim path (RigFrames has no metadata) and for saved frames.
+    capture_time_ns: Optional[int] = None    # sensor capture time on the host wall clock (time.time_ns())
+    camera_serial: Optional[str] = None
+    frame_number: Optional[int] = None
+    calibration_id: Optional[str] = None    # the calibration file name and hash the CameraModel came from
+
+    def stamp(self, meta: Optional[dict]) -> "Detection":
+        """Copy the frame's capture time, camera serial, frame number and calibration id from a frame source's
+        `last_meta` (issue #135); no-op for None."""
+        if meta:
+            self.capture_time_ns = meta.get("capture_time_ns")
+            self.camera_serial = meta.get("serial")
+            self.frame_number = meta.get("frame_number")
+            self.calibration_id = meta.get("calibration_id")
+        return self
 
     def pick_point(self):
         """Where the cup should land: the centre of the top face."""

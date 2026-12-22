@@ -20,6 +20,7 @@ details and known issues are in CLAUDE.md.
 | `demo/` | Demo recordings, their JSON and posters, the console icon |
 | `cloud/` | Rented-GPU lanes (sync, queue, fetch) |
 | `viam/` | Viam configs, the sim camera module, run scripts |
+| `profiles/` | The cell profile's camera section (`cell/frames_real.py`, issue #135; #184 makes it the one cell profile) |
 | `logs/`, `figures/` | Run logs and run JSON; screenshots and figures. Names are the script names |
 | `assets/`, `attic/`, `runs/`, `data/` | Generated assets, superseded scripts, training runs, captures (some ignored by git) |
 | `*.py` at the root | The experiment scripts (versioned, `name-v2.py`). They move into `experiments/` in a second pass |
