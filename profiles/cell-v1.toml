@@ -1,0 +1,158 @@
+# The cell profile, version 1: the only configuration source for the real-cell runner (issue #184; owner decision
+# 2026-12-22, PLAN.md row "One cell profile for the real runner"; docs/project-review-2026-12-21.md 7.12).
+# Read by cell/cell_profile.py (tomllib, standard library). The sim does not read this file and keeps its
+# environment switches; a real run refuses to start while any of them is set (cell/env_switches.py).
+#
+# Rules for this file:
+# - Every value comes from a recorded decision or a measurement; its source is in the comment beside it.
+#   PLAN.md rows dated 2026-12-22 are the newest decisions.
+# - A value not known yet is `{ unset = "who or what sets it" }`. A real run refuses while any is left
+#   (cell_profile.CellProfile.unset_fields lists them). Never fill one with a guess or a code default.
+# - Where two sources disagree, the field stays unset and both are recorded under `candidates` (data only,
+#   never read as a setting); the choice is the owner's.
+# - Change a default here, on the owner's word, not in code. Any edit changes the profile hash, which every
+#   batch manifest records (cell_profile.profile_hash()). Comments and key order do not change it.
+# - Units: metres, kilograms, seconds, degrees unless the key says otherwise (_mm, _mm_s, ...).
+
+format = "cell-profile-v1"
+name = "cell-v1"
+
+[tool]
+# Stack order flange -> F/T sensor -> camera stand plate -> vacuum gripper (owner 2026-12-22, PLAN.md
+# "Tool stack order", Phase 2 Q10 option a, ICD v2 decision 7; results/area-3-tool-stack.md).
+# The real runner takes this, not cell/tools.py DEFAULT_STACK ("legacy", the sim's default until #168 flips it).
+stack = "stand"
+active = "vacuum5"                 # the xArm Vacuum Gripper AS1200 (docs/cell-decisions.md decision 14: suction is the tool)
+cups = "one DP-30 cup in the centre port, four ports plugged"   # docs/cell-decisions.md decision 14
+ft_sensor_height_m_vendor_step = 0.0616   # FT-Sensor-AI1500 STEP, mounting face to mounting face (results/area-3-tool-stack.md, ICD v2 FT-11)
+ft_sensor_height_m_caliper = { unset = "bench day: caliper on the delivered F/T sensor (#168, ICD v2 FT-11, PLAN 'Tool stack order')" }
+stand_plate_m = 0.003              # UFACTORY camera stand plate, its CAD (cell/tools.py STAND_PLATE_M, results/area-3-tool-stack.md)
+
+[tool.tools.vacuum5]
+own_length_m = 0.1265              # mounting face to cup lips, vendor STEP Vacuum-Gripper-AS1200-20250930 (results/area-3-tool-stack.md)
+# Controller TCP offset [x, y, z, roll, pitch, yaw] in mm and deg: own length + 64.6 mm stack = 191.1 mm
+# (owner 2026-12-22 "Tool stack order"; ICD v2 ARM-15; results/area-3-tool-stack.md section 4).
+tcp_offset_mm = [0.0, 0.0, 191.1, 0.0, 0.0, 0.0]
+tcp_touch_off_mm = { unset = "bench day: touch-off of the TCP on the assembled stack (results/area-3-tool-stack.md 'Bench day', FMEA P11b)" }
+# Payload for set_tcp_load (ICD v2 ARM-16: not called anywhere yet). Published parts: gripper 0.61 to 0.62 kg
+# (two UFACTORY pages differ), F/T sensor 0.60 kg with adapter, stand plate about 0.04 kg (its STEP),
+# D405 0.058 kg (datasheet). The total and its centre of gravity are not measured.
+payload_kg = { unset = "arm day: controller load identification on the assembled stack (ICD v2 ARM-16, #133)" }
+payload_cog_mm = { unset = "arm day: controller load identification on the assembled stack (ICD v2 ARM-16, #133)" }
+
+[limits]
+ceiling_z_m = 1.12                 # software ceiling, no part of arm or tool above it (PLAN.md "Overhead layout" 2026-12-21, #162; cell/arm.py DEFAULT_CEILING_Z_M)
+# Software z floor per region, refused with its own stop code (owner 2026-12-22, PLAN.md "Software z floor per
+# region", Phase 2 Q15 option a, #118). Set from the measured surfaces, pad stack tops and the tool length.
+floor_z_m.pile = { unset = "bench day: measured table surface at the pile + tool length (#118)" }
+floor_z_m.pads = { unset = "bench day: measured pad surfaces and stack tops (#118)" }
+floor_z_m.station = { unset = "bench day: measured station rim (#118)" }
+floor_z_m.reject = { unset = "bench day: measured reject area surface (#118)" }
+# Controller reduced mode for the first days (docs/arm-day.md section D; ICD v2 ARM-18): x and y within
+# +-1050 mm (owner 2026-12-21, frame v4), z -50 to 1150 mm, TCP 200 mm/s, joints 60 deg/s.
+reduced_tcp_boundary_mm = [1050.0, -1050.0, 1050.0, -1050.0, 1150.0, -50.0]   # [x_max, x_min, y_max, y_min, z_max, z_min]
+reduced_max_tcp_speed_mm_s = 200.0
+reduced_max_joint_speed_deg_s = 60.0
+collision_sensitivity = { unset = "arm day section D: the vendor default or one step more sensitive, recorded there" }
+
+[force]
+# No unguarded descents: F/T zeroed with a plausibility check, guards on before the first real pick
+# (owner 2026-12-22, PLAN.md "No unguarded descents", Phase 2 Q13 option c, #146).
+guard_required = true
+# Controller F/T collision detection underneath the reader thread, 5 to 200 N (owner 2026-12-22, PLAN.md
+# "F/T reading on the real arm", Phase 2 Q14); threshold measured on arm day.
+ft_collision_threshold_n = { unset = "arm day: backstop threshold measured (#134)" }
+setdown_force_limit_n = { unset = "owner, once the F/T sensor is read (docs/project-review-2026-12-21.md 1.0 'Drops and damage', 7.3)" }
+
+[pads]
+# 18 pads, three per brand, on two arcs at 0.46 and 0.70 m, plus the reject area (owner 2026-12-19, PLAN.md
+# "Three pads per brand", "Reject area, pads, cap"; positions from cell/geometry.py pad_layout() at 020d61d,
+# checked by tests/test_cell_profile.py). Base frame, metres; yaw in degrees, long side radial.
+size_m = [0.17, 0.09]
+max_stack = 8                      # per pad, 24 per brand (owner 2026-12-19, issue #42)
+reject_size_m = [0.20, 0.14]
+reject_capacity = 9                # flat 3 x 3 grid (PLAN.md "Reject area, pads, cap")
+station_xy_m = [0.0, -0.33]        # under-view station (cell/geometry.py STATION)
+survey = { unset = "bench day: pads marked out on the painted table and their positions checked against this layout" }
+
+[pads.layout]
+apple-1 = [-0.4555, -0.0640, 8.0]
+apple-2 = [-0.6847, -0.1455, 12.0]
+apple-3 = [-0.6282, -0.3089, 26.18]
+samsung-1 = [-0.3943, -0.2369, 31.0]
+samsung-2 = [-0.5334, -0.4533, 40.36]
+samsung-3 = [-0.4060, -0.5702, 54.55]
+google-1 = [-0.2704, -0.3721, 54.0]
+google-2 = [-0.2540, -0.6523, 68.73]
+google-3 = [-0.0864, -0.6946, 82.91]
+motorola-1 = [0.2704, -0.3721, 126.0]
+motorola-2 = [0.0864, -0.6946, 97.09]
+motorola-3 = [0.2540, -0.6523, 111.27]
+other-1 = [0.3943, -0.2369, 149.0]
+other-2 = [0.4060, -0.5702, 125.45]
+other-3 = [0.5334, -0.4533, 139.64]
+unknown-1 = [0.4555, -0.0640, 172.0]
+unknown-2 = [0.6282, -0.3089, 153.82]
+unknown-3 = [0.6847, -0.1455, 168.0]
+reject = [-0.6962, 0.0732, 84.0]
+
+[cameras]
+# Cameras by role and serial with their stream modes live in the camera file of PR #195 (cell/frames_real.py
+# reads it); this profile names that file and hashes its bytes into the profile hash, so there is one place
+# for serials. Placeholder serials (all zeros) count as unset. Decisions: two D455 overhead at lens height
+# 1.2 m (PLAN.md "Overhead layout" 2026-12-21, #162), 1280 x 720 depth aligned to colour at 30 fps, colour
+# cropped from 1280 x 800, each on its own USB 3 controller (owner 2026-12-22, "D455 stream mode", Phase 2 Q6);
+# wrist D405; station D405, colour only (owner 2026-12-22, "Station camera", Phase 2 Q20).
+file = "profiles/cell-profile-cameras-v1.json"
+overhead_lens_z_m = 1.2
+roles = ["overhead", "overhead", "wrist", "station"]
+overhead_stream = { model = "D455", width = 1280, height = 800, crop = [1280, 720], fps = 30 }
+wrist_model = "D405"
+station_model = "D405"
+station_depth = false
+
+[models]
+# Detector and classifier on the CPU during a shift; the run holds the GPU lock throughout (owner 2026-12-22,
+# PLAN.md "Cell host during a pilot shift", project review Q8 option a).
+device = "cpu"
+
+[models.detector]
+# The only detector the code names (cell/loop_detector.py DEFAULT_DETECTOR and scenario-v1.py DETECTOR agree);
+# sha256 measured on agent1 2026-12-22 (runs/ is not in git). Bench day scores it on real frames (#186).
+path = "runs/phone-detector-v2/weights/best.pt"
+sha256 = "8f74432e3b476b323ef350dc3444c36511559fa8d019b973c5315096419cd9d8"
+conf = 0.25                        # cell/loop_detector.py and scenario-v1.py CONF agree
+imgsz = 1280                       # cell/loop_detector.py
+
+[models.classifier]
+# Not chosen: the code disagrees (#137 is "one brand-threshold source"). cell/brand.py DEFAULT_WEIGHTS and
+# cell/sorting.py SortSettings.station_threshold (0.826) are classify-v1; scenario-v1.py CLASSIFIER defaults to
+# classify-v2, whose own calibration gives 0.95. docs/cell-decisions.md 23 recommends holding 0.826 (an open
+# recommendation, Phase 2 Q27). Owner decision.
+run_dir = { unset = "owner: classify-v1 or classify-v2 (see candidates; #137)" }
+sha256 = { unset = "follows the run_dir choice" }
+calibration_sha256 = { unset = "follows the run_dir choice" }
+threshold = { unset = "owner: follows the run_dir choice or set apart from it (#137)" }
+station_threshold = { unset = "owner: SortSettings.station_threshold is 0.826 (classify-v1), scenario-v1.py passes the classifier's own threshold (#137)" }
+candidates = [
+  { run_dir = "runs/classify-v1", sha256 = "6f33f04392e3bcd3d792efe04b649974fcf3f3f76b6a1b604fa32cab9d9ae26c", calibration_sha256 = "28b0b88251f82d3bee44cfa19a960a1657103adb64e25db7d7be0dd938c16b9b", threshold = 0.8259798994974874, classes = 5, source = "cell/brand.py:33 DEFAULT_WEIGHTS; cell/sorting.py:124 station_threshold 0.826" },
+  { run_dir = "runs/classify-v2", sha256 = "e73bc40e7abcd8cb532f056faaf17333df39f7fb7c16d91b6dee964d0e4fc08a", calibration_sha256 = "26b925818ff29408294beb9b939ff38fac532fd629f27cc8bdf0bda92efacf5f", threshold = 0.95, classes = 6, source = "scenario-v1.py:60 CLASSIFIER default; threshold from its brand-calibration.json" },
+]
+
+[speeds]
+# Last 20 mm of a descent at 80 mm/s with the guard on (owner 2026-12-22, PLAN.md "No unguarded descents";
+# cell/sorting.py SortSettings.slow).
+approach_mm_s = 80.0
+approach_last_mm = 20.0
+joint_transit_deg_s = 60.0         # SortSettings.transit_deg_s and the arm-day reduced joint speed (docs/arm-day.md D) agree
+# The carry acceleration is capped to what bench B shows the weakest passing seal survives (owner 2026-12-22,
+# PLAN.md "Grip confirmation", Phase 2 Q17 option a): every acceleration waits for that number.
+carry_acc_cap_mm_s2 = { unset = "bench B: the weakest passing DP-30 seal's surviving acceleration (#13)" }
+approach_acc_mm_s2 = { unset = "bench B cap (#13); code default SortSettings.slow 1000 mm/s^2" }
+joint_transit_acc_deg_s2 = { unset = "bench B cap (#13); code default SortSettings.transit_deg_s2 600 deg/s^2" }
+transit_tcp_mm_s = { unset = "owner: SortSettings.fast is 250 mm/s, above the arm-day reduced-mode TCP cap of 200 mm/s (docs/arm-day.md D)" }
+transit_tcp_acc_mm_s2 = { unset = "bench B cap (#13); code default SortSettings.fast 2500 mm/s^2" }
+
+[batch]
+phones = 40                        # one loose pile of 40 mixed phones, pads emptied first (owner 2026-12-22, PLAN.md "Batch definition")
+operator_clear_limit_s = 300       # a stop the operator cannot clear in 5 min ends the batch (same row)

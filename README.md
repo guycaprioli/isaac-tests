@@ -16,6 +16,7 @@ details and known issues are in CLAUDE.md.
 | `tests/` | pytest suites (CPU-only, run in CI) |
 | `scripts/` | Helpers: `check.sh`, the lock wrappers (`with-gpu-lock.sh`, `with-camera-lock.sh`, `with-controller-lock.sh`), `scenarios.sh`, `demo-batch.sh`, `tidy-root.sh`; `scripts/README.md` lists the root scripts |
 | `results/` | One write-up per area (`results/area-N-topic.md`); `RESULTS.md` is the index |
+| `profiles/` | The cell profile for the real runner (`cell-v1.toml`, read by `cell/cell_profile.py`; issue #184) |
 | `docs/` | Decisions, review guides, camera day and arm day procedures, the demo console |
 | `demo/` | Demo recordings, their JSON and posters, the console icon |
 | `cloud/` | Rented-GPU lanes (sync, queue, fetch) |
