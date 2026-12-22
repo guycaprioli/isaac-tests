@@ -22,9 +22,9 @@ CAMERAS = {
     "unexpected_devices": "refuse", "calibration_dir": "calib",
     "cameras": {
         "cam1": {"role": "overhead", "serial": "000000000001", "model": "D455", "width": 1280, "height": 800,
-                 "fps": 30, "crop": [1280, 720], "min_usb": 3.0},
+                 "depth_width": 1280, "depth_height": 720, "fps": 30, "crop": [1280, 720], "min_usb": 3.0},
         "cam2": {"role": "overhead", "serial": "000000000002", "model": "D455", "width": 1280, "height": 800,
-                 "fps": 30, "crop": [1280, 720], "min_usb": 3.0},
+                 "depth_width": 1280, "depth_height": 720, "fps": 30, "crop": [1280, 720], "min_usb": 3.0},
         "wrist": {"role": "wrist", "serial": "261122272404", "model": "D405", "width": 640, "height": 480, "fps": 30},
         "station": {"role": "station", "serial": "000000000003", "model": "D405", "width": 640, "height": 480,
                     "fps": 30, "depth": False},
@@ -94,7 +94,7 @@ def test_shipped_profile_loads_and_is_the_real_stack():
     assert p.get("tool.tools.vacuum5.tcp_offset_mm")[2] == pytest.approx(191.1)
     assert p.get("limits.ceiling_z_m") == pytest.approx(1.12)
     assert p.get("cameras.overhead_lens_z_m") == pytest.approx(1.2)
-    assert p.get("cameras.overhead_stream") == {"model": "D455", "width": 1280, "height": 800, "crop": [1280, 720], "fps": 30}
+    assert p.get("cameras.overhead_stream") == {"model": "D455", "width": 1280, "height": 800, "depth_width": 1280, "depth_height": 720, "crop": [1280, 720], "fps": 30}
     assert p.get("batch.phones") == 40
 
 
@@ -178,7 +178,7 @@ def test_shipped_profile_refuses_a_real_run_listing_unset_fields():
     p = CP.load(PROFILE)
     unset = dict(p.unset_fields())
     for f in ("tool.ft_sensor_height_m_caliper", "models.classifier.threshold", "speeds.carry_acc_cap_mm_s2",
-              "limits.floor_z_m.pads", "cameras.file"):
+              "limits.floor_z_m.pads", "cameras.cam1.serial"):
         assert f in unset
     with pytest.raises(CP.RealRunRefused) as e:
         CP.check_real_run(p, environ={}, check_models=False)

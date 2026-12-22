@@ -106,7 +106,7 @@ reject = [-0.6962, 0.0732, 84.0]
 file = "profiles/cell-profile-cameras-v1.json"
 overhead_lens_z_m = 1.2
 roles = ["overhead", "overhead", "wrist", "station"]
-overhead_stream = { model = "D455", width = 1280, height = 800, crop = [1280, 720], fps = 30 }
+overhead_stream = { model = "D455", width = 1280, height = 800, depth_width = 1280, depth_height = 720, crop = [1280, 720], fps = 30 }
 wrist_model = "D405"
 station_model = "D405"
 station_depth = false
