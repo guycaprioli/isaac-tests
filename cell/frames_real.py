@@ -9,10 +9,16 @@ What a frame source does here, each with its FMEA row (docs/fmea-review-2026-12-
 - finds each camera by the serial the cell profile gives it, never by device order; refuses a missing camera
   (V1), a connected RealSense the profile does not name, a device of another model (V2), a USB 2 link (V3), and
   frame times not on the host clock (V4);
-- aligns depth to colour, crops colour (the D455's 1280 x 800 to the detector's 1280 x 720) when the profile
-  says so, and returns depth in metres;
+- streams colour and depth at their own modes (the D455: colour 1280 x 800, depth 1280 x 720), reads the active
+  modes back and refuses one that differs (V17); aligns depth to colour, crops both (the D455's 1280 x 800 to the
+  detector's 1280 x 720) when the profile says so, and returns depth in metres with the device's own depth scale
+  (a depth camera with none refuses, V16);
 - refuses a stale frame (V5, #110): older than the end of the last motion the loop passes in with
-  `motion_ended(t_ns)`, plus `settle_ms`; the queue is drained and a new frame taken up to `stale_retries` times;
+  `motion_ended(t_ns)`, plus `settle_ms` (at least one frame period plus the exposure; the profile loader refuses
+  less); the queue is drained and a new frame taken up to `stale_retries` times;
+- refuses any frame before the first `motion_ended` since `open()` and between `motion_started()` and the next
+  `motion_ended` (V15), so a loop that does not report its motions gets no frames; probe scripts construct with
+  `require_motion_end=False` and every frame says so (`checks.motion_gate`);
 - refuses a frozen frame (V6): a frame number not above the last one, or colour and depth equal to the last frame's;
 - sets fixed manual exposure and gain per sensor from the profile, reads them back and refuses a mismatch (V7,
   V12, #111), and records the set values and each frame's metadata exposure and gain;
@@ -23,7 +29,9 @@ What a frame source does here, each with its FMEA row (docs/fmea-review-2026-12-
   mismatch, an rms over 0.5 px, an image size not the stream's, or intrinsics more than 1 px off the device's;
   the wrist's file carries `T_flange_cam` (hand-eye) and its pose follows the flange pose read right after each
   frame (V11); the model has the stream's own resolution (the wrist D405 at 640 x 480);
-- raises `FrameRefused` with the row's stop code; during a run, after the re-captures run out, that ends the run.
+- raises `FrameRefused` with the row's stop code. Whether that ends a run is the loop's: today cell/sorting.py
+  swallows it at five `except Exception` sites (FMEA section V preamble; the real-cell runner #189 must make it a
+  stop).
 
 Clock. RealSense "global time" maps the camera's hardware clock onto the host's system clock (milliseconds since
 the epoch), so `capture_time_ns` and the motion end time the loop passes in are both `time.time_ns()` time.
@@ -75,13 +83,15 @@ META_KEYS = ("format", "camera", "role", "serial", "model", "capture_time_ns", "
 
 class FrameRefused(RuntimeError):
     """A refusal of the frame source, with the stop code of its FMEA row (section V). At start the runner does not
-    start; during a run it ends the run (after the re-captures of V5, V6, V8)."""
+    start; during a run it is raised after the re-captures of V5, V6, V8 run out (V15 at once), and the loop must
+    treat it as a stop (not yet: cell/sorting.py swallows it at five sites, #189)."""
 
     CODES = {
         "camera_missing": "V1", "camera_unexpected": "V2", "camera_model": "V2", "camera_serial": "V2",
         "usb_link": "V3", "time_domain": "V4", "frame_stale": "V5", "frame_frozen": "V6", "camera_settings": "V7",
         "frame_light": "V8", "calibration_missing": "V9", "calibration_serial": "V9", "calibration_rms": "V9",
         "calibration_size": "V9", "calibration_intrinsics": "V9", "calibration_kind": "V9", "frame_timeout": "V13",
+        "motion_unknown": "V15", "depth_scale": "V16", "camera_mode": "V17",
     }
 
     def __init__(self, code: str, message: str, camera: Optional[str] = None):
@@ -130,17 +140,20 @@ class CameraSpec:
     role: str
     serial: str
     model: str                                  # product name part, e.g. "D455": the device's name must contain it
-    width: int
+    width: int                                  # the colour stream's mode (aligned depth comes out at this size)
     height: int
     fps: int
     depth: bool = True                          # False: colour only (the station D405)
+    depth_width: Optional[int] = None           # the depth stream's mode; None: the colour mode (V17)
+    depth_height: Optional[int] = None
     crop: Optional[Tuple[int, int]] = None      # centred crop of colour and aligned depth, (w, h)
     colour: SensorSettings = field(default_factory=SensorSettings)
     depth_settings: SensorSettings = field(default_factory=SensorSettings)
     filters: Dict[str, Optional[dict]] = field(default_factory=dict)
     calibration: Optional[str] = None           # a path; None: <calib_dir>/table-frame-<serial>.json; "device": intrinsics only
     min_usb: Optional[float] = None             # refuse a link below this USB version (3.0)
-    settle_ms: float = 0.0                      # a frame must be at least this much younger than the motion end
+    settle_ms: Optional[float] = None           # a frame must be this much younger than the motion end; None: the
+                                                # minimum (min_settle_ms), and the loader refuses less (V5)
     stale_retries: int = 3
     frozen_retries: int = 1
     light_retries: int = 1
@@ -150,15 +163,41 @@ class CameraSpec:
     max_saturated_fraction: Optional[float] = None
     grey_patch: Optional[dict] = None           # {"box": [u0, v0, u1, v1], "mean": m, "tol": t} in output pixels
 
+    def __post_init__(self):
+        if self.settle_ms is None:
+            self.settle_ms = self.min_settle_ms
+        elif self.settle_ms < self.min_settle_ms - 1e-9:
+            raise ValueError(f"camera {self.name}: settle_ms {self.settle_ms} is under one frame period plus the "
+                             f"exposure ({self.min_settle_ms:.1f} ms at {self.fps} fps): a frame exposed across the "
+                             "motion end would pass the stale gate (FMEA V5)")
+
     @property
     def out_size(self) -> Tuple[int, int]:
         return tuple(self.crop) if self.crop else (self.width, self.height)
+
+    @property
+    def depth_mode(self) -> Optional[Tuple[int, int]]:
+        if not self.depth:
+            return None
+        return (self.depth_width or self.width, self.depth_height or self.height)
+
+    @property
+    def min_settle_ms(self) -> float:
+        """One frame period (the clock mapping and the timestamp's place in the exposure) plus the longest manual
+        exposure; with auto exposure, which cannot exceed a frame period, two frame periods."""
+        period = 1000.0 / self.fps
+        exp = [s.exposure_us for s in (self.colour, self.depth_settings if self.depth else None)
+               if s is not None and s.exposure_us is not None]
+        auto = self.colour.exposure_us is None or (self.depth and self.depth_settings.exposure_us is None)
+        longest = max([e / 1000.0 for e in exp] + ([period] if auto else []))
+        return period + longest
 
     @classmethod
     def from_dict(cls, name: str, d: dict) -> "CameraSpec":
         where = f"camera {name}"
         d = dict(d)
-        known = {"role", "serial", "model", "width", "height", "fps", "depth", "crop", "colour", "depth_settings",
+        known = {"role", "serial", "model", "width", "height", "fps", "depth", "depth_width", "depth_height", "crop",
+                 "colour", "depth_settings",
                  "filters", "calibration", "min_usb", "settle_ms", "stale_retries", "frozen_retries", "light_retries",
                  "timeout_ms", "warmup_frames", "saturation_level", "max_saturated_fraction", "grey_patch", "note"}
         unknown = set(d) - known
@@ -184,19 +223,26 @@ class CameraSpec:
             crop = (int(crop[0]), int(crop[1]))
             if crop[0] > int(d["width"]) or crop[1] > int(d["height"]) or min(crop) <= 0:
                 raise ValueError(f"{where}: crop {crop} does not fit {d['width']}x{d['height']}")
+        dw, dh = d.get("depth_width"), d.get("depth_height")
+        if (dw is None) != (dh is None):
+            raise ValueError(f"{where}: give depth_width and depth_height together")
+        if dw is not None and not d.get("depth", True):
+            raise ValueError(f"{where}: a depth mode on a colour-only camera")
         spec = cls(name=name, role=d["role"], serial=serial, model=str(d["model"]), width=int(d["width"]),
                    height=int(d["height"]), fps=int(d["fps"]), depth=bool(d.get("depth", True)), crop=crop,
+                   depth_width=None if dw is None else int(dw), depth_height=None if dh is None else int(dh),
                    colour=SensorSettings.from_dict(d.get("colour"), where + " colour"),
                    depth_settings=SensorSettings.from_dict(d.get("depth_settings"), where + " depth_settings"),
                    filters={k: (v or None) for k, v in filters.items()}, calibration=d.get("calibration"),
                    min_usb=None if d.get("min_usb") is None else float(d["min_usb"]),
-                   settle_ms=float(d.get("settle_ms", 0.0)), stale_retries=int(d.get("stale_retries", 3)),
+                   settle_ms=None if d.get("settle_ms") is None else float(d["settle_ms"]), stale_retries=int(d.get("stale_retries", 3)),
                    frozen_retries=int(d.get("frozen_retries", 1)), light_retries=int(d.get("light_retries", 1)),
                    timeout_ms=int(d.get("timeout_ms", 2000)), warmup_frames=int(d.get("warmup_frames", 15)),
                    saturation_level=int(d.get("saturation_level", 250)),
                    max_saturated_fraction=d.get("max_saturated_fraction"), grey_patch=d.get("grey_patch"))
         if not spec.depth and any(spec.filters.values()):
             raise ValueError(f"{where}: depth filters on a colour-only camera")
+
         if spec.grey_patch is not None:
             g = spec.grey_patch
             if not (isinstance(g, dict) and len(g.get("box", ())) == 4 and "mean" in g and "tol" in g):
@@ -458,12 +504,14 @@ class RealSenseStream:
         cfg.enable_device(spec.serial)
         cfg.enable_stream(rs.stream.color, spec.width, spec.height, rs.format.rgb8, spec.fps)
         if spec.depth:
-            cfg.enable_stream(rs.stream.depth, spec.width, spec.height, rs.format.z16, spec.fps)
+            dw, dh = spec.depth_mode
+            cfg.enable_stream(rs.stream.depth, dw, dh, rs.format.z16, spec.fps)
         try:
             self.profile = self.pipe.start(cfg)
         except RuntimeError as exc:
-            raise FrameRefused("camera_settings", f"cannot stream {spec.width}x{spec.height} at {spec.fps} fps "
-                               f"colour{' + depth' if spec.depth else ''}: {exc}", spec.name)
+            depth = f" + depth {spec.depth_mode[0]}x{spec.depth_mode[1]}" if spec.depth else ""
+            raise FrameRefused("camera_mode", f"cannot stream colour {spec.width}x{spec.height}{depth} at {spec.fps} "
+                               f"fps: {exc}", spec.name)
         try:
             self._setup(backend)
         except Exception:
@@ -478,6 +526,11 @@ class RealSenseStream:
         def info(key):
             return dev.get_info(key) if dev.supports(key) else None
         cs = self.profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+        streams = {}
+        for key, st in (("colour", rs.stream.color), ("depth", rs.stream.depth if spec.depth else None)):
+            if st is not None:
+                vp = self.profile.get_stream(st).as_video_stream_profile()
+                streams[key] = [int(vp.width()), int(vp.height()), int(vp.fps())]
         self.colour_sensor = next(s for s in dev.query_sensors()
                                   if any(p.stream_type() == rs.stream.color for p in s.get_stream_profiles()))
         self.depth_sensor = dev.first_depth_sensor() if spec.depth else None
@@ -496,7 +549,7 @@ class RealSenseStream:
             "intrinsics": {"width": cs.width, "height": cs.height, "fx": cs.fx, "fy": cs.fy, "ppx": cs.ppx, "ppy": cs.ppy,
                            "model": str(cs.model).split(".")[-1], "coeffs": [float(c) for c in cs.coeffs]},
             "settings": self.settings, "shared_sensor": bool(shared), "filters": self.filter_record,
-            "sdk": backend.version,
+            "sdk": backend.version, "streams": streams,
         }
 
     # --- exposure, gain, white balance, emitter (#111) ---
@@ -679,7 +732,9 @@ class FakeStream:
                                     "ppx": (spec.width - 1) / 2, "ppy": (spec.height - 1) / 2,
                                     "model": "brown_conrady", "coeffs": [0.0] * 5},
                      "settings": settings, "shared_sensor": False,
-                     "filters": {k: (spec.filters.get(k) or None) for k in FILTER_ORDER}, "sdk": "fake"}
+                     "filters": {k: (spec.filters.get(k) or None) for k in FILTER_ORDER}, "sdk": "fake",
+                     "streams": dict({"colour": [spec.width, spec.height, spec.fps]},
+                                     **({"depth": [*spec.depth_mode, spec.fps]} if spec.depth else {}))}
         self.info.update(info)
         self.source, self.closed = source, False
 
@@ -742,12 +797,15 @@ class RealFrames:
 
     def __init__(self, spec: CameraSpec, backend=None, calib_dir: str = DEFAULT_CALIB_DIR,
                  flange_pose: Optional[Callable[[], np.ndarray]] = None, clock_ns: Callable[[], int] = time.time_ns,
-                 allow_uncalibrated: bool = False, devices: Optional[Dict[str, dict]] = None):
+                 allow_uncalibrated: bool = False, devices: Optional[Dict[str, dict]] = None,
+                 require_motion_end: bool = True):
         if spec.role == "wrist" and flange_pose is None and not allow_uncalibrated:
             raise ValueError(f"{spec.name}: a wrist camera needs flange_pose (a callable giving T_base_flange, m)")
         self.spec, self.name = spec, spec.name
         self._backend, self.calib_dir, self.flange_pose, self.clock_ns = backend, calib_dir, flange_pose, clock_ns
         self.allow_uncalibrated, self._devices = allow_uncalibrated, devices
+        self.require_motion_end = bool(require_motion_end)     # False: probe scripts only (V15)
+        self.moving = False
         self.stream = None
         self.calibration: Optional[Calibration] = None
         self.model: Optional[CameraModel] = None
@@ -781,13 +839,18 @@ class RealFrames:
             if usb is None or usb < spec.min_usb:
                 raise FrameRefused("usb_link", f"USB {dev.get('usb')} link, the profile needs {spec.min_usb} or better",
                                    spec.name)
+        self.not_before_ns, self.moving = None, False      # V15: motions count from this open()
         self.stream = self.backend.open(spec)
         try:
             self.info = dict(self.stream.info)
             if str(self.info.get("serial")) != spec.serial:
                 raise FrameRefused("camera_serial", f"opened serial {self.info.get('serial')}, asked for {spec.serial}",
                                    spec.name)
+            self._check_mode()
             self._check_settings()
+            if spec.depth and not (self.info.get("depth_scale") or 0) > 0:
+                raise FrameRefused("depth_scale", f"the depth stream reports depth scale {self.info.get('depth_scale')!r}: "
+                                   "depth units unknown", spec.name)
             dev_intr = self.info.get("intrinsics")
             try:
                 self.calibration = load_calibration(spec, self.calib_dir, dev_intr)
@@ -804,6 +867,18 @@ class RealFrames:
             self.close()
             raise
         return self
+
+    def _check_mode(self):
+        spec, got = self.spec, self.info.get("streams")
+        want = {"colour": [spec.width, spec.height, spec.fps]}
+        if spec.depth:
+            want["depth"] = [*spec.depth_mode, spec.fps]
+        if got is None:
+            raise FrameRefused("camera_mode", "the stream reports no active modes to check", self.name)
+        for k, w in want.items():
+            if list(got.get(k) or []) != w:
+                raise FrameRefused("camera_mode", f"{k} stream runs at {got.get(k)} (w, h, fps), the profile asks {w}",
+                                   self.name)
 
     def _check_settings(self):
         s = self.info.get("settings") or {}
@@ -835,7 +910,10 @@ class RealFrames:
             "usb": {"type": info.get("usb"), "port": info.get("port")},
             "depth_scale": info.get("depth_scale"),
             "mode": {"width": spec.width, "height": spec.height, "fps": spec.fps, "crop": list(spec.crop) if spec.crop else None,
-                     "align": "color" if spec.depth else None, "depth": spec.depth, "sdk": info.get("sdk")},
+                     "align": "color" if spec.depth else None, "depth": spec.depth, "sdk": info.get("sdk"),
+                     "depth_width": spec.depth_mode[0] if spec.depth else None,
+                     "depth_height": spec.depth_mode[1] if spec.depth else None,
+                     "streams": copy.deepcopy(info.get("streams"))},
             "filters": dict(info.get("filters") or {k: None for k in FILTER_ORDER}),
             "intrinsics": dict(self.calibration.intrinsics(), device=info.get("intrinsics")),
             "calibration_id": self.calibration.calibration_id,
@@ -854,15 +932,25 @@ class RealFrames:
         self.close()
 
     # --- the loop's side ---
+    def motion_started(self) -> None:
+        """A motion that can change the scene has started: no frame until the next `motion_ended` (V15)."""
+        self.moving = True
+
     def motion_ended(self, t_ns: Optional[int] = None) -> None:
         """The end of a motion that can change the scene, on the host wall clock (`time.time_ns()`, the clock RealSense
         global time maps onto); default now. Frames captured before it plus `settle_ms` are refused (V5)."""
         self.not_before_ns = int(self.clock_ns() if t_ns is None else t_ns)
+        self.moving = False
 
     def _refusal(self, raw: RawFrame) -> Optional[Tuple[str, str]]:
-        """Why this frame cannot be used, or None: time domain, stale, frozen, light (in that order)."""
+        """Why this frame cannot be used, or None: time domain, motion state, stale, frozen, light (in that order)."""
         if raw.time_domain != GLOBAL_TIME:
             return "time_domain", f"frame time domain {raw.time_domain!r}"
+        if self.require_motion_end and self.moving:
+            return "motion_unknown", "a motion started and has not ended (motion_started without motion_ended)"
+        if self.require_motion_end and self.not_before_ns is None:
+            return "motion_unknown", ("no motion end reported since open(): the loop must call motion_ended() after "
+                                      "every motion, or the stale gate is off")
         cap = min(raw.colour_time_ns, raw.depth_time_ns) if raw.depth_time_ns is not None else raw.colour_time_ns
         if self.not_before_ns is not None:
             limit = self.not_before_ns + int(self.spec.settle_ms * 1e6)
@@ -904,7 +992,7 @@ class RealFrames:
         spec = self.spec
         left = {"frame_stale": spec.stale_retries, "frame_frozen": spec.frozen_retries, "frame_light": spec.light_retries}
         checks = {"stale_retries": 0, "frozen_retries": 0, "light_retries": 0, "not_before_ns": self.not_before_ns,
-                  "settle_ms": spec.settle_ms}
+                  "settle_ms": spec.settle_ms, "motion_gate": self.require_motion_end}
         spent = 0.0
         while True:
             try:
@@ -925,7 +1013,7 @@ class RealFrames:
             if why is None:
                 return raw, light, checks, spent
             code, msg = why
-            if code == "time_domain":
+            if code in ("time_domain", "motion_unknown"):
                 raise FrameRefused(code, msg, self.name)
             key = code.split("_")[1]
             self.counts[key] += 1
@@ -948,7 +1036,7 @@ class RealFrames:
         rgb = np.ascontiguousarray(rgb)
         depth_m = None
         if depth is not None:
-            depth_m = depth.astype(np.float64) * float(self.info.get("depth_scale") or 0.001)
+            depth_m = depth.astype(np.float64) * float(self.info["depth_scale"])     # checked > 0 at open (V16)
         flange = None
         if self.calibration.kind == "wrist":
             flange = np.asarray(self.flange_pose(), dtype=float)
@@ -993,7 +1081,11 @@ def _same(a: np.ndarray, b: np.ndarray) -> bool:
 
 
 class CameraSet(dict):
-    """The opened frame sources by name; `motion_ended` reaches them all."""
+    """The opened frame sources by name; `motion_started` and `motion_ended` reach them all."""
+
+    def motion_started(self) -> None:
+        for f in self.values():
+            f.motion_started()
 
     def motion_ended(self, t_ns: Optional[int] = None) -> None:
         t = time.time_ns() if t_ns is None else t_ns

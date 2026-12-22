@@ -80,14 +80,25 @@ def backend(sources=None, devices=None, info=None):
     return FakeBackend(devices, streams, info)
 
 
-def frames_for(name, calib, prof=None, be=None, **kw):
+class ReadyFrames(RealFrames):
+    """RealFrames as the loop will drive it: a motion end reported right after open() (at time 0, so it passes every
+    fake frame), so tests of other checks are not stopped by the V15 motion gate. Tests of V5 and V15 call
+    motion_ended / motion_started themselves."""
+
+    def open(self):
+        super().open()
+        self.motion_ended(0)
+        return self
+
+
+def frames_for(name, calib, prof=None, be=None, ready=True, **kw):
     prof = load_profile(prof or profile_dict())
     prof.calibration_dir = calib
     be = be or backend()
     spec = prof.cameras[name]
     if spec.role == "wrist":
         kw.setdefault("flange_pose", lambda: np.eye(4))
-    return RealFrames(spec, be, calib, **kw)
+    return (ReadyFrames if ready else RealFrames)(spec, be, calib, **kw)
 
 
 class Script:
@@ -119,6 +130,47 @@ def test_example_profiles_load_and_name_the_bench_day_roles():
     assert prof.cameras["station"].depth is False and prof.sha256 and len(prof.sha256) == 64
     standin = load_profile(os.path.join(REPO, "profiles", "cell-profile-cameras-standin-v1.json"))
     assert {c.serial for c in standin.cameras.values()} == {"244222072115", "243322071016", "261122272404"}
+
+
+# --- V17: stream modes -----------------------------------------------------------------------------------------
+def test_colour_and_depth_have_their_own_modes(tmp_path):
+    bench = load_profile(os.path.join(REPO, "profiles", "cell-profile-cameras-v1.json"))
+    cam1 = bench.cameras["cam1"]
+    assert (cam1.width, cam1.height) == (1280, 800) and cam1.depth_mode == (1280, 720) and cam1.out_size == (1280, 720)
+    assert bench.cameras["wrist"].depth_mode == (640, 480) and bench.cameras["station"].depth_mode is None
+    # on the fake: colour 64x56, depth 64x48 asked separately and read back; output cropped to 64x48
+    prof = load_profile(profile_dict(cam1={"height": 56, "depth_width": W, "depth_height": H, "crop": [W, H]}))
+    write_calib(tmp_path, SN1, size=(W, H), T_base_cam=looking_down(), K=[[fx_of(W), 0, (W - 1) / 2],
+                                                                          [0, fx_of(W), (56 - 1) / 2 - 4], [0, 0, 1]])
+    be = backend({SN1: fake_frame_source(W, 56)})
+    f = ReadyFrames(prof.cameras["cam1"], be, str(tmp_path)).open()
+    rgb, depth, _, _ = f()
+    mode = f.last_meta["mode"]
+    assert (mode["width"], mode["height"], mode["depth_width"], mode["depth_height"]) == (W, 56, W, H)
+    assert mode["streams"] == {"colour": [W, 56, 30], "depth": [W, H, 30]}
+    assert rgb.shape == (H, W, 3) and depth.shape == (H, W)
+    for bad in ({"depth_width": 10}, {"depth": False, "depth_width": 10, "depth_height": 10}):
+        with pytest.raises(ValueError, match="depth"):
+            load_profile(profile_dict(cam1=bad))
+
+
+def test_a_stream_mode_that_reads_back_different_is_refused(calib):
+    be = backend(info={SN1: {"streams": {"colour": [W, H, 30], "depth": [W, H, 15]}}})
+    with pytest.raises(FrameRefused) as e:
+        frames_for("cam1", calib, be=be).open()
+    assert e.value.code == "camera_mode" and e.value.row == "V17" and "depth" in str(e.value)
+    assert be.opened == [SN1]
+
+
+# --- V16: depth units ------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("scale", [None, 0.0])
+def test_a_depth_camera_without_a_depth_scale_is_refused(calib, scale):
+    with pytest.raises(FrameRefused) as e:
+        frames_for("wrist", calib, be=backend(info={SNW: {"depth_scale": scale}})).open()
+    assert e.value.code == "depth_scale" and e.value.row == "V16"
+    f = frames_for("wrist", calib, be=backend(info={SNW: {"depth_scale": 0.0001}})).open()
+    _, depth_m, _, _ = f()
+    assert f.last_meta["depth_scale"] == 0.0001 and float(depth_m.mean()) == pytest.approx(0.12, abs=0.001)
 
 
 @pytest.mark.parametrize("over,msg", [
@@ -153,6 +205,7 @@ def test_cameras_are_found_by_serial_not_device_order(calib):
     prof = load_profile(profile_dict())
     prof.calibration_dir = calib
     cams = open_cameras(prof, backend(srcs, devices), flange_pose=lambda: np.eye(4))
+    cams.motion_ended(0)
     assert list(cams) == ["cam1", "cam2", "wrist"]
     assert abs(float(cams["cam1"]()[0].mean()) - 10) < 3
     assert abs(float(cams["cam2"]()[0].mean()) - 200) < 3
@@ -356,7 +409,7 @@ def test_crop_takes_the_centre_and_shifts_the_principal_point(tmp_path):
     for i, fr in enumerate(frames):
         fr.rgb[0, 0, 0] = i
     be = FakeBackend({SN1: D455, SN2: D455, SNW: D405}, {SN1: Script(frames)})
-    f = RealFrames(prof.cameras["cam1"], be, str(tmp_path)).open()
+    f = ReadyFrames(prof.cameras["cam1"], be, str(tmp_path)).open()
     rgb, depth, model, _ = f()
     assert rgb.shape == (48, 64, 3) and depth.shape == (48, 64) and (rgb == 77).all()
     assert (model.W, model.H) == (64, 48) and model.cy == pytest.approx(23.5)
@@ -367,7 +420,7 @@ def test_a_colour_only_camera_returns_no_depth(tmp_path):
                                               "height": H, "fps": 30, "depth": False, "calibration": "device",
                                               "warmup_frames": 1}))
     be = FakeBackend({"444444444444": D405}, {"444444444444": fake_frame_source(W, H, depth=False)})
-    f = RealFrames(prof.cameras["station"], be, str(tmp_path)).open()
+    f = ReadyFrames(prof.cameras["station"], be, str(tmp_path)).open()
     rgb, depth, model, name = f()
     assert depth is None and rgb.shape == (H, W, 3) and f.last_meta["depth"] is None
     assert f.last_meta["calibration_id"] == "device-intrinsics-444444444444"
@@ -384,7 +437,7 @@ def test_intrinsics_only_calibration_is_refused_for_the_overhead(tmp_path):
 def test_a_frame_from_before_the_motion_end_is_discarded_and_a_fresh_one_taken(calib):
     t = time.time_ns()
     old = [raw(n, t - 10**9 + n) for n in range(1, 4)]          # warm-up 2 + one buffered frame from before
-    fresh = raw(50, t + 40_000_000)
+    fresh = raw(50, t + 80_000_000)          # past the default settle (two frame periods at 30 fps, 66.7 ms)
     f = frames_for("cam1", calib, be=backend({SN1: Script(old + [fresh])})).open()
     f.motion_ended(t)
     f()
@@ -413,11 +466,65 @@ def test_stale_frames_past_the_retries_stop_with_frame_stale(calib):
     assert e.value.code == "frame_stale" and e.value.row == "V5" and f.counts["stale"] == 4
 
 
-def test_no_motion_end_no_stale_check(calib):
+def test_the_probe_flag_turns_the_motion_gate_off_and_says_so(calib):
     t = time.time_ns()
-    f = frames_for("cam1", calib, be=backend({SN1: Script([raw(n, t - 10**9 + n) for n in range(1, 5)])})).open()
+    f = frames_for("cam1", calib, ready=False, require_motion_end=False,
+                   be=backend({SN1: Script([raw(n, t - 10**9 + n) for n in range(1, 5)])})).open()
     f()
-    assert f.last_meta["checks"]["not_before_ns"] is None
+    assert f.last_meta["checks"]["not_before_ns"] is None and f.last_meta["checks"]["motion_gate"] is False
+
+
+# --- V15: no frame without a known motion end ------------------------------------------------------------------
+def test_no_frame_before_the_first_motion_end(calib):
+    f = frames_for("wrist", calib, ready=False).open()
+    with pytest.raises(FrameRefused) as e:
+        f()
+    assert e.value.code == "motion_unknown" and e.value.row == "V15"
+    f.motion_ended()
+    f()
+    assert f.last_meta["checks"]["motion_gate"] is True
+    f.close()
+    f.open()                                       # motions count from each open()
+    with pytest.raises(FrameRefused):
+        f()
+
+
+def test_no_frame_while_a_motion_is_in_progress(calib):
+    f = frames_for("cam1", calib).open()
+    f()
+    f.motion_started()
+    with pytest.raises(FrameRefused) as e:
+        f()
+    assert e.value.code == "motion_unknown" and "has not ended" in str(e.value)
+    f.motion_ended(0)
+    f()
+
+
+def test_camera_set_passes_motion_start_and_end_on(calib):
+    prof = load_profile(profile_dict())
+    prof.calibration_dir = calib
+    cams = open_cameras(prof, backend(), flange_pose=lambda: np.eye(4))
+    with pytest.raises(FrameRefused):
+        cams["cam1"]()
+    cams.motion_started()
+    assert all(c.moving for c in cams.values())
+    cams.motion_ended(0)
+    assert not any(c.moving for c in cams.values())
+    cams["cam1"]()
+    cams.close()
+
+
+def test_settle_must_cover_a_frame_period_plus_the_exposure():
+    prof = load_profile(profile_dict())
+    assert prof.cameras["cam1"].settle_ms == pytest.approx(2000 / 30)          # default: two periods (auto exposure)
+    with pytest.raises(ValueError, match="settle_ms 0"):
+        load_profile(profile_dict(cam1={"settle_ms": 0}))
+    manual = {"colour": {"exposure_us": 20000}, "depth_settings": {"exposure_us": 8000}}
+    assert load_profile(profile_dict(cam1=manual)).cameras["cam1"].settle_ms == pytest.approx(1000 / 30 + 20)
+    with pytest.raises(ValueError, match="stale gate"):
+        load_profile(profile_dict(cam1=dict(manual, settle_ms=50)))
+    bench = load_profile(os.path.join(REPO, "profiles", "cell-profile-cameras-v1.json"))
+    assert all(c.settle_ms >= c.min_settle_ms for c in bench.cameras.values())
 
 
 # --- V6: frozen frames -------------------------------------------------------------------------------------------

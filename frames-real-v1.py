@@ -6,7 +6,8 @@
 What it does, with RESULT lines:
 1. Lists the connected RealSense devices (serial, name, firmware, USB, port) and checks them against the profile
    (default profiles/cell-profile-cameras-standin-v1.json): the V1 and V2 refusals on the real device list.
-2. Per camera of the profile that is connected, alone: opens it through RealFrames (allow_uncalibrated: no
+2. Per camera of the profile that is connected, alone: opens it through RealFrames as a probe (require_motion_end
+   False: no arm moves, so the V15 motion gate is off and every frame's checks.motion_gate says so; allow_uncalibrated: no
    calibration file exists yet, so the model is the device's intrinsics with an identity pose; the calibration
    refusal is shown first), takes FRAMES frames, and reports the delivered frame rate (frame numbers over capture
    times), the call rate, the receipt latency (host time minus capture time), the module's own per-frame overhead
@@ -65,7 +66,7 @@ def delivered_fps(metas):
 
 def run_camera(spec, backend, devices, tag=""):
     f = F.RealFrames(spec, backend, F.DEFAULT_CALIB_DIR, flange_pose=(lambda: np.eye(4)) if spec.role == "wrist" else None,
-                     allow_uncalibrated=True, devices=devices)
+                     allow_uncalibrated=True, devices=devices, require_motion_end=False)   # a probe: no arm (V15)
     t_open = time.perf_counter()
     f.open()
     say(f"{spec.name}{tag} {spec.serial}: opened in {time.perf_counter() - t_open:.2f} s (with {spec.warmup_frames} warm-up "
@@ -203,6 +204,7 @@ def main():
         try:
             for spec in present:
                 cams[spec.name] = F.RealFrames(spec, backend, F.DEFAULT_CALIB_DIR, devices=devices, allow_uncalibrated=True,
+                                               require_motion_end=False,
                                                flange_pose=(lambda: np.eye(4)) if spec.role == "wrist" else None).open()
             metas = {n: [] for n in cams}
             t_end = time.time() + ALL_S
