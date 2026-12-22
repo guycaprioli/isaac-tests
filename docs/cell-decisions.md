@@ -236,6 +236,8 @@ controller each camera lands on (`lsusb -t`), the real colour frame size and how
 a 1280 x 800 render in the sim), the aligned-depth quality, and the depth noise against the model at 1.2 m. The owner
 says: the mode, how many USB controllers the PC has free, and how the 1280 x 800 frame is handled.
 
+**Decided 2026-12-22 (owner, Phase 2 Q6):** 1280 x 720 aligned at 30 fps, each camera on its own USB 3 controller (checked on bench day); colour cropped to 1280 x 720 (PLAN.md row "D455 stream mode").
+
 ### 21. Seam gap (PLAN decision 6)
 Recommendation: measure after the tables are set (camera-day step 1) and
 enter it in `cell/geometry.py` `SEAM_GAP`; aim for under 2 mm and level tops
@@ -331,6 +333,8 @@ heights is pending under issue #162 (GPU)**, so the uniformity and saturation at
 bands on the cover from the two camera pipes (frame v4 step 8); camera-day section 5 measures the real exposure. What to do
 if the re-run or the real frames show saturation or banding is not decided. The owner says: sheet material and how it is
 tensioned.
+
+**Cover decided 2026-12-22 (owner, Phase 2 Q5):** rigid matte white panels (corrugated plastic or foam board) on the top ring and camera pipes, no tensioning (PLAN.md row "Frame cover"). Bar brackets still open.
 
 ### 29. Reject area (owner, 2026-12-19)
 Decision: a seventh zone `reject`, a holding place for things that are not a
