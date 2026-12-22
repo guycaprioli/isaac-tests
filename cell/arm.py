@@ -150,12 +150,12 @@ DEFAULT_JOINT_ACC_DEG_S2 = math.degrees(8.7266462600)    # SDK default, 500 deg/
 N_JOINTS_850 = 6
 
 
-def j1_crosses(a: float, b: float, cut: float) -> bool:
-    """Whether a joint-1 move from a to b (degrees) passes an angle congruent to `cut` (mod 360) strictly between them
-    (a move that starts or ends on it does not cross it)."""
+def j1_crosses(a: float, b: float, cut: float, tol: float = 1.0) -> bool:
+    """Whether a joint-1 move from a to b (degrees) passes an angle congruent to `cut` (mod 360) more than `tol` inside
+    the move (a move that starts or ends on it, within tol, does not cross it)."""
     lo, hi = (a, b) if a <= b else (b, a)
-    v = cut + 360.0 * (math.floor((lo - cut) / 360.0) + 1)    # the first angle above lo congruent to cut
-    return lo < v < hi
+    v = cut + 360.0 * (math.floor((lo + tol - cut) / 360.0) + 1)    # the first angle above lo + tol congruent to cut
+    return lo + tol < v < hi - tol
 
 
 def nearest_branch(q, cur, allow_flip=True, j1_cut=None):

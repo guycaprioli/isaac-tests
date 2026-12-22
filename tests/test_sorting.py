@@ -1448,3 +1448,25 @@ def test_a_carry_whose_joint_1_would_cross_the_station_goes_over_it(cut):
         assert over and "crosses -90" in over[0] and any(z is not None and abs(z - 350.0) < 1e-6 for z in zs)
     else:
         assert not over and not any(z is not None and abs(z - 350.0) < 1e-6 for z in zs)
+
+
+def test_a_station_detour_climbs_before_the_station_and_descends_only_over_the_pad():
+    # issue #158 (FMEA S3, second path): leaving the station hover the joint path sloped down past the box's top edge
+    arm = ready_fake()
+    arm.ik_fn = _azimuth_ik
+    zones = G.pad_layout()
+    zone_of = partial(brand_zone_of, threshold=T)
+    det = _scored("/World/phones/p0", "iphone_6", SCREEN, x=0.0, y=G.PILE_CENTRE[1])
+    lines = []
+    res = pick_and_place(arm, det, zones["unknown-1"], 0.0, SortSettings(station=True, station_threshold=T),
+                         zones=zones, stacks={k: 0 for k in zones}, zone_of=zone_of, station_view=FakeStation(BACK),
+                         log=lines.append)
+    assert res.ok and res.station_used and res.zone.startswith("apple"), res.note
+    # to the station and away from it (the fake's joints never move, so the second reads as a crossing as well)
+    assert any("one end over the station box" in m for m in lines) and sum("transit over the station" in m for m in lines) == 2
+    xyz = [(round(kw["x"]), round(kw["y"]), round(kw["z"])) for name, kw in arm.calls if name == "set_position"]
+    hx, hy, hz = (round(v * 1000) for v in G.station_hover())
+    i = xyz.index((hx, hy, hz))
+    assert xyz[i - 1] == (0, round(G.PILE_CENTRE[1] * 1000), hz)                 # straight up over the pile first
+    px, py = (round(v * 1000) for v in zones[res.zone][:2])
+    assert xyz[i + 1] == (px, py, hz) and xyz[i + 2][:2] == (px, py) and xyz[i + 2][2] < hz   # across high, then down

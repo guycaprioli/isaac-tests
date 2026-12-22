@@ -100,6 +100,7 @@ class SortSettings:
     # ... and when no branch inside the limits avoids it (joint 1 wound past it), the transit goes over the station box at
     # this TCP height (mm): the station hover's, which the detour already carries at. None: no raise.
     station_clear_mm: Optional[float] = G.STATION_HOVER_Z * 1000.0
+    station_margin_m: float = 0.09          # ... and a transit with one end over the box grown by this (a phone's half length) and the other low
     turn_back_on_unverified: bool = True   # issue #158 / #192 (FMEA S2): the unit-check half turn as a joint-space hover move, and one that does not arrive verified goes back to the hover it left (joint space, verified again) instead of leaving the gate shut
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
@@ -1219,13 +1220,20 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if ck != 0 or q is None or cj != 0 or not qcur or len(qcur) < 6:
             return None
         tgt = nearest_branch(q[:6], qcur[:6], j1_cut=getattr(arm, "j1_cut_deg", None))
-        if not j1_crosses(float(qcur[0]), float(tgt[0]), float(s.j1_cut_deg)):
+        crosses = j1_crosses(float(qcur[0]), float(tgt[0]), float(s.j1_cut_deg))
+        hx, hy = (G.STATION_SIZE[0] / 2 + s.station_margin_m) * 1000, (G.STATION_SIZE[1] / 2 + s.station_margin_m) * 1000
+
+        def over(px_, py_):
+            return abs(px_ - G.STATION[0] * 1000) <= hx and abs(py_ - G.STATION[1] * 1000) <= hy
+        at_station = over(start[0], start[1]) or over(x, y)        # leaving or reaching the station hover: no slope past the box
+        if not crosses and not at_station:
             return None
         if tinfo is not None:
             tinfo["station_raises"] = tinfo.get("station_raises", 0) + 1
         if log is not None:
-            log(f"RESULT   transit over the station: joint 1 {float(qcur[0]):.0f} -> {float(tgt[0]):.0f} deg crosses {s.j1_cut_deg:.0f}; "
-                f"up to {clear:.0f} mm, across, down to ({x:.0f}, {y:.0f}, {z:.0f})")
+            why = (f"joint 1 {float(qcur[0]):.0f} -> {float(tgt[0]):.0f} deg crosses {s.j1_cut_deg:.0f}" if crosses
+                   else "one end over the station box")
+            log(f"RESULT   transit over the station: {why}; up to {clear:.0f} mm, across, down to ({x:.0f}, {y:.0f}, {z:.0f})")
         if start[2] < clear - 1.0:
             c = arm.move_to_pose_mm(start[0], start[1], clear, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
             check_move(arm, s, c, f"up over the station ({start[0]:.0f}, {start[1]:.0f}, {clear:.0f}) yaw {yaw:.0f}", escalate)
