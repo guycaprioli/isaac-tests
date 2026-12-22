@@ -100,7 +100,7 @@ class SortSettings:
     # ... and when no branch inside the limits avoids it (joint 1 wound past it), the transit goes over the station box at
     # this TCP height (mm): the station hover's, which the detour already carries at. None: no raise.
     station_clear_mm: Optional[float] = G.STATION_HOVER_Z * 1000.0
-    turn_back_on_unverified: bool = True   # issue #158 / #192 (FMEA S2): a unit-check half turn that does not arrive verified goes back to the hover it left (verified again) instead of leaving the gate shut
+    turn_back_on_unverified: bool = True   # issue #158 / #192 (FMEA S2): the unit-check half turn as a joint-space hover move, and one that does not arrive verified goes back to the hover it left (joint space, verified again) instead of leaving the gate shut
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
     slow: tuple = (80.0, 1000.0)       # for approach and set-down
@@ -1582,7 +1582,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 if c_t == 0 and UC.turn_for_neighbour((tcp_t[0] / 1000, tcp_t[1] / 1000), getattr(det, "wrist_camera_xy", None),
                                                       (px, py), getattr(det, "wrist_neighbour", None)):
                     turned = wrap_deg(pick_yaw + 180.0)
-                    c_turn, o_turn = hover_move(px * 1000, py * 1000, turned, False, False)
+                    # issue #158 (FMEA S2): a joint-space move (joint 6 half round in place); the straight line came back soft
+                    c_turn, o_turn = hover_move(px * 1000, py * 1000, turned, False, s.turn_back_on_unverified)
                     if o_turn == MO.OK:
                         pick_yaw = turned
                         if log is not None:
@@ -1598,7 +1599,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                         # issue #158 / #192 (FMEA S2): the turn did not arrive verified and closed the gate; back to the hover
                         # it left (the pre-turn yaw) with the same verified move: the gate opens again only on a verified
                         # arrival, else the descent check below abandons the pick as before. The pick goes on un-turned.
-                        c_back, o_back = hover_move(px * 1000, py * 1000, pick_yaw, False, False)
+                        c_back, o_back = hover_move(px * 1000, py * 1000, pick_yaw, False, True)
                         codes.append(c_back)
                         if log is not None:
                             log(f"RESULT   unit check: the half turn did not arrive verified ({o_turn}, code {c_turn}); back to the "
