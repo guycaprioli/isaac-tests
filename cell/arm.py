@@ -150,7 +150,15 @@ DEFAULT_JOINT_ACC_DEG_S2 = math.degrees(8.7266462600)    # SDK default, 500 deg/
 N_JOINTS_850 = 6
 
 
-def nearest_branch(q, cur, allow_flip=True):
+def j1_crosses(a: float, b: float, cut: float) -> bool:
+    """Whether a joint-1 move from a to b (degrees) passes an angle congruent to `cut` (mod 360) strictly between them
+    (a move that starts or ends on it does not cross it)."""
+    lo, hi = (a, b) if a <= b else (b, a)
+    v = cut + 360.0 * (math.floor((lo - cut) / 360.0) + 1)    # the first angle above lo congruent to cut
+    return lo < v < hi
+
+
+def nearest_branch(q, cur, allow_flip=True, j1_cut=None):
     """An IK joint vector (degrees) or its wrist-flipped twin (J4 +-180, J5 negated, J6 +-180:
     the same pose), whichever is nearest the current joints `cur`, with J1, J4 and J6 unwrapped
     toward them and kept inside the 850's limits. Stops a transit from turning the wrist through
@@ -178,6 +186,14 @@ def nearest_branch(q, cur, allow_flip=True):
     if not allow_flip:
         # keep the family the arm is in: the candidate whose J4 stays within 90 deg of the current
         cands = [v for v in cands if abs((v[3] - cur[3] + 180.0) % 360.0 - 180.0) <= 90.0] or [unwrap(q), q]
+    if j1_cut is not None:
+        # issue #158 (FMEA S3): no joint-1 sweep across the fixture side (the station's azimuth): among the candidates and
+        # their joint-1 turns by whole revolutions inside the limits, the nearest whose sweep does not cross `j1_cut`;
+        # none: the old rule below
+        turns = [v + _np.array([360.0 * k, 0, 0, 0, 0, 0]) for v in cands for k in (-2, -1, 0, 1, 2)]
+        clear = [v for v in turns if ok(v) and not j1_crosses(float(cur[0]), float(v[0]), float(j1_cut))]
+        if clear:
+            return min(clear, key=lambda v: float(_np.max(_np.abs(v - cur))))
     cands = [v for v in cands if ok(v)] or [q]
     return min(cands, key=lambda v: float(_np.max(_np.abs(v - cur))))
 
@@ -343,6 +359,10 @@ class Arm(ABC):
     #: with `HoldWatcher` below and stop the move when it fires (a hook, not wired yet: docs/arm-day.md).
     hold_watch: bool = False
     hold_event: Optional[dict] = None
+    #: Issue #158 (FMEA S3): the joint-1 angle (degrees, the base azimuth of the fixture side: the station) that no
+    #: joint-space transit sweeps across when a branch that does not cross it is inside the limits (`nearest_branch`).
+    #: None: the old rule (the nearest branch). The loop sets it from `SortSettings.j1_cut_deg`.
+    j1_cut_deg: Optional[float] = None
 
     def set_hold_watch(self, on: bool) -> None:
         """Switch the hold watch on or off; switching it on clears any earlier loss."""
@@ -548,7 +568,7 @@ class Arm(ABC):
         if code != CODE_OK or q is None:
             return code if code != CODE_OK else CODE_PARAM_ERROR
         c, cur = self.get_servo_angle()
-        target = nearest_branch(q[:6], cur[:6] if c == CODE_OK and cur else None)
+        target = nearest_branch(q[:6], cur[:6] if c == CODE_OK and cur else None, j1_cut=self.j1_cut_deg)
         return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 60.0, mvacc=mvacc_deg_s2 or 600.0,
                                     wait=wait, timeout=timeout)
 

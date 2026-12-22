@@ -94,6 +94,12 @@ class SortSettings:
     approach_mm: float = 2.0           # cup tip above the face centre before suction
     approach_guard_mm: float = 5.0     # give up the grip if the descend ended farther off than this
     hover_verify_mm: float = 5.0       # the descent gate (issue #71): the TCP must read within this of the commanded hover before any descent or grip
+    # Issue #158 (FMEA S3): the joint-1 angle no joint-space transit sweeps across (cell.arm.Arm.j1_cut_deg): the station's
+    # azimuth, so a carry at the inner pads' radius never passes the station box; None: the old nearest-branch rule.
+    j1_cut_deg: Optional[float] = math.degrees(math.atan2(G.STATION[1], G.STATION[0]))
+    # ... and when no branch inside the limits avoids it (joint 1 wound past it), the transit goes over the station box at
+    # this TCP height (mm): the station hover's, which the detour already carries at. None: no raise.
+    station_clear_mm: Optional[float] = G.STATION_HOVER_Z * 1000.0
     turn_back_on_unverified: bool = True   # issue #158 / #192 (FMEA S2): a unit-check half turn that does not arrive verified goes back to the hover it left (verified again) instead of leaving the gate shut
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
@@ -836,7 +842,7 @@ def place_yaw_for(arm, x_mm: float, y_mm: float, yaw_deg: float, s: SortSettings
             code, q = arm.inverse_kinematics(x_mm, y_mm, s.hover_mm, *tool_down_rpy(cand))
             if code != 0 or q is None:
                 continue
-            q = nearest_branch(q[:6], cur[:6])
+            q = nearest_branch(q[:6], cur[:6], j1_cut=getattr(arm, "j1_cut_deg", None))
             travel = max(abs(float(a) - float(b)) for a, b in zip(q, cur[:6]))
             scored.append((abs(float(q[4])) < s.wrist_margin_deg, travel, cand))
     if scored:
@@ -1164,6 +1170,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 arm.hold_watch = False
 
     def _mv(x, y, z, yaw, fast, transit, radius, wait, sp, escalate=""):
+        if transit and s.j1_cut_deg is not None and s.station_clear_mm is not None:
+            # issue #158 (FMEA S3): a low transit whose joint-1 sweep crosses the station's side goes over the station box
+            c = _station_transit(x, y, z, yaw, sp, escalate)
+            if c is not None:
+                return c
         if transit and s.pile_floor_mm is not None:
             # A tall pile (issues #114, #161): over the pile patch no transit runs under the measured top plus margin. Up
             # first (a straight line) when the arm is lower, across at the floor, then straight down when the target is lower.
@@ -1180,6 +1191,48 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         check_move(arm, s, c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         if not wait:                                      # a blended segment: the next move's record covers both
             return c
+        last = arm.moves[-1] if getattr(arm, "moves", None) else {}
+        errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
+        return c
+
+    def _station_transit(x, y, z, yaw, sp, escalate):
+        """Issue #158 (FMEA S3): None when the joint-space transit to (x, y, z) does not sweep joint 1 across the station's
+        azimuth (s.j1_cut_deg) or both ends are at or above s.station_clear_mm; else straight up to that height, the transit
+        across at it, straight down, and the last code. The branch is previewed as the backend will take it (its IK and
+        cell.arm.nearest_branch with the arm's j1_cut_deg); no IK on the backend: None (the plain transit)."""
+        clear = float(s.station_clear_mm)
+        if s.pile_floor_mm is not None:
+            clear = max(clear, float(s.pile_floor_mm))
+        c0, cur = arm.get_position()
+        start = tuple(float(v) for v in cur[:3]) if c0 == 0 and cur else None
+        if start is None or (start[2] >= clear - 1.0 and z >= clear - 1.0):
+            return None
+        from cell.arm import j1_crosses, nearest_branch, tool_down_rpy
+        try:
+            ck, q = arm.inverse_kinematics(x, y, z, *tool_down_rpy(yaw))
+            cj, qcur = arm.get_servo_angle()
+        except (AttributeError, NotImplementedError):
+            return None
+        if ck != 0 or q is None or cj != 0 or not qcur or len(qcur) < 6:
+            return None
+        tgt = nearest_branch(q[:6], qcur[:6], j1_cut=getattr(arm, "j1_cut_deg", None))
+        if not j1_crosses(float(qcur[0]), float(tgt[0]), float(s.j1_cut_deg)):
+            return None
+        if tinfo is not None:
+            tinfo["station_raises"] = tinfo.get("station_raises", 0) + 1
+        if log is not None:
+            log(f"RESULT   transit over the station: joint 1 {float(qcur[0]):.0f} -> {float(tgt[0]):.0f} deg crosses {s.j1_cut_deg:.0f}; "
+                f"up to {clear:.0f} mm, across, down to ({x:.0f}, {y:.0f}, {z:.0f})")
+        if start[2] < clear - 1.0:
+            c = arm.move_to_pose_mm(start[0], start[1], clear, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+            check_move(arm, s, c, f"up over the station ({start[0]:.0f}, {start[1]:.0f}, {clear:.0f}) yaw {yaw:.0f}", escalate)
+            if MO.classify(c) != MO.OK:
+                return c
+        c = arm.move_joint_space_to_pose_mm(x, y, max(z, clear), yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+        check_move(arm, s, c, f"transit over the station to ({x:.0f}, {y:.0f}, {max(z, clear):.0f}) yaw {yaw:.0f}", escalate)
+        if z < clear - 1.0 and MO.classify(c) == MO.OK:
+            c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+            check_move(arm, s, c, f"down from over the station to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
         return c
@@ -2195,6 +2248,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     stack_tops: Dict[str, float] = results.stack_top_m
     ledger = PhoneLedger(s.match_mm)
     trips = UC.TripLedger()                       # units that failed the one-phone test, by where they were set back down
+    if hasattr(arm, "j1_cut_deg"):                # issue #158 (FMEA S3): no joint-space transit sweeps across the station's side
+        arm.j1_cut_deg = s.j1_cut_deg
     n_ok = 0
     # Heights from the measured pile top (issues #114, #161, FMEA G10): pile["h"] is the last cell.pile_top.PileHeights.
     pile = {"h": PT.pile_heights(None, s.hover_mm), "said": None}

@@ -1,4 +1,6 @@
 """cell.sorting on the fake arm and a scripted perception: the loop logic without a simulator."""
+import math
+import pytest
 from functools import partial
 
 import numpy as np
@@ -1420,3 +1422,29 @@ def test_the_auditor_reports_the_pads_full_stop(tmp_path):
     # a stop reason that does not name its code (an #71 controller stop) gets the code once
     other = RA.audit_run(RA.RunState(run="z", stop_reason="controller fault at the set-down", stop_code=-912), [])
     assert other.result_lines()[1] == "RESULT audit:   stop: controller fault at the set-down (code -912); the run ended early, not a check"
+
+
+def _azimuth_ik(x, y, z, roll, pitch, yaw):
+    """A stub IK whose joint 1 is the TCP's azimuth (degrees), the rest fixed."""
+    return 0, [math.degrees(math.atan2(y, x)), -20.0, -50.0, 0.0, -30.0, 0.0]
+
+
+@pytest.mark.parametrize("cut", [True, False])
+def test_a_carry_whose_joint_1_would_cross_the_station_goes_over_it(cut):
+    # issue #158 (FMEA S3): joint 1 wound to -276 at the pile; the carry to motorola-1 can only turn through the south
+    arm = ready_fake()
+    arm.ik_fn = _azimuth_ik
+    arm._angles = [-276.0, -20.0, -50.0, 0.0, -30.0, 0.0]
+    arm._start_angles, arm._target_angles = list(arm._angles), list(arm._angles)   # the fake has no kinematics: joints stay
+    zones = G.pad_layout()
+    det = Detection("/World/phones/p0", "motorola", G.PILE_CENTRE[0], G.PILE_CENTRE[1], 0.008, 0.004, 30.0, True)
+    s = SortSettings() if cut else SortSettings(j1_cut_deg=None)
+    lines = []
+    res = pick_and_place(arm, det, zones["motorola-1"], 0.0, s, log=lines.append)
+    assert res.ok, res.note
+    over = [m for m in lines if "transit over the station" in m]
+    zs = [kw.get("z") for name, kw in arm.calls if name == "set_position"]
+    if cut:
+        assert over and "crosses -90" in over[0] and any(z is not None and abs(z - 350.0) < 1e-6 for z in zs)
+    else:
+        assert not over and not any(z is not None and abs(z - 350.0) < 1e-6 for z in zs)
