@@ -751,7 +751,7 @@ class WristDepthRefiner:
         if face.sum() < 30:
             return None
         stray = 0
-        connected = os.environ.get(UC.FACE_CONNECTED_ENV, "1") != "0"
+        connected = os.environ.get("UNIT_FACE_CONNECTED", "1") != "0"   # UC.FACE_CONNECTED_ENV, a literal for cell/env_switches.py
         if connected:
             # issue #158 (FMEA S1): only the on-plane region connected to the points under the cup is the face; a tilted
             # plane, or one at the height of a pile top or a stack, also crosses other surfaces within 0.25 m
