@@ -1,0 +1,45 @@
+{
+ "arm": {
+  "firmware": "2.4.101",
+  "serial": "XI1300"
+ },
+ "batch": "b2",
+ "cameras": {
+  "overhead-1": {
+   "serial": "231122300001"
+  },
+  "overhead-2": {
+   "serial": "231122300002"
+  },
+  "station": {
+   "serial": "128422270004"
+  },
+  "wrist": {
+   "serial": "128422270003"
+  }
+ },
+ "cell_profile_hash": "9f2c41d07ab3e8115c6d0f2a77b9",
+ "end_time": "2026-12-30T09:14:00+00:00",
+ "format": "isaac-cell-batch-v1",
+ "input_count": 40,
+ "operator_items": [
+  {
+   "text": "phone fell outside the cell, removed by hand",
+   "time": "2026-12-30T09:09:00+00:00"
+  }
+ ],
+ "reconciliation": {
+  "correct": 30,
+  "difference": 2,
+  "in": 40,
+  "operator_items": 1,
+  "reject": 1,
+  "unknown": 5,
+  "wrong": 1
+ },
+ "start_time": "2026-12-30T09:00:00+00:00",
+ "stop_code": "OVERFLOW",
+ "stop_reason": "overflow stop: apple cup full",
+ "tree_commit": "e277e97aa1b2c3d4",
+ "tree_dirty": false
+}

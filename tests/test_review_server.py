@@ -419,8 +419,8 @@ def test_age_html_red_past_five_minutes(rs):
 
 def test_site_nav_on_every_page(rs, monkeypatch, tmp_path):
     nav = rs.site_nav("status", decisions_open=5)
-    assert nav.count("<a ") == 4 and "class='cur' href='/status'" in nav and "aria-current='page'" in nav
-    assert "href='/'" in nav and "href='/decisions'>Decisions <span class='badge'>5</span>" in nav and "href='/feedback'" in nav
+    assert nav.count("<a ") == 5 and "class='cur' href='/status'" in nav and "aria-current='page'" in nav
+    assert "href='/'" in nav and "href='/decisions'>Decisions <span class='badge'>5</span>" in nav and "href='/feedback'" in nav and "href='/cell'" in nav
     assert nav.count("class='planned'") == 2 and "Scenarios <small>planned</small>" in nav and "Compare <small>planned</small>" in nav
     assert "badge" not in rs.site_nav("recordings", decisions_open=None)      # no count yet: no badge
     assert "badge" not in rs.site_nav("recordings", decisions_open=0)
@@ -513,3 +513,189 @@ def test_index_sections_and_tree_line(rs, monkeypatch, tmp_path):
     monkeypatch.setattr(rs, "tree_state", lambda c, base=None, repo=None: "older")
     html_out, n_cur, n_arc = rs.recordings_sections_html(rs.recordings())
     assert n_cur == 0 and "<details open>" in html_out and f"before the current layout ({rs.LAYOUT_COMMIT})" in html_out
+
+
+# --- live cell page (issue #188): a read-only view of the recorder's newest batch ------------------------------------
+# The fixture follows the recorder brief of issue #140 (tests/fixtures/make_cell_batches.py writes it): three batches on
+# 2026-12-30 (b1 finished and reconciled, b2 stopped and off by 2, b3 running) and a batch on the day before.
+
+import datetime as _dt
+import shutil
+
+FIXTURE = os.path.join(HERE, "fixtures", "cell_batches")
+T0 = _dt.datetime(2026, 12, 30, 10, 0, 0, tzinfo=_dt.timezone.utc).timestamp()      # b3 starts here; its last pick ends at +300 s
+NOW = T0 + 305                                                                          # overhead-2's last frame is then 27 s old, the others 7 s and 6 s
+
+
+@pytest.fixture
+def cell(rs, tmp_path, monkeypatch):
+    """The fixture copied to <tmp>/data/real, REPO pointed at <tmp>, and the scan of it."""
+    root = tmp_path / "data" / "real"
+    shutil.copytree(FIXTURE, root)
+    monkeypatch.setattr(rs, "REPO", str(tmp_path))
+    rs._JSON_MEMO.clear()
+    return root
+
+
+def test_cell_fixture_batch_renders(rs, cell):
+    snap = rs.scan_cell(str(cell))
+    assert snap["date"] == "2026-12-30" and [b["name"] for b in snap["batches"]] == ["b1", "b2", "b3"]       # newest day only, oldest first
+    b = snap["newest"]
+    assert b["id"] == "b3" and not b["finished"] and b["n_in"] == 40 and b["picks"] == 12
+    assert b["counts"] == {"correct": 9, "unknown": 1, "wrong": 1, "reject": 1, "operator_items": 1}      # from the pick records, plus the manifest's one operator item
+    assert b["difference"] == 40 - 13
+    html_ = rs.cell_panel_html(snap, now=NOW, data_age=2.0)
+    for want in ("b3", "e277e97aa1", "9f2c41d07ab3e811", "entered by the operator", "<b>40</b>", "correct <b>9</b>", "unknown <b>1</b>", "wrong <b>1</b>", "reject <b>1</b>",
+                 "operator items <b>1</b>", "b3-012", "brand samsung", "pad samsung-1", "cycle 12.5 s", "5 s ago", "cup 2 jammed, freed by hand", "running", "read-only"):
+        assert want in html_, want
+    # a thumbnail per camera that saved a frame, linking to the full PNG under /files/data/real/
+    assert html_.count("<img ") == 3
+    assert "href='/files/data/real/2026-12-30/b3/frames/b3-012/look1-wrist-color.png'" in html_
+    assert "231122300001" in html_ and "128422270003" in html_ and "overhead-2" in html_
+    # the camera with no saved frame says so; while the batch runs that is red
+    assert "no frame saved yet" in html_ and "<div class='err' style='padding:30px 0'>no frame saved yet" in html_
+    # the day: three batches, the finish line, b2 under 34 of 40
+    assert "Batches on 2026-12-30" in html_ and "224 of 240" in html_ and "34 of 40" in html_
+    assert "under 34 of 40" in html_ and "<b>30</b> / 40" in html_ and "<b>36</b> / 40" in html_
+
+
+def test_cell_stopped_batch_shows_reason_and_code(rs, cell):
+    b = rs.load_batch(str(cell / "2026-12-30" / "b2"), str(cell))
+    assert b["finished"] and b["stop_reason"] == "overflow stop: apple cup full" and b["stop_code"] == "OVERFLOW"
+    body = rs.cell_batch_html(b, NOW)
+    assert "overflow stop: apple cup full" in body and "code OVERFLOW" in body and "stopped" in body and "phone fell outside the cell" in body
+    # a normal end ("done", code 0) is not a stop
+    ok = rs.load_batch(str(cell / "2026-12-30" / "b1"), str(cell))
+    assert ok["stop_reason"] is None and ok["stop_code"] is None and "not stopped" in rs.cell_batch_html(ok, NOW)
+    # the day table and the status row carry the stop too
+    snap = rs.scan_cell(str(cell))
+    assert "overflow stop: apple cup full" in rs.cell_day_html(snap, NOW)
+    snap2 = dict(snap, newest=dict(b, date="2026-12-30"))
+    row = rs.cell_row_html(snap2, now=NOW)
+    assert "stopped: overflow stop: apple cup full" in row and "(OVERFLOW)" in row
+
+
+def test_cell_nonzero_reconciliation_is_red_at_the_end_only(rs, cell):
+    b2 = rs.load_batch(str(cell / "2026-12-30" / "b2"), str(cell))
+    b1 = rs.load_batch(str(cell / "2026-12-30" / "b1"), str(cell))
+    b3 = rs.load_batch(str(cell / "2026-12-30" / "b3"), str(cell))
+    assert b2["difference"] == 2 and "<span class='err'>+2</span>" in rs.diff_html(b2) and "does not reconcile" in rs.diff_html(b2)
+    assert rs.diff_html(b1) == "<span class='ok'>0</span>"
+    assert "err" not in rs.diff_html(b3) and "open while the batch runs" in rs.diff_html(b3)      # open, not an error, while it runs
+    assert "diff +2" in rs.cell_day_html(rs.scan_cell(str(cell)), NOW)
+    # the difference is computed when the manifest has no reconciliation block: in - everything accounted for
+    m = cell / "2026-12-30" / "b1" / "manifest.json"
+    d = json.loads(m.read_text())
+    del d["reconciliation"]
+    m.write_text(json.dumps(d))
+    b1b = rs.load_batch(str(cell / "2026-12-30" / "b1"), str(cell))
+    assert b1b["difference"] is None and b1b["counts"]["correct"] is None      # no pick outcomes either: shown as "?" and "not computed", not as 0
+    assert "not computed" in rs.diff_html(b1b) and "correct <b>?</b>" in rs.cell_batch_html(b1b, NOW)
+
+
+def test_cell_stale_frame_is_red_while_running_not_after(rs, cell):
+    b = rs.load_batch(str(cell / "2026-12-30" / "b3"), str(cell))
+    frames = rs.cell_frames_html(b, NOW)
+    by = {s: fr for s, fr in b["frames"].items()}
+    assert set(by) == {"231122300001", "231122300002", "128422270003"}
+    assert rs.frame_stale(by["231122300002"], b, NOW) and not rs.frame_stale(by["231122300001"], b, NOW) and not rs.frame_stale(by["128422270003"], b, NOW)
+    assert frames.count("<span class='err' title='older than 10 s while the batch runs'>") == 1 and "27 s</span>" in frames
+    assert "7 s" in frames and "6 s" in frames
+    # the capture time comes from last_meta, not the file time (the fixture files were written just now)
+    assert by["231122300002"]["t_from_meta"] and abs(by["231122300002"]["t"] - (T0 + 278)) < 1e-3
+    # the same frames in a finished batch are old but not red
+    fin = dict(b, finished=True)
+    assert "older than 10 s" not in rs.cell_frames_html(fin, NOW + 3600)
+    # the status row goes red too, and shows the age of the newest frame
+    row = rs.cell_row_html({"error": None, "newest": b, "batches": [b]}, now=NOW)
+    assert "<span class='err'" in row and "frames 3 cam" in row
+    assert "<span class='err'" not in rs.cell_row_html({"error": None, "newest": dict(b, frames={"231122300001": by["231122300001"]}), "batches": []}, now=NOW)
+
+
+def test_cell_traversal_is_refused(rs, cell, tmp_path):
+    h = rs.Handler.__new__(rs.Handler)
+    good = "/files/data/real/2026-12-30/b3/frames/b3-012/look1-wrist-color.png"
+    assert h._safe_file(good) == os.path.realpath(str(cell / "2026-12-30/b3/frames/b3-012/look1-wrist-color.png"))
+    (tmp_path / "secret.png").write_bytes(b"x")
+    (tmp_path / "data" / "other.png").write_bytes(b"x")
+    os.symlink(str(tmp_path / "secret.png"), str(cell / "2026-12-30" / "b3" / "link.png"))
+    for bad in ("/files/data/real/../../secret.png", "/files/data/real/2026-12-30/../../../secret.png", "/files/data/real/%2e%2e/%2e%2e/secret.png",
+                "/files/data/real/2026-12-30/b3/frames/../../../../../secret.png", "/files/data//etc/passwd", "/files/data/other.png", "/files/data/real",
+                "/files/data/real/2026-12-30/b3/manifest.json",             # only PNG frames: no manifest, no sidecar, no JSON
+                "/files/data/real/2026-12-30/b3/frames/b3-012/look1-wrist-color.json",
+                "/files/data/real/2026-12-30/b3/link.png",                   # a symlink out of data/real
+                "/files/data/real/2026-12-30/b3/nothere.png", "/files/data/real/\x00.png", "/files//etc/passwd", "/files/data/real/" + "..%2f" * 6 + "etc/passwd"):
+        assert h._safe_file(bad) is None, bad
+    # the older folders are unchanged
+    assert h._safe_file("/files/server.pyc") is None and h._safe_file("/files/review/review-server-v1.py") is None
+
+
+def test_cell_reads_defensively(rs, tmp_path):
+    root = tmp_path / "data" / "real"
+    day = root / "2026-12-31"
+    # no root at all
+    assert "cannot read" in rs.scan_cell(str(root))["error"]
+    assert "cannot read" in rs.cell_panel_html(rs.scan_cell(str(root)), now=NOW, data_age=1.0)
+    day.mkdir(parents=True)
+    (root / "textures").mkdir()                                             # not a date folder: ignored
+    assert rs.scan_cell(str(root))["newest"] is None and "No batch yet" in rs.cell_panel_html(rs.scan_cell(str(root)), now=NOW, data_age=1.0)
+    # a manifest that is not JSON, one that is a list, one with odd types, picks that are garbage: nothing raises
+    (day / "bad1").mkdir()
+    (day / "bad1" / "manifest.json").write_text("{not json")
+    (day / "bad2").mkdir()
+    (day / "bad2" / "manifest.json").write_text("[1, 2]")
+    odd = day / "odd"
+    (odd / "picks").mkdir(parents=True)
+    (odd / "manifest.json").write_text(json.dumps({"batch": 7, "start_time": "yesterday", "input_count": "forty", "cameras": [{"serial": 1234}, None, "5678"],
+                                                     "operator_items": "none", "reconciliation": [], "tree_commit": {"x": 1}, "stop": {"reason": "e-stop", "code": 4}}))
+    (odd / "picks" / "odd-1.json").write_text("garbage")
+    (odd / "picks" / "odd-2.json").write_text(json.dumps({"id": ["x"], "brand": {"a": 1}, "frames": "nope", "outcome": 5, "cycle_s": "fast", "t_end": "bogus"}))
+    (odd / "picks" / "odd-3.json").write_text(json.dumps({"result": {"brand": "apple", "cycle_s": 9.5}, "target_pad": "apple-1", "frames": [3, None, {"path": ["x"]}, "frames/none.png"]}))
+    (odd / "picks" / "notes.json").write_text("{}")
+    (odd / "frames").mkdir()
+    (odd / "frames" / "a-color.png").write_bytes(b"not a png")                # no sidecar: file time, serial unknown
+    (odd / "frames" / "a-color.json").write_text("[]")
+    snap = rs.scan_cell(str(root))
+    b = snap["newest"]
+    assert snap["error"] is None and b["name"] == "odd" and b["stop_reason"] == "e-stop" and b["stop_code"] == "4" and b["n_in"] is None
+    assert [s["id"] for s in [b["last_pick"]]] and b["picks"] == 2
+    html_ = rs.cell_panel_html(snap, now=time.time(), data_age=1.0)
+    assert "e-stop" in html_ and "no operator count in the manifest" in html_ and "(no serial in last_meta)" in html_ and "file time" in html_
+    assert "<script" not in html_
+    assert "<b>7</b>" in rs.cell_row_html(snap)
+    # markup in the manifest is escaped
+    (odd / "manifest.json").write_text(json.dumps({"batch": "<b>x</b>", "operator_items": ["<script>alert(1)</script>"], "start_time": T0}))
+    rs._JSON_MEMO.clear()
+    html_ = rs.cell_panel_html(rs.scan_cell(str(root)), now=NOW, data_age=1.0)
+    assert "<script>alert" not in html_ and "&lt;script&gt;alert(1)" in html_ and "<b>x</b>" not in html_
+
+
+def test_cell_unfinished_batch_and_data_age(rs, cell):
+    b = rs.load_batch(str(cell / "2026-12-30" / "b3"), str(cell))
+    assert "running" in rs.batch_state_html(b, b["activity"] + 30)
+    assert "unfinished" in rs.batch_state_html(b, b["activity"] + 3600)          # nothing written for an hour and no end time
+    snap = rs.scan_cell(str(cell))
+    assert "<span class='err'" in rs.cell_panel_html(snap, now=NOW, data_age=400.0)     # the page's own data age goes red past 30 s
+    assert "<span class='err'" not in rs.cell_panel_html(snap, now=NOW, data_age=3.0).split("Latest colour frame")[0].split("Scanned")[1].split("</div>")[0]
+    assert "loading" in rs.cell_panel_html(None)
+
+
+def test_cell_page_and_status_row_are_wired(rs, cell, monkeypatch):
+    monkeypatch.setattr(rs, "CELL", rs.Cached("cell", lambda: rs.scan_cell(str(cell)), ttl=1e9))
+    rs.CELL.get()
+    rs.CELL.wait(5)
+    monkeypatch.setattr(rs, "VM_STATUS", rs.Cached("vm", lambda: None, ttl=1e9))
+    monkeypatch.setattr(rs, "CI_STATUS", rs.Cached("ci", lambda: {}, ttl=1e9))
+    monkeypatch.setattr(rs, "LOCKS_DIR", str(cell / "nolocks"))
+    (cell.parent.parent / "logs").mkdir(exist_ok=True)
+    page_ = rs.cell_html()
+    assert "class='cur' href='/cell'" in page_ and "http-equiv='refresh' content='10'" in page_ and "b3" in page_
+    st = rs.status_html()
+    assert "<td>cell</td>" in st and "href='/cell'" in st and "b3" in st
+    assert "viam" not in st.lower() and "viam" not in page_.lower()                    # Viam is retired: no mention on /status or /cell
+    assert any(c.name == "cell" for c in rs.HUB_CACHES)                                                      # refreshed by the periodic ticker
+    # a scan that fails keeps the page up with the error and no frames
+    monkeypatch.setattr(rs, "CELL", rs.Cached("cell", lambda: (_ for _ in ()).throw(RuntimeError("disk gone")), ttl=1e9))
+    rs.CELL.get()
+    rs.CELL.wait(5)
+    assert "loading" in rs.status_html() and "<td>cell</td>" in rs.status_html()

@@ -1,0 +1,31 @@
+{
+ "brand": "apple",
+ "cycle_s": 11.4,
+ "detections": [
+  {
+   "score": 0.91
+  }
+ ],
+ "frames": [
+  {
+   "last_meta": {
+    "calibration_id": "table-frame-v1",
+    "capture_time_ns": 1798624923000000000,
+    "depth_scale": 0.0001,
+    "exposure": 8500,
+    "frame_number": 1005,
+    "gain": 16,
+    "serial": "231122300001"
+   },
+   "path": "frames/b3-005/look1-overhead-1-color.png"
+  }
+ ],
+ "id": "b3-005",
+ "ok": true,
+ "outcome": "unknown",
+ "seq": 5,
+ "t_end": 1798624925.0,
+ "target_pad": {
+  "pad": "apple-3"
+ }
+}
