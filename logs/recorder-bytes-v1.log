@@ -1,0 +1,9 @@
+RESULT recorder bytes: 40 picks of 40 phones, 82 frames (2 trailing), 0.77 MB per pick, 31.6 MB per batch
+RESULT   cam1 colour: 0.254 MB per pick
+RESULT   cam1 depth: 0.036 MB per pick
+RESULT   cam1 meta: 0.000 MB per pick
+RESULT   wrist colour: 0.409 MB per pick
+RESULT   wrist depth: 0.064 MB per pick
+RESULT   wrist meta: 0.000 MB per pick
+RESULT   pick record 2.8 kB mean, manifest 6.6 kB; 42 ms per frame write (PNG level 3, colour + depth + meta)
+RESULT reconciliation: in 40 = brand pads 40 (correct/wrong not audited) + unknown 0 + reject 0 + operator 0; difference 0

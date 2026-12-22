@@ -313,6 +313,16 @@ class Recorder:
             os.remove(probe)
         except OSError as exc:
             raise RecordRefused(f"the record folder {day} is not writable ({exc})") from exc
+        if not resume:                                   # FMEA S3: a batch left open (a killed process) is shown at the next start
+            for other in sorted(os.listdir(day)):
+                mp = os.path.join(day, other, "manifest.json")
+                try:
+                    with open(mp) as fh:
+                        if json.load(fh).get("status") == "open":
+                            log(f"RESULT recorder: warning: batch {other} was never closed (the process ended without finalising it); "
+                                f"resume it to close it, its picks and frames are kept")
+                except (OSError, ValueError):
+                    continue
         if batch is None:
             if resume:
                 raise RecordRefused("resume needs the batch id")

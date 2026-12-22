@@ -453,3 +453,10 @@ def test_check_thresholds_allow_override_takes_the_live_value():
     assert check_thresholds(s, clf, zone_of=partial(brand_zone_of, threshold=0.9), allow_override=True) == 0.9
     with pytest.raises(ThresholdMismatch, match="station_threshold"):
         check_thresholds(SortSettings(station_threshold=0.95), clf, allow_override=True)
+
+
+def test_a_batch_left_open_is_shown_at_the_next_start(tmp_path):
+    open_batch(tmp_path)                                                   # never finished: the process was killed
+    lines = []
+    R.Recorder.open(str(tmp_path), input_count=3, date="2027-01-05", log=lines.append)
+    assert any("batch 20270105-01 was never closed" in m for m in lines)
