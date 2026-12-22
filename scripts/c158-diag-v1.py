@@ -60,15 +60,18 @@ def _patch():
         hv = dict(self.last_hover or {})
         npts = hv.pop("neighbour_pts", None)
         out = _hu(self, tcp_mm, data=data, table_z=table_z, min_lift_m=min_lift_m, yaw_search_deg=yaw_search_deg)
-        np.savez_compressed(f"{OUTD}/held-{i:03d}.npz", depth=np.asarray(data["distance_to_image_plane"], dtype=np.float32),
-                            tcp=np.asarray(tcp_mm[:3], float), M=np.asarray(self.model.matrix(), float),
-                            res=np.asarray((self.model.W, self.model.H)), fx=float(self.model.fx), fy=float(self.model.fy),
-                            cx=float(self.model.cx), cy=float(self.model.cy),
-                            hover=json.dumps(hv, default=float),
-                            neighbour_pts=np.vstack(npts) if npts else np.zeros((0, 3)))
+        try:
+            np.savez_compressed(f"{OUTD}/held-{i:03d}.npz", depth=np.asarray(data["distance_to_image_plane"], dtype=np.float32),
+                                tcp=np.asarray(tcp_mm[:3], float), M=np.asarray(self.model.matrix(), float),
+                                res=np.asarray((self.model.W, self.model.H)), fx=float(self.model.fx), fy=float(self.model.fy),
+                                cx=float(self.model.cx), cy=float(self.model.cy),
+                                hover=json.dumps(hv, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o)),
+                                neighbour_pts=np.vstack(npts) if npts else np.zeros((0, 3)))
+        except Exception as exc:                          # a measurement, never the run's end
+            print(f"V DIAG held {i}: save failed {type(exc).__name__}: {exc}", flush=True)
         u = out
         print(f"V DIAG held {i}: tcp {[round(float(v), 1) for v in tcp_mm[:3]]} unit "
-              + (json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in vars(u).items()}) if u is not None else "None"), flush=True)
+              + (json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in vars(u).items()}, default=str) if u is not None else "None"), flush=True)
         return out
 
     PV.WristDepthRefiner.held_unit = held_unit
@@ -82,14 +85,18 @@ def _patch():
             objs = [o for o in self._cup_objects() if o]
         except Exception:
             pass
+        q1 = k.get("angle", a[1] if len(a) > 1 else None)
         self._diag = {"q0": [round(float(v), 1) for v in np.degrees(self._q())], "objs": objs, "armed": bool(objs and self.hold_watch),
-                      "q1": k.get("angle", a[1] if len(a) > 1 else None)}
+                      "q1": [round(float(v), 1) for v in q1] if isinstance(q1, (list, tuple, np.ndarray)) else q1}
         if objs:
-            st = _phone_state(self.stage, str(self._phone_prim_of(objs[0]).GetPath()) if self._phone_prim_of(objs[0]) else objs[0])
-            tcp = self._tcp_pose_sdk()
-            if st:
-                self._diag["offset_mm"] = [round(1000 * st[0][0] - tcp[0], 1), round(1000 * st[0][1] - tcp[1], 1), round(1000 * st[0][2] - tcp[2], 1)]
-                self._diag["tilt0"] = round(st[1], 1)
+            try:
+                st = _phone_state(self.stage, str(self._phone_prim_of(objs[0]).GetPath()) if self._phone_prim_of(objs[0]) else objs[0])
+                tcp = self._tcp_pose_sdk()
+                if st:
+                    self._diag["offset_mm"] = [round(1000 * st[0][0] - tcp[0], 1), round(1000 * st[0][1] - tcp[1], 1), round(1000 * st[0][2] - tcp[2], 1)]
+                    self._diag["tilt0"] = round(st[1], 1)
+            except Exception as exc:                      # a measurement, never the run's end
+                self._diag["err"] = f"{type(exc).__name__}: {exc}"
         try:
             return _ssa(self, *a, **k)
         finally:
