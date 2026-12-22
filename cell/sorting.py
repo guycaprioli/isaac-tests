@@ -457,6 +457,53 @@ def brand_zone_of(det, lookup: Optional[Dict[str, str]] = None, threshold: float
     return brand if brand in G.BRAND_ZONES else "other"
 
 
+class ThresholdMismatch(ValueError):
+    """The routing or station threshold is not the loaded classifier's (issue #137, FMEA S6): refused before any motion."""
+
+
+def zone_threshold_of(zone_of) -> Optional[float]:
+    """The confidence threshold a zone rule routes by: brand_zone_of's (BRAND_THRESHOLD unless a partial gives one), a
+    callable's own `threshold` attribute, else None (a rule that is not brand-thresholded, or one that cannot be read)."""
+    import functools
+    if zone_of is None:
+        return None
+    if isinstance(zone_of, functools.partial) and zone_of.func is brand_zone_of:
+        return float(zone_of.keywords.get("threshold", BRAND_THRESHOLD))
+    if zone_of is brand_zone_of:
+        return BRAND_THRESHOLD
+    t = getattr(zone_of, "threshold", None)
+    return float(t) if t is not None else None
+
+
+def check_thresholds(s: "SortSettings", classifier, zone_of=None, zone_threshold: Optional[float] = None, tol: float = 1e-9,
+                     allow_override: bool = False) -> float:
+    """One threshold source (issue #137): the loaded classifier's calibration file. Raises ThresholdMismatch when the
+    classifier's live threshold was overridden, when the station threshold differs, or when the zone rule's threshold
+    differs or cannot be read. Returns the threshold. `allow_override` (the sim scripts, whose THRESHOLD= switch stays,
+    #184) takes the classifier's live threshold as the source instead of refusing the override. The defaults
+    (BRAND_THRESHOLD, station_threshold) are unchanged: which classifier is the default is the owner's call."""
+    cal = getattr(classifier, "cal", None) or {}
+    if "threshold" not in cal:
+        raise ThresholdMismatch(f"the classifier carries no calibration threshold ({getattr(classifier, 'weights_path', classifier)!r})")
+    want = float(cal["threshold"])
+    problems = []
+    live = getattr(classifier, "threshold", want)
+    if allow_override:
+        want = float(live)
+    elif abs(float(live) - want) > tol:
+        problems.append(f"the classifier's threshold {float(live):.4f} is not its calibration file's {want:.4f} (overridden)")
+    if abs(float(s.station_threshold) - want) > tol:
+        problems.append(f"station_threshold {float(s.station_threshold):.4f} is not the classifier's {want:.4f}")
+    zt = zone_threshold if zone_threshold is not None else zone_threshold_of(zone_of)
+    if zone_of is not None and zt is None:
+        problems.append(f"the zone rule's threshold cannot be read ({zone_of!r}); pass zone_threshold")
+    elif zt is not None and abs(float(zt) - want) > tol:
+        problems.append(f"the zone rule's threshold {float(zt):.4f} is not the classifier's {want:.4f}")
+    if problems:
+        raise ThresholdMismatch("refused before any motion: " + "; ".join(problems))
+    return want
+
+
 def now_s(arm) -> float:
     """Simulated time for a pure sim arm, wall time for anything that runs in real time."""
     if getattr(arm, "wall_clock", False) or getattr(arm, "sim_time", None) is None:
@@ -535,6 +582,7 @@ class SortResults(list):
         self.pads_uncertain: Dict[str, int] = {} # issue #73: per pad, phones that may lie on it beyond its count and record (see _pick_and_place)
         self.reserved: Dict[str, int] = {}       # issue #75: zone -> slots held by the phone in flight (cell.capacity); empty between picks
         self.reservations: List[dict] = []       # issue #75: one per attempted pick: brand, primary, fallback, outcome, released
+        self.record_halt = ""                    # issue #140, FMEA S1: the recorder's first write failure; the run stops before the next pick
 
 
 def pads_of(brand, zones) -> List[str]:
@@ -574,6 +622,7 @@ CODE_GRIP_UNKNOWN = -911          # the grip state could not be read after the l
 CODE_RELEASE_FAILED = -912        # the vacuum-off (or jaw open) did not let go: the phone is on the cup over the pad
 CODE_SETDOWN_UNVERIFIED = -913    # the final set-down did not arrive (no ok code, not within setdown_arrived_mm): no release
 CODE_NO_DESTINATION = -914        # issue #75: a held phone has no pad below its cap, no fallback and no reject-area room
+CODE_RECORD_FAILED = -916        # issue #140, FMEA S1: a pick record or frame could not be written: the run stops before the next pick
 CODE_PADS_FULL = -915             # issue #98: every pad of a known brand is at the cap when its next phone is to be picked:
                                   # the run stops before the pick (nothing held, no vacuum call), the operator empties or swaps pads
 
@@ -2072,7 +2121,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortSettings] = None,
               log=print, stacks: Optional[Dict[str, int]] = None, thickness_default: float = 0.008,
               refine=None, zone_of=None, station_view=None, identify=None, live=None,
-              scan_frame=None, overhead_all=None) -> List[PickResult]:
+              scan_frame=None, overhead_all=None, recorder=None) -> List[PickResult]:
     """Pick until perception offers nothing more or max_picks is reached. Verifies each
     placement through perception when it can see the phone afterwards.
 
@@ -2092,7 +2141,10 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     overhead's detections over the whole table, not only the pile; default
     perception.find_phones) are merged, deliberate placements are subtracted, and every stray is
     picked like a pile phone. The returned list is a SortResults (a list with the drop and
-    clean-up bookkeeping as attributes)."""
+    clean-up bookkeeping as attributes).
+
+    `recorder` (cell.recorder.Recorder, issue #140): each pick, the clean-up's included, gets a record keyed
+    `<batch>-<seq>`; a failed record write stops the run before the next pick (CODE_RECORD_FAILED, FMEA S1)."""
     s = settings or SortSettings()
     from cell.perception import Perception as _Perception
     _Perception.DEFER_TILT_DEG = s.defer_tilt_deg if s.tilt_approach else None    # the rank's tilt key follows the loop's policy (issue #21)
@@ -2189,6 +2241,28 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         return None
 
     def attempt(det, model, n_cand, cleanup=False, last_item=None):
+        """One pick through _attempt, recorded by the recorder when there is one (issue #140)."""
+        if recorder is not None:
+            recorder.begin_pick(det, zone=model, cleanup=cleanup, candidates=n_cand)
+        res, stop = _attempt(det, model, n_cand, cleanup, last_item)
+        if recorder is not None:
+            recorder.record_pick(res, stacks=stacks, results=results)
+            if recorder.failed and not results.record_halt:
+                results.record_halt = recorder.failed
+        return res, stop
+
+    def record_lost():
+        """FMEA S1: True (after stopping the run) when the recorder failed a write; checked before each new pick."""
+        if not results.record_halt:
+            return False
+        log(f"RESULT STOP: the batch record failed ({results.record_halt}); nothing held, no new pick: the operator checks the "
+            f"record disk and resumes the batch")
+        stop_run(f"record lost: {results.record_halt}", CODE_RECORD_FAILED)
+        return True
+
+    results.record_lost = record_lost
+
+    def _attempt(det, model, n_cand, cleanup=False, last_item=None):
         """One pick of `det` for zone `model` with the full per-pick bookkeeping; returns
         (result, stop): stop is True when a controller error ends the loop."""
         nonlocal n_ok
@@ -2449,6 +2523,9 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
             pass
     stopped = False
     while len(results) < s.max_picks:
+        if record_lost():
+            stopped = True
+            break
         h_round = measure_heights("before the round")
         if not h_round.ok:                    # no move: the pile top is unknown or past the envelope (issues #114, #161)
             log(f"RESULT STOP: {h_round.reason}; nothing held, no move: the operator checks the pile and the overhead")
@@ -2794,6 +2871,10 @@ def _cleanup_pass_body(arm, perception, zones, s, log, stacks, results, attempt,
                 f"is left for the operator")
             continue
         model = dest.zone
+        if results.record_halt and getattr(results, "record_lost", None) is not None:
+            results.record_lost()                 # issue #140, FMEA S1: no new pick without its record; the strays left are listed
+            operator += [f"({o.x * 1000:.0f}, {o.y * 1000:.0f}) mm not tried: the batch record failed" for o in ordered[i_d:]]
+            break
         log(f"RESULT clean-up: re-picking {d.model or '?'} / {d.brand} at ({d.x:.3f}, {d.y:.3f})")
         res, stop = attempt(d, model, len(strays), cleanup=True)
         if stop:

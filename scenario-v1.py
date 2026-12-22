@@ -371,6 +371,13 @@ settings = SortSettings(max_picks=2 * N_PHONES + 6,
                         slow=(float(os.environ.get("SLOW_MM_S", "80")), float(os.environ.get("SLOW_MM_S2", "1000"))),
                         transit_deg_s=float(os.environ.get("TRANSIT_DEG_S", "60")), transit_deg_s2=float(os.environ.get("TRANSIT_DEG_S2", "600")),
                         station=STATION, station_threshold=THRESHOLD, station_rule=STATION_RULE, **loop.settings_kwargs())
+# issue #137: one threshold source (the classifier as loaded; THRESHOLD= stays a sim switch) and the models' identity
+from cell import recorder as REC  # noqa: E402
+from cell.sorting import check_thresholds  # noqa: E402
+check_thresholds(settings, clf, zone_of=zone_of, allow_override=True)
+row["models"] = REC.model_identity(DETECTOR, REC.detector_classes(loop.boxes), classifier=clf)
+print(f"RESULT models: detector {row['models']['detector'] and row['models']['detector']['sha256']}, classifier "
+      f"{row['models']['classifier']['weights']['sha256']}, calibration {row['models']['classifier']['calibration']['sha256']}", flush=True)
 HOLD_WATCH = os.environ.get("HOLD_WATCH", "1") != "0"      # 0: the old behaviour (the hold is read after each segment, no locator, no early exit)
 settings.hold_watch = settings.locate_drops = settings.cleanup_early_exit = HOLD_WATCH
 if os.environ.get("PILE_TOP", "1") == "0":           # issues #114, #161: 0 runs the fixed heights (no pile top wired, nothing checked)
