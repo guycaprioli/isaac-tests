@@ -25,7 +25,7 @@ CAMERAS = {
                  "depth_width": 1280, "depth_height": 720, "fps": 30, "crop": [1280, 720], "min_usb": 3.0},
         "cam2": {"role": "overhead", "serial": "000000000002", "model": "D455", "width": 1280, "height": 800,
                  "depth_width": 1280, "depth_height": 720, "fps": 30, "crop": [1280, 720], "min_usb": 3.0},
-        "wrist": {"role": "wrist", "serial": "261122272404", "model": "D405", "width": 640, "height": 480, "fps": 30},
+        "wrist": {"role": "wrist", "serial": "243322071016", "model": "D435", "width": 848, "height": 480, "fps": 30},
         "station": {"role": "station", "serial": "000000000003", "model": "D405", "width": 640, "height": 480,
                     "fps": 30, "depth": False},
     },

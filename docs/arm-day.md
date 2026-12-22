@@ -301,27 +301,26 @@ v2.4.0 (results/control-stack.md).
       (PLAN.md, Grasp planner order); the BIO Gripper G2 with reversed
       fingers (`bio`, 20 N, 24 of 24, 1.1 s more) for cracked screens, whose
       sim model is the wrong shape (#167).
-- [ ] The D405 on the UFACTORY camera stand (not the old 60 mm bracket): on
-      the stand's tab, **51.5 mm** out along the flange's x, 9 mm across
-      (-9 mm in y) and **83.9 mm** down the tool axis from the flange face
-      (22.3 mm from the stand face plus the F/T sensor's 61.6 mm), 52.3 mm
-      off the tool axis (`WRIST_CAMERA_OFFSET` = 0.0515, -0.009, 0.0223 m,
-      stand CAD and datasheet, results/area-3-tool-stack.md section 1),
-      looking along the tool. The image yaw (90 deg assumed) and whether the
-      camera sits at -9 or +9 mm are assumptions that the hand-eye solve of
-      section F settles. Cable along the arm with slack at every joint,
-      checked through a full joint-6 turn. 640 x 480 in the config. The stand
-      as drawn overlaps the vacuum gripper body by 5 to 7 mm
-      (results/area-3-tool-stack.md section 7, sliding the plate 4 mm out on its
-      slots leaves 1 to 3 mm): check it clears the body before it is tightened,
-      or it does not mount at all; a spacer or a turned tool may be needed.
+- [ ] The D435 on UFACTORY's camera plate (owner 2026-12-22, PLAN.md "Wrist
+      camera: D435"): two M3 screws, 45 mm apart, **67.5 mm** out along the
+      flange's x on the plate's tab. The left imager then sits 17.5 mm across
+      (-17.5 mm in y) and **85.4 mm** down the tool axis from the flange face
+      (23.8 mm from the plate's face plus the F/T sensor's 61.6 mm), looking
+      along the tool (`WRIST_CAMERA_OFFSET` = 0.0675, -0.0175, 0.0238 m;
+      results/area-3-plate-correction.md). By the drawings it clears the
+      gripper's top disc by 17.5 mm. The image yaw (90 deg assumed) and which
+      side the imager sits on are settled by the hand-eye solve of section F.
+      Cable along the arm with slack at every joint, checked through a full
+      joint-6 turn. 848 x 480 in the config: at full resolution a D435 needs
+      its lens 28 cm from the phone, at 848 x 480 19.5 cm.
 - [ ] Real wrist view, before any real pick (PLAN.md, Wrist view with the
       vacuum gripper, 2026-12-22): with the gripper fitted, look at the live
       wrist image at the loop hover (TCP 150 mm, camera about 257 mm over the
       table in the model) and record how much of the 120 px refine patch the
-      gripper hides. The sim says 81.7 % of the patch and 31.6 % of the image
-      (results/area-3-tool-stack.md section 4, wrist-view-v1); the measured
-      figure is to measure on arm day. **The first real picks wait for this
+      gripper hides. By the drawings
+      nothing hides it with one centre cup, and about 8 % with five
+      (results/area-3-plate-correction.md; the earlier 81.7 % came from a wrong
+      camera position and a box for the gripper). **The first real picks wait for this
       measurement.** If the view fails, the options are a bracket the body
       cannot shade (decided after the measurement, not before), or
       overhead-only first picks with their FMEA rows. The bench-day D405
@@ -363,9 +362,9 @@ v2.4.0 (results/control-stack.md).
       `refine_hand_eye("wrist", ...)`. The sim: 0.27 mm and 0.033 degrees at
       0.11 px rms, offset (60.4, 0.3, 0.0) mm against the mounted 60 mm (the
       old bracket, legacy pose). Accept under 2 mm and 0.2 degrees; the solved
-      offset is compared with the stand pose of section E (51.5 mm out, -9 mm
-      across, 83.9 mm down the tool axis from the flange face), and it also
-      settles the assumed 90 degree image yaw and the sign of the 9 mm.
+      offset is compared with the stand pose of section E (67.5 mm out, -17.5 mm
+      across, 85.4 mm down the tool axis from the flange face), and it also
+      settles the assumed 90 degree image yaw and the sign of the 17.5 mm.
 - [ ] Save `calib/hand-eye-<serial>.json` and `calib/wrist-<serial>.json`;
       `CameraModel.from_intrinsics` in `cell/perception_vision.py` takes them.
 

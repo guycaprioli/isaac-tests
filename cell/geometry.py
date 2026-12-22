@@ -126,26 +126,29 @@ def overhead_depth_profile(model=None):
 
 OVERHEAD_HFOV_DEG = overhead_hfov_deg()        # fixed at import from the environment: a default-argument friendly value
 CAMERA_RES = (1280, 720)
-# The wrist D405 (issue #168, results/area-3-tool-stack.md). The real mount is the UFACTORY xArm Camera Stand
-# (docs/vendor/ufactory-camera-stand-AD1100V1-20250717.STEP, measured with scripts/step-holes-v1.py): a 3 mm plate
-# between the F/T sensor and the tool, its camera tab along flange +x, the D405's M3 slot pair across the tab at
-# 51.48 mm from the flange axis (slot centres 18 mm apart, the slots span 16.0 to 20.0 mm: the D405's back M3 pair is
-# 20 mm apart, RealSense D400 datasheet Mar 2026 figure 10-14, centred on the body). The D405 (42 x 42 x 23 mm, 18 mm
-# stereo baseline, table 3-54) sits with its back on the plate's tool-side face, looking along the tool (+z). Its
-# depth origin and colour are the left imager, 9 mm from the body centreline (table 4-22), 3.7 mm behind the front
-# glass (table 4-17): 23 - 3.7 = 19.3 mm out from its back. With the image x axis along flange +y (yaw 90 deg about
-# the tool axis, as UFACTORY's own D435 demo measured on this stand: 91 deg) the left imager is at flange y = -9 mm.
+# The wrist camera on the "stand" stack: a D435 on UFACTORY's camera plate (owner 2026-12-22, PLAN.md "Wrist camera:
+# D435"; results/area-3-plate-correction.md). The plate (docs/vendor/ufactory-camera-stand-AD1100V1-20250717.STEP, 3 mm,
+# between the F/T sensor and the tool, its camera tab along flange +x) has two M3 holes 45 mm apart, 67.5 mm from the
+# flange axis: the D435's own pattern (datasheet figure 10-9). Until 2026-12-22 this block described a D405 at 51.48 mm on
+# "8 mm slots"; scripts/step-holes-v1.py had printed the middles of half circles as hole centres. The plate has no
+# pattern for the D405 (its screws are 20 mm apart).
+# The D435 (90 x 25 x 25 mm, table 3-52) sits with its back on the plate's tool-side face, looking along the tool (+z).
+# Its depth origin is the left imager, 17.5 mm from the body centreline (table 4-20), 4.2 mm behind the front glass (table
+# 4-17): 25 - 4.2 = 20.8 mm out from its back. With the image x axis along flange +y (yaw 90 deg; UFACTORY's own D435
+# demo on this plate measured 91 deg, and the colour lens at 67.1, -31.1, 21.6 mm) the left imager is at y = -17.5 mm;
+# the colour lens is 15 mm further out, at -32.5 mm.
 # Offsets are (x, y, z) in the flange frame (z along the tool axis, out of the flange face), metres, to the depth
-# origin, from the face the stand sits on (cell.tools.ToolStack adds the F/T sensor's height): 3 mm plate + 19.3 mm.
-# ASSUMED until the bench: the yaw (the camera turned 180 deg puts the imager at +9 mm and flips the image) and the
-# plate's quarter turn on the ISO pattern (tab along flange +x). Hand-eye (ICD CAM-09) measures the real pose.
-WRIST_CAMERA_OFFSET = (0.0515, -0.009, 0.0223)
+# origin, from the face the stand sits on (cell.tools.ToolStack adds the F/T sensor's height): 3 mm plate + 20.8 mm.
+# ASSUMED until the bench: the yaw and the plate's quarter turn (tab along flange +x). Hand-eye (ICD CAM-09) measures
+# the real pose.
+WRIST_CAMERA_OFFSET = (0.0675, -0.0175, 0.0238)
 WRIST_CAMERA_YAW_DEG = 90.0              # image x along flange +y, image y along flange -x, optical axis along flange +z
 # Every run before issue #168: a point 60 mm along flange x in the flange plane, image x along flange x (STACK=legacy).
 WRIST_CAMERA_OFFSET_LEGACY = (0.06, 0.0, 0.0)
 WRIST_CAMERA_YAW_DEG_LEGACY = 0.0
 D405_BODY_M = (0.042, 0.042, 0.023)      # width, height, depth (Intel's published body size)
 D405_BASELINE_M = 0.018
+D435_BODY_M = (0.090, 0.025, 0.025)      # width, height, depth (datasheet table 3-52)
 
 
 def focal_length_mm(hfov_deg, horizontal_aperture_mm=20.955):

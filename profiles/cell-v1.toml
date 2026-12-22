@@ -36,7 +36,7 @@ tcp_offset_mm = [0.0, 0.0, 191.1, 0.0, 0.0, 0.0]
 tcp_touch_off_mm = { unset = "bench day: touch-off of the TCP on the assembled stack (results/area-3-tool-stack.md 'Bench day', FMEA P11b)" }
 # Payload for set_tcp_load (ICD v2 ARM-16: not called anywhere yet). Published parts: gripper 0.61 to 0.62 kg
 # (two UFACTORY pages differ), F/T sensor 0.60 kg with adapter, stand plate about 0.04 kg (its STEP),
-# D405 0.058 kg (datasheet). The total and its centre of gravity are not measured.
+# D435 0.075 kg (datasheet). The total and its centre of gravity are not measured.
 payload_kg = { unset = "arm day: controller load identification on the assembled stack (ICD v2 ARM-16, #133)" }
 payload_cog_mm = { unset = "arm day: controller load identification on the assembled stack (ICD v2 ARM-16, #133)" }
 
@@ -102,12 +102,12 @@ reject = [-0.6962, 0.0732, 84.0]
 # for serials. Placeholder serials (all zeros) count as unset. Decisions: two D455 overhead at lens height
 # 1.2 m (PLAN.md "Overhead layout" 2026-12-21, #162), 1280 x 720 depth aligned to colour at 30 fps, colour
 # cropped from 1280 x 800, each on its own USB 3 controller (owner 2026-12-22, "D455 stream mode", Phase 2 Q6);
-# wrist D405; station D405, colour only (owner 2026-12-22, "Station camera", Phase 2 Q20).
+# wrist D435 on the UFACTORY plate (owner 2026-12-22, "Wrist camera: D435"); station D405, colour only (owner 2026-12-22, "Station camera", Phase 2 Q20).
 file = "profiles/cell-profile-cameras-v1.json"
 overhead_lens_z_m = 1.2
 roles = ["overhead", "overhead", "wrist", "station"]
 overhead_stream = { model = "D455", width = 1280, height = 800, depth_width = 1280, depth_height = 720, crop = [1280, 720], fps = 30 }
-wrist_model = "D405"
+wrist_model = "D435"
 station_model = "D405"
 station_depth = false
 

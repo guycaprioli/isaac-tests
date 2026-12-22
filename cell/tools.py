@@ -71,6 +71,9 @@ class ToolSpec:
     max_grip_distance: float = 0.02
     cup_height: float = 0.012             # cup (bellows) height below the body or stalk, m
     body_size: Tuple[float, ...] = ()     # pad body (x, y, z), m, hanging from the flange; () = a stalk
+    # The body in sections from its mounting face down, each (size x, size y, z from, z to), m; size y 0 = a disc of that
+    # diameter. () = one box of body_size. With sections, body_size is the widest section by the full length.
+    body_parts: Tuple[Tuple[float, float, float, float], ...] = ()
     body_collides: bool = False
     seal_check: bool = False              # a cup holds only if its whole disc lies on the phone's face
     # The stiff cup's tilt limit (issue #21, cell.tilt_pick, results/area-4-tilt-pick.md step 2): the angle between
@@ -264,7 +267,7 @@ FT_SENSOR_MASS_KG = 0.6        # including the adapter (published); not added to
 #           3 mm (plus the F/T height) out, which shifts the flange against the ceiling and the pre-scan's TCP height,
 #           loop paths that need their FMEA row first (results/area-3-tool-stack.md, "Default").
 #   stand   the real cell's design: the stand plate (and the F/T sensor once its height is known) under every tool,
-#           the D405 on the plate at cell.geometry.WRIST_CAMERA_OFFSET, the plate and the D405 body as colliding
+#           the D435 on the plate at cell.geometry.WRIST_CAMERA_OFFSET, the plate and the camera body as colliding
 #           geometry under the flange.
 STACK_ENV = "STACK"
 DEFAULT_STACK = "legacy"
@@ -273,14 +276,16 @@ DEFAULT_STACK = "legacy"
 STAND_PLATE_M = 0.003
 STAND_PLATE_SIZE_M = (0.113, 0.075, STAND_PLATE_M)
 STAND_PLATE_CENTRE_X_M = (0.0755 - 0.0375) / 2          # 19 mm toward the camera tab
-STAND_CAMERA_RADIAL_M = 0.0515                          # D405 slot pair centre from the flange axis (51.48 mm in the CAD)
+STAND_CAMERA_RADIAL_M = 0.0675                          # the two M3 holes, 45 mm apart (the D435's), from the flange axis
 
 # Vendor CAD for the tools (2026-12-21, ~/vendor-cad/ufactory, docs/vendor/README.md; read with cadquery, results file
 # section 7), used on the "stand" stack only (the legacy stack keeps the catalogue estimates every earlier run used):
 # * xArm Vacuum Gripper AS1200 (Vacuum-Gripper-AS1200-20250930.STEP): mounting face (behind a 5 mm Ø31.5 pilot boss)
-#   to the cup lips 126.5 mm (the estimate was 95); body 75 x 91.6 mm across, 106 mm long, then 20.5 mm of cups; five
+#   to the cup lips 126.5 mm (the estimate was 95); body 106 mm long in three sections (corrected 2026-12-22; it was one
+#   75 x 91.6 mm box): a 75 mm disc 8 mm thick, a 46 x 73 mm neck to 80 mm, a 63.6 x 91.6 mm head to 106 mm (it widens
+#   from 80 to 86, modelled as full width from 82), then 20.5 mm of cups; five
 #   cups with 31 mm lips, the centre one on the mounting axis and four at (+-18.0, +-26.45) mm (the estimate was
-#   +-22, +-22). The body's 75 mm side is put along flange x (the stand's tab) here: an assumption.
+#   +-22, +-22). The body's narrow side is put along flange x (the stand's tab) here: an assumption.
 # * xArm Gripper G2 AG1200 with fingers (Gripper-G2-AG1200-20250710-with-fingers.STEP): mounting face to the fingertip
 #   pads' ends 176.3 mm at the modelled 29 mm opening (the estimate was 172; the web page gives 175.9 closed, 165.2 at
 #   85 mm; L = 121.606 + sqrt(55^2 - (0.5 d - 8.997)^2) mm, the manual's formula, agrees with the STEP); body shell up to
@@ -291,7 +296,8 @@ STAND_CAMERA_RADIAL_M = 0.0515                          # D405 slot pair centre 
 #   160 mm down-pointing jaw is the wrong shape. Re-modelled by #167 as ``bio_l`` (BIO_L above: off-axis TCP, body and
 #   finger bars from these figures); on_stack moves its off-axis TCP out with the mount.
 CAD_TOOLS = {
-    "vacuum5": dict(tool_length=0.1265, cup_height=0.0205, body_size=(0.075, 0.0916, 0.106),
+    "vacuum5": dict(tool_length=0.1265, cup_height=0.0205, body_size=(0.0636, 0.0916, 0.106),
+                    body_parts=((0.075, 0.0, 0.0, 0.008), (0.046, 0.073, 0.008, 0.082), (0.0636, 0.0916, 0.082, 0.106)),
                     cups=((0.0, 0.0), (0.018, 0.02645), (-0.018, 0.02645), (-0.018, -0.02645), (0.018, -0.02645))),
     "fingers": dict(tool_length=0.1763),
 }
@@ -301,9 +307,9 @@ CAD_TOOLS = {
 class ToolStack:
     """What lies between the flange face and the tool, and where the wrist camera sits on it.
 
-    `camera_on_mount` is the D405 depth origin (x, y, z) in metres in the flange frame from the face the stand sits on
+    `camera_on_mount` is the wrist camera's depth origin (x, y, z) in metres in the flange frame from the face the stand sits on
     (the flange face, or the F/T sensor's tool face), `camera_yaw_deg` the turn of the image x axis from flange x about
-    the tool axis. `ft_sensor_m` None leaves the sensor out (height unknown); `stand` builds the plate and the D405 body."""
+    the tool axis. `ft_sensor_m` None leaves the sensor out (height unknown); `stand` builds the plate and the camera body."""
     name: str
     plate_m: float = 0.0
     ft_sensor_m: Optional[float] = None
@@ -346,12 +352,12 @@ class ToolStack:
         return self.ft_m / 2, FT_SENSOR_DIAMETER_M / 2, self.ft_m
 
     def camera_body_box(self) -> Tuple[Tuple[float, float, float], Tuple[float, float, float]]:
-        """The D405 body as (centre, size) in the flange frame, m: back on the plate's tool face, centred on the slot
-        pair; size (0, 0, 0) without a stand."""
+        """The D435 body as (centre, size) in the flange frame, m: back on the plate's tool face, centred on its two
+        holes; size (0, 0, 0) without a stand."""
         if not self.stand:
             return (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
         from cell import geometry as G
-        bw, bh, bd = G.D405_BODY_M
+        bw, bh, bd = G.D435_BODY_M
         return (STAND_CAMERA_RADIAL_M, 0.0, self.mount_m + bd / 2), (bh, bw, bd)
 
 

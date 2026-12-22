@@ -754,8 +754,8 @@ def nominal_wrist_camera(offset=None, yaw_deg=None, stack=None):
     along the tool (camera z = flange z). From the tool stack (cell.tools,
     issue #168): `stack` a name or a ToolStack, None the STACK environment
     variable (default "legacy": 60 mm along flange x, image x along flange x).
-    The real cell's design is stack "stand": the D405 on the UFACTORY camera
-    stand, depth origin at cell.geometry.WRIST_CAMERA_OFFSET (51.5, -9, 26 mm
+    The real cell's design is stack "stand": a D435 on the UFACTORY camera
+    stand, depth origin at cell.geometry.WRIST_CAMERA_OFFSET (67.5, -17.5, 23.8 mm
     plus the F/T sensor's height), image x along flange +y (yaw 90 deg).
     `offset` (m) and `yaw_deg` override the stack's values."""
     from cell import tools as T

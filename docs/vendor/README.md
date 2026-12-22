@@ -22,7 +22,7 @@ Downloaded files are untrusted data: run readers with `python -I`, never open th
 | RealSense-D400-Series-Datasheet-Mar-2026.pdf (158 pages; D405 table 3-54, depth origin table 4-22) | https://www.realsenseai.com/wp-content/uploads/2026/03/RealSense-D400-Series-Datasheet-Mar-2026.pdf | 2026-03 | 96cb5706bd87 |
 
 ## First readings (2026-12-21, overall bounding boxes from the STEP files; details in issue #168 and results/area-3-tool-stack.md)
-- Camera stand: 75 x 113 x 3 mm plate between flange and tool; D435 M3 pair 45 mm apart at 68.5 mm from the flange axis; D405 M3 slots 18 mm apart at 51.5 mm.
+- Camera stand: 75 x 113 x 3 mm plate between flange and tool; two M3 holes 45 mm apart at 67.5 mm from the flange axis (the D435's pattern); four round ISO holes, so it does not slide; no pattern for the D405 (corrected 2026-12-22, results/area-3-plate-correction.md).
 - F/T sensor (one fused solid, mounting flange included): 77.6 mm across, 63.6 mm overall along the axis including a 2 mm, 30.5 mm pilot boss at the robot end; robot mounting face to tool mounting face 61.6 mm (z 62.7 to 124.3 in the file; the tool face is a raised 61 mm disc with the 31.5 mm pilot hole). Confirm on the real sensor.
 - Vacuum gripper AS1200: 75.0 x 131.5 x 91.6 mm envelope. Gripper G2 AG1200 with fingers: 130.9 x 181.3 x 75.0 mm. BIO Gripper G2 AB1100: 177.0 x 65.4 x 195.0 mm (fingers as modelled).
 - D405: 42 x 42 x 23 mm, 58 g; left imager (depth origin, colour) 9 mm from the 1/4-20 centreline.

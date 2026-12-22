@@ -123,10 +123,10 @@ def raw(n, t_ns, value=100, domain=F.GLOBAL_TIME, depth_mm=1000, rgb=None):
 def test_example_profiles_load_and_name_the_bench_day_roles():
     prof = load_profile(os.path.join(REPO, "profiles", "cell-profile-cameras-v1.json"))
     roles = {n: (c.role, c.model) for n, c in prof.cameras.items()}
-    assert roles == {"cam1": ("overhead", "D455"), "cam2": ("overhead", "D455"), "wrist": ("wrist", "D405"),
+    assert roles == {"cam1": ("overhead", "D455"), "cam2": ("overhead", "D455"), "wrist": ("wrist", "D435"),
                      "station": ("station", "D405")}
     assert prof.cameras["cam1"].out_size == (1280, 720) and prof.cameras["cam1"].height == 800
-    assert prof.cameras["wrist"].out_size == (640, 480)
+    assert prof.cameras["wrist"].out_size == (848, 480)
     assert prof.cameras["station"].depth is False and prof.sha256 and len(prof.sha256) == 64
     standin = load_profile(os.path.join(REPO, "profiles", "cell-profile-cameras-standin-v1.json"))
     assert {c.serial for c in standin.cameras.values()} == {"244222072115", "243322071016", "261122272404"}
@@ -137,7 +137,7 @@ def test_colour_and_depth_have_their_own_modes(tmp_path):
     bench = load_profile(os.path.join(REPO, "profiles", "cell-profile-cameras-v1.json"))
     cam1 = bench.cameras["cam1"]
     assert (cam1.width, cam1.height) == (1280, 800) and cam1.depth_mode == (1280, 720) and cam1.out_size == (1280, 720)
-    assert bench.cameras["wrist"].depth_mode == (640, 480) and bench.cameras["station"].depth_mode is None
+    assert bench.cameras["wrist"].depth_mode == (848, 480) and bench.cameras["station"].depth_mode is None
     # on the fake: colour 64x56, depth 64x48 asked separately and read back; output cropped to 64x48
     prof = load_profile(profile_dict(cam1={"height": 56, "depth_width": W, "depth_height": H, "crop": [W, H]}))
     write_calib(tmp_path, SN1, size=(W, H), T_base_cam=looking_down(), K=[[fx_of(W), 0, (W - 1) / 2],

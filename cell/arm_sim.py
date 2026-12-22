@@ -193,7 +193,7 @@ class SimArm(FakeArm):
                            float(t[0]), float(t[1]), float(t[2]), 1.0)
 
     def _build_stand(self):
-        """The F/T sensor (a 77.6 mm cylinder, FT_SENSOR_HEIGHT_M long), the camera stand plate and the D405 body
+        """The F/T sensor (a 77.6 mm cylinder, FT_SENSOR_HEIGHT_M long), the camera stand plate and the camera body
         under the flange (stack "stand" only), colliding like the vacuum pad's body. The camera prim sits at the
         depth origin, 3.7 mm behind the body's front face and looking out through it: inside the 10 mm near clip,
         so the body never shows in its own image."""
@@ -218,7 +218,7 @@ class SimArm(FakeArm):
         base = str(self.link.GetPath()) + "/tool/stand"
         UsdGeom.Xform.Define(self.stage, base)
         for name, (centre, size), colour in (("plate", self.stack.plate_box(), (0.75, 0.76, 0.78)),
-                                             ("d405", self.stack.camera_body_box(), (0.15, 0.15, 0.16))):
+                                             ("camera_body", self.stack.camera_body_box(), (0.15, 0.15, 0.16))):
             cube = UsdGeom.Cube.Define(self.stage, f"{base}/{name}")
             cube.CreateSizeAttr(1.0)
             xf = UsdGeom.Xformable(cube.GetPrim())
@@ -276,14 +276,21 @@ class SimArm(FakeArm):
         if spec.body_size:
             # A pad body hanging from the flange, the cups below it.
             bx, by, bz = spec.body_size
-            body = UsdGeom.Cube.Define(self.stage, base + "/body")
-            body.CreateSizeAttr(1.0)
-            xf = UsdGeom.Xformable(body.GetPrim())
-            xf.AddTranslateOp().Set(f + Gf.Vec3d(0, 0, bz / 2))
-            xf.AddScaleOp().Set(Gf.Vec3f(bx, by, bz))
-            body.CreateDisplayColorAttr([Gf.Vec3f(0.9, 0.9, 0.9)])
-            if spec.body_collides:
-                UsdPhysics.CollisionAPI.Apply(body.GetPrim())
+            for i, (px, py, z0, z1) in enumerate(spec.body_parts or ((bx, by, 0.0, bz),)):
+                path = base + ("/body" if i == 0 else f"/body_{i}")
+                if py > 0.0:
+                    body = UsdGeom.Cube.Define(self.stage, path)
+                    body.CreateSizeAttr(1.0)
+                else:                                     # a disc of diameter px
+                    body = UsdGeom.Cylinder.Define(self.stage, path)
+                    body.CreateRadiusAttr(px / 2); body.CreateHeightAttr(z1 - z0); body.CreateAxisAttr("Z")
+                xf = UsdGeom.Xformable(body.GetPrim())
+                xf.AddTranslateOp().Set(f + Gf.Vec3d(0, 0, (z0 + z1) / 2))
+                if py > 0.0:
+                    xf.AddScaleOp().Set(Gf.Vec3f(px, py, z1 - z0))
+                body.CreateDisplayColorAttr([Gf.Vec3f(0.9, 0.9, 0.9)])
+                if spec.body_collides:
+                    UsdPhysics.CollisionAPI.Apply(body.GetPrim())
         else:
             stalk = UsdGeom.Cylinder.Define(self.stage, base + "/stalk")
             stalk.CreateRadiusAttr(0.012); stalk.CreateHeightAttr(L - spec.cup_height); stalk.CreateAxisAttr("Z")
