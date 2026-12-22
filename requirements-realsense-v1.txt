@@ -1,0 +1,4 @@
+# The real camera frames (cell/frames_real.py, frames-real-v1.py, issue #135). Not in CI: the module imports
+# pyrealsense2 only when a RealSenseBackend is made. Today these live in ~/env_viam (versions seen 2026-12-22).
+pyrealsense2==2.59.2.11152
+numpy==2.5.5

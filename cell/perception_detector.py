@@ -474,7 +474,12 @@ class DetectorPerception(Perception):
             raise RuntimeError("DetectorPerception needs a frame source for find_phones(); use find_phones_in for saved frames")
         rgb, depth, camera, key = self.frames()
         self.last_capture = (rgb, depth, camera, key)
-        return self.find_phones_in(rgb, depth, camera, key)
+        dets = self.find_phones_in(rgb, depth, camera, key)
+        meta = getattr(self.frames, "last_meta", None)      # a real frame source's (cell/frames_real.py, issue #135)
+        if meta:
+            for d in dets:
+                d.stamp(meta)
+        return dets
 
     def find_phones_in(self, rgb: np.ndarray, depth_m: np.ndarray, camera: CameraModel, key: Optional[str] = None) -> List[Detection]:
         dets = self._detect(rgb, depth_m, camera, key)
