@@ -217,6 +217,7 @@ bright screens, and a sheet hides the seam line the detector never saw. If
 reversed (bare maple): add maple grain and the seam to the writer's finishes
 and expect glossy-table reflections of the cover near each camera's foot.
 The owner says: the finish, its colour, and whether the seam is covered.
+**Decided 2026-12-22 (owner, Phase 2 Q4):** flat mid-grey paint straight on the maple, seam taped (PLAN.md row "Table finish").
 
 ### 20. D455 resolution and frame rate (PLAN decision 4)
 Decided: the overhead camera is the D455 (decision 4), and the sim renders 1280 x 720 per camera, so every pixel figure
