@@ -1,11 +1,83 @@
 # Issue #158: the correct-pad rate on high40 and heap_covered, causes and fixes (2026-12-22)
 
-Branch `issue-158-correct-rate` from `fix/wrist-cam-tilt` at e277e97; PR #196; issues #158, #191 (direct-carry drops), #192
-(half-turn gate). Owner rules of 2026-12-22: the FMEA row before the code (docs/fmea-review-2026-12-20.md, section S, rows
-S1 to S4); the yardstick is correct-pad placements per phones in with a binomial 95 % interval, not `picks_ok`; the interim
-finish line is 224 of 240 a day and no 40-phone batch under 34.
+Branch `issue-158-correct-rate` from `fix/wrist-cam-tilt` at e277e97 (rebased onto d60132e afterwards); PR #196; issues
+#158, #191 (direct-carry drops), #192 (half-turn gate). Owner rules of 2026-12-22: the FMEA row before the code
+(docs/fmea-review-2026-12-20.md, section S, rows S1 to S5); #158 is judged on failure counts by cause, before and after on
+the same tree, scenes and seeds; correct / N is reported beside them, pooled per scene, and does not gate (owner decision
+15:30 UTC; PLAN.md "Sim work is for failure modes, not rates", 020d61d). Each arm has 120 high40 and 60 heap_covered
+phones, fewer than the 240 per scene the rule names; no runs were added to reach 240.
 
-## Result (correct pad per phones in, exact binomial 95 % interval)
+## Result: failure counts by cause (count, and per 100 phones in)
+
+Both scenes, seeds 101 to 103, 180 phones per arm. Before e277e97; after 39f4774 (the fixed commit, S1 to S3 on by
+default); the other two arms on the same tree with one switch each. Sources: the run JSON (`cell/correct_rate.py`) and the
+runner logs (`scripts/c158-mechanisms-v1.py`). These scenes have no welded unit, so every lone phone in the reject area is a
+unit-check false trip (a refused unit of two loose phones counts both).
+
+| arm | phones in | dropped in transit | left in the pile | unit-check false trips to the reject area | on the unknown pad | on a wrong pad | descent-gate closures | stray at the end | correct / N, pooled |
+|---|---|---|---|---|---|---|---|---|---|
+| before | 180 | 17 (9.4) | 14 (7.8) | 16 (8.9) | 9 (5.0) | 3 (1.7) | 10 (5.6) | 7 (3.9) | 131/180 = 72.8 % [65.7, 79.1] |
+| after (S1, S2, S3) | 180 | 1 (0.6) | 7 (3.9) | 11 (6.1) | 13 (7.2) | 1 (0.6) | 0 (0.0) | 3 (1.7) | 145/180 = 80.6 % [74.0, 86.1] |
+| after, TOPNESS=0 | 180 | 0 (0.0) | 8 (4.4) | 11 (6.1) | 13 (7.2) | 1 (0.6) | 0 (0.0) | 0 (0.0) | 147/180 = 81.7 % [75.2, 87.0] |
+| after, S4 set-back first | 180 | 1 (0.6) | 9 (5.0) | 0 (0.0) | 11 (6.1) | 3 (1.7) | 0 (0.0) | 3 (1.7) | 154/180 = 85.6 % [79.6, 90.3] |
+
+Per scene:
+
+| arm | scene | dropped | left | false trips to reject | unknown | wrong | gate | stray | correct / N, pooled |
+|---|---|---|---|---|---|---|---|---|---|
+| before | high40 (120) | 14 | 3 | 12 | 6 | 3 | 9 | 5 | 91/120 = 75.8 % [67.2, 83.2] |
+| after | high40 (120) | 1 | 6 | 8 | 9 | 1 | 0 | 2 | 94/120 = 78.3 % [69.9, 85.3] |
+| after, TOPNESS=0 | high40 (120) | 0 | 8 | 8 | 11 | 1 | 0 | 0 | 92/120 = 76.7 % [68.1, 83.9] |
+| after, S4 | high40 (120) | 1 | 8 | 0 | 8 | 3 | 0 | 3 | 98/120 = 81.7 % [73.6, 88.1] |
+| before | heap_covered (60) | 3 | 11 | 4 | 3 | 0 | 1 | 2 | 40/60 = 66.7 % [53.3, 78.3] |
+| after | heap_covered (60) | 0 | 1 | 3 | 4 | 0 | 0 | 1 | 51/60 = 85.0 % [73.4, 92.9] |
+| after, TOPNESS=0 | heap_covered (60) | 0 | 0 | 3 | 2 | 0 | 0 | 0 | 55/60 = 91.7 % [81.6, 97.2] |
+| after, S4 | heap_covered (60) | 0 | 1 | 0 | 3 | 0 | 0 | 0 | 56/60 = 93.3 % [83.8, 98.2] |
+
+Reading by cause:
+- **Dropped in transit (S3)**: 17 to 1 (9.4 to 0.6 per 100). Fixed.
+- **Descent-gate closures (S2)**: 10 to 0. Fixed.
+- **Unit-check false trips (S1, S4)**: 16 to 11 with S1; the oversize-face trips S1 targets fell 12 to 1, and what is left
+  is thickness and co-lift trips on loose phones in a mound (7 and 4). S4 (switch) takes them to 0.
+- **Left in the pile (S5)**: 14 to 7. Before, 11 of the 14 are one heap_covered run that stopped on "6 held as covered";
+  after, 6 of the 7 are high40 seed 101 where the 86-row budget ran out on covered skips, which is S5's case. S5 was not
+  measured (see "Not measured").
+- **Unknown pad**: 9 to 13; not a cause in scope and not a regression (a39abbe had 10 in the same six runs).
+- **Wrong pad**: 3 to 1 (S4 arm 3).
+- **TOPNESS=0** (for the owner's pick-order decision): the same causes as the topness default, 147 against 145 of 180;
+  nothing here separates the two orders.
+
+How S1 to S5 split between structural fixes and real-data thresholds (the coordinator's reading asked to be checked):
+- S2 and S3 are structural; S5 is structural and behind its switch. Agreed.
+- **S1 is misfiled as a threshold.** Neither of its two parts is a value set from depth: the held face took every point
+  on the plane within 0.25 m (other surfaces joined it), and the width was searched only within 15 deg of the hover's
+  yaw (a phone turned on the cup measured 139 mm wide). Both are logic errors and are fixed by default. The thresholds
+  under them (10 mm extent and 1.1 mm thickness tolerance, the 2 mm plane band, the 4 mm grid) are unchanged and stay
+  the named parameters to set from bench depth.
+- S4 is the decision-29 routing (set back once, or straight to the reject area), not a threshold; the refusals it
+  catches come from the thickness tolerance on loose stacks, which is the bench-data part.
+
+Arms: none dropped before it ran. The S4 + S5 arm (2ead2aa) was stopped by the coordinator at 21:07 UTC on the owner's
+word and not relaunched; its two broken runs are void. For a lane "after" arm at seeds 104 to 109 the fixed commit is
+**39f4774** (the tree measured here); the branch tip (rebased onto d60132e) is the same code with S5 added behind its switch
+and has not run on a GPU.
+
+## Lane runs (A6000, compare lane with lane only)
+
+The lane operator's "before" arm, e277e97, seeds 104 to 109, `PRESCAN=0`, `TIMEOUT=3300`, tag
+`@c158-before@te277e97-3300@hs` (table from the notes folder, `issue-158-lane-before-seeds-104-109.md`; logs and JSON fetched
+into the main checkout, not into this branch). Correct = placed on a pad less wrong pad less unknown, from the last
+`RESULT pads:` line. No lane "after" arm has run.
+
+| scene | seed 104 | 105 | 106 | 107 | 108 | 109 | correct / N, pooled | wrong | unknown | left |
+|---|---|---|---|---|---|---|---|---|---|---|
+| high40 | 34 | 29 | 26 | 29 | 20 | 25 | 163/240 = 67.9 % | 3 | 14 | 23 |
+| heap_covered | 17 | 16 | 14 | 12 | 6 | 17 | 82/120 = 68.3 % | 0 | 7 | 15 |
+
+(The lane's interval in its note is Wilson's; the per-seed spread, 20 to 34 of 40 and 6 to 17 of 20 on one tree, is the
+owner's reason for judging #158 on cause counts.)
+
+## Correct / N beside the references (exact binomial 95 % interval)
 
 Same scenes, seeds 101 to 103, `PRESCAN=0`, `TIMEOUT=3300`, legacy tool stack, local GPU; one run per scene and seed.
 
@@ -40,22 +112,6 @@ The loop events behind the counts (both scenes, three seeds each):
 | after | 1 | 0 | 1 / 7 / 4 | 0 | 146 | 382 |
 | after, TOPNESS=0 | 0 | 0 | 0 / 8 / 3 | 3 | 177 | 416 |
 | after, S4 set-back first | 1 | 0 | 0 / 0 / 0 | 6 | 183 | 425 |
-
-Reading:
-- The three mechanisms the fixes target are gone: transit drops 17 to 1, gate closures 10 to 0, oversize-face refusals 12 to
-  1 (and 0 in the next two arms). The correct-pad gain on the defaults is 131 to 145 of 180 (72.8 to 80.6 %); the
-  intervals overlap (a two-proportion z of about 1.8), so the count alone does not prove it on 180 phones, the event
-  counts do.
-- What still costs phones on the defaults: unknown pad 13 (a39abbe had 10 in the same six runs: not a regression),
-  thickness and co-lift refusals 11 (loose phones on phones in a mound; decision 29 sends them to the reject area), left in
-  the pile 7 (the 86-row budget spent on covered skips, high40 seed 101; S5), stray 3.
-- S4 (set back once before the reject area, decision 29's other half) takes the lone phones in the reject area from 11 to 0
-  and none of the 6 set-back units was refused a second time. It adds rows (set-backs and re-picks), and the
-  left count stays (9). heap_covered with S4 reaches 56/60 (93.3 %); high40 reaches 98/120 (81.7 %).
-- TOPNESS=0 against the topness default on the same tree: 147 against 145 of 180; no difference this sample can show.
-- No arm meets the finish line yet (93 % on high40). The gap on high40 with S4 is 22 phones: unknown 8, left 8, wrong 3,
-  stray 3.
-
 
 ## Method
 
@@ -130,12 +186,14 @@ unit-check half turn and no "tool turned" line followed. Fix: back to the hover 
 
 ## Not measured
 
-- **S5 (`BUDGET_ATTEMPTS_ONLY`)** has CPU tests only. Its arm (with S4, 2ead2aa) started at 20:32 UTC; the queue was stopped
-  from outside about 21:05 UTC, after the owner's pause of about 16:00 UTC, which this session had not received. Its
-  first two runs ended with `BrokenPipeError` when their output pipe went away (high40 101 and 102 scored 26 and 4 picks
-  as "EXCEPTION"); they are void and not in git. The after, TOPNESS=0 and S4 arms also ran after 16:00 UTC; they
-  finished cleanly and are reported above.
-- One run per scene and seed; the before/after difference on the defaults is inside the intervals.
+- **S5 (`BUDGET_ATTEMPTS_ONLY`)** has CPU tests only. Its arm (with S4, 2ead2aa) started at 20:32 UTC. The coordinator
+  stopped it at 21:07 UTC on the owner's word (simulator campaigns end once #158's current runs finish). This session had
+  not received the stop messages (they arrived after its turn) and took it for a crash: it relaunched the arm at
+  21:07:46, and the coordinator stopped that too. The two runs that were cut off ended with `BrokenPipeError` (high40
+  101 and 102 scored 26 and 4 picks as "EXCEPTION"); they are void and not in git. The after, TOPNESS=0 and S4 arms also
+  ran after the owner's 16:00 UTC pause; they finished cleanly and are reported above.
+- One run per scene and seed (120 and 60 phones per scene, under the 240 the rule names); correct / N before and after on the
+  defaults is inside the intervals, the cause counts are the evidence.
 - The forearm-crossing face refusals (held-084, held-086) and the station-to-pad descent are covered as described; the
   first is open.
 - The local GPU takes 34 to 52 min a high40 run against the 53 min wall budget; an arm that adds rows (S5) risks
@@ -148,17 +206,16 @@ unit-check half turn and no "tool turned" line followed. Fix: back to the hover 
 
 ## Hand-over
 
-Done: the correct-pad counter (`cell/correct_rate.py`, `scripts/correct-rate-v1.py`) reproduces the review's numbers; the
-FMEA rows S1 to S5 were written before their code; three causes are found and fixed by default on the branch: the unit
-check's held face took in other surfaces and missed a phone turned on the cup (S1); the unit-check half turn closed the
-descent gate (S2, #192); joint-space transits swept the held phone into the station box, both by turning joint 1 the long
-way through the south and by sloping down from the station hover (S3, #191). Two owner switches are default off: set back
-once before the reject area (S4, decision 29) and a pick budget that skips do not spend (S5). Numbers on e277e97 to
-39f4774, high40 and heap_covered seeds 101 to 103: correct 131/180 (72.8 %, 65.7 to 79.1) to 145/180 (80.6 %, 74.0 to
-86.1); transit drops 17 to 1, gate closures 10 to 0, oversize-face refusals 12 to 1; TOPNESS=0 147/180, no difference
-shown; with S4 154/180 (85.6 %, 79.6 to 90.3), lone phones in the reject area 11 to 0, heap_covered 56/60. Not done: 93 %
-on high40 (98/120 at best, with S4); S5 unmeasured; the remaining high40 losses with S4 are unknown pad 8, left in the pile
-8 (the 86-row budget on covered skips, S5's target), wrong pad 3, stray 3. Next step: the owner's decisions on S4 and S5
-(and whether sim campaigns resume, given the pause); if they resume, run the S4 + S5 arm on the A6000 lane
-(`CHECKOUT=<2ead2aa or later> TAG=@c158-after-setback-budget@t<sha>-3300 UNIT_SET_BACK_FIRST=1 BUDGET_ATTEMPTS_ONLY=1
-scripts/correct-rate-158-v1.sh`), and look at the unknown pad (8 to 13 phones in six runs, a39abbe 10).
+Done: the FMEA rows S1 to S5 written before their code; the structural causes fixed by default: carries swept into the
+station box (S3, #191: dropped in transit 17 to 1 in 180 phones), the half turn closing the descent gate (S2, #192: 10 to
+0), and two logic errors in the unit check's held face (S1: oversize-face false trips 12 to 1). Two switches stay off for
+the owner: set back once before the reject area (S4: false trips to the reject area 11 to 0) and a pick budget that skips
+do not spend (S5, not measured). TOPNESS=0 against topness: no difference in these causes or in correct / N (147 and 145 of
+180). Correct / N pooled: 131 to 145 of 180 on the defaults, 154 with S4. The counter (`cell/correct_rate.py`) reproduces
+the review's numbers; the cause counts come from `scripts/c158-mechanisms-v1.py`. Not done: S5 has no measurement; the
+unit-check thickness and co-lift tolerances wait for bench depth; the forearm crossing the face plane in clean-up picks
+(held-084, held-086) is open; the rebased tip has run on the CPU only. Next, when the owner resumes simulator work: the
+decisions on S4 and S5, then a lane "after" arm at seeds 104 to 109 on 39f4774 (or the tip, with S5 off) beside the
+lane's before arm, and the S4 + S5 arm if the owner wants S5 measured
+(`CHECKOUT=<tip> TAG=@c158-after-setback-budget@t<sha>-3300 UNIT_SET_BACK_FIRST=1 BUDGET_ATTEMPTS_ONLY=1
+scripts/correct-rate-158-v1.sh`).
