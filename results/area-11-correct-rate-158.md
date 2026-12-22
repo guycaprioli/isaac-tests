@@ -17,7 +17,7 @@ Same scenes, seeds 101 to 103, `PRESCAN=0`, `TIMEOUT=3300`, legacy tool stack, l
 | **after** (S1, S2, S3): 39f4774, defaults | 94/120 = 78.3 % [69.9, 85.3] | 51/60 = 85.0 % [73.4, 92.9] | 145/180 = 80.6 % [74.0, 86.1] |
 | after, `TOPNESS=0` (owner Q26) | 92/120 = 76.7 % [68.1, 83.9] | 55/60 = 91.7 % [81.6, 97.2] | 147/180 = 81.7 % [75.2, 87.0] |
 | after, `UNIT_SET_BACK_FIRST=1` (S4) | 98/120 = 81.7 % [73.6, 88.1] | 56/60 = 93.3 % [83.8, 98.2] | 154/180 = 85.6 % [79.6, 90.3] |
-<!-- SETBACK-BUDGET-ROW -->
+| after, `UNIT_SET_BACK_FIRST=1` and `BUDGET_ATTEMPTS_ONLY=1` (S4 + S5), 2ead2aa | not run (see below) | not run | not run |
 
 Per run (correct of 40 or 20) and where the others went:
 
@@ -27,7 +27,6 @@ Per run (correct of 40 or 20) and where the others went:
 | after | 27, 33, 34 | 18, 16, 17 | 1 | 13 | 11 | 7 | 3 |
 | after, TOPNESS=0 | 25, 31, 36 | 18, 19, 18 | 1 | 13 | 11 | 8 | 0 |
 | after, S4 set-back first | 31, 36, 31 | 19, 19, 18 | 3 | 11 | 0 | 9 | 3 |
-<!-- SETBACK-BUDGET-RUNS -->
 
 Every run reconciles (the classes add up to the phones in); no run was cut short by the wall budget; no Traceback.
 Commands: `python3 scripts/correct-rate-v1.py results/scenarios/<scene>@c158-<arm>@*.json` and
@@ -41,7 +40,6 @@ The loop events behind the counts (both scenes, three seeds each):
 | after | 1 | 0 | 1 / 7 / 4 | 0 | 146 | 382 |
 | after, TOPNESS=0 | 0 | 0 | 0 / 8 / 3 | 3 | 177 | 416 |
 | after, S4 set-back first | 1 | 0 | 0 / 0 / 0 | 6 | 183 | 425 |
-<!-- SETBACK-BUDGET-EVENTS -->
 
 Reading:
 - The three mechanisms the fixes target are gone: transit drops 17 to 1, gate closures 10 to 0, oversize-face refusals 12 to
@@ -130,4 +128,34 @@ The diagnosis run closed the gate 7 times (picks 7, 9, 25, 41, 78, 79, 86), each
 unit-check half turn and no "tool turned" line followed. Fix: back to the hover the turn left, verified again
 (`SortSettings.turn_back_on_unverified`).
 
-<!-- AFTER -->
+## Not measured
+
+- **S5 (`BUDGET_ATTEMPTS_ONLY`)** has CPU tests only. Its arm (with S4, 2ead2aa) started at 20:32 UTC; the queue was stopped
+  from outside about 21:05 UTC, after the owner's pause of about 16:00 UTC, which this session had not received. Its
+  first two runs ended with `BrokenPipeError` when their output pipe went away (high40 101 and 102 scored 26 and 4 picks
+  as "EXCEPTION"); they are void and not in git. The after, TOPNESS=0 and S4 arms also ran after 16:00 UTC; they
+  finished cleanly and are reported above.
+- One run per scene and seed; the before/after difference on the defaults is inside the intervals.
+- The forearm-crossing face refusals (held-084, held-086) and the station-to-pad descent are covered as described; the
+  first is open.
+- The local GPU takes 34 to 52 min a high40 run against the 53 min wall budget; an arm that adds rows (S5) risks
+  `CUT SHORT` here, not on the A6000 lane (about 20 min a run).
+- Intermediate trees: 2b48384 (high40 101: 27/40, the straight-line half turn still closed the gate 4 times) and 885fe5f
+  (short diagnosis run only) are superseded by 39f4774; their logs are kept for the record.
+
+## Hand-over
+
+Done: the correct-pad counter (`cell/correct_rate.py`, `scripts/correct-rate-v1.py`) reproduces the review's numbers; the
+FMEA rows S1 to S5 were written before their code; three causes are found and fixed by default on the branch: the unit
+check's held face took in other surfaces and missed a phone turned on the cup (S1); the unit-check half turn closed the
+descent gate (S2, #192); joint-space transits swept the held phone into the station box, both by turning joint 1 the long
+way through the south and by sloping down from the station hover (S3, #191). Two owner switches are default off: set back
+once before the reject area (S4, decision 29) and a pick budget that skips do not spend (S5). Numbers on e277e97 to
+39f4774, high40 and heap_covered seeds 101 to 103: correct 131/180 (72.8 %, 65.7 to 79.1) to 145/180 (80.6 %, 74.0 to
+86.1); transit drops 17 to 1, gate closures 10 to 0, oversize-face refusals 12 to 1; TOPNESS=0 147/180, no difference
+shown; with S4 154/180 (85.6 %, 79.6 to 90.3), lone phones in the reject area 11 to 0, heap_covered 56/60. Not done: 93 %
+on high40 (98/120 at best, with S4); S5 unmeasured; the remaining high40 losses with S4 are unknown pad 8, left in the pile
+8 (the 86-row budget on covered skips, S5's target), wrong pad 3, stray 3. Next step: the owner's decisions on S4 and S5
+(and whether sim campaigns resume, given the pause); if they resume, run the S4 + S5 arm on the A6000 lane
+(`CHECKOUT=<2ead2aa or later> TAG=@c158-after-setback-budget@t<sha>-3300 UNIT_SET_BACK_FIRST=1 BUDGET_ATTEMPTS_ONLY=1
+scripts/correct-rate-158-v1.sh`), and look at the unknown pad (8 to 13 phones in six runs, a39abbe 10).
