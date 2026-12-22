@@ -27,6 +27,10 @@ command trace. The dry run also drives do_move against a scripted MockSDK, nomin
 each fault, and stops before the live pass if the guard misbehaves. Done with the e-stop
 person at the button.
 Controller lock (~/.cell-locks/controller) for the live pass: it moves the arm.
+Run record (issue #140, FMEA U2/U3): the live pass writes a `first-contact` record through cell.recorder under
+data/real/<date>/<batch>/ (manifest with the tree, the arm's firmware and serial, the first-motion outcome and its
+command trace, the stop reason), finalised on a normal end, a refusal, Ctrl-C and an exception; a record that cannot be
+opened refuses the live pass. `main(record_root=...)` also records the dry run (tests).
 """
 import json
 import logging
@@ -41,6 +45,7 @@ import numpy as np
 from cell import calibration as C
 from cell.arm import tool_down_rpy, CODE_TCP_LIMIT, CODE_JOINT_LIMIT, CODE_OUT_OF_RANGE
 from cell.arm_real import RealArm
+from cell import recorder as REC
 
 IP = os.environ.get("ARM_IP", "127.0.0.1")
 LIVE = os.environ.get("LIVE") == "1"
@@ -449,14 +454,45 @@ def dry_run_first_motion(q_seen):
     return results
 
 
-def main():
+def open_record(arm, root, tag):
+    """The pass's run record (issue #140), or None with the reason said (the caller refuses a live pass without one)."""
+    try:
+        return REC.Recorder.open(root, input_count=0, kind="first-contact", arm=arm, log=print,
+                                 extra={"script": "real-v1.py", "pass": tag, "ip": IP, "simulator": SIMULATOR, "no_move": NO_MOVE})
+    except REC.RecordRefused as exc:
+        say(f"[{tag}] run record refused: {exc}")
+        return None
+
+
+def close_record(rec, arm, rep, extra=None):
+    """Finalise the pass's record on every end: the arm's identity, the first-motion outcome and trace, the stop."""
+    exc = sys.exc_info()[1]
+    try:
+        rec.manifest["arm"] = REC.arm_identity(arm)
+    except Exception:
+        pass
+    if rep is not None:
+        rec.manifest["extra"]["first_motion"] = {"outcome": rep["outcome"], "reason": rep["reason"],
+                                                 "motion_requests": rep["motion_requests"], "trace": format_trace(rep["trace"])}
+    rec.manifest["extra"].update(extra or {})
+    reason = "" if rep is None or rep["outcome"] == "done" else f"first motion {rep['outcome']}: {rep['reason']}"
+    rec.finish(None, exception=exc, stop_reason=reason)
+
+
+def main(record_root=None):
     logging.basicConfig(level=logging.INFO, format="%(name)s %(levelname)s %(message)s", stream=sys.stderr)
     arm = RealArm(IP, dry_run=True)
     arm.shadow.motion_enable(True); arm.shadow.set_mode(0); arm.shadow.set_state(0)
-    q = run_pass(arm, live=False)
-    say(f"[dry run] {len(arm.calls)} calls logged, none sent")
-    arm.disconnect()
-    dry = dry_run_first_motion(q)
+    rec = open_record(arm, record_root, "dry run") if record_root else None
+    dry = {}
+    try:
+        q = run_pass(arm, live=False)
+        say(f"[dry run] {len(arm.calls)} calls logged, none sent")
+        arm.disconnect()
+        dry = dry_run_first_motion(q)
+    finally:
+        if rec is not None:
+            close_record(rec, arm, None, {"dry_run_cases": dry})
     if not all(dry.values()):
         say(f"[dry run] first-motion guard misbehaved on {[k for k, v in dry.items() if not v]}; stopping before the live pass")
         sys.exit(1)
@@ -466,6 +502,10 @@ def main():
     kwargs = {"baud_checkset": False, "check_joint_limit": False} if SIMULATOR else {}
     say(f"[live] XArmAPI({IP!r}{', ' + ', '.join(f'{k}={v}' for k, v in kwargs.items()) if kwargs else ''})")
     arm = RealArm(IP, **kwargs)
+    rec = open_record(arm, record_root or REC.DEFAULT_ROOT, "live")
+    if rec is None:
+        say("[live] no run record: no live pass (FMEA U2)")
+        sys.exit(1)
 
     def on_sigint(signum, frame):
         say("[live] Ctrl-C: emergency_stop()")
@@ -475,19 +515,24 @@ def main():
             sys.exit(130)
 
     signal.signal(signal.SIGINT, on_sigint)
-    q = run_pass(arm, live=True)
-    if NO_MOVE:
-        say("[live] NO_MOVE=1: reads only, no motion")
-    else:
-        try:
-            do_move(arm, q)
-        except Exception as exc:
-            # The SDK raised before or during the move: on the simulator with the SDK defaults this
-            # is ValueError in _is_out_of_joint_range (blank serial number; SIMULATOR=1 avoids it).
-            say(f"[live] move raised {type(exc).__name__}: {exc}; emergency_stop() in case anything was sent")
-            arm.emergency_stop()
-            _, ew = arm.get_err_warn_code()
-            say(f"[live] after the stop: state {arm.get_state()}, error {ew[0]}")
+    rep = None
+    try:
+        q = run_pass(arm, live=True)
+        if NO_MOVE:
+            say("[live] NO_MOVE=1: reads only, no motion")
+        else:
+            try:
+                rep = do_move(arm, q)
+            except Exception as exc:
+                # The SDK raised before or during the move: on the simulator with the SDK defaults this
+                # is ValueError in _is_out_of_joint_range (blank serial number; SIMULATOR=1 avoids it).
+                say(f"[live] move raised {type(exc).__name__}: {exc}; emergency_stop() in case anything was sent")
+                arm.emergency_stop()
+                _, ew = arm.get_err_warn_code()
+                say(f"[live] after the stop: state {arm.get_state()}, error {ew[0]}")
+                rep = {"outcome": "stopped", "reason": f"move raised {type(exc).__name__}: {exc}; emergency stop", "motion_requests": None, "trace": []}
+    finally:
+        close_record(rec, arm, rep)
     arm.disconnect()
     say("done.")
 

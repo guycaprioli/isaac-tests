@@ -1,0 +1,6 @@
+RESULT real frame 2026-12-18/smoke/1_room/cam1.png: 1280x720 colour 0.949 MB, depth 0.393 MB, write 83 ms
+RESULT real frame check/243322071016/colour.png: 1280x720 colour 1.288 MB, depth 0.343 MB, write 89 ms
+RESULT real frame check/244222072115/colour.png: 1280x720 colour 1.290 MB, depth 0.354 MB, write 90 ms
+RESULT real frame check/261122272404/colour.png: 1280x720 colour 1.152 MB, depth 0.323 MB, write 90 ms
+RESULT real frame first-light/colour.png: 1280x720 colour 0.942 MB, depth 0.328 MB, write 77 ms
+RESULT real frames mean over 5: colour 1.124 MB, depth 0.348 MB, colour+depth 1.472 MB, write 86 ms

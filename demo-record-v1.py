@@ -621,6 +621,12 @@ if SCN is not None:                       # the speeds scenario-v1.py runs at
 settings = SortSettings(hold_watch=os.environ.get("HOLD_WATCH", "1") != "0", max_picks=MAX_PICKS, station=True, station_threshold=THRESHOLD, station_rule=STATION_RULE, **_scn_speeds,
                         **(DETECTOR_LOOP.settings_kwargs() if DETECTOR_LOOP is not None else {}))
 settings.expected_phones = N_PHONES
+# issue #137: one threshold source (the classifier as loaded; THRESHOLD= stays a sim switch) and the models' identity
+from cell import recorder as REC  # noqa: E402
+from cell.sorting import check_thresholds  # noqa: E402
+check_thresholds(settings, clf, zone_of=zone_of, allow_override=True)
+MODELS = REC.model_identity(DETECTOR_LOOP.boxes.weights if DETECTOR_LOOP is not None else None,
+                            REC.detector_classes(DETECTOR_LOOP.boxes) if DETECTOR_LOOP is not None else None, classifier=clf)
 if SCN is not None:
     for _k, _v in SCN.settings.items():
         if not hasattr(settings, _k):
@@ -821,7 +827,7 @@ numbers = {"clip": os.path.basename(clip), "recorded": time.strftime("%Y-%m-%d %
            "duration_s": duration, "size_mb": size_mb, "encoder": encoder, "capture_mode": rec.mode, "duplicates": rec.dups,
            "n_phones": N_PHONES, "classifier": CLASSIFIER, "threshold": THRESHOLD, "eye": EYE, "target": TARGET, "hfov": HFOV,
            "highlight": os.path.basename(highlight) if highlight else None, "marks": rec.marks,
-           "commit": GIT_SHA, "layout": f"reject-{len(ZONES) - (1 if G.REJECT_ZONE in ZONES else 0)}pads-cap{settings.max_stack}",
+           "commit": GIT_SHA, "models": MODELS, "layout": f"reject-{len(ZONES) - (1 if G.REJECT_ZONE in ZONES else 0)}pads-cap{settings.max_stack}",
            "commit_note": "tree of this checkout when the recording started (git rev-parse --short HEAD); layout = pad layout profile"}
 if SCN is not None:
     numbers.update(scenario=SCENARIO, seed=int(os.environ["SEED"]), scenario_line=SCN_LINE, scenario_summary=SCN_SUMM, subtitle=SUBTITLE)
