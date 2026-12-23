@@ -152,7 +152,7 @@ may work at once; these rules keep them from colliding.
 
 ## Remote (added 2026-12-19)
 
-- `origin` is the private GitHub repository `github.com/guycaprioli/isaac-tests`, pushed over SSH with the
+- `origin` is the public GitHub repository (owner's choice, confirmed 2026-12-23: commit nothing private) `github.com/guycaprioli/isaac-tests`, pushed over SSH with the
   machine's `~/.ssh/id_ed25519_github` key. `main` on GitHub mirrors `fix/wrist-cam-tilt`, the branch that
   carries all the work; after every merge into `fix/wrist-cam-tilt`, push it and fast-forward `main`
   (`git push origin fix/wrist-cam-tilt fix/wrist-cam-tilt:main`). Area branches with unmerged work are pushed
