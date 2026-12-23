@@ -2,7 +2,9 @@
 
 Each of these fails on be2f85e. FMEA rows W4, W9, W12 and W14 to W20.
 """
-import math
+import signal
+import threading
+import time
 
 import pytest
 
@@ -14,7 +16,7 @@ from cell.arm_fake import FakeArm
 from cell.guarded import Outcome, guarded_descent
 from cell.perception import Detection
 from cell.sorting import SortSettings, pick_and_place
-from tests.test_pick_one import Rig
+from tests.test_pick_one import Api, Rig, S
 
 
 @pytest.fixture
@@ -73,6 +75,25 @@ def test_run_on_during_the_stop_call_counts(arm, answer_s, ok):
     assert GD.stop_verified(arm) is ok                          # 0.5 s at 25 mm/s is 12.5 mm of run-on
 
 
+@pytest.mark.parametrize("speed", [10, 18, 25])
+def test_a_slow_run_on_after_the_stop_is_not_rest(arm, speed):
+    """The stop is accepted and the controller reads idle, but the arm goes on for 0.6 s."""
+    at(arm, 100)
+    pos, state, t0 = arm.get_position, arm.set_state, {}
+
+    def put(st=0):
+        t0.setdefault("t", arm.now())
+        return state(st)
+
+    def read(**kw):
+        c, p = pos(**kw)
+        if t0:
+            p = [p[0], p[1], p[2] - speed * min(0.6, arm.now() - t0["t"])] + list(p[3:])
+        return c, p
+    arm.set_state, arm.get_position = put, read
+    assert not GD.stop_verified(arm)
+
+
 def test_the_allowed_run_on_grows_with_speed():
     assert GD.stop_drift_mm(10) == 3.0 and GD.stop_drift_mm(25) == 3.0 and GD.stop_drift_mm(80) == pytest.approx(8.0)
 
@@ -115,6 +136,33 @@ def test_a_stop_that_shows_after_ready_is_kept(arm):
     assert g.outcome == Outcome.INTERRUPTED and moves(arm) == [20] and arm.get_state()[1] == STATE_STOPPED
 
 
+def test_a_stop_during_the_holding_read_is_kept(arm):
+    """The person's stop comes while the program reads the holding signal, which says the phone is gone."""
+    at(arm, 60)
+
+    def watch():
+        if arm._position[2] < 50:
+            arm.set_state(STATE_STOPPED)
+            return "the phone came off"
+        return ""
+    g = guarded_descent(arm, 400, 0, 20, 0, watch=watch)
+    assert g.outcome == Outcome.INTERRUPTED and 0 not in states(arm)
+
+
+@pytest.mark.parametrize("state", [STATE_PAUSED, STATE_STOPPED])
+def test_nothing_is_sent_to_a_paused_arm(tmp_path, state):
+    r = Rig(tmp_path)
+    at(r.arm, 60).set_state(state)
+    r.arm.calls.clear()
+    for go in (lambda: P.timed_move(r.arm, r.n, 400, 0, 30, 0, 40, "test"), lambda: P._creep_to_seal(r.arm, r.n, 400, 0, 2, 0),
+               lambda: P.suction_on(r.arm, r.n)):
+        with pytest.raises(P.PickStop, match="paused or stopped"):
+            go()
+    r.arm.set_ft_sensor_enable(1)
+    assert guarded_descent(r.arm, 400, 0, 20, 0).outcome == Outcome.INTERRUPTED
+    assert not [c for c, _ in r.arm.calls if c in ("set_position", "set_vacuum_gripper")] and 0 not in states(r.arm)
+
+
 # --- the press -------------------------------------------------------------------------------------------------------
 
 def test_no_press_when_the_force_is_at_the_limit(arm):
@@ -155,6 +203,22 @@ def test_a_late_start_is_not_the_end_of_the_press(arm, tol):
     arm.set_position, arm.get_state = send, state
     g = guarded_descent(arm, 400, 0, 20, 0, press_mm=2.0, press_max_n=10.0, speed=10, arrive_tol_mm=tol)
     assert g.outcome == Outcome.CONTACT and g.press_mm == pytest.approx(2.0, abs=0.1) and arm.get_state()[1] != STATE_MOVING
+
+
+def test_one_idle_read_is_not_the_end_of_the_press(arm):
+    at(arm, 60).ft_fn = surface(40, 1.0)
+    read, move, n = arm.get_state, arm.set_position, {"moves": 0, "reads": 0}
+
+    def send(**kw):
+        n["moves"], n["reads"] = n["moves"] + 1, 0
+        return move(**kw)
+
+    def state():
+        n["reads"] += 1
+        return (0, 2) if n["moves"] == 2 and n["reads"] == 5 else read()
+    arm.set_position, arm.get_state = send, state
+    g = guarded_descent(arm, 400, 0, 20, 0, press_mm=2.0, press_max_n=10.0, speed=10)
+    assert g.press_mm == pytest.approx(2.0, abs=0.1) and arm.get_state()[1] != STATE_MOVING
 
 
 def test_a_press_that_never_starts_is_not_a_good_end(arm):
@@ -313,6 +377,55 @@ def test_the_arm_is_stopped_before_the_record_is_written(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         r.go()
     assert seen == [STATE_STOPPED]
+
+
+class LockedArm:
+    """The SDK as far as Ctrl-C matters: one plain lock round every call, and exceptions swallowed inside it."""
+
+    def __init__(self, during):
+        self.lock, self.during, self.sent, self.stopped = threading.Lock(), during, [], threading.Event()
+
+    def _send(self, name):
+        with self.lock:
+            try:
+                self.sent.append(name)
+                if name == self.during:
+                    signal.raise_signal(signal.SIGINT)
+                    time.sleep(0.02)
+            except BaseException:
+                return -1
+        if name == "set_state 4":
+            self.stopped.set()
+        return 0
+
+    def emergency_stop(self):
+        self._send("set_state 4")
+
+
+@pytest.mark.parametrize("during", ["get_position", None])
+def test_ctrl_c_inside_a_controller_call_stops_the_arm(during):
+    arm = LockedArm(during)
+    old = signal.signal(signal.SIGINT, S.CtrlC(arm))
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            arm._send("get_position")
+            assert during is None, "the call returned as if nothing had happened"
+            signal.raise_signal(signal.SIGINT)
+        assert arm.stopped.wait(1.0)
+        arm._send("set_state")                                   # what the clean-up sends is not interrupted
+        signal.raise_signal(signal.SIGINT)                       # nor by a second Ctrl-C, which only stops the arm again
+        time.sleep(0.05)
+        assert arm.sent.count("set_state 4") == 2
+    finally:
+        signal.signal(signal.SIGINT, old)
+
+
+def test_a_stop_must_not_switch_suction_off(tmp_path):
+    r, api = Rig(tmp_path), Api()
+    got = P.apply_controller(r.arm, r.n, api, wait_s=0)
+    assert api.v["tool_reset"] is False and got["suction_kept_at_stop"] is True
+    with pytest.raises(P.Refused, match="suction_kept_at_stop"):
+        P.apply_controller(r.arm, r.n, Api(tool_reset=1), wait_s=0)
 
 
 # --- the sorting loop -----------------------------------------------------------------------------------------------------

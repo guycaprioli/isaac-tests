@@ -30,6 +30,14 @@ class Api:
     def tcp_offset(self):
         return self.lies.get("tcp_offset", self.v["tcp_offset"][0])
 
+    def config_tgpio_reset_when_stop(self, on_off):
+        self.v["tool_reset"] = on_off
+        return 0
+
+    @property
+    def gpio_reset_config(self):
+        return [0, self.lies.get("tool_reset", int(self.v.get("tool_reset", 1)))]
+
     @property
     def tcp_load(self):
         return list(self.v["tcp_load"])
