@@ -12,6 +12,7 @@ A live run takes the controller and camera locks. FMEA section W (docs/fmea-revi
 import os
 import signal
 import sys
+import threading
 import time
 
 import numpy as np
@@ -187,10 +188,13 @@ def session(arm, open_frames, n, rec, ui, api=None):
     except BaseException as exc:
         exc_seen = exc
         arm.emergency_stop()
-        held = P.holding(arm, n) == VACUUM_ON_HOLDING
+        reads = P.holding(arm, n)
+        held = None if reads is None else reads == VACUUM_ON_HOLDING       # None: nobody can say, so the person is told
         say(f"STOPPED: {type(exc).__name__}: {exc}")
         if held:
             say("A phone is still on the cup and suction is on: hold it, then switch suction off in Studio.")
+        elif held is None:
+            say("The holding signal cannot be read. Treat the phone as held: put a hand under it, then switch suction off in Studio.")
         rec.manifest["extra"]["phone_on_cup_at_stop"] = held
         raise
     finally:
@@ -219,6 +223,51 @@ def dry(record_root):
     return session(arm, lambda: frames, n, open_record(n, record_root, arm, False), ui)
 
 
+class CtrlC:
+    """Ctrl-C with the arm live (FMEA W11). The SDK holds one plain lock round every controller call and swallows whatever
+    is raised inside it, so a handler that runs in the middle of a call can neither send the stop itself (it would wait
+    for its own lock) nor raise. The stop goes out from another thread, as soon as the running call has its answer;
+    KeyboardInterrupt is raised at once outside a call, else when the call returns. It is raised once: a second Ctrl-C
+    during the clean-up only stops the arm again."""
+
+    def __init__(self, arm):
+        self.arm, self.send = arm, arm._send
+        self.inside, self.pending, self.raised = 0, False, False
+        arm._send = self._send
+
+    def _raise(self):
+        self.pending, self.raised = False, True
+        raise KeyboardInterrupt("Ctrl-C")
+
+    @staticmethod
+    def _in_sdk(frame) -> bool:
+        while frame is not None:
+            if "/xarm/" in frame.f_code.co_filename.replace(os.sep, "/"):
+                return True
+            frame = frame.f_back
+        return False
+
+    def __call__(self, signum, frame):
+        threading.Thread(target=self.arm.emergency_stop, name="ctrl-c stop", daemon=True).start()
+        if self.raised:
+            return
+        if self.inside or self._in_sdk(frame):
+            self.pending = True
+        else:
+            self._raise()
+
+    def _send(self, name, *args, **kwargs):
+        if threading.current_thread() is not threading.main_thread():
+            return self.send(name, *args, **kwargs)
+        self.inside += 1
+        try:
+            return self.send(name, *args, **kwargs)
+        finally:
+            self.inside -= 1
+            if self.pending and not self.inside:
+                self._raise()
+
+
 def live():
     n = P.Numbers()
     todo = n.missing()
@@ -231,11 +280,7 @@ def live():
     ui = Person()
     with locks.hold("controller", "pick-one-v1", timeout_s=20), locks.hold("camera", "pick-one-v1", timeout_s=20):
         arm = RealArm(n.arm_ip, tool_length_mm=n.tcp_offset_mm[2])
-
-        def on_sigint(signum, frame):
-            arm.emergency_stop()
-            raise KeyboardInterrupt("Ctrl-C")
-        signal.signal(signal.SIGINT, on_sigint)
+        signal.signal(signal.SIGINT, CtrlC(arm))
         T_tcp = FR.flange_from_xarm_pose(n.tcp_offset_mm)
 
         def flange_pose():
