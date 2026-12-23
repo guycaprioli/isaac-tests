@@ -187,10 +187,13 @@ def session(arm, open_frames, n, rec, ui, api=None):
     except BaseException as exc:
         exc_seen = exc
         arm.emergency_stop()
-        held = P.holding(arm, n) == VACUUM_ON_HOLDING
+        reads = P.holding(arm, n)
+        held = None if reads is None else reads == VACUUM_ON_HOLDING       # None: nobody can say, so the person is told
         say(f"STOPPED: {type(exc).__name__}: {exc}")
         if held:
             say("A phone is still on the cup and suction is on: hold it, then switch suction off in Studio.")
+        elif held is None:
+            say("The holding signal cannot be read. Treat the phone as held: put a hand under it, then switch suction off in Studio.")
         rec.manifest["extra"]["phone_on_cup_at_stop"] = held
         raise
     finally:

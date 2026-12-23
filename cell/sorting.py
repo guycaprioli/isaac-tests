@@ -1378,12 +1378,13 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
 
     def guard_failed(g, x, y, z_end, yaw, what, soft_ok=False):
         """A guarded descent that ended neither ARRIVED nor CONTACT (issue #72): no release, no grip. Back up to the hover
-        over (x, y) when the arm still answers (never after a failed stop), then stop the run (ControllerError with the
+        over (x, y) when the stop was verified and the arm still answers (issue 204, FMEA W20: never after a stop that was
+        not, whatever the outcome is called), then stop the run (ControllerError with the
         outcome's code). soft_ok (the pick descent, nothing on the cup): a timeout that backed up cleanly returns the
         note instead, and the caller abandons the pick."""
         where = f"{what} to ({x:.0f}, {y:.0f}, {z_end:.0f}): {g.outcome}" + (f" ({g.note})" if g.note else "")
         backed = False
-        if g.outcome != GD.Outcome.STOP_FAILED and GD.arm_answers(arm):
+        if g.outcome != GD.Outcome.STOP_FAILED and g.stop_ok is not False and GD.arm_answers(arm):
             try:
                 backed = MO.classify(mv(x, y, s.hover_mm, yaw, False, escalate="the arm is below the hover")) == MO.OK
             except ControllerError as exc:

@@ -12,11 +12,11 @@ phone, clicks where the cup should land and says yes before every move sequence.
     6 go over it       timed_move         straight across at the start height; every move has a time limit (W4)
     7 come down        touch_down         slowly from a fixed height until contact; the camera's height is not used (W5, W6)
     8 suction          suction_on         wait for the holding signal
-    9 lift             timed_move         the holding signal watched all the way (W9)
-    10 put down        put_down           down to the touched height, suction off, up
+    9 lift             timed_move         the holding signal watched all the way (W9); unreadable is not "lost" (W14)
+    10 put down        put_down           down to the touched height, still watched, held checked, suction off, up
     11 record          one record per try with the picture, heights, forces and what the person saw
 
-Every number comes from profiles/pick-one-v1.toml (class Numbers). Rows W1 to W13 of docs/fmea-review-2026-12-20.md.
+Every number comes from profiles/pick-one-v1.toml (class Numbers). Rows W1 to W19 of docs/fmea-review-2026-12-20.md.
 Any fault raises PickStop: the arm is stopped, the program ends, no controller error is cleared, nothing is retried.
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ import numpy as np
 from cell import cell_profile as CP
 from cell import guarded as GD
 from cell import motion_outcome as MO
-from cell.arm import CODE_OK, STATE_MOVING, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING, tool_axis, tool_down_rpy
+from cell.arm import CODE_OK, STATE_MOVING, STATE_PAUSED, STATE_STOPPED, VACUUM_ON_EMPTY, VACUUM_ON_HOLDING, tool_axis, tool_down_rpy
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_NUMBERS = os.path.join(HERE, "profiles", "pick-one-v1.toml")
@@ -51,7 +51,7 @@ CHECKS = (
 CHECK_EACH = "One phone, flat on the table, not swollen, nobody within reach."
 
 # Not SDK codes; negative so nothing treats them as an error that may be cleared.
-CODE_MOVE_TIMEOUT, CODE_MOVE_LOST, CODE_MOVE_CUT = -951, -952, -953
+CODE_MOVE_TIMEOUT, CODE_MOVE_LOST, CODE_MOVE_CUT, CODE_HOLD_UNREADABLE = -951, -952, -953, -954
 
 
 class Refused(RuntimeError):
@@ -235,6 +235,47 @@ def holding(arm, n: Numbers) -> Optional[int]:
     return v if c == CODE_OK else None
 
 
+GONE, UNREADABLE = "the phone came off", "the holding signal cannot be read"
+
+
+class HoldWatch:
+    """What the holding signal says over several reads: "" (held, or not decided yet), GONE after two reads of empty or
+    off (W9), UNREADABLE after three failed ones in a row (W14, `blind`). A read of holding starts both counts again. The
+    two are never the same answer: after GONE suction may go off, after UNREADABLE the phone is treated as held."""
+
+    def __init__(self, arm, n: Numbers):
+        self.arm, self.n = arm, n
+        self.empty = self.failed = 0
+        self.last = None
+        self.said = ""
+
+    def look(self) -> str:
+        self.last = v = holding(self.arm, self.n)
+        if v == VACUUM_ON_HOLDING:
+            self.empty = self.failed = 0
+        elif v is None:
+            self.failed += 1
+        else:
+            self.empty, self.failed = self.empty + 1, 0
+        self.said = UNREADABLE if self.blind else GONE if self.empty >= 2 else ""
+        return self.said
+
+    @property
+    def blind(self) -> bool:
+        return self.failed >= 3
+
+    def decide(self) -> str:
+        """Read until the answer is held (""), GONE or UNREADABLE: at most six reads."""
+        while not self.look() and self.last != VACUUM_ON_HOLDING:
+            GD.tick(self.arm, POLL_S)
+        return self.said
+
+
+def _unreadable(what: str, stopped: str = "") -> PickStop:
+    return PickStop(f"{what}: {UNREADABLE}{stopped}. Suction is left on: a phone may be on the cup, treat it as held",
+                    CODE_HOLD_UNREADABLE)
+
+
 def _suction(arm, n: Numbers, on: bool):
     c = arm.set_vacuum_gripper(on, wait=False, sync=False, hardware_version=n.vacuum_connection)
     if c != CODE_OK:
@@ -366,8 +407,9 @@ def target_from_click(n: Numbers, model, depth_m, pixel, patch: int = 12) -> Tar
 
 def timed_move(arm, n: Numbers, x, y, z, yaw, speed, what: str, watch: bool = False) -> bool:
     """One straight tool-down move, polled to its end with a time limit (W4). `watch`: read the holding signal on the
-    way; two empty reads stop the arm and return False (W9). Anything else than a clean arrival raises PickStop after
-    the arm was told to stop."""
+    way; a lost phone stops the arm and returns False (W9), an unreadable signal stops it and raises with suction left on
+    (W14). Arrived means: seen moving (or 0.5 s after the command), now idle, at the goal. A paused or stopped arm has not
+    arrived. Anything else than a clean arrival raises PickStop after the arm was told to stop."""
     p0 = GD._xyz(arm)
     if p0 is None:
         raise PickStop(f"{what}: the arm's position cannot be read", CODE_MOVE_LOST)
@@ -377,31 +419,44 @@ def timed_move(arm, n: Numbers, x, y, z, yaw, speed, what: str, watch: bool = Fa
     if MO.classify(code) != MO.OK:
         raise PickStop(f"{what}: move refused (code {code}, controller error {MO.err_code(arm)})", code)
 
-    def stop(why, c):
-        ok = GD.stop_verified(arm)
-        raise PickStop(f"{what}: {why}; stop {'verified' if ok else 'NOT VERIFIED: press the stop button'}", c)
+    def stop():
+        return GD.stop_arm(arm, seen, GD.stop_drift_mm(speed))
+
+    def cut(why, c):
+        raise PickStop(f"{what}: {why}; {stop().words}", c)
     t0 = GD.clock(arm)
     limit = 2.0 * math.dist(p0, goal) / max(speed, 1e-3) + 3.0
-    empty = 0
+    hold = HoldWatch(arm, n) if watch else None
+    started, last = False, p0
     while True:
         GD.tick(arm, POLL_S)
         t = GD.clock(arm) - t0
-        st, pos = GD._state(arm), GD._xyz(arm)
+        lost = hold.look() if hold else ""
+        pos = GD._xyz(arm)
+        st = GD._state(arm)                          # last, so that nothing is read between it and a stop
+        last = pos if pos is not None else last
+        seen = (st, last)
         if st is None or pos is None:
-            stop("lost contact with the controller", CODE_MOVE_LOST)
-        if watch:
-            empty = empty + 1 if holding(arm, n) != VACUUM_ON_HOLDING else 0
-            if empty >= 2:
-                if not GD.stop_verified(arm):
-                    raise PickStop(f"{what}: the phone came off and the stop was not verified: press the stop button", CODE_MOVE_CUT)
-                return False
-        if st != STATE_MOVING:
+            cut("lost contact with the controller", CODE_MOVE_LOST)
+        if st in GD.HELD_STATES:
+            cut(f"{'paused' if st == STATE_PAUSED else 'stopped'} {math.dist(pos, goal):.0f} mm from the end (controller error "
+                f"{MO.err_code(arm)})", CODE_MOVE_CUT)
+        if lost:
+            s = stop()
+            if lost == UNREADABLE:
+                raise _unreadable(what, "; " + s.words)
+            if not s.verified or s.held:
+                raise PickStop(f"{what}: the phone came off; {s.words}", CODE_MOVE_CUT)
+            return False
+        if st == STATE_MOVING:
+            started = True
+        elif started or t > 0.5:
             if math.dist(pos, goal) <= ARRIVE_MM:
                 return True
             if t > 0.5:
-                stop(f"ended {math.dist(pos, goal):.0f} mm short (state {st}, controller error {MO.err_code(arm)})", CODE_MOVE_CUT)
+                cut(f"ended {math.dist(pos, goal):.0f} mm short (state {st}, controller error {MO.err_code(arm)})", CODE_MOVE_CUT)
         if t > limit:
-            stop(f"not finished after {limit:.0f} s", CODE_MOVE_TIMEOUT)
+            cut(f"not finished after {limit:.0f} s", CODE_MOVE_TIMEOUT)
 
 
 @dataclass
@@ -414,37 +469,63 @@ class Touch:
     trace: list = field(default_factory=list)      # (z mm, force N), the last 60 samples
 
 
-def _guard(arm, n: Numbers, x, y, z_end, yaw, press, what) -> GD.GuardResult:
+def _guard(arm, n: Numbers, x, y, z_end, yaw, press, what, hold: Optional[HoldWatch] = None) -> GD.GuardResult:
+    """The guarded descent; raises PickStop on anything but a good end. With `hold` the holding signal is watched on the
+    way, and a lost phone comes back as outcome LOAD_LOST with the arm verified at rest."""
     g = GD.guarded_descent(arm, x, y, z_end, yaw, speed=n.touch_speed_mm_s, acc=n.move_acc_mm_s2, threshold_n=n.touch_force_n,
-                           press_mm=press, press_max_n=n.press_max_n, arrive_tol_mm=0.5, trace=True)
-    if not g.ok:
-        stopped = GD.stop_verified(arm)
-        raise PickStop(f"{what}: {g.outcome} ({g.note}); stop {'verified' if stopped else 'NOT VERIFIED: press the stop button'}", g.guard_code)
-    return g
+                           press_mm=press, press_max_n=n.press_max_n, arrive_tol_mm=0.5, trace=True,
+                           watch=hold.look if hold is not None else None)
+    if g.ok:
+        return g
+    words = "stop verified"
+    if not g.stop_ok:                                # never stopped, or not verified: once more, and still say so
+        s = GD.stop_arm(arm)
+        words = (s if g.stop_ok is None else GD.Stop(False, s.held)).words
+    if g.outcome == GD.Outcome.LOAD_LOST:
+        if hold.said == UNREADABLE:
+            raise _unreadable(what, "; " + words)
+        if g.stop_ok:
+            return g
+    raise PickStop(f"{what}: {g.outcome} ({g.note}); {words}", g.guard_code)
 
 
 def _creep_to_seal(arm, n: Numbers, x, y, z_end, yaw) -> Optional[float]:
     """The fallback without a force sensor (W12): suction on, creep down, stop when the holding signal comes on.
-    Returns the TCP z where it sealed, or None at the lower limit."""
+    Returns the TCP z where it sealed, or None at the lower limit. The signal is the only thing that ends the descent on
+    a phone, so there is no descent without it, nor without a position to start from."""
+    what = "creep down"
+    last = GD._xyz(arm)
+    if last is None:
+        raise PickStop(f"{what}: the arm's position cannot be read", CODE_MOVE_LOST)
     _suction(arm, n, True)
+    hold = HoldWatch(arm, n)
+    if hold.decide() == UNREADABLE:
+        raise _unreadable(what)
     r, p, w = tool_down_rpy(yaw)
-    p0 = GD._xyz(arm)
     code = arm.set_position(x=x, y=y, z=z_end, roll=r, pitch=p, yaw=w, speed=n.touch_speed_mm_s, mvacc=n.move_acc_mm_s2, wait=False)
-    if p0 is None or MO.classify(code) != MO.OK:
-        raise PickStop(f"creep down refused (code {code})", code)
-    t0, limit = GD.clock(arm), 2.0 * abs(p0[2] - z_end) / n.touch_speed_mm_s + 3.0
+    if MO.classify(code) != MO.OK:
+        raise PickStop(f"{what} refused (code {code})", code)
+    t0, limit = GD.clock(arm), 2.0 * abs(last[2] - z_end) / n.touch_speed_mm_s + 3.0
+    started = False
     while True:
         GD.tick(arm, 0.005)
-        st, pos = GD._state(arm), GD._xyz(arm)
-        if holding(arm, n) == VACUUM_ON_HOLDING:
-            if not GD.stop_verified(arm):
-                raise PickStop("creep down: sealed, but the stop was not verified: press the stop button", CODE_MOVE_CUT)
-            return GD._z(arm)
+        hold.look()
+        pos = GD._xyz(arm)
+        st = GD._state(arm)
+        last = pos if pos is not None else last
         t = GD.clock(arm) - t0
-        if st is None or pos is None or t > limit or (st != STATE_MOVING and abs(pos[2] - z_end) > 0.5 and t > 0.5):
-            ok = GD.stop_verified(arm)
-            raise PickStop(f"creep down did not finish (state {st}); stop {'verified' if ok else 'NOT VERIFIED: press the stop button'}", CODE_MOVE_CUT)
-        if st != STATE_MOVING and abs(pos[2] - z_end) <= 0.5:
+        started = started or st == STATE_MOVING
+        ended = st != STATE_MOVING and (started or t > 0.5)
+        if st is None or pos is None or st in GD.HELD_STATES or t > limit or (ended and abs(pos[2] - z_end) > 0.5):
+            raise PickStop(f"{what} did not finish (state {st}); {GD.stop_arm(arm, (st, last)).words}", CODE_MOVE_CUT)
+        if hold.last == VACUUM_ON_HOLDING:
+            s = GD.stop_arm(arm, (st, last))
+            if not s.verified or s.held:
+                raise PickStop(f"{what}: sealed; {s.words}", CODE_MOVE_CUT)
+            return GD._z(arm)
+        if hold.blind:                               # empty is the normal answer here, only blindness matters
+            raise _unreadable(what, "; " + GD.stop_arm(arm, (st, last)).words)
+        if ended:
             return None
 
 
@@ -466,21 +547,37 @@ def touch_down(arm, n: Numbers, t: Target, look: Look) -> Touch:
 
 
 def suction_on(arm, n: Numbers) -> Optional[float]:
-    """Suction on; seconds until the holding signal came, or None when it did not within `seal_wait_s`."""
+    """Suction on; seconds until the holding signal came, or None when it did not within `seal_wait_s`. A signal that
+    cannot be read at the end of the wait is not "no seal": PickStop, suction left on (W14)."""
     _suction(arm, n, True)
     t0 = GD.clock(arm)
-    return round(GD.clock(arm) - t0, 3) if _wait(arm, n.seal_wait_s, lambda: holding(arm, n) == VACUUM_ON_HOLDING) else None
+    if not _wait(arm, n.seal_wait_s, lambda: holding(arm, n) == VACUUM_ON_HOLDING):
+        said = HoldWatch(arm, n).decide()
+        if said == UNREADABLE:
+            raise _unreadable("waiting for the seal")
+        if said == GONE:
+            return None
+    return round(GD.clock(arm) - t0, 3)
 
 
 def put_down(arm, n: Numbers, x, y, yaw, z_touch: float) -> bool:
-    """From the lift height: down to where the cup was when it touched the phone on the table, suction off, wait.
-    False when the phone came off on the way down."""
+    """From the lift height: down to where the cup was when it touched the phone on the table, suction off, wait. The
+    holding signal is watched to the end and read once more before suction goes off (W9). False when the phone came off
+    on the way down; PickStop with suction on when nobody can say (W14)."""
     if not timed_move(arm, n, x, y, z_touch + 15.0, yaw, n.lift_speed_mm_s, "lowering the phone", watch=True):
         return False
+    what = "setting the phone down"
+    hold = HoldWatch(arm, n)
     if n.touch == "seal":
-        timed_move(arm, n, x, y, z_touch, yaw, n.touch_speed_mm_s, "setting the phone down")
-    else:
-        _guard(arm, n, x, y, z_touch, yaw, 0.0, "setting the phone down")
+        if not timed_move(arm, n, x, y, z_touch, yaw, n.touch_speed_mm_s, what, watch=True):
+            return False
+    elif not _guard(arm, n, x, y, z_touch, yaw, 0.0, what, hold).ok:
+        return False
+    said = hold.decide()
+    if said == UNREADABLE:
+        raise _unreadable(what)
+    if said == GONE:
+        return False
     _suction(arm, n, False)
     _wait(arm, n.release_s)
     return True
@@ -539,7 +636,10 @@ def one_try(arm, n: Numbers, look: Look, t: Target, ui, res: Optional[Try] = Non
         f = GD.fz(arm)
         res.held_weight_n = None if f is None else round(abs(f), 2)
     ui.say("Holding still. Watch for swing.")
-    if _wait(arm, n.hold_s, lambda: holding(arm, n) != VACUUM_ON_HOLDING):
+    hold = HoldWatch(arm, n)
+    if _wait(arm, n.hold_s, lambda: bool(hold.look())):
+        if hold.said == UNREADABLE:
+            raise _unreadable("holding still")
         return _dropped(arm, n, res, "dropped while hanging", home)
     x, y = (t.x, t.y) if n.place_mm == "same" else (float(n.place_mm[0]), float(n.place_mm[1]))
     if (x, y) != (t.x, t.y) and not timed_move(arm, n, x, y, z_lift, look.yaw, n.lift_speed_mm_s, "carrying", watch=True):
@@ -552,6 +652,7 @@ def one_try(arm, n: Numbers, look: Look, t: Target, ui, res: Optional[Try] = Non
 
 
 def _dropped(arm, n: Numbers, res: Try, outcome: str, home) -> Try:
+    """The holding signal was read as empty (GONE, never UNREADABLE): suction off, back to the start pose."""
     p = GD._xyz(arm)
     if p is None:
         raise PickStop(f"{outcome}, and the arm's position cannot be read", CODE_MOVE_LOST)
@@ -590,6 +691,10 @@ def run(arm, frames, n: Numbers, rec, ui, max_tries: int = 20) -> List[Try]:
         try:
             one_try(arm, n, look, t, ui, res)
         except BaseException as exc:
+            try:
+                arm.set_state(STATE_STOPPED)             # before the record: a file can take long to write (W19)
+            except Exception:
+                pass                                     # the session's emergency stop follows
             res.outcome = "stopped"
             res.seen = f"{type(exc).__name__}: {exc}"
             rec.record_pick(res, outcome=res.outcome)

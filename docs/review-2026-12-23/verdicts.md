@@ -45,7 +45,10 @@ The review also confirms gaps 2, 3, 4, 5, 7, 9, 13 and 14 of `docs/loop-map-2026
 They are right, and they fit the code. Two are missing from its list and belong with them: a person's stop must never be cleared
 by the program (contact judged before a stop), and the final 15 mm must be watched (finding 7).
 
-## Order proposed, not started
+**Since then:** the ten faults of step 1 below were fixed in issue 204 (`results/area-5-stop-safety.md`). The scripts in
+`verification/` show the faults on be2f85e; on later code they show the fixes, and one ends at the stop it now meets.
+
+## Order proposed
 
 1. The nine findings of the first table and finding 5. Files: `cell/guarded.py`, `cell/pick_one.py`. For each: its row in
    `docs/fmea-review-2026-12-20.md` first (rows W4, W9, W11 and W12 claim protections that fail in these cases), then a test

@@ -209,7 +209,18 @@ def test_an_unreadable_signal_never_lets_the_phone_go(tmp_path, where, touch):
     with pytest.raises(P.PickStop, match="cannot be read"):
         r.go()
     assert not any(held for _, held in off) and r.picks()[0]["outcome"] == "stopped"
-    assert any("treat it as held" in h for h in r.ui.heard) or "treat it as held" in r.picks()[0]["result"]["seen"]
+    assert "treat it as held" in r.picks()[0]["result"]["seen"]
+
+
+def test_the_person_is_told_when_nobody_can_say_whether_a_phone_is_held(tmp_path, capsys):
+    r = Rig(tmp_path)
+    unreadable(r.arm, lambda: WHERE["hang"](r.arm))
+    # the pretend arm's emergency stop lets go; the real one (SDK) only stops the motion
+    r.arm.emergency_stop = lambda: r.arm.set_state(STATE_STOPPED)
+    with pytest.raises(P.PickStop):
+        r.go()
+    assert "Treat the phone as held" in capsys.readouterr().out
+    assert r.manifest()["extra"]["phone_on_cup_at_stop"] is None and r.arm.vacuum_on and r.arm.held
 
 
 @pytest.mark.parametrize("where", list(WHERE))
@@ -234,6 +245,20 @@ def test_a_phone_lost_in_the_last_15_mm_is_not_a_success(tmp_path, touch):
     arm._update = upd
     t, = r.go()
     assert t.outcome == "dropped while lowering" and t.placed_mm is None and not arm.vacuum_on
+
+
+def test_mixed_empty_and_failed_reads_are_a_lost_phone(tmp_path):
+    r = Rig(tmp_path)
+    says = iter([None, 0, None, None, 0])
+    r.arm.get_vacuum_gripper = lambda **kw: (lambda v: (3, None) if v is None else (0, v))(next(says))
+    assert P.HoldWatch(r.arm, r.n).decide() == P.GONE
+
+
+def test_no_answer_while_waiting_for_the_seal_is_not_no_seal(tmp_path):
+    r = Rig(tmp_path)
+    unreadable(r.arm, lambda: r.arm.vacuum_on and r.arm._position[2] < 20)
+    with pytest.raises(P.PickStop, match="cannot be read"):
+        r.go()
 
 
 def test_the_seal_descent_needs_a_position_first(tmp_path):

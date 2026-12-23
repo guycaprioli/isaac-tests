@@ -57,7 +57,10 @@ REPEAT up to 20 tries, until you close the picture
     MOVE up and back to the start position :: Nothing there, or it was the table. No suction
     SAY what happened, and record it
     LEAVE this try
-  MOVE press down 2 mm [press_mm] more, never harder than 10 N [press_max_n] :: Squeezes the cup so it can seal
+  IF you pause or stop the arm as it touches
+    STOP the arm and end the program :: Your stop is never undone by the program
+  IF it does not already feel 10 N [press_max_n]
+    MOVE press down 2 mm [press_mm] more, never harder than 10 N [press_max_n] :: Squeezes the cup so it can seal
   SUCTION ON, wait up to 3 s [seal_wait_s] for "holding"
   IF it never says "holding"
     SUCTION OFF
@@ -68,7 +71,10 @@ REPEAT up to 20 tries, until you close the picture
   WORK OUT read the phone's weight from the force sensor, for the record
   WAIT 5 s [hold_s] :: You watch for swing
   MOVE carry to the put-down place, if you set one :: Otherwise it goes back where it was
-  MOVE lower to 15 mm above the height it touched, then slowly to that height
+  MOVE lower to 15 mm above the height it touched, then slowly to that height :: The holding signal is watched all the way
+  IF the signal does not say "holding"
+    SAY "dropped", and record it
+    LEAVE this try
   SUCTION OFF, wait 1 s [release_s]
   GAP It does not check that the phone let go. You are watching
   MOVE up and back to the start position
@@ -83,8 +89,14 @@ IF the phone comes off while the arm is lifting, carrying or lowering
   SUCTION OFF
   MOVE up and back to the start position
   SAY "dropped", and record it :: Then it asks you for the next try
+IF the holding signal cannot be read three times in a row
+  STOP the arm and end the program :: Suction stays on and it tells you to treat the phone as held
+IF somebody pauses or stops the arm
+  STOP the arm and end the program :: Even if it was already at its goal
 IF a move takes too long, stops short, or the arm stops answering
   STOP the arm and end the program :: Suction stays on if a phone is held, and it tells you so
+IF anything goes wrong, or you press Ctrl-C
+  STOP the arm first, then write the record
 ```
 
 ## Program 2. The sorting loop
