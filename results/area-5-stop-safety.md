@@ -17,17 +17,36 @@ failed on be2f85e (the other two are the cases that must keep working). Pretend 
 | 9 | Somebody's stop lands on the contact reading | cleared; the pick ran to its end | kept: no ready, no move, no suction (tried at six different readings, pause and stop) |
 | 10 | Ctrl-C with the arm moving | record written, then the stop | stop, then the record |
 
+A second, independent review of these fixes then tried to break them on the pretend arm and with the real SDK classes on a
+stub port. It found gaps in four of the ten fixes (2, 4, 9, 10) and two more holes. All six were closed the same way (row,
+failing test, fix):
+
+| Gap | Before | Now |
+|---|---|---|
+| Ctrl-C while the program is inside an SDK call (old fault, the SDK's own lock) | hung with the arm still moving, no stop sent: 23 of 40 runs in the review, 3 of 6 here | stop sent from a second thread: 60 of 60 runs at random moments sent the stop and ended, none hung |
+| Slow run-on after the stop (10 or 18 mm/s) | called at rest on the first poll, then ran on 6 to 11 mm | at rest means under 0.1 mm in 50 ms; not verified |
+| One idle read in the middle of the press | press "done" at 0.15 of 2.0 mm, arm moving | the end needs 50 ms of idle |
+| A person's stop during the read of the holding signal | cleared; the arm drove home | kept |
+| A command sent while the arm is paused | the SDK holds it without a limit and runs it when the pause ends | nothing is sent; the program ends |
+| A controller setting can reset the tool outputs, suction with them, at a stop | never set or read | set to "do not reset" and read back; a live run refuses otherwise |
+
+`scripts/check.sh`: CHECK OK, 1485 passed, 3 skipped, and 9 in the Viam venv.
+
 What changed for the sorting loop: only what follows a fault. It does not back up after an unverified stop, nor when somebody
-else stopped the arm. Pick and place without a fault is unchanged.
+else stopped the arm. Without a fault it does the same moves; each guarded descent waits 50 ms
+longer at its end to be sure the arm is at rest (guards are off by default).
 
 Not covered:
 
 * A stop by a person that lands between the program's own stop and ready calls (two controller calls back to back) reads the
   same as the program's own and is still cleared. Closing it needs a signal other than the controller state.
-* The 0.1 s of allowed run-on is a guess. Issue 38 measures the real stop latency; set `STOP_ALLOW_S` in `cell/guarded.py` from it.
+* The 0.1 s of allowed run-on is a guess. If the controller brakes only at the commanded 300 mm/s2, a good stop at the lift
+  speed (40 mm/s) can read "not verified", and a phone lost in the lift would end the program: the safe side, but annoying.
+  Measure at 10, 40 and 80 mm/s. Issue 38 measures the real
+  stop latency; set `STOP_ALLOW_S` in `cell/guarded.py` from it.
 * A read that hangs instead of failing holds up the loop that also watches the force. How long the SDK waits is to be seen on
   the real controller.
 * The other sorting-loop findings of the review (8 to 14) are open.
 
-Hand-over: all ten faults are fixed and tested on the pretend arm. Next is the bench: repeat faults 1, 2 and 9 on the real
-controller in free air, before a phone is picked.
+Hand-over: all ten faults are fixed and tested on the pretend arm. Next is the bench: repeat faults 1, 2 and 9, Ctrl-C in a move,
+and "does suction stay on after a stop" on the real controller in free air, before a phone is picked.

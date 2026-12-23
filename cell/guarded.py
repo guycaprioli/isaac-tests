@@ -30,7 +30,7 @@ arrival. Every guarded descent ends in exactly one Outcome, decided from live re
   accepted but did not run to its end). An idle read before that is a late start, not an end.
 * LOAD_LOST: the caller's `watch` (the holding signal in a put-down) said the load is gone or unknown.
 * STOP_FAILED: set_state(4) or set_state(0) returned an error, or the arm did not come to rest after the stop
-  (stop_verified: within 0.5 s the state reads not moving and two reads one poll apart agree within 0.1 mm, and the
+  (stop_arm: within 0.5 s the state reads not moving and the position stays within 0.1 mm for 50 ms, and the
   TCP is within stop_drift_mm of the last position read before the stop was sent).
 * NO_BASELINE: the zero failed or no finite force sample came back before the descent: refused, nothing moved.
 * REJECTED: the move command itself returned non-zero (`code`; the caller classifies it, cell.motion_outcome).
@@ -77,6 +77,7 @@ HELD_STATES = (STATE_PAUSED, STATE_STOPPED, 5, 6)
 # How far the arm may run on after a stop was asked for: 3 mm, or this many seconds of the commanded speed when that is
 # more. The 0.1 s is a guess until the stop latency is measured on the bench (issue 38, FMEA W15).
 STOP_DRIFT_MM, STOP_ALLOW_S = 3.0, 0.1
+REST_S = 0.05                      # at rest: no more than `still_mm` in this long; idle: no moving read in this long
 PRESS_ARRIVE_MM = 0.2              # a press that was never seen moving counts as done only this close to its depth
 WATCH_EVERY_S = 0.05               # how often guarded_descent asks its `watch`
 
@@ -210,8 +211,9 @@ class Stop:
 def stop_arm(arm, seen: Optional[tuple] = None, drift_mm: float = STOP_DRIFT_MM, poll_s: float = 0.005,
              still_mm: float = 0.1, settle_s: float = 0.5) -> Stop:
     """The SDK stop, set_state(4), then set_state(0) for the next command, verified: the calls return 0, and within
-    `settle_s` the controller reads not moving while two live position reads one poll apart differ by at most `still_mm`
-    (the arm decelerates over a few ms on the controller, a physics step or two in the sim), at most `drift_mm` from
+    `settle_s` the controller reads not moving while the live position stays within `still_mm` for REST_S (the arm
+    decelerates over a few ms on the controller, a physics step or two in the sim; a shorter look would take a run-on at
+    the touch speed for rest), at most `drift_mm` from
     where it was before the stop was sent (an arm that runs on and only then halts did not stop).
 
     `seen` is the caller's last (state, xyz), so that the stop goes out with no read before it; without it both are read
@@ -226,8 +228,8 @@ def stop_arm(arm, seen: Optional[tuple] = None, drift_mm: float = STOP_DRIFT_MM,
             return Stop(False, held)
     except Exception:
         return Stop(False, held)
-    prev = _xyz(arm)
-    if prev is None or p_sent is None:
+    p_rest, t_rest = _xyz(arm), clock(arm)
+    if p_rest is None or p_sent is None:
         return Stop(False, held)
     t_end = clock(arm) + settle_s
     while True:
@@ -235,12 +237,13 @@ def stop_arm(arm, seen: Optional[tuple] = None, drift_mm: float = STOP_DRIFT_MM,
         st, p = _state(arm), _xyz(arm)
         if st is None or p is None or math.dist(p, p_sent) > drift_mm:
             return Stop(False, held)
-        still = st != STATE_MOVING and math.dist(p, prev) <= still_mm
+        if st == STATE_MOVING or math.dist(p, p_rest) > still_mm:
+            p_rest, t_rest = p, clock(arm)
+        still = clock(arm) - t_rest >= REST_S - 1e-9
         if still and not (ready and st in HELD_STATES):
             return Stop(True, held)
         if clock(arm) > t_end:
             return Stop(still, held or still)          # still here: at rest, but not ready although we asked for it
-        prev = p
 
 
 def stop_verified(arm, **kw) -> bool:
@@ -260,12 +263,17 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
          stall_s: float = 0.3, start_grace_s: float = 0.3, watch: Optional[Callable[[], str]] = None) -> str:
     """One non-blocking line to z_to while polling. Returns an Outcome: CONTACT (the caller stops and verifies),
     ARRIVED, TIMEOUT, LOST_FEEDBACK, STALLED, INTERRUPTED, LOAD_LOST or REJECTED. An idle read counts as an end only
-    after the arm was seen moving, or `start_grace_s` after the command. With need_arrival False (the press, which goes
+    after the arm was seen moving, or `start_grace_s` after the command, and only when it lasts REST_S. With need_arrival False (the press, which goes
     "up to" its depth) a line that was seen moving and then stands still short of its end is ARRIVED too."""
     roll, pitch, yw = tool_down_rpy(yaw)
     p0 = _xyz(arm)
     if p0 is None:
         return Outcome.LOST_FEEDBACK
+    st = _state(arm)
+    if st in HELD_STATES:                  # the SDK would keep the move until the pause ends, then run it unasked
+        res.seen = (st, p0)
+        res.note = "the arm is paused or stopped by somebody else: nothing sent"
+        return Outcome.INTERRUPTED
     res.code = arm.set_position(x=x, y=y, z=z_to, roll=roll, pitch=pitch, yaw=yw, speed=speed, mvacc=acc, wait=False)
     if res.code != CODE_OK:
         return Outcome.REJECTED
@@ -275,12 +283,17 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
     last_f_t = last_w_t = t_cmd
     mark_p, mark_t = p0, t_cmd
     started = False
+    idle_t = None                          # since when the controller has read idle
     over = 0
+    why = ""
     while True:
         tick(arm, poll_s)
         t = clock(arm)
         f = fz(arm)
         res.samples += 1
+        if watch is not None and t - last_w_t >= WATCH_EVERY_S:
+            last_w_t = t
+            why = watch()
         p = _xyz(arm)
         st = _state(arm)                   # last, so that nothing is read between it and a stop
         res.seen = (st, p if p is not None else (res.seen[1] if res.seen else p0))
@@ -303,13 +316,11 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
         if f is None and t - last_f_t > stale_s:
             res.note = f"no force sample for {t - last_f_t:.3f} s while moving"
             return Outcome.LOST_FEEDBACK
-        if watch is not None and t - last_w_t >= WATCH_EVERY_S:
-            last_w_t = t
-            why = watch()
-            if why:
-                res.note = f"{why} at z {p[2]:.1f} (goal {z_to:.1f})"
-                return Outcome.LOAD_LOST
+        if why:
+            res.note = f"{why} at z {p[2]:.1f} (goal {z_to:.1f})"
+            return Outcome.LOAD_LOST
         at_goal = math.dist(p, goal) <= arrive_tol_mm
+        idle_t = None if st == STATE_MOVING else t if idle_t is None else idle_t
         if st == STATE_MOVING:
             started = True
             if math.dist(p, mark_p) > stall_mm or at_goal:      # settling at the goal is not a stall
@@ -317,7 +328,7 @@ def _run(arm, x, y, z_to, yaw, speed, acc, threshold_n, baseline, poll_s, res: G
             elif t - mark_t > stall_s:
                 res.note = f"moving for {t - mark_t:.2f} s with the TCP still at z {p[2]:.1f} (goal {z_to:.1f})"
                 return Outcome.STALLED
-        elif started or t - t_cmd > start_grace_s:
+        elif (started or t - t_cmd > start_grace_s) and t - idle_t >= REST_S - 1e-9:
             if at_goal or (started and not need_arrival):
                 return Outcome.ARRIVED
             res.note = f"not moving at z {p[2]:.1f}, {math.dist(p, goal):.1f} mm from the goal"
@@ -410,8 +421,6 @@ def guarded_descent(arm, x: float, y: float, z_end: float, yaw: float, speed: fl
             if force >= press_max_n:
                 return done(Outcome.CONTACT, f"{force:.1f} N at the contact, the press limit is {press_max_n:.1f}: no press")
             if z_press < res.z_contact_mm - 0.05:
-                if _state(arm) in HELD_STATES:
-                    return done(Outcome.INTERRUPTED, "paused or stopped by somebody else before the press")
                 out2 = _run(arm, x, y, z_press, yaw, speed, acc, press_max_n, res.baseline_n, poll_s, res, trace,
                             need_arrival=False, **{**kw, "arrive_tol_mm": min(arrive_tol_mm, PRESS_ARRIVE_MM)})
                 if out2 == Outcome.REJECTED:
