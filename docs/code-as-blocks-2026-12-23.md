@@ -1,7 +1,7 @@
 # Our two programs, block by block
 
-Written like a Blockly program so you can read the code from top to bottom without reading Python. Taken from the code at
-d60132e on 2026-12-23. It describes what the code does **today**, faults included.
+Written like a Blockly program so you can read the code from top to bottom without reading Python. Taken from the code on
+2026-12-23, with pull request 196 (fewer drops in the carry) included. It describes what the code does **today**, faults included.
 
 How to read it:
 - One line is one block. Blocks set further in belong to the block above them.
@@ -93,7 +93,7 @@ The big one. It runs in the simulator; it has never run on the real arm. Setting
 `SortSettings`.
 
 ### The main program
-Code: `cell/sorting.py` `sort_pile`, lines 2146 to 2662
+Code: `cell/sorting.py` `sort_pile`, lines 2225 to 2750
 ```blocks
 WORK OUT set the lowest height the arm may go to
 WORK OUT set the count on every pad to zero, unless told otherwise
@@ -128,7 +128,7 @@ GAP 10. The arm stays above the last pad instead of parking
 ```
 
 ### Function: Choose the next phone
-Code: `cell/sorting.py` `make_order`, lines 2492 to 2525; `cell/perception.py` `pick_order`
+Code: `cell/sorting.py` `make_order`, lines 2573 to 2606; `cell/perception.py` `pick_order`
 ```blocks
 LOOK overhead picture: find the phones
 WORK OUT cross out phones already on a pad
@@ -144,7 +144,7 @@ IF nothing is left in the order
 ```
 
 ### Function: Go over it and look closely
-Code: `cell/sorting.py` `pick_and_place`, lines 1394 to 1597
+Code: `cell/sorting.py` `pick_and_place`, lines 1462 to 1675
 ```blocks
 REPEAT for each way to turn the tool: in line with the phone, then a quarter turn either way
   MOVE swing to 150 mm [hover_mm] above the table, over the phone
@@ -163,6 +163,9 @@ IF it is more than 15 mm [moved_mm] from where the overhead camera said
 IF something is lying on it
   LEAVE this phone, marked "covered" :: Not a failure. It waits until another phone has been sorted
 WORK OUT take the wrist camera's place, height, tilt and brand as the better answer
+IF another phone lies right beside it
+  MOVE turn the tool half round :: So the wrist camera can see that phone after the lift
+  LOOK again, and leave this phone if it is not there
 IF the brand changed
   WORK OUT choose the pad again
 IF the phone leans more than 3 degrees [tilt_align_min_deg]
@@ -175,7 +178,7 @@ IF the phone leans more than 3 degrees [tilt_align_min_deg]
 ```
 
 ### Function: Come down and grip
-Code: `cell/sorting.py` `pick_and_place`, lines 1642 to 1824
+Code: `cell/sorting.py` `pick_and_place`, lines 1720 to 1902
 ```blocks
 IF the arm is not standing where it should be above the phone
   LEAVE this phone
@@ -209,7 +212,7 @@ IF it never said "holding"
 ```
 
 ### Function: Check what the cup is holding
-Code: `cell/sorting.py` `pick_and_place`, lines 1785 to 1984
+Code: `cell/sorting.py` `pick_and_place`, lines 1863 to 2063
 ```blocks
 LOOK wrist camera measures the phone on the cup: size, thickness, how far it hangs
 GAP 1. The D435 will be too close to measure it. Then it assumes one phone, hanging straight
@@ -233,8 +236,10 @@ ELSE
 ```
 
 ### Function: Carry it to the pad
-Code: `cell/sorting.py` `pick_and_place`, lines 1985 to 2022
+Code: `cell/sorting.py` `pick_and_place`, lines 2064 to 2101
 ```blocks
+IF the swing would pass low over the station box
+  MOVE go up first, swing across above it, then come down :: Phones used to be knocked off here
 MOVE swing to above the pad, 60 degrees/s [transit_deg_s] :: The hold is watched all the way in the simulator
 GAP 7. On the real arm nothing watches it during the swing
 IF the arm refuses the move
@@ -246,7 +251,7 @@ IF the signal says "empty"
 ```
 
 ### Function: Set it down and let go
-Code: `cell/sorting.py` `pick_and_place`, lines 1994 to 2137; `release_checked`, lines 1097 to 1136
+Code: `cell/sorting.py` `pick_and_place`, lines 2073 to 2216; `release_checked`, lines 1111 to 1150
 ```blocks
 WORK OUT the stack's height: phones on the pad x their thickness
 WORK OUT where to let go: that height, plus this phone, plus 4 mm [place_clearance_m]
@@ -274,7 +279,7 @@ GAP 13. If one move of this pick reported late, the phone is not counted
 ```
 
 ### Function: The phone fell
-Code: `cell/sorting.py` `lost`, lines 1827 to 1850; `locate_drop`, lines 2223 to 2240
+Code: `cell/sorting.py` `lost`, lines 1905 to 1928; `locate_drop`, lines 2304 to 2321
 ```blocks
 SUCTION OFF where the arm is
 LOOK one wrist picture: where did it land?
@@ -283,7 +288,7 @@ LEAVE this phone :: The loop goes on with the next one
 ```
 
 ### Function: Clean-up
-Code: `cell/sorting.py` `_cleanup_pass_body`, lines 2733 to 2946
+Code: `cell/sorting.py` `_cleanup_pass_body`, lines 2821 to 3034
 ```blocks
 MOVE to the park position, if one is set
 LOOK overhead picture of the whole table
