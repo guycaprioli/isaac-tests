@@ -254,7 +254,7 @@ the recorder, and it failed each time. Other tests: a running batch (commit, pro
 frames), frames per camera including the unrecorded look, a stopped batch and an open batch's stop from `state.json`,
 the reconciliation colour (red only at the end), the finish line with and without the audit, a stale frame (red only
 while the batch runs), traversal refused (`..`, `%2e%2e`, symlink out, non-PNG, other `data/` folders), garbage input,
-the unfinished state and the data-age colour, the wiring (nav item, 10 s refresh, Cell row, no "viam"). 39 tests pass in
+the unfinished state and the data-age colour, the wiring (nav item, 10 s refresh, Cell row, no "viam"). 41 tests pass in
 that file. Live check on a spare loopback port (8799, not the service) against a day written by the recorder and
 shifted to the wall clock (`make_cell_batches.py --out DIR --t0 ISO`; the frames replaced by real PNGs of `figures/`):
 `/cell` 200, the `/status` Cell row, a frame PNG 200 `image/png`, the manifest 404, `/files/data/real/../../etc/passwd`
@@ -262,17 +262,22 @@ shifted to the wall clock (`make_cell_batches.py --out DIR --t0 ISO`; the frames
 hash, three camera cards in red past 10 s, no frame for the station camera, the day table with `-02` red under 34 of 40
 and off by 9).
 
-Gap found in the recorder's format (for #140, not changed here): the manifest is written at the start and at the end
-only, so the loop's operator items and the operator-added ones reach `manifest.json` only when the batch closes, and
-`state.json` does not carry them. While a batch runs the page can say "none listed yet" but cannot list them. Writing
-`operator_items` into `state.json` (or rewriting the manifest at each pick) would close it; the page reads
-`manifest.operator_items` and would be extended to read the state file's.
+After #194's review fixes (merged 2026-12-22, squash 297b719) the recorder writes `running` and `last_frames` into
+`state.json` after every pick (the contract in results/area-10-recorder.md). While a batch is open the page now takes
+its counts (on brand pads, unknown, reject, operator items) and the difference from `state.running`, and falls back to
+its own tally of the pick records when the block is absent. That closes the gap that the manifest only gets the operator
+items at the batch end: a count is shown live ("1 so far"); their text still appears only after the close, because
+`state.json` carries a count, not the list. Two tests added: an operator item entered while a batch is open is counted
+and the difference drops by one, and the page's own tally from the pick records equals `state.running` and its newest
+frame per camera equals `state.last_frames` (serial and capture time) on a recorder-written batch, so the two sets of
+rules cannot drift. 41 tests pass in `tests/test_review_server.py`; the contract test needed no change for the review
+fixes (the field names the page reads were not moved).
 
 Hand-over. Done: `/cell` and the Cell row reading the recorder's real format, tested on batches the recorder wrote, with a
-test that fails when a field the page reads is renamed; PNG serving from `data/real` guarded. Depends on PR #194 (the
-branch is based on `issue-140-recorder` at 437c9fa); merge order #195, #194, #193. Not done: a restart of
-`isaac-review` (the owner's: the running service does not have `/cell` until it is restarted); live operator items (the
-gap above); a pass over #194's review fixes when they land (frame file names may change if the sessions are put into
-them: the page reads whatever sidecar JSONs sit under `frames/<pick>/`, so it should not care, and the contract test
-will say if a field moved); thumbnails are the full PNGs scaled by the browser (no PIL in the server; fine for 1280x720).
-The next step starts in `load_batch` and `latest_frames` if #194's final format differs.
+test that fails when a field the page reads is renamed; PNG serving from `data/real` guarded; rebased onto the merged
+#194 and #195 (base `fix/wrist-cam-tilt`). Not done: a restart of `isaac-review` (the owner's: the running service does
+not have `/cell` until it is restarted); the operator items' text while a batch runs (needs the list in `state.json`,
+a small change in `cell/recorder.py` for #140); a check on a first real bench batch (layout, the 10 s frame and 600 s
+unfinished thresholds); thumbnails are the full PNGs scaled by the browser (no PIL in the server; fine for 1280x720).
+The next step starts in `load_batch` (live counts) and `latest_frames` (could read `state.last_frames` instead of
+scanning sidecars if the scan ever costs).

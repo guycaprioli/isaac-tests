@@ -48,7 +48,7 @@ that lands in the GitHub work queue.
 - `/feedback`: the local feedback log.
 - `/cell` (issue #188): a read-only live view of the newest recorder batch under `data/real/<date>/<batch>/`, read in
   the recorder's own formats (`cell-batch-v1` manifest, `cell-batch-state-v1`, `cell-pick-v1`, `cell-frame-v1`; see
-  `cell/recorder.py`): batch, tree commit, cell profile hash, phones in, the counts so far (on brand pads, unknown,
+  `cell/recorder.py`): batch, tree commit, cell profile hash, phones in, the counts so far (the recorder's `state.json` `running` block while the batch is open: on brand pads, unknown,
   reject, operator items; correct and wrong once the operator's pad audit is in), the reconciliation difference (red
   when non-zero at the batch end), the last pick, the stop reason and code, operator items, the latest colour frame per
   camera (thumbnail linking to the full PNG, red past 10 s while the batch runs), the page's own data age, and the

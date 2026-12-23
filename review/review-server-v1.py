@@ -1348,6 +1348,14 @@ def load_batch(bdir, root=None, with_frames=True):
     else:
         counts = dict(live, correct=None, wrong=None)
         diff = None if n_in is None else n_in - (live["on_brand_pads"] + live["unknown"] + live["reject"] + live["operator_items"])
+        # the recorder's own running tally in state.json (every pick, and the operator items the manifest only gets at the end)
+        # wins over the page's count from the pick records, which stays as the fallback and as the test's cross-check
+        run = state.get("running") if state.get("format") == FORMAT_STATE and isinstance(state.get("running"), dict) else {}
+        for k in ("on_brand_pads", "unknown", "reject", "operator_items"):
+            if _int(run.get(k)) is not None:
+                counts[k] = _int(run.get(k))
+        if _int(run.get("left")) is not None:
+            diff = _int(run.get("left"))
         audited, line, complete = False, None, True
     activity = [os.path.getmtime(mpath)] + [s["t"] for s in picks if s["t"]]
     st_t = to_epoch(state.get("updated"))
@@ -1488,7 +1496,9 @@ def cell_batch_html(b, now):
             "<li>" + e(o["text"]) + (" <span class='small muted'>" + e(o["kind"]) + "</span>" if o["kind"] else "")
             + (" <span class='small muted'>" + _t_html(o["t"]) + "</span>" if o["t"] else "") + "</li>" for o in b["operator_items"]) + "</ul>")
     else:
-        ops = "<span class='muted'>none" + ("" if b["finished"] else " listed yet (the recorder writes the list into the manifest at the batch end)") + "</span>"
+        n_ops = b["counts"]["operator_items"]
+        ops = ("<span class='muted'>none</span>" if b["finished"] or not n_ops else
+               f"<b>{n_ops}</b> <span class='muted'>so far; the recorder writes their text into the manifest at the batch end</span>")
     commit = (e(b["commit"][:10]) + (" <span class='warn'>dirty</span>" if b["dirty"] else "")) if b["commit"] else "<span class='err'>no commit in the manifest</span>"
     profile = e(b["profile"][:16]) if b["profile"] else "<span class='err'>no cell profile hash in the manifest</span>"
     fmt = "" if b["format_ok"] else f" <span class='err'>manifest format {e(b['format'] or 'missing')}, this page reads {FORMAT_MANIFEST}: figures may be wrong</span>"

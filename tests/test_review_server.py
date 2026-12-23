@@ -569,7 +569,7 @@ def test_cell_page_reads_a_recorder_written_running_batch(rs, cell):
                  "the operator's pad audit", "not stopped"):
         assert want in html_, want
     assert "<span class='err'>stopped" not in rs.cell_batch_html(b, NOW)
-    assert "the recorder writes the list into the manifest at the batch end" in html_       # the loop's operator items only reach the manifest at the end
+    assert "so far; the recorder writes their text" not in html_                               # no operator item yet: plain "none", not a count
 
 
 def test_cell_frames_per_camera_serial_including_the_look_without_a_pick_record(rs, cell):
@@ -829,3 +829,60 @@ def test_cell_page_contract_follows_the_recorder(rs, cell):
         html_ = rs.cell_batch_html(b, NOW)
         for gap in ("no commit in the manifest", "no cell profile hash", "no operator count", "manifest format", "<b>?</b>"):
             assert gap not in html_, (name, gap)
+
+
+def _open_batch_with_operator_item(rs, tmp_path, monkeypatch):
+    """A recorder-written open batch: 6 picks, then an operator item (the manifest only gets its text at the end)."""
+    root = tmp_path / "data" / "real"
+    clock = MCB.Clock()
+    monkeypatch.setattr(REC, "utc_now", clock)
+    day = MCB.Day(str(root), "2026-12-30")
+    day.clock = clock
+    for s in day.sources.values():
+        s.clock = clock
+    t = T0
+    rec = day.open(t)
+    for i in range(5):
+        t += 25
+        day.pick(rec, t, MCB.result(f"apple-{1 + i % 3}"), cams=("cam1", "wrist"))
+    t += 25
+    day.pick(rec, t, MCB.result("unknown-1"), cams=("cam1",))
+    day.clock.t = t + 5
+    rec.add_operator_item("phone fell outside the cell, removed by hand", kind="operator")
+    rec.write_state()                                                                      # the recorder writes state after every pick; do it after the item too
+    monkeypatch.setattr(rs, "REPO", str(tmp_path))
+    rs._JSON_MEMO.clear()
+    return root, rec
+
+
+def test_cell_open_batch_counts_operator_items_from_the_recorders_running_state(rs, tmp_path, monkeypatch):
+    root, rec = _open_batch_with_operator_item(rs, tmp_path, monkeypatch)
+    man = json.loads((root / "2026-12-30" / rec.batch / "manifest.json").read_text())
+    assert man["status"] == "open" and man["operator_items"] == []                          # the gap: the manifest has no item yet
+    state = json.loads((root / "2026-12-30" / rec.batch / "state.json").read_text())
+    assert state["running"]["operator_items"] == 1                                          # but state.json does
+    b = rs.load_batch(str(root / "2026-12-30" / rec.batch), str(root))
+    assert b["counts"]["operator_items"] == 1 and b["counts"]["on_brand_pads"] == 5 and b["counts"]["unknown"] == 1
+    assert b["difference"] == 40 - (5 + 1 + 0 + 1) == state["running"]["left"] == 33        # not 34: the item is accounted for
+    html_ = rs.cell_batch_html(b, T0 + 160)
+    assert "<b>1</b> <span class='muted'>so far" in html_ and "none" not in html_.split("operator items", 1)[-1].split("</tr>")[0]
+
+
+def test_cell_page_tally_agrees_with_the_recorders_running_state(rs, tmp_path, monkeypatch):
+    """The page's own count from the pick records and the recorder's `running` block in state.json must say the same
+    on a recorder-written batch (without operator items): fails if the two sets of rules drift apart."""
+    root, rec = _open_batch_with_operator_item(rs, tmp_path, monkeypatch)
+    rec.operator_items.clear()
+    rec.write_state()
+    rs._JSON_MEMO.clear()
+    bdir = str(root / "2026-12-30" / rec.batch)
+    state = json.loads(open(os.path.join(bdir, "state.json")).read())
+    picks = [rs.pick_summary(json.loads(open(os.path.join(bdir, "picks", n)).read()), n) for n in sorted(os.listdir(os.path.join(bdir, "picks")))]
+    mine = rs.live_counts(picks, [])
+    for k in ("on_brand_pads", "unknown", "reject", "operator_items"):
+        assert mine[k] == state["running"][k], k
+    # last_frames (per camera) names the same serial and frame as the page found from the sidecars
+    b = rs.load_batch(bdir, str(root))
+    for cam, fr in b["frames"].items():
+        lf = state["last_frames"][cam]
+        assert lf["serial"] == fr["serial"] and abs(lf["capture_time_ns"] / 1e9 - fr["t"]) < 1e-3 and fr["t_from_meta"], cam
