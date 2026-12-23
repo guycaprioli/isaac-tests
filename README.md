@@ -8,6 +8,8 @@ xArm-SDK-shaped interface, so the same sorting program can later drive the real 
 directly or through Viam. Everything here runs on one machine ("agent1"); machine
 details and known issues are in CLAUDE.md.
 
+**Where it stands and where to start: `docs/close-out-2026-12-23.md`.**
+
 ## Layout
 
 | Path | What is in it |
