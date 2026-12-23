@@ -11,11 +11,12 @@ logs/demo-record-<name>.log. A feedback box on each recording (and each pick) ap
 to review/feedback.jsonl and opens a GitHub issue in guycaprioli/isaac-tests labelled
 owner-feedback (plus the area label guessed from the scenario name), with the observation,
 the pick's RESULT block, a frame grab at the paused video time (figures/review/) and links to
-the clip and the log. The page starts nothing else and calls no agent: triage happens on the
+the clip and the log. /cell is a read-only view of the newest recorder batch under data/real/ (issue #188): it
+opens no camera, takes no lock and starts nothing. The page starts nothing else and calls no agent: triage happens on the
 issue.
 
 Binds only to the Tailscale IPv4 address (`tailscale ip -4`) on port 8787, plain HTTP, no
-authentication beyond the tailnet. Serves demo/, figures/ and logs/ read-only; nothing else.
+authentication beyond the tailnet. Serves demo/, figures/ and logs/ read-only, and the PNG frames under data/real/ (the /cell page); nothing else.
 Stdlib only (python3). Never exposes a shell: the server takes form fields and passes them
 to gh and ffmpeg as argument lists.
 
@@ -1074,6 +1075,11 @@ def status_panel_html():
     vm_log = _log_cell(vm.get("log")) if vm else ""
     vm_gpu = f"<div class='small muted'>GPU {e(vm['gpu'])}{' · up ' + e(vm['up']) if vm.get('up') else ''}</div>" if vm and vm.get("gpu") else ""
     plan_cell = _plan_cell(s["plan"])
+    try:
+        cell_snap, _cell_age, cell_err = CELL.get()
+        cell_html_row = cell_row_html(cell_snap, err=cell_err)
+    except Exception as ex:                       # the cell row fails alone
+        cell_html_row = f"<span class='err'>{e(repr(ex))}</span>"
     ci = s["ci"] or {}
     if ci:
         concl = (ci.get("conclusion") or ci.get("status") or "?")
@@ -1093,6 +1099,7 @@ def status_panel_html():
 <tr><th style='width:7rem'></th><th>running</th><th>queued</th><th>planned next</th></tr>
 <tr><td>agent1 GPU</td><td>{local_run}<div class='small muted'>{other}</div></td><td>{local_queue}</td><td class='small muted'>(local runs are not in the plan)</td></tr>
 <tr><td>cloud VM {e(VM_HOST)}</td><td>{vm_run}{vm_gpu}</td><td>{vm_queue}</td><td>{plan_cell}</td></tr>
+<tr><td>cell</td><td colspan='3'>{cell_html_row}</td></tr>
 <tr><td>newest log</td><td colspan='3'><div class='small muted'>agent1</div>{_log_cell(local.get('log'))}{"<div class='small muted' style='margin-top:4px'>cloud VM</div>" + vm_log if vm_log else ''}</td></tr>
 <tr><td>cost</td><td colspan='3'><b>${s['usd']:.2f}</b> <span class='small muted'>cloud VM since {VM_START.strftime('%Y-%m-%d %H:%M')} UTC ({s['hours']:.1f} h at ${VM_RATE}/h; bills until the VM is deleted); agent1 is owned hardware</span></td></tr>
 <tr><td>CI main</td><td colspan='3'>{ci_html}</td></tr></table></div>
@@ -1107,6 +1114,521 @@ def status_html():
         panel = f"<div class='err'>status panel failed: {e(repr(ex))}</div>"
     return page("Live status", f"<h1>Live status</h1>{panel}<div class='small muted' style='margin-top:8px'>refreshes every 60 s</div>",
                 head="<meta http-equiv='refresh' content='60'>", current="status")
+
+
+# --- live cell page (issue #188): a read-only view of the newest recorder batch ----------------------------
+# Shows what the recorder (cell/recorder.py, issue #140) has already written under data/real/<date>/<batch>/:
+#   manifest.json (cell-batch-v1)   status open/closed, tree.commit, profile.hash, input_count, stop, reconciliation
+#   state.json (cell-batch-state-v1) written after every pick: the stop so far, the pick tally
+#   picks/<batch>-<seq>.json (cell-pick-v1)   one per pick: outcome, target pad, cycle, time
+#   frames/<pick>/*.json (cell-frame-v1)      one per saved frame: camera, saved time, meta (serial, capture_time_ns)
+# It opens no camera, takes no lock, starts no run and no agent. The page reads exactly those formats and does not
+# guess spellings: a manifest of another format is flagged in red, a missing field is shown as missing (red where the
+# recorder always writes it), a bad file is skipped. tests/test_review_server.py writes its batches with the
+# recorder itself and fails if a field name changes under this page.
+
+REAL_ROOT_PARTS = ("data", "real")
+FORMAT_MANIFEST = "cell-batch-v1"            # cell.recorder.FORMAT_MANIFEST; a test compares them
+FORMAT_PICK = "cell-pick-v1"
+FORMAT_FRAME = "cell-frame-v1"
+FORMAT_STATE = "cell-batch-state-v1"
+FRAME_STALE_S = 10.0              # a colour frame older than this, while the batch runs, is red
+UNFINISHED_AFTER_S = 600.0        # still open and nothing written for this long: the process ended without closing it
+FRAME_DIRS_MAX = 400              # newest frame folders looked at for the latest frame of each camera
+# interim pilot finish line (PLAN.md, owner 2026-12-22): 224 of 240 a day, no batch under 34 of 40
+FINISH_DAY, FINISH_DAY_IN, FINISH_BATCH_MIN, FINISH_BATCH_N = 224, 240, 34, 40
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_JSON_MEMO = {}                   # (path, mtime, size) -> parsed json, so a 5 s rescan reads only what changed
+
+
+def real_root():
+    return os.path.join(REPO, *REAL_ROOT_PARTS)
+
+
+def _json_memo(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _JSON_MEMO:
+        if len(_JSON_MEMO) > 5000:
+            _JSON_MEMO.clear()
+        _JSON_MEMO[key] = _read_json(path)
+    return _JSON_MEMO[key]
+
+
+def _dig(d, *path):
+    """d[path[0]][path[1]]... or None when any step is missing or not a dict."""
+    for k in path:
+        if not isinstance(d, dict):
+            return None
+        d = d.get(k)
+    return d
+
+
+def to_epoch(v):
+    """Seconds since the epoch from a number (s, ms, us or ns) or an ISO string; None when it is neither."""
+    if isinstance(v, bool) or v is None:
+        return None
+    if isinstance(v, (int, float)):
+        v = float(v)
+        if v > 1e17:
+            return v / 1e9
+        if v > 1e14:
+            return v / 1e6
+        if v > 1e11:
+            return v / 1e3
+        return v if v > 1e8 else None
+    d = parse_utc(v) if isinstance(v, str) else None
+    return d.timestamp() if d else None
+
+
+def _int(v):
+    try:
+        if isinstance(v, bool):
+            return None
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _text(v):
+    return None if v is None or isinstance(v, (dict, list)) else str(v)
+
+
+def pad_kind_of(pad):
+    """brand, unknown or reject for a pad name ("apple-2", "unknown-1", "reject"); the rule of cell.recorder.pad_kind
+    (cell.geometry.brand_of_pad), kept here because this server imports nothing from cell/."""
+    base, sep, num = str(pad or "").rpartition("-")
+    base = base if sep and num.isdigit() else str(pad or "")
+    return "unknown" if base == "unknown" else ("reject" if base == "reject" else "brand")
+
+
+def pick_summary(rec, path=None):
+    """One cell-pick-v1 record -> {id, seq, outcome, pad, brand, cycle_s, t, rejected, phones}; None where the record has no value."""
+    rec = rec if isinstance(rec, dict) else {}
+    res = rec.get("result") if isinstance(rec.get("result"), dict) else {}
+    det = rec.get("detection") if isinstance(rec.get("detection"), dict) else {}
+    stem = os.path.splitext(os.path.basename(path))[0] if path else None
+    pid = _text(rec.get("id")) or stem
+    m = re.search(r"-(\d+)$", pid or "")
+    cyc = _dig(rec, "time", "cycle_s")
+    cyc = res.get("cycle_s") if cyc is None else cyc
+    pad = _dig(rec, "target", "pad") or res.get("zone") or _dig(rec, "target", "zone")
+    t = to_epoch(_dig(rec, "time", "end"))
+    if t is None and path:
+        try:
+            t = os.path.getmtime(path)
+        except OSError:
+            pass
+    return {"id": pid, "seq": _int(rec.get("seq")) if _int(rec.get("seq")) is not None else (int(m.group(1)) if m else None),
+            "outcome": _text(rec.get("outcome")), "pad": _text(pad), "brand": _text(res.get("brand") or det.get("brand") or res.get("model") or det.get("model")),
+            "cycle_s": float(cyc) if isinstance(cyc, (int, float)) and not isinstance(cyc, bool) else None, "t": t,
+            "rejected": _text(res.get("rejected")) or "", "phones": _int(res.get("phones"))}
+
+
+def live_counts(picks, operator_items):
+    """What the pick records say so far, by the rules of cell.recorder.reconcile_records without an audit: phones on
+    brand pads (correct + wrong, not yet told apart), on unknown pads, rejected phones, operator items that are phones."""
+    placed = [p for p in picks if p["outcome"] == "placed"]
+    brand = sum(1 for p in placed if pad_kind_of(p["pad"]) == "brand")
+    unknown = sum(1 for p in placed if pad_kind_of(p["pad"]) == "unknown")
+    reject = 0
+    for p in picks:
+        if p["outcome"] == "rejected":
+            reject += max(2, p["phones"] or 2) if p["rejected"] == "unit" else (1 if p["rejected"] == "no-destination" else 0)
+    nonphone = sum(1 for o in operator_items if "not a phone" in o["text"])
+    return {"on_brand_pads": brand, "unknown": unknown, "reject": reject, "operator_items": len(operator_items) - nonphone,
+            "not_placed": sum(1 for p in picks if p["outcome"] not in ("placed", "rejected"))}
+
+
+def _operator_items(manifest):
+    out = []
+    items = manifest.get("operator_items")
+    for it in items if isinstance(items, list) else []:
+        if isinstance(it, dict):
+            out.append({"text": str(it.get("text", "")) or json.dumps(it, sort_keys=True)[:120], "t": to_epoch(it.get("at")), "kind": _text(it.get("kind")),
+                        "pick": _text(it.get("pick"))})
+        else:
+            out.append({"text": str(it), "t": None, "kind": None, "pick": None})
+    return out
+
+
+def find_manifest(bdir):
+    p = os.path.join(bdir, "manifest.json")
+    return p if os.path.isfile(p) else None
+
+
+def latest_frames(bdir, root, cameras):
+    """{camera name: newest saved colour frame} from the frame sidecars (cell-frame-v1) under <batch>/frames/, newest
+    folder first, stopping once every camera the manifest names has one. A frame the pick record does not list yet
+    (the look that chose the next phone) counts: the sidecar is written after its PNG."""
+    fdir = os.path.join(bdir, "frames")
+    try:
+        names = sorted(os.listdir(fdir), reverse=True)[:FRAME_DIRS_MAX]
+    except OSError:
+        return {}, 0
+    best, seen = {}, 0
+    for pick in names:
+        pdir = os.path.join(fdir, pick)
+        try:
+            files = sorted(f for f in os.listdir(pdir) if f.endswith(".json"))
+        except OSError:
+            continue
+        for fn in files:
+            doc = _json_memo(os.path.join(pdir, fn))
+            png = os.path.join(pdir, fn[:-5] + ".png")
+            if not isinstance(doc, dict) or not os.path.isfile(png):
+                continue
+            cam = _text(doc.get("camera"))
+            if not cam:
+                continue
+            seen += 1
+            meta = doc.get("meta") if isinstance(doc.get("meta"), dict) else {}
+            cap = to_epoch(meta.get("capture_time_ns"))
+            t = cap if cap is not None else to_epoch(doc.get("saved"))
+            if t is None:
+                continue
+            if cam not in best or t > best[cam]["t"]:
+                best[cam] = {"camera": cam, "serial": _text(meta.get("serial")), "t": t, "t_from_meta": cap is not None, "saved": to_epoch(doc.get("saved")),
+                             "frame_number": meta.get("frame_number"), "look": _int(doc.get("look")), "pick": _text(doc.get("pick")), "name": os.path.basename(png),
+                             "url": "/files/data/real/" + urllib.parse.quote(os.path.relpath(png, root))}
+        if cameras and all(c in best for c in cameras):
+            break
+    return best, seen
+
+
+def load_batch(bdir, root=None, with_frames=True):
+    """Everything the page shows about one batch folder, or None without a readable manifest. Never raises on a
+    bad file inside the folder: that file is skipped."""
+    mpath = find_manifest(bdir)
+    manifest = _json_memo(mpath) if mpath else None
+    if not isinstance(manifest, dict):
+        return None
+    root = root or real_root()
+    state = _json_memo(os.path.join(bdir, "state.json"))
+    state = state if isinstance(state, dict) else {}
+    picks = []
+    pdir = os.path.join(bdir, "picks")
+    try:
+        names = sorted(os.listdir(pdir))
+    except OSError:
+        names = []
+    for n in names:
+        p = os.path.join(pdir, n)
+        if n.endswith(".json") and re.search(r"-\d+\.json$", n) and os.path.isfile(p):
+            rec = _json_memo(p)
+            if isinstance(rec, dict):
+                picks.append(pick_summary(rec, p))
+    picks.sort(key=lambda s: (s["seq"] if s["seq"] is not None else 1 << 30, s["id"] or ""))
+    status = _text(manifest.get("status")) or ""
+    finished = status == "closed"
+    sessions = manifest.get("sessions") if isinstance(manifest.get("sessions"), list) else []
+    sess_start = to_epoch(_dig(sessions[-1], "start")) if sessions else None
+    start = to_epoch(manifest.get("start"))
+    end = to_epoch(manifest.get("end")) if finished else None
+    reason, code = _text(manifest.get("stop_reason")) or "", _int(manifest.get("stop_code")) or 0
+    if not finished:                          # open: a resumed batch still carries the earlier session's stop; state.json has this session's
+        reason, code = "", 0
+        ls = state.get("last_stop") if isinstance(state.get("last_stop"), dict) else {}
+        ls_t = to_epoch(ls.get("at"))
+        if ls and (ls.get("reason") or ls.get("code")) and (sess_start is None or ls_t is None or ls_t >= sess_start):
+            reason, code = _text(ls.get("reason")) or "", _int(ls.get("code")) or 0
+    recon = manifest.get("reconciliation") if isinstance(manifest.get("reconciliation"), dict) else None
+    n_in = _int(manifest.get("input_count"))
+    oitems = _operator_items(manifest)
+    live = live_counts(picks, oitems)
+    if recon is not None:                     # the batch end: the recorder's own reconciliation
+        counts = {"correct": _int(recon.get("correct")), "wrong": _int(recon.get("wrong")), "on_brand_pads": _int(recon.get("on_brand_pads")),
+                  "unknown": _int(recon.get("unknown")), "reject": _int(recon.get("reject")), "operator_items": _int(recon.get("operator_items")),
+                  "not_placed": live["not_placed"]}
+        diff, audited, line = _int(recon.get("difference")), bool(recon.get("audited")), _text(recon.get("line"))
+        complete = recon.get("complete") is not False
+    else:
+        counts = dict(live, correct=None, wrong=None)
+        diff = None if n_in is None else n_in - (live["on_brand_pads"] + live["unknown"] + live["reject"] + live["operator_items"])
+        # the recorder's own running tally in state.json (every pick, and the operator items the manifest only gets at the end)
+        # wins over the page's count from the pick records, which stays as the fallback and as the test's cross-check
+        run = state.get("running") if state.get("format") == FORMAT_STATE and isinstance(state.get("running"), dict) else {}
+        for k in ("on_brand_pads", "unknown", "reject", "operator_items"):
+            if _int(run.get(k)) is not None:
+                counts[k] = _int(run.get(k))
+        if _int(run.get("left")) is not None:
+            diff = _int(run.get("left"))
+        audited, line, complete = False, None, True
+    activity = [os.path.getmtime(mpath)] + [s["t"] for s in picks if s["t"]]
+    st_t = to_epoch(state.get("updated"))
+    if st_t:
+        activity.append(st_t)
+    cams = manifest.get("cameras") if isinstance(manifest.get("cameras"), dict) else {}
+    cameras = [(str(name), _text(_dig(c, "serial"))) for name, c in cams.items()]
+    frames, saved = ({}, 0)
+    if with_frames:
+        frames, saved = latest_frames(bdir, root, [c for c, _ in cameras])
+        activity += [fr["saved"] or fr["t"] for fr in frames.values()]
+    last = max((s for s in picks if s["t"]), key=lambda s: s["t"], default=None) or (picks[-1] if picks else None)
+    return {"id": _text(manifest.get("batch")) or os.path.basename(bdir), "dir": bdir, "name": os.path.basename(bdir), "format": _text(manifest.get("format")),
+            "format_ok": manifest.get("format") == FORMAT_MANIFEST, "status": status, "end_kind": _text(manifest.get("end_kind")),
+            "start": start, "end": end, "commit": _text(_dig(manifest, "tree", "commit")), "dirty": _dig(manifest, "tree", "dirty"),
+            "profile": _text(_dig(manifest, "profile", "hash")), "n_in": n_in, "counts": counts, "audited": audited, "complete": complete, "recon_line": line,
+            "difference": diff, "stop_reason": reason, "stop_code": code, "operator_items": oitems, "finished": finished,
+            "picks": len(picks), "last_pick": last, "cameras": cameras, "frames": frames, "frames_saved": saved,
+            "activity": max(activity) if activity else None, "manifest_mtime": os.path.getmtime(mpath)}
+
+
+def scan_cell(root=None):
+    """The newest day's batches under data/real (newest start first) and the full detail of the newest one."""
+    root = root or real_root()
+    snap = {"root": root, "scanned": time.time(), "date": None, "batches": [], "newest": None, "error": None}
+    try:
+        days = sorted((d for d in os.listdir(root) if DATE_RE.match(d) and os.path.isdir(os.path.join(root, d))), reverse=True)
+    except OSError as ex:
+        snap["error"] = f"cannot read {os.path.relpath(root, REPO) if root.startswith(REPO) else root}: {ex.strerror or ex}"
+        return snap
+    for day in days:
+        found = []
+        try:
+            names = sorted(os.listdir(os.path.join(root, day)))
+        except OSError:
+            continue
+        for n in names:
+            bdir = os.path.join(root, day, n)
+            if os.path.isdir(bdir) and find_manifest(bdir):
+                try:
+                    b = load_batch(bdir, root, with_frames=False)
+                except Exception as ex:                          # one bad batch never hides the others
+                    log(f"cell page: {bdir}: {ex!r}")
+                    continue
+                if b:
+                    b["date"] = day
+                    found.append(b)
+        if found:
+            found.sort(key=lambda b: (b["start"] or b["manifest_mtime"], b["name"]))
+            snap["date"], snap["batches"] = day, found
+            try:
+                snap["newest"] = load_batch(found[-1]["dir"], root)
+                snap["newest"]["date"] = day
+            except Exception as ex:
+                snap["error"] = f"cannot read batch {found[-1]['name']}: {ex!r}"
+            break
+    return snap
+
+
+CELL = Cached("cell", scan_cell, ttl=5.0)     # local files only: cheap, so it refreshes faster than the hub caches
+
+
+def finish_line_ok(b):
+    """True/False for a closed batch against 34 of 40 (scaled to its own input count); None while it runs or when
+    the pad audit has not split correct from wrong (unless even every brand-pad phone is short of the line: False)."""
+    if not b["finished"]:
+        return None
+    need = FINISH_BATCH_MIN if b["n_in"] in (None, FINISH_BATCH_N) else -(-FINISH_BATCH_MIN * b["n_in"] // FINISH_BATCH_N)
+    if b["counts"]["correct"] is not None:
+        return b["counts"]["correct"] >= need
+    if b["counts"]["on_brand_pads"] is not None and b["counts"]["on_brand_pads"] < need:
+        return False
+    return None
+
+
+def _t_html(t):
+    return e(dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")) + " UTC" if t else "<span class='muted'>unknown</span>"
+
+
+def _ago(t, now, red=False):
+    """Age of a wall-clock time as text, red when the caller says it is stale."""
+    if t is None:
+        return "<span class='muted'>no time</span>"
+    txt = age_text(max(0.0, now - t))
+    return f"<span class='err' title='older than {int(FRAME_STALE_S)} s while the batch runs'>{txt}</span>" if red else txt
+
+
+def batch_state_html(b, now):
+    if b["stop_reason"] or b["stop_code"]:
+        return "<span class='err'>stopped</span>"
+    if b["end_kind"] == "exception":
+        return "<span class='err'>ended by an exception</span>"
+    if b["finished"]:
+        return "<span class='ok'>finished</span>"
+    if b["activity"] and now - b["activity"] > UNFINISHED_AFTER_S:
+        return f"<span class='err' title='the manifest is still open and nothing was written for {age_text(now - b['activity'])}: the run ended without closing it'>unfinished</span>"
+    return "<span class='warn'>running</span>"
+
+
+def diff_html(b):
+    d = b["difference"]
+    if d is None:
+        return "<span class='muted'>not computed</span>"
+    if not b["finished"]:
+        return f"{d} <span class='muted small'>(open while the batch runs)</span>"
+    note = "" if b["complete"] else " <span class='small err'>incomplete: the run ended by an exception</span>"
+    return ("<span class='ok'>0</span>" if d == 0 else f"<span class='err'>{d:+d}</span> <span class='small err'>does not reconcile</span>") + note
+
+
+def _n(v):
+    return "?" if v is None else str(v)
+
+
+def counts_html(b):
+    c = b["counts"]
+    if c["correct"] is not None or c["wrong"] is not None:
+        first = f"correct <b>{_n(c['correct'])}</b> · wrong <b>{_n(c['wrong'])}</b>"
+    else:
+        first = (f"on brand pads <b>{_n(c['on_brand_pads'])}</b> <span class='small muted'>(correct / wrong come from the operator's pad audit"
+                 f"{' at the batch end' if not b['finished'] else ': not done for this batch'})</span>")
+    rest = f"unknown <b>{_n(c['unknown'])}</b> · reject <b>{_n(c['reject'])}</b> · operator items <b>{_n(c['operator_items'])}</b>"
+    other = f" · not placed <b>{c['not_placed']}</b>" if c.get("not_placed") else ""
+    return f"{first} · {rest}{other} <span class='small muted'>({b['picks']} pick records)</span>"
+
+
+def cell_batch_html(b, now):
+    in_txt = f"<b>{b['n_in']}</b> <span class='small muted'>entered by the operator</span>" if b["n_in"] is not None else "<span class='err'>no operator count in the manifest</span>"
+    stop = (f"<span class='err'><b>{e(b['stop_reason'] or '(no reason)')}</b>{' · code ' + e(b['stop_code']) if b['stop_code'] else ''}</span>" if b["stop_reason"] or b["stop_code"]
+            else "<span class='muted'>not stopped</span>")
+    lp = b["last_pick"]
+    if lp:
+        cyc = "?" if lp["cycle_s"] is None else "%.1f s" % lp["cycle_s"]
+        last = (f"<b>{e(lp['id'] or '?')}</b> · {e(lp['outcome'] or '?')} · brand {e(lp['brand'] or '?')} · pad {e(lp['pad'] or '?')} · cycle {cyc} · {_ago(lp['t'], now)} ago")
+    else:
+        last = "<span class='muted'>no pick yet</span>"
+    if b["operator_items"]:
+        ops = ("<ul style='margin:4px 0 0 18px;padding:0'>" + "".join(
+            "<li>" + e(o["text"]) + (" <span class='small muted'>" + e(o["kind"]) + "</span>" if o["kind"] else "")
+            + (" <span class='small muted'>" + _t_html(o["t"]) + "</span>" if o["t"] else "") + "</li>" for o in b["operator_items"]) + "</ul>")
+    else:
+        n_ops = b["counts"]["operator_items"]
+        ops = ("<span class='muted'>none</span>" if b["finished"] or not n_ops else
+               f"<b>{n_ops}</b> <span class='muted'>so far; the recorder writes their text into the manifest at the batch end</span>")
+    commit = (e(b["commit"][:10]) + (" <span class='warn'>dirty</span>" if b["dirty"] else "")) if b["commit"] else "<span class='err'>no commit in the manifest</span>"
+    profile = e(b["profile"][:16]) if b["profile"] else "<span class='err'>no cell profile hash in the manifest</span>"
+    fmt = "" if b["format_ok"] else f" <span class='err'>manifest format {e(b['format'] or 'missing')}, this page reads {FORMAT_MANIFEST}: figures may be wrong</span>"
+    rows = [("batch", f"<b>{e(b['id'])}</b> {batch_state_html(b, now)} <span class='small muted'>folder {e(b.get('date', ''))}/{e(b['name'])}</span>{fmt}"),
+            ("started", f"{_t_html(b['start'])} <span class='small muted'>({_ago(b['start'], now)} ago)</span>" + (f" · ended {_t_html(b['end'])}" if b["end"] else "")),
+            ("tree · profile", f"commit <code>{commit}</code> · cell profile <code>{profile}</code>"),
+            ("phones in", in_txt),
+            ("so far", counts_html(b)),
+            ("reconciliation", diff_html(b) + (f" <span class='small muted'>{e(b['recon_line'])}</span>" if b["recon_line"] else "")),
+            ("last pick", last),
+            ("stop", stop),
+            ("operator items", ops)]
+    return "<table>" + "".join(f"<tr><th style='width:9rem'>{k}</th><td>{v}</td></tr>" for k, v in rows) + "</table>"
+
+
+def frame_stale(fr, b, now):
+    return fr is None or (not b["finished"] and now - fr["t"] > FRAME_STALE_S)
+
+
+def cell_frames_html(b, now):
+    cams = list(b["cameras"])
+    known = {c for c, _ in cams}
+    cams += [(c, fr["serial"]) for c, fr in b["frames"].items() if c not in known]
+    if not cams:
+        return "<div class='muted'>no cameras in the manifest and no saved frame yet</div>"
+    cards = []
+    for cam, serial in cams:
+        fr = b["frames"].get(cam)
+        serial = (fr["serial"] if fr and fr["serial"] else serial)
+        red = frame_stale(fr, b, now)
+        title = f"{e(cam)} <code>{e(serial)}</code>" if serial else f"{e(cam)} <span class='small muted'>no serial (sim or not reported)</span>"
+        if fr is None:
+            body = f"<div class='{'err' if not b['finished'] else 'muted'}' style='padding:30px 0'>no frame saved yet</div>"
+            cards.append(f"<div class='card'><div class='t'>{title}</div>{body}</div>")
+            continue
+        src = "capture time from the frame's last_meta" if fr["t_from_meta"] else "saved time (no capture_time_ns in last_meta)"
+        cards.append(f"<div class='card'><div class='t'>{title}</div>"
+                     f"<a href='{e(fr['url'])}'><img src='{e(fr['url'])}' loading='lazy' alt='{e(fr['name'])}'></a>"
+                     f"<div class='small'>{_t_html(fr['t'])} · <b>{_ago(fr['t'], now, red=red)}</b> ago"
+                     f"{' · #' + e(fr['frame_number']) if fr['frame_number'] is not None else ''}</div>"
+                     f"<div class='small muted' title='{e(src)}'>{e(fr['pick'] or '')} {e(fr['name'])}</div></div>")
+    return "<div class='cards'>" + "".join(cards) + "</div>"
+
+
+def cell_day_html(snap, now):
+    bs = snap["batches"]
+    if not bs:
+        return ""
+    rows, day_correct, day_in, fin_correct, fin_in, unaudited = [], 0, 0, 0, 0, 0
+    for b in sorted(bs, key=lambda b: (b["start"] or b["manifest_mtime"], b["name"]), reverse=True):
+        c = b["counts"]["correct"]
+        ok = finish_line_ok(b)
+        n = b["n_in"]
+        day_correct += c or 0
+        day_in += n or 0
+        if b["finished"]:
+            if c is not None:
+                fin_correct += c
+                fin_in += n or 0
+            else:
+                unaudited += 1
+        cls = "" if ok is None else ("ok" if ok else "err")
+        flag = "" if ok is None else (" ok" if ok else f" <span class='small'>under {FINISH_BATCH_MIN} of {FINISH_BATCH_N}</span>")
+        shown = (f"<b>{c}</b> / {_n(n)}" if c is not None
+                 else f"<b>{_n(b['counts']['on_brand_pads'])}</b> on brand pads / {_n(n)} <span class='small muted'>(correct not audited)</span>")
+        diff = b["difference"]
+        dtxt = "" if diff is None or not b["finished"] else (" <span class='ok small'>reconciles</span>" if diff == 0 else f" <span class='err small'>diff {diff:+d}</span>")
+        stop = f"{e(b['stop_reason'])}{' · ' + e(b['stop_code']) if b['stop_code'] else ''}"
+        rows.append(f"<tr><td>{e(b['id'])}</td><td>{_t_html(b['start'])}</td><td>{batch_state_html(b, now)}</td>"
+                    f"<td><span class='{cls}'>{shown}{flag}</span>{dtxt}</td><td class='small'>{stop}</td></tr>")
+    rate = f"{100.0 * fin_correct / fin_in:.1f} %" if fin_in else "n/a"
+    line = FINISH_DAY / FINISH_DAY_IN
+    day_cls = "" if not fin_in else ("ok" if fin_correct / fin_in >= line else "err")
+    waiting = f"; {unaudited} finished batch{'es' if unaudited != 1 else ''} waiting for the pad audit" if unaudited else ""
+    return (f"<h2>Batches on {e(snap['date'])}</h2><div style='overflow:auto'><table><tr><th>batch</th><th>started</th><th>state</th><th>correct / in</th><th>stop</th></tr>{''.join(rows)}</table></div>"
+            f"<div class='small' style='margin-top:6px'>audited so far today: <b>{fin_correct}</b> correct of <b>{fin_in}</b> in "
+            f"<span class='{day_cls}'>({rate})</span>{waiting}. "
+            f"<span class='muted'>Interim finish line: {FINISH_DAY} of {FINISH_DAY_IN} a day ({100.0 * line:.1f} %), no batch under {FINISH_BATCH_MIN} of {FINISH_BATCH_N} (PLAN.md, owner 2026-12-22).</span></div>")
+
+
+def cell_panel_html(snap, now=None, data_age=None, err=None):
+    """The /cell body for a scan snapshot (None while the first scan runs)."""
+    now = now or time.time()
+    if snap is None:
+        return "<div class='muted'>loading</div>" + (f"<div class='err'>{e(err)}</div>" if err else "")
+    head = (f"<div class='small muted'>read-only: this page opens no camera, takes no lock and starts nothing; it shows what the recorder wrote. "
+            f"Scanned {age_html(data_age, stale_after=30)} ago{' · <span class=err>' + e(err) + '</span>' if err else ''}.</div>")
+    if snap.get("error"):
+        return head + f"<div class='err' style='margin-top:10px'>{e(snap['error'])}</div>"
+    b = snap["newest"]
+    if not b:
+        return head + "<div class='muted' style='margin-top:10px'>No batch yet: nothing under data/real has a batch manifest.</div>"
+    written = f"newest file written {_ago(b['activity'], now)} ago" if b["activity"] else "no file times"
+    return (head + f"<div class='small muted'>{written}</div>" + cell_batch_html(b, now)
+            + f"<h2>Latest colour frame per camera <span class='small muted'>(red past {int(FRAME_STALE_S)} s while the batch runs)</span></h2>" + cell_frames_html(b, now) + cell_day_html(snap, now))
+
+
+def cell_html():
+    snap, age, err = CELL.get()
+    try:
+        body = cell_panel_html(snap, data_age=age, err=err)
+    except Exception as ex:
+        body = f"<div class='err'>cell panel failed: {e(repr(ex))}</div>"
+    return page("Live cell", f"<h1>Live cell</h1>{body}<div class='small muted' style='margin-top:8px'>refreshes every 10 s</div>",
+                head="<meta http-equiv='refresh' content='10'>", current="cell")
+
+
+def cell_row_html(snap, now=None, err=None):
+    """The one-line Cell row of /status."""
+    now = now or time.time()
+    if snap is None:
+        return "<span class='muted'>loading</span>"
+    if snap.get("error"):
+        return f"<span class='muted'>no batch folder yet</span> <span class='small muted'>({e(snap['error'])})</span>"
+    b = snap["newest"]
+    if not b:
+        return "<span class='muted'>no batch recorded yet</span>"
+    c = b["counts"]
+    lp = b["last_pick"]
+    stale = [fr for fr in b["frames"].values() if frame_stale(fr, b, now)]
+    newest_fr = max((fr["t"] for fr in b["frames"].values()), default=None)
+    missing = [c for c, _ in b["cameras"] if c not in b["frames"]]
+    bad = len(stale) + (0 if b["finished"] else len(missing))
+    frames = ((f"frames {len(b['frames'])} cam, newest {_ago(newest_fr, now)}" + (f", <span class='err'>{bad} stale or missing</span>" if bad else ""))
+              if b["frames"] else "<span class='muted'>no frames yet</span>")
+    diff = "" if b["difference"] is None or not b["finished"] else (" · difference <span class='ok'>0</span>" if b["difference"] == 0 else f" · difference <span class='err'>{b['difference']:+d}</span>")
+    stop = f" · <span class='err'>stopped: {e(b['stop_reason'] or '')}{' (' + e(b['stop_code']) + ')' if b['stop_code'] else ''}</span>" if b["stop_reason"] or b["stop_code"] else ""
+    good = f"{_n(c['correct'])} correct" if c["correct"] is not None else f"{_n(c['on_brand_pads'])} on brand pads"
+    return (f"<a href='/cell'><b>{e(b['id'])}</b></a> {batch_state_html(b, now)} · {good} of "
+            f"{_n(b['n_in'])} in{diff}{stop} · last pick {_ago(lp['t'], now) + ' ago' if lp else 'none'} · {frames}")
 
 
 # --- HTML ---------------------------------------------------------------------------------------
@@ -1149,7 +1671,7 @@ label.sev{margin-right:14px}input[type=submit]{background:#238636;color:#fff;bor
 # --- site menu: the same bar on every page, current page highlighted; plain HTML and CSS -----------
 
 NAV_ITEMS = (("recordings", "Recordings", "/"), ("status", "Status", "/status"), ("decisions", "Decisions", "/decisions"),
-             ("feedback", "Feedback log", "/feedback"))
+             ("cell", "Cell", "/cell"), ("feedback", "Feedback log", "/feedback"))
 NAV_PLANNED = ("Scenarios", "Compare")          # panels still to come: greyed out, no link
 
 
@@ -1437,9 +1959,14 @@ class Handler(BaseHTTPRequestHandler):
         if not relp or relp.startswith("/") or "\x00" in relp:
             return None
         parts = os.path.normpath(relp).split(os.sep)
-        if parts[0] not in SERVED or ".." in parts:
+        if ".." in parts:
             return None
-        root = os.path.realpath(os.path.join(REPO, parts[0]))
+        if parts[0] in SERVED:
+            root = os.path.realpath(os.path.join(REPO, parts[0]))
+        elif tuple(parts[:2]) == REAL_ROOT_PARTS and parts[-1].lower().endswith(".png"):
+            root = os.path.realpath(os.path.join(REPO, *REAL_ROOT_PARTS))        # the recorder's saved frames: PNG only, nothing else under data/
+        else:
+            return None
         full = os.path.realpath(os.path.join(REPO, *parts))
         if not full.startswith(root + os.sep) or not os.path.isfile(full):
             return None
@@ -1506,6 +2033,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_html(feedback_html())
             if path == "/status":
                 return self._send_html(status_html())
+            if path == "/cell":
+                return self._send_html(cell_html())
             if path == "/decisions":
                 return self._send_html(decisions_html())
             if path == "/decisions/done":
@@ -1528,7 +2057,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_html(scenario_html(name, p)) if p else self._not_found("no such scenario log")
             if path.startswith("/files/"):
                 full = self._safe_file(path)
-                return self._send_file(full) if full else self._not_found("only demo/, figures/ and logs/ are served")
+                return self._send_file(full) if full else self._not_found("only demo/, figures/, logs/ and the PNG frames under data/real/ are served")
             if path == "/health":
                 return self._send_html("ok")
             return self._not_found()
@@ -1597,7 +2126,7 @@ def warm_caches():
         c.start_periodic()
 
 
-HUB_CACHES = [HUB_ISSUES, NEEDS_OWNER, VM_STATUS, CI_STATUS]
+HUB_CACHES = [HUB_ISSUES, NEEDS_OWNER, VM_STATUS, CI_STATUS, CELL]
 
 
 def main(argv=None):
