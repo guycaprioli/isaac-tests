@@ -25,6 +25,7 @@ SCANNED = ("cell/*.py", "scenario-v1.py")
 SWITCHES: Dict[str, Tuple[str, str]] = {
     # cell/*.py
     "STACK": ("cell/tools.py", "tool stack, legacy or stand (default legacy, DEFAULT_STACK; #168)"),
+    "UNIT_FACE_CONNECTED": ("cell/perception_vision.py", "0: the unit check's old held face (every on-plane point, yaw within 15 deg) for an A/B (#158, FMEA S1)"),
     "STAND_PHYSICS": ("cell/arm_sim.py, scenario-v1.py", "the stand's physics in the sim, collide or other (#168 -913 test)"),
     "CAMERA_RIG_MODE": ("cell/build.py", "camera rig capture mode in the sim"),
     "CAMERA_RIG_WARMUP": ("cell/build.py", "render warm-up frames per capture"),
@@ -89,6 +90,8 @@ SWITCHES: Dict[str, Tuple[str, str]] = {
     "CEILING_Z_M": ("scenario-v1.py", "transit ceiling check height, m"),
     "AUDIT": ("scenario-v1.py", "post-run auditor (#52)"),
     "TOPNESS": ("scenario-v1.py", "topness pick order"),
+    "UNIT_SET_BACK_FIRST": ("scenario-v1.py", "every first unit-check refusal set back once before the reject area (#158, FMEA S4; default off)"),
+    "BUDGET_ATTEMPTS_ONLY": ("scenario-v1.py", "skips at the hover do not spend max_picks (#158, FMEA S5; default off)"),
     "CLEANUP_DROP_RATE": ("scenario-v1.py", "simulated drop rate in the clean-up"),
     "MEMWATCH": ("scenario-v1.py", "memory line per pick"),
     "MEMWATCH_EVERY": ("scenario-v1.py", "memory growth report interval, picks"),

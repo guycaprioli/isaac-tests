@@ -94,6 +94,14 @@ class SortSettings:
     approach_mm: float = 2.0           # cup tip above the face centre before suction
     approach_guard_mm: float = 5.0     # give up the grip if the descend ended farther off than this
     hover_verify_mm: float = 5.0       # the descent gate (issue #71): the TCP must read within this of the commanded hover before any descent or grip
+    # Issue #158 (FMEA S3): the joint-1 angle no joint-space transit sweeps across (cell.arm.Arm.j1_cut_deg): the station's
+    # azimuth, so a carry at the inner pads' radius never passes the station box; None: the old nearest-branch rule.
+    j1_cut_deg: Optional[float] = math.degrees(math.atan2(G.STATION[1], G.STATION[0]))
+    # ... and when no branch inside the limits avoids it (joint 1 wound past it), the transit goes over the station box at
+    # this TCP height (mm): the station hover's, which the detour already carries at. None: no raise.
+    station_clear_mm: Optional[float] = G.STATION_HOVER_Z * 1000.0
+    station_margin_m: float = 0.09          # ... and a transit with one end over the box grown by this (a phone's half length) and the other low
+    turn_back_on_unverified: bool = True   # issue #158 / #192 (FMEA S2): the unit-check half turn as a joint-space hover move, and one that does not arrive verified goes back to the hover it left (joint space, verified again) instead of leaving the gate shut
     retry_lower_mm: float = 1.5        # second try this much lower
     fast: tuple = (250.0, 2500.0)      # mm/s, mm/s^2 for transit
     slow: tuple = (80.0, 1000.0)       # for approach and set-down
@@ -321,6 +329,12 @@ class SortSettings:
     # there when the hold is sound, a unit the one-phone test refuses goes there directly (a marginal thickness refusal gets one
     # set-back first). Needs a zone named "reject" in `zones`; without one the old rules hold (release in place, unknown pad).
     reject_area: bool = True
+    # Issue #158 (FMEA S4): every first refusal of the unit check is set back in the pile once and only the second refusal of
+    # the same unit goes to the reject area (decision 29 sends it there directly; a switch for the owner's A/B, default off).
+    unit_set_back_first: bool = False
+    # Issue #158 (FMEA S5): max_picks counts only the rows that reached the descent (a skip at the hover is free), with
+    # 3 x max_picks rows in all as the hard bound; False: every row counts (the old rule). An A/B switch, default off.
+    budget_attempts_only: bool = False
     # Drops are noticed during the carry (owner, 2026-12-19): with a backend that can watch the gripper while a move runs
     # (cell.arm.Arm.hold_watch; SimArm at every physics step) a carry stops at the step the hold was lost, the TCP position and
     # time of the loss go on the PickResult, and with `scan_frame` one wrist frame looks for the fallen phone below
@@ -835,7 +849,7 @@ def place_yaw_for(arm, x_mm: float, y_mm: float, yaw_deg: float, s: SortSettings
             code, q = arm.inverse_kinematics(x_mm, y_mm, s.hover_mm, *tool_down_rpy(cand))
             if code != 0 or q is None:
                 continue
-            q = nearest_branch(q[:6], cur[:6])
+            q = nearest_branch(q[:6], cur[:6], j1_cut=getattr(arm, "j1_cut_deg", None))
             travel = max(abs(float(a) - float(b)) for a, b in zip(q, cur[:6]))
             scored.append((abs(float(q[4])) < s.wrist_margin_deg, travel, cand))
     if scored:
@@ -1163,6 +1177,11 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 arm.hold_watch = False
 
     def _mv(x, y, z, yaw, fast, transit, radius, wait, sp, escalate=""):
+        if transit and s.j1_cut_deg is not None and s.station_clear_mm is not None:
+            # issue #158 (FMEA S3): a low transit whose joint-1 sweep crosses the station's side goes over the station box
+            c = _station_transit(x, y, z, yaw, sp, escalate)
+            if c is not None:
+                return c
         if transit and s.pile_floor_mm is not None:
             # A tall pile (issues #114, #161): over the pile patch no transit runs under the measured top plus margin. Up
             # first (a straight line) when the arm is lower, across at the floor, then straight down when the target is lower.
@@ -1179,6 +1198,55 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         check_move(arm, s, c, f"{'transit' if transit else 'move'} to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         if not wait:                                      # a blended segment: the next move's record covers both
             return c
+        last = arm.moves[-1] if getattr(arm, "moves", None) else {}
+        errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
+        return c
+
+    def _station_transit(x, y, z, yaw, sp, escalate):
+        """Issue #158 (FMEA S3): None when the joint-space transit to (x, y, z) does not sweep joint 1 across the station's
+        azimuth (s.j1_cut_deg) or both ends are at or above s.station_clear_mm; else straight up to that height, the transit
+        across at it, straight down, and the last code. The branch is previewed as the backend will take it (its IK and
+        cell.arm.nearest_branch with the arm's j1_cut_deg); no IK on the backend: None (the plain transit)."""
+        clear = float(s.station_clear_mm)
+        if s.pile_floor_mm is not None:
+            clear = max(clear, float(s.pile_floor_mm))
+        c0, cur = arm.get_position()
+        start = tuple(float(v) for v in cur[:3]) if c0 == 0 and cur else None
+        if start is None or (start[2] >= clear - 1.0 and z >= clear - 1.0):
+            return None
+        from cell.arm import j1_crosses, nearest_branch, tool_down_rpy
+        try:
+            ck, q = arm.inverse_kinematics(x, y, z, *tool_down_rpy(yaw))
+            cj, qcur = arm.get_servo_angle()
+        except (AttributeError, NotImplementedError):
+            return None
+        if ck != 0 or q is None or cj != 0 or not qcur or len(qcur) < 6:
+            return None
+        tgt = nearest_branch(q[:6], qcur[:6], j1_cut=getattr(arm, "j1_cut_deg", None))
+        crosses = j1_crosses(float(qcur[0]), float(tgt[0]), float(s.j1_cut_deg))
+        hx, hy = (G.STATION_SIZE[0] / 2 + s.station_margin_m) * 1000, (G.STATION_SIZE[1] / 2 + s.station_margin_m) * 1000
+
+        def over(px_, py_):
+            return abs(px_ - G.STATION[0] * 1000) <= hx and abs(py_ - G.STATION[1] * 1000) <= hy
+        at_station = over(start[0], start[1]) or over(x, y)        # leaving or reaching the station hover: no slope past the box
+        if not crosses and not at_station:
+            return None
+        if tinfo is not None:
+            tinfo["station_raises"] = tinfo.get("station_raises", 0) + 1
+        if log is not None:
+            why = (f"joint 1 {float(qcur[0]):.0f} -> {float(tgt[0]):.0f} deg crosses {s.j1_cut_deg:.0f}" if crosses
+                   else "one end over the station box")
+            log(f"RESULT   transit over the station: {why}; up to {clear:.0f} mm, across, down to ({x:.0f}, {y:.0f}, {z:.0f})")
+        if start[2] < clear - 1.0:
+            c = arm.move_to_pose_mm(start[0], start[1], clear, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+            check_move(arm, s, c, f"up over the station ({start[0]:.0f}, {start[1]:.0f}, {clear:.0f}) yaw {yaw:.0f}", escalate)
+            if MO.classify(c) != MO.OK:
+                return c
+        c = arm.move_joint_space_to_pose_mm(x, y, max(z, clear), yaw_deg=yaw, speed_deg_s=s.transit_deg_s, mvacc_deg_s2=s.transit_deg_s2)
+        check_move(arm, s, c, f"transit over the station to ({x:.0f}, {y:.0f}, {max(z, clear):.0f}) yaw {yaw:.0f}", escalate)
+        if z < clear - 1.0 and MO.classify(c) == MO.OK:
+            c = arm.move_to_pose_mm(x, y, z, yaw_deg=yaw, speed=sp[0], mvacc=sp[1])
+            check_move(arm, s, c, f"down from over the station to ({x:.0f}, {y:.0f}, {z:.0f}) yaw {yaw:.0f}", escalate)
         last = arm.moves[-1] if getattr(arm, "moves", None) else {}
         errs.append((c, last.get("pos_err_mm"), last.get("ang_err_deg")))
         return c
@@ -1525,7 +1593,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                 if c_t == 0 and UC.turn_for_neighbour((tcp_t[0] / 1000, tcp_t[1] / 1000), getattr(det, "wrist_camera_xy", None),
                                                       (px, py), getattr(det, "wrist_neighbour", None)):
                     turned = wrap_deg(pick_yaw + 180.0)
-                    c_turn, o_turn = hover_move(px * 1000, py * 1000, turned, False, False)
+                    # issue #158 (FMEA S2): a joint-space move (joint 6 half round in place); the straight line came back soft
+                    c_turn, o_turn = hover_move(px * 1000, py * 1000, turned, False, s.turn_back_on_unverified)
                     if o_turn == MO.OK:
                         pick_yaw = turned
                         if log is not None:
@@ -1537,6 +1606,15 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
                         det = again
                         px, py, ptop = det.pick_point()
                         yaw_shift = pick_yaw - det.yaw_deg
+                    elif o_turn != MO.REFUSED and s.turn_back_on_unverified:
+                        # issue #158 / #192 (FMEA S2): the turn did not arrive verified and closed the gate; back to the hover
+                        # it left (the pre-turn yaw) with the same verified move: the gate opens again only on a verified
+                        # arrival, else the descent check below abandons the pick as before. The pick goes on un-turned.
+                        c_back, o_back = hover_move(px * 1000, py * 1000, pick_yaw, False, True)
+                        codes.append(c_back)
+                        if log is not None:
+                            log(f"RESULT   unit check: the half turn did not arrive verified ({o_turn}, code {c_turn}); back to the "
+                                f"hover at yaw {pick_yaw:.0f}: {'verified, the pick goes on un-turned' if o_back == MO.OK else f'{o_back} (code {c_back})'}")
             if zones is not None:                 # the wrist view may have changed the brand answer
                 d_wr = _dest(zone_of(det))
                 if not d_wr.ok:
@@ -1890,7 +1968,7 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         if log is not None:
             hm = held_meas
             log(f"RESULT   unit check: face {('?' if hm.length_m is None else f'{hm.length_m * 1000:.0f}')} x {('?' if hm.width_m is None else f'{hm.width_m * 1000:.0f}')} mm"
-                f"{' (clipped)' if hm.clipped else ''}, thickness {('?' if hm.thickness_m is None else f'{hm.thickness_m * 1000:.1f}')} mm, "
+                f"{' (clipped)' if hm.clipped else ''}{f', {hm.stray_face_pts} stray face points dropped' if getattr(hm, 'stray_face_pts', 0) else ''}, thickness {('?' if hm.thickness_m is None else f'{hm.thickness_m * 1000:.1f}')} mm, "
                 f"neighbour came up {'?' if hm.co_lifted is None else ('yes' if hm.co_lifted else 'no')}: "
                 + (f"NOT ONE PHONE ({unit_reason}), trip {unit_trips + 1}" if unit_reason else "one phone"))
     if unit_reason:
@@ -1899,7 +1977,8 @@ def _pick_and_place(arm, det, zone, stack_height_m, s, zones, lookup, stacks, li
         # Where a refused unit goes: straight to the reject area (a marginal thickness refusal gets one set-back first), else,
         # with no reject area, back to the pile once and then to the unknown pad.
         marginal = reject_ok and UC.marginal(held_meas)
-        set_back = not (reject_ok or has_unknown) or (unit_trips + 1 < UC.TRIPS_TO_UNKNOWN and (marginal or not reject_ok))
+        # issue #158 (FMEA S4): with unit_set_back_first every first refusal is set back once (loose phones separate)
+        set_back = not (reject_ok or has_unknown) or (unit_trips + 1 < UC.TRIPS_TO_UNKNOWN and (marginal or not reject_ok or s.unit_set_back_first))
         if set_back:
             # Set it back down at a free spot in the pile; the next look tries it again, the second trip routes it away.
             fx, fy = UC.free_spot(pile_xy or [], G.PILE_CENTRE, G.PILE_SIZE / 2, exclude=(px, py))
@@ -2185,6 +2264,8 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
     stack_tops: Dict[str, float] = results.stack_top_m
     ledger = PhoneLedger(s.match_mm)
     trips = UC.TripLedger()                       # units that failed the one-phone test, by where they were set back down
+    if hasattr(arm, "j1_cut_deg"):                # issue #158 (FMEA S3): no joint-space transit sweeps across the station's side
+        arm.j1_cut_deg = s.j1_cut_deg
     n_ok = 0
     # Heights from the measured pile top (issues #114, #161, FMEA G10): pile["h"] is the last cell.pile_top.PileHeights.
     pile = {"h": PT.pile_heights(None, s.hover_mm), "said": None}
@@ -2549,7 +2630,14 @@ def sort_pile(arm, perception, zones: Dict[str, tuple], settings: Optional[SortS
         except AttributeError:
             pass
     stopped = False
-    while len(results) < s.max_picks:
+    def budget_left() -> bool:
+        """issue #158 (FMEA S5): every row counts (the old rule), or with budget_attempts_only only the rows that reached the
+        descent, with 3 x max_picks rows in all as the hard bound."""
+        if not s.budget_attempts_only:
+            return len(results) < s.max_picks
+        return sum(1 for r in results if not r.skipped) < s.max_picks and len(results) < 3 * s.max_picks
+
+    while budget_left():
         if record_lost():
             stopped = True
             break

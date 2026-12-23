@@ -301,7 +301,7 @@ class RealArm(Arm):
             return code
         from cell.arm import nearest_branch
         c, cur = self._api.get_servo_angle()
-        target = nearest_branch(angles[:6], cur[:6] if c == 0 else None)
+        target = nearest_branch(angles[:6], cur[:6] if c == 0 else None, j1_cut=getattr(self, "j1_cut_deg", None))
         return self.set_servo_angle(angle=list(target), speed=speed_deg_s or 90.0, mvacc=mvacc_deg_s2 or 900.0,
                                     wait=wait, timeout=timeout)
 

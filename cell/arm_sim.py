@@ -1135,7 +1135,7 @@ class SimArm(FakeArm):
         code, angles = self.oracle.get_inverse_kinematics([x, y, z, roll, pitch, yaw], input_is_radian=False, return_is_radian=False)
         if code != CODE_OK:
             return code
-        target = nearest_branch(angles[:6], np.degrees(self._q()))
+        target = nearest_branch(angles[:6], np.degrees(self._q()), j1_cut=self.j1_cut_deg)
         return self.set_servo_angle(angle=[float(v) for v in target], speed=speed_deg_s or 60.0,
                                     mvacc=mvacc_deg_s2 or 600.0, wait=True, timeout=timeout)
     def move_joint_space_to_pose_rpy_mm(self, x, y, z, roll, pitch, yaw, speed_deg_s=None, mvacc_deg_s2=None, wait=True, timeout=None) -> int:

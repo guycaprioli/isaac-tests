@@ -213,6 +213,76 @@ def test_held_unit_a_loose_neighbour_stays_on_the_table():
     assert u.co_lifted is False and U.unit_trip(u) is None
 
 
+# --- issue #158 (FMEA S1): other surfaces on the held face's plane are not the face ------------------
+def _overlay_surface(model, depth, z_of, region):
+    """Replace the depth inside `region(x, y)` by a surface z = z_of(x, y) (topmost wins), seen from CAM."""
+    H, W = depth.shape
+    vv, uu = np.mgrid[0:H, 0:W]
+    d = depth.copy()
+    for _ in range(8):                                    # fixed point: the ray's ground point moves with the depth
+        p = model.pixels_to_world(uu, vv, d)
+        d = CAM[2] - z_of(p[..., 0], p[..., 1])
+    p = model.pixels_to_world(uu, vv, d)
+    inside = region(p[..., 0], p[..., 1]) & (d < depth)
+    out = depth.copy()
+    out[inside] = d[inside]
+    return out
+
+
+def _held_lg_g4(extra):
+    L, W, T = by("lg_g4")
+    z_face = TCP[2] - 0.002
+    model, depth = lifted_frame([(0.0, 0.0, L, W, z_face, 90.0)] + extra)
+    return model, depth, (L, W, T), z_face
+
+
+def test_held_unit_a_stack_top_at_the_face_height_is_not_part_of_the_face(monkeypatch):
+    # a level surface (a pad stack or a pile top) at the held face's height, 12 mm clear of its edge
+    model, depth, (L, W, T), z_face = _held_lg_g4([(0.09, 0.0, 0.08, 0.10, TCP[2] - 0.002, 0.0)])
+    hover = {"z_top": T, "yaw_deg": 90.0, "neighbour_pts": []}
+    u = refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP))
+    assert u.width_m == pytest.approx(W, abs=0.004) and U.unit_trip(u) is None and u.stray_face_pts > 0
+    monkeypatch.setenv(U.FACE_CONNECTED_ENV, "0")         # the old face takes the stack top in: a false refusal
+    u0 = refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP))
+    assert u0.width_m > U.MAX_WIDTH_M + U.EXTENT_TOL_M and U.unit_trip(u0) and u0.stray_face_pts == 0
+
+
+def test_held_unit_a_surface_crossing_a_tilted_face_plane_is_not_part_of_the_face(monkeypatch):
+    # the held face level here, a sloped surface below it rising through the face's height 50 mm past its edge
+    model, depth, (L, W, T), z_face = _held_lg_g4([])
+    depth = _overlay_surface(model, depth, lambda x, y: z_face + 0.35 * (x - 0.09),
+                             lambda x, y: (x > 0.05) & (np.abs(y) < 0.05))
+    hover = {"z_top": T, "yaw_deg": 90.0, "neighbour_pts": []}
+    u = refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP))
+    assert u.width_m == pytest.approx(W, abs=0.004) and U.unit_trip(u) is None
+    monkeypatch.setenv(U.FACE_CONNECTED_ENV, "0")
+    assert U.unit_trip(refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP)))
+
+
+def test_held_unit_a_phone_turned_on_the_cup_measures_its_own_width(monkeypatch):
+    # issue #158 (FMEA S1, second cause): the phone hangs 40 deg off the hover's yaw (held-028 of the diagnosis run)
+    L, W, T = by("lg_g4")
+    model, depth = lifted_frame([(0.0, 0.0, L, W, TCP[2] - 0.002, 50.0)])
+    hover = {"z_top": T, "yaw_deg": 90.0, "neighbour_pts": []}
+    u = refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP))
+    assert u.width_m == pytest.approx(W, abs=0.004) and U.unit_trip(u) is None
+    monkeypatch.setenv(U.FACE_CONNECTED_ENV, "0")          # the old search within 15 deg of the hover's yaw: a false refusal
+    assert U.unit_trip(refiner(model, depth, hover).held_unit(tuple(1000 * v for v in TCP)))
+
+
+def test_connected_face_bridges_a_seam_under_one_cell_and_not_a_gap_of_two():
+    xs = np.arange(-0.04, 0.04, 0.0005)
+    a = np.column_stack([np.repeat(xs, 20), np.tile(np.linspace(-0.02, 0.02, 20), len(xs))])
+    for gap, joined in ((0.0015, True), (0.0085, False)):
+        b = a + [0.08 + gap, 0.0]
+        xy = np.vstack([a, b])
+        on = np.ones(len(xy), bool)
+        seed = np.zeros(len(xy), bool)
+        seed[np.hypot(xy[:, 0], xy[:, 1]) < 0.01] = True
+        face = U.connected_face(xy, on, seed, (0.0, 0.0))
+        assert face[: len(a)].all() and face[len(a):].all() == joined and (face[len(a):].any() == joined)
+
+
 # --- the loop: a unit that fails the test is set back in the pile, then sent to unknown --------
 from cell.arm_fake import FakeArm  # noqa: E402
 from cell.perception import Detection, Perception  # noqa: E402
@@ -302,3 +372,17 @@ def test_loop_with_the_check_off_sends_the_pair_to_its_brand_pad():
     res = sort_pile(arm, OneUnit(arm, G.PILE_CENTRE), ZONES, SortSettings(max_picks=6, unit_check=False), log=lambda m: None,
                     zone_of=lambda d: d.brand, live=live)
     assert len(res) == 1 and res[0].zone == "apple"
+
+
+def test_connected_face_opening_cuts_a_thin_bridge_only_when_asked():
+    # two 80 x 40 mm patches joined by a 4 mm wide bridge: one region by default, two with open_cells=1
+    g = np.arange(-0.04, 0.04, 0.001)
+    a = np.column_stack([np.repeat(g, 40), np.tile(np.linspace(-0.02, 0.02, 40), len(g))])
+    b = a + [0.13, 0.0]
+    bridge = np.column_stack([np.repeat(np.arange(0.04, 0.09, 0.001), 4), np.tile(np.linspace(-0.0015, 0.0015, 4), 50)])
+    xy = np.vstack([a, bridge, b])
+    on = np.ones(len(xy), bool)
+    seed = np.hypot(xy[:, 0], xy[:, 1]) < 0.01
+    assert U.connected_face(xy, on, seed, (0.0, 0.0))[-len(b):].all()
+    opened = U.connected_face(xy, on, seed, (0.0, 0.0), open_cells=1)
+    assert opened[: len(a)].all() and not opened[-len(b):].any()

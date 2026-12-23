@@ -409,3 +409,32 @@ def test_inverse_kinematics_default_says_not_ready():
     arm = FakeArm(); arm.connect()
     code, q = arm.inverse_kinematics(500, 0, 150, 180, 0, 0)
     assert code == A.CODE_NOT_READY and q is None
+
+
+# ----- issue #158 (FMEA S3): no joint-1 sweep across the station's side -------------------------
+def test_j1_crosses_only_strictly_inside_the_move():
+    assert A.j1_crosses(-276.0, -54.0, -90.0) and A.j1_crosses(84.0, -126.0, -90.0)
+    assert not A.j1_crosses(84.0, -54.0, -90.0) and not A.j1_crosses(84.0, 234.0, -90.0)
+    assert not A.j1_crosses(-90.0, -126.0, -90.0) and not A.j1_crosses(270.0, 234.0, -90.0)   # from the line itself
+    assert A.j1_crosses(-100.0, 280.0, -90.0)                                                    # once round: crosses 270
+
+
+def test_nearest_branch_with_a_cut_takes_the_way_round_that_does_not_cross_it():
+    pile = [84.1, -22.5, -53.9, 0.0, -31.6, -5.4]
+    google_1 = [-126.0, -17.7, -47.4, 0.0, -29.7, 28.0]
+    motorola_1 = [-54.0, -17.7, -47.4, 0.0, -29.7, 9.5]
+    assert A.nearest_branch(motorola_1, pile, j1_cut=-90.0)[0] == -54.0          # east of the pile: the short way, east
+    assert A.nearest_branch(google_1, pile, j1_cut=-90.0)[0] == 234.0            # west: round by the west, not the south
+    assert A.nearest_branch(google_1, pile)[0] == 234.0                          # (the old rule agrees here)
+    # wound up at the pile (the #158 diagnosis run): the short way east would pass -360, the old rule turns through the
+    # south; with the cut there is no branch inside the limits that avoids it, so the old answer stands (the loop raises
+    # the transit over the station instead, FMEA S3)
+    wound = [-275.9] + pile[1:]
+    assert A.nearest_branch(motorola_1, wound)[0] == -54.0
+    assert A.nearest_branch(motorola_1, wound, j1_cut=-90.0)[0] == -54.0
+    # back to the pile from the east side with the cut: never through the south
+    east = [-54.0] + motorola_1[1:]
+    assert A.nearest_branch(pile, east, j1_cut=-90.0)[0] == 84.1
+    # a short move across the south (pad to pad, as the clean-up may ask) goes round the other way instead
+    assert A.nearest_branch(google_1, east)[0] == -126.0                         # the old rule: 72 deg through the south
+    assert A.nearest_branch(google_1, east, j1_cut=-90.0)[0] == 234.0
